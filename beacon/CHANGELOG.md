@@ -1,3 +1,10 @@
+## [1.54.7](https://github.com/asachs01/beacon/compare/v1.54.6...v1.54.7) (2026-11-29)
+
+
+### Bug Fixes
+
+* **layout:** keep floating buttons and slide panels clear of the nav rail and each other ([#175](https://github.com/asachs01/beacon/issues/175)) ([3c123a9](https://github.com/asachs01/beacon/commit/3c123a9bf2dc58bc69cfccea7e1a1a86e1a88c49))
+
 ## [1.54.6](https://github.com/asachs01/beacon/compare/v1.54.5...v1.54.6) (2026-11-27)
 
 
