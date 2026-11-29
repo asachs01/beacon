@@ -927,7 +927,7 @@ function BeaconApp() {
             {settings.magicImport && !settings.kioskMode && guest.canSee('magicImport') && (
               <button
                 type="button"
-                className="settings-btn settings-btn--primary magic-import-launch"
+                className={`settings-btn settings-btn--primary magic-import-launch${settings.voiceButton ? ' magic-import-launch--beside-voice' : ''}`}
                 onClick={() => setShowImport(true)}
               >
                 {t('import.open')}

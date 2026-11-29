@@ -1,27 +1,15 @@
 .voice-assist {
   position: fixed;
   z-index: 80;
-  bottom: 24px;
-  left: 16px;
+  /* Shared bottom-left slot (see .beacon in beacon.css). Kid Display renders
+     outside .beacon, so the fallbacks apply there. */
+  bottom: var(--fab-bottom, 24px);
+  left: var(--fab-left, 16px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
   pointer-events: none;
-}
-
-.voice-assist--sidebar-left {
-  left: calc(var(--sidebar-width, 64px) + 16px);
-}
-
-.voice-assist--sidebar-right,
-.voice-assist--kiosk {
-  left: 16px;
-}
-
-.voice-assist--sidebar-bottom {
-  left: 16px;
-  bottom: calc(var(--sidebar-width, 64px) + 16px);
 }
 
 .voice-assist-controls {
@@ -33,8 +21,8 @@
 
 .voice-assist-mic,
 .voice-assist-type {
-  width: 52px;
-  height: 52px;
+  width: var(--voice-assist-size, 52px);
+  height: var(--voice-assist-size, 52px);
   border-radius: 999px;
   display: flex;
   align-items: center;
@@ -121,13 +109,3 @@
   font-size: 13px;
 }
 
-@media (max-width: 768px) {
-  .voice-assist,
-  .voice-assist--sidebar-left,
-  .voice-assist--sidebar-right,
-  .voice-assist--sidebar-bottom,
-  .voice-assist--kiosk {
-    left: 16px;
-    bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px);
-  }
-}

@@ -859,6 +859,15 @@
   right: var(--sidebar-width);
 }
 
+/* Closed, the panel is only translated by its own width, so with the rail on
+   the right its first 64px covered the whole rail (z-index 90 vs 15). Push it
+   past the rail too. Phones use the bottom-sheet rules instead. */
+@media (min-width: 769px) {
+  .beacon--sidebar-right .slide-panel:not(.slide-panel--open) {
+    transform: translateX(calc(100% + var(--sidebar-width)));
+  }
+}
+
 /* --- Responsive: Tablet < 768px --- */
 @media (max-width: 768px) {
   /* Slide panels become bottom sheets on mobile (handled in beacon.css) */
