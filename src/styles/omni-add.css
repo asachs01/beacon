@@ -4,8 +4,8 @@
 
 .omni-add {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: var(--fab-bottom, 24px);
+  right: var(--fab-right, 24px);
   z-index: 90;
   display: flex;
   flex-direction: column;
@@ -14,16 +14,7 @@
   pointer-events: none;
 }
 
-/* Sidebar position adjustments */
-.omni-add--sidebar-left {
-  right: 24px;
-}
-.omni-add--sidebar-right {
-  right: calc(var(--sidebar-width, 72px) + 24px);
-}
-.omni-add--sidebar-bottom {
-  right: 24px;
-}
+/* Sidebar position offsets come from --fab-right / --fab-bottom on .beacon. */
 
 /* ---- Backdrop ---- */
 .omni-add-backdrop {
@@ -172,11 +163,6 @@
    ============================================================ */
 
 @media (max-width: 768px) {
-  .omni-add {
-    bottom: calc(var(--mobile-tab-bar-height, 64px) + 16px);
-    right: 16px;
-  }
-
   .omni-add-fab {
     width: 52px;
     height: 52px;
@@ -193,11 +179,6 @@
 }
 
 @media (max-width: 480px) {
-  .omni-add {
-    bottom: calc(var(--mobile-tab-bar-height, 64px) + 12px);
-    right: 12px;
-  }
-
   .omni-add-fab {
     width: 48px;
     height: 48px;

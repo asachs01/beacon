@@ -1,18 +1,14 @@
 .magic-import-launch {
   position: fixed;
-  bottom: 24px;
-  left: calc(var(--sidebar-width, 64px) + 16px);
+  bottom: var(--fab-bottom, 24px);
+  left: var(--fab-left, 16px);
   z-index: 80;
 }
 
-.beacon--sidebar-right .magic-import-launch,
-.beacon--sidebar-bottom .magic-import-launch,
-.beacon--kiosk .magic-import-launch {
-  left: 16px;
-}
-
-.beacon--sidebar-bottom .magic-import-launch {
-  bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px);
+/* Press-to-talk owns the corner; Import sits to its right, bottom-aligned
+   with the keyboard button, instead of underneath it. */
+.magic-import-launch--beside-voice {
+  left: calc(var(--fab-left, 16px) + var(--voice-assist-size, 52px) + 12px);
 }
 
 .magic-import-header-btn {
