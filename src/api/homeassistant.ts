@@ -401,6 +401,14 @@ export class HomeAssistantClient {
     });
   }
 
+  /** media_source/resolve_media. Returns a signed URL (valid 24 hours) and its MIME type. */
+  async resolveMedia(mediaContentId: string): Promise<unknown> {
+    return this.sendMessage({
+      type: 'media_source/resolve_media',
+      media_content_id: mediaContentId,
+    });
+  }
+
   /** media_source/local_source/remove. Deletes one uploaded file. Admin only. */
   async removeLocalMedia(mediaContentId: string): Promise<void> {
     await this.sendMessage({

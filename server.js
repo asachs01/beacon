@@ -56,6 +56,7 @@ const {
   retryAfterSeconds,
 } = require('./lib/device-auth.cjs');
 const { warnIfBrowserTokenSet, buildRuntimeConfig, renderRuntimeConfig } = require('./lib/runtime-config.cjs');
+const { haMediaUpstreamPath, isMediaSourceId, listMediaFolder, openHaWsSession } = require('./lib/ha-media-photos.cjs');
 const { ADDED_LOG, ensureBeaconToken } = require('./lib/ha-secrets-token.cjs');
 
 // BEACON_PORT is for tests. The add-on keeps listening on 3000.
@@ -955,6 +956,85 @@ function handleMediaRemove(req, res) {
 }
 
 /**
+ * POST /beacon-action/media-photos { media_content_id, resolve? }
+ * Browses one Home Assistant media folder over the WebSocket API (HA has no
+ * REST browse route, #174). With resolve, each image in the folder is
+ * resolved to a signed URL on the same connection. Read-only.
+ */
+function handleMediaPhotos(req, res) {
+  if (req.method !== 'POST') {
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+    return;
+  }
+  collectBody(req).then(async (bodyBuf) => {
+    let parsed = {};
+    try { parsed = JSON.parse((bodyBuf || '{}').toString('utf8')) || {}; } catch { parsed = null; }
+    const mediaContentId = parsed && parsed.media_content_id !== undefined ? parsed.media_content_id : '';
+    if (!parsed || !isMediaSourceId(mediaContentId)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'media_content_id must be a media-source:// id' }));
+      return;
+    }
+    const session = await openHaWsSession({ url: HA_WS_URL, token: HA_ACCESS_TOKEN, WebSocketImpl: WebSocket });
+    try {
+      const result = await listMediaFolder(session.send, mediaContentId, {
+        resolve: parsed.resolve === true,
+        viaHomeAssistant: ingressTrusted(req),
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(result));
+    } finally {
+      session.close();
+    }
+  }).catch((err) => {
+    if (res.headersSent) return;
+    const status = err && err.code === 'browse_media_failed' ? 404 : 502;
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: err.message, code: (err && err.code) || null }));
+  });
+}
+
+/**
+ * GET /beacon-api/ha-media/media/<dir>/<path>?authSig=...
+ * For a browser that opened Beacon on its own port: streams one signed
+ * Home Assistant media file. Only image responses are passed through.
+ * The Supervisor proxy only forwards /api/*, so the add-on reaches HA's
+ * /media/ view on its internal hostname.
+ */
+const HA_MEDIA_BASE = process.env.HA_MEDIA_BASE_OVERRIDE
+  || (HA_MODE === 'addon' ? 'http://homeassistant:8123' : HA_API_BASE);
+
+function handleHaMedia(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    rejectJson(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  const upstreamPath = haMediaUpstreamPath(stripSessionQuery(req.url));
+  if (!upstreamPath || !HA_MEDIA_BASE) {
+    rejectJson(res, 404, { error: 'Not found' });
+    return;
+  }
+  const proxyReq = openHaRequest(`${HA_MEDIA_BASE}${upstreamPath}`, {
+    method: req.method,
+    headers: {},
+  }, (proxyRes) => {
+    const type = String(proxyRes.headers['content-type'] || '');
+    if (proxyRes.statusCode !== 200 || !type.startsWith('image/')) {
+      proxyRes.resume();
+      rejectJson(res, proxyRes.statusCode === 200 ? 415 : (proxyRes.statusCode || 502), { error: 'Photo unavailable' });
+      return;
+    }
+    const headers = { 'Content-Type': type, 'Cache-Control': 'private, max-age=3600' };
+    if (proxyRes.headers['content-length']) headers['Content-Length'] = proxyRes.headers['content-length'];
+    res.writeHead(200, headers);
+    proxyRes.pipe(res);
+  });
+  proxyReq.on('error', () => rejectJson(res, 502, { error: 'Failed to reach Home Assistant' }));
+  proxyReq.end();
+}
+
+/**
  * Server-internal Home Assistant request. Intentionally not checked by the
  * public proxy allowlist. Voice intents, chore events, privilege sync, and
  * the server's own config read use this directly and must keep working.
@@ -1433,6 +1513,10 @@ const server = http.createServer((req, res) => {
     handleMediaBrowse(req, res);
     return;
   }
+  if (mediaPath === '/beacon-action/media-photos') {
+    handleMediaPhotos(req, res);
+    return;
+  }
   if (mediaPath === '/beacon-action/media-remove') {
     handleMediaRemove(req, res);
     return;
@@ -1485,6 +1569,12 @@ const server = http.createServer((req, res) => {
         res.end(JSON.stringify({ error: 'Home Assistant states unavailable' }));
       }
     });
+    return;
+  }
+
+  // Signed Home Assistant photos for browsers outside ingress (#174).
+  if (pathname.startsWith('/beacon-api/ha-media/')) {
+    handleHaMedia(req, res);
     return;
   }
 
