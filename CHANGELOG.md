@@ -1,3 +1,10 @@
+## [1.54.8](https://github.com/asachs01/beacon/compare/v1.54.7...v1.54.8) (2026-12-01)
+
+
+### Bug Fixes
+
+* **photos:** browse and resolve Home Assistant media over the WebSocket API ([#174](https://github.com/asachs01/beacon/issues/174)) ([#178](https://github.com/asachs01/beacon/issues/178)) ([ce030ab](https://github.com/asachs01/beacon/commit/ce030ab0bfbcfeb886d6d6434dc445136ac6dc9f))
+
 ## [1.54.7](https://github.com/asachs01/beacon/compare/v1.54.6...v1.54.7) (2026-11-29)
 
 
