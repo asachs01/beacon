@@ -58,6 +58,7 @@ import { checklistCompletedIds, checklistGuestCheckedIds, planChecklistToggle } 
 import { ToastHost } from './components/ToastHost';
 import { useGuestMode } from './hooks/useGuestMode';
 import { attachDirectHaClient } from './api/home-sensor-stream';
+import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
 import { demoInitialView } from './demo/location';
 import { normalizeNavigateView } from './voice/assist';
@@ -142,7 +143,11 @@ function BeaconApp() {
 
   useEffect(() => {
     attachDirectHaClient(client());
-    return () => attachDirectHaClient(null);
+    attachPhotoClient(client());
+    return () => {
+      attachDirectHaClient(null);
+      attachPhotoClient(null);
+    };
   }, [client, connected]);
 
   const i18n = useMemo(() => createI18n(settings.locale), [settings.locale]);

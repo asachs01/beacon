@@ -13,6 +13,8 @@ interface UsePhotosReturn {
 }
 
 const DEFAULT_INTERVAL = 30; // seconds
+/** Home Assistant's signed media URLs expire after 24 hours; reload well before. */
+const RELOAD_MS = 6 * 60 * 60 * 1000;
 
 export function usePhotos(
   sources: PhotoSource[] = ['ha_media', 'local', 'google_photos'],
@@ -25,18 +27,25 @@ export function usePhotos(
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const preloadRef = useRef<HTMLImageElement | null>(null);
 
-  // Load photos on mount
+  // Load photos on mount, then reload so signed URLs never go stale on a wall display.
   useEffect(() => {
     let cancelled = false;
 
-    getPhotos(sources, photoDirectory).then((result) => {
-      if (!cancelled) {
+    const load = (reset: boolean) => {
+      getPhotos(sources, photoDirectory).then((result) => {
+        if (cancelled) return;
         setPhotos(result);
-        setCurrentIndex(0);
-      }
-    }).catch(console.error);
+        if (reset) setCurrentIndex(0);
+        else setCurrentIndex((prev) => (result.length > 0 ? prev % result.length : 0));
+      }).catch(console.error);
+    };
+    load(true);
+    const reload = setInterval(() => load(false), RELOAD_MS);
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      clearInterval(reload);
+    };
   }, [sources.join(','), photoDirectory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Preload the next photo for smooth transitions
