@@ -12,7 +12,9 @@ Beacon can display your family photos as a digital photo frame with automatic sl
 
 ## Setting up the photo directory
 
-Beacon loads photos from Home Assistant's media browser. You need to place your photos in a directory that HA can access.
+Beacon loads photos from Home Assistant's media browser, using the same WebSocket connection Home Assistant's own frontend uses. You need to place your photos in a directory that HA can access.
+
+From Beacon **VERSION_TBD**, Beacon's server lists the photos and fetches each image for you, so the photo links work both in the Home Assistant sidebar panel and on a device that opens Beacon's port directly. Home Assistant's photo links expire after a day, so Beacon reloads the list every **6 hours**.
 
 ### Step 1: Create a photo directory
 
@@ -59,7 +61,7 @@ You can also use Home Assistant's built-in media management:
 1. In Home Assistant, go to **Media > Media Browser**
 2. Navigate to the **Local Media** section
 3. Upload photos using the upload button
-4. These photos will be available to Beacon through the HA media API
+4. These photos will be available to Beacon through the HA media browser
 
 ---
 
@@ -190,6 +192,16 @@ Photos that disappear from the album are removed from the cache on the next succ
 2. Check that the `photo_directory` config option matches the actual path
 3. Verify the HA media browser can see the photos: go to **Media > Media Browser** in HA
 4. Check the browser console for "Failed to fetch" errors — this may indicate an authentication issue
+
+### "Could not browse Home Assistant media"
+
+Before Beacon **VERSION_TBD**, Beacon asked Home Assistant for photos through a web address that Home Assistant doesn't offer. Home Assistant answered with a 404 error (`/api/media_source/browse_media`), and local and Home Assistant media photos never loaded. Photos that already show in Home Assistant's own media browser were affected too. [Update Beacon](/docs/getting-started/updating/) to **VERSION_TBD** or later.
+
+If you still see the message after updating:
+
+1. Check that the photos show under **Media > Media Browser** in Home Assistant.
+2. If you set a folder in **Settings > Photos**, use **Browse** to pick it again.
+3. If you mapped the add-on's port by hand, Beacon's server fetches the images from Home Assistant at `http://homeassistant:8123`. If your setup can't reach that address, set `HA_MEDIA_BASE_OVERRIDE` to your Home Assistant URL. On Docker and standalone installs, Beacon uses your `HA_URL` unless `HA_MEDIA_BASE_OVERRIDE` is set.
 
 ### A Google Photos album shows a warning
 
