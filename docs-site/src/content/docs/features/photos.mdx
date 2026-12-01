@@ -14,7 +14,7 @@ Beacon can display your family photos as a digital photo frame with automatic sl
 
 Beacon loads photos from Home Assistant's media browser, using the same WebSocket connection Home Assistant's own frontend uses. You need to place your photos in a directory that HA can access.
 
-From Beacon **VERSION_TBD**, Beacon's server lists the photos and fetches each image for you, so the photo links work both in the Home Assistant sidebar panel and on a device that opens Beacon's port directly. Home Assistant's photo links expire after a day, so Beacon reloads the list every **6 hours**.
+From Beacon **1.54.8**, Beacon's server lists the photos and fetches each image for you, so the photo links work both in the Home Assistant sidebar panel and on a device that opens Beacon's port directly. Home Assistant's photo links expire after a day, so Beacon reloads the list every **6 hours**.
 
 ### Step 1: Create a photo directory
 
@@ -34,7 +34,7 @@ Copy your family photos (JPEG, PNG) into the directory:
 cp ~/family-photos/*.jpg /media/beacon/photos/
 ```
 
-Beacon reads the images in the chosen folder. Nested folders are not included; point the setting at the folder that holds the pictures. From Beacon **VERSION_TBD**, Beacon shows up to 1,000 photos from a folder.
+Beacon reads the images in the chosen folder. Nested folders are not included; point the setting at the folder that holds the pictures. From Beacon **1.54.8**, Beacon shows up to 1,000 photos from a folder.
 
 ### Step 3: Configure the photo directory
 
@@ -195,7 +195,7 @@ Photos that disappear from the album are removed from the cache on the next succ
 
 ### "Could not browse Home Assistant media"
 
-Before Beacon **VERSION_TBD**, Beacon asked Home Assistant for photos through a web address that Home Assistant doesn't offer. Home Assistant answered with a 404 error (`/api/media_source/browse_media`), and local and Home Assistant media photos never loaded. Photos that already show in Home Assistant's own media browser were affected too. [Update Beacon](/docs/getting-started/updating/) to **VERSION_TBD** or later.
+Before Beacon **1.54.8**, Beacon asked Home Assistant for photos through a web address that Home Assistant doesn't offer. Home Assistant answered with a 404 error (`/api/media_source/browse_media`), and local and Home Assistant media photos never loaded. Photos that already show in Home Assistant's own media browser were affected too. [Update Beacon](/docs/getting-started/updating/) to **1.54.8** or later.
 
 If you still see the message after updating:
 
