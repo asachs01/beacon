@@ -112,7 +112,7 @@ Additional settings (themes, family members, chores, calendar sources, list prov
 - **Home Assistant native** — deep integration with calendars, media players, lists, weather, and more
 - **Works standalone** — built-in local calendar, task lists, and shopping lists work without HA
 - **Fully themeable** — 8+ themes with automatic dark mode
-- **Voice & LLM ready** — MCP server, voice API, and HA custom sentences for hands-free control
+- **Voice & LLM ready** — MCP server (opt-in in the add-on from 1.54.9; standalone too), voice API, and HA custom sentences for hands-free control
 
 ## Built With
 
@@ -127,7 +127,7 @@ Additional settings (themes, family members, chores, calendar sources, list prov
 ## Documentation
 
 - [Getting Started Guide](docs/getting-started.md) -- full walkthrough with screenshots
-- [AI and Voice Control](docs/ai-integration.md) -- voice API, MCP server for LLM agents, HA Assist custom sentences
+- [AI and Voice Control](docs/ai-integration.md) -- voice API, MCP server (opt-in in the add-on from 1.54.9; standalone too), HA Assist custom sentences
 - [Contributing Guide](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 - [Security Policy](SECURITY.md)
