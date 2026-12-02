@@ -240,7 +240,7 @@ function BeaconApp() {
   }, [localCal, deleteHaEvent, guest.active]);
 
   const { weather } = useWeather(client);
-  const music = useMusic(client, connected);
+  const music = useMusic(client, connected, settings.musicDefaultPlayer);
   const {
     chores,
     completionsToday,
