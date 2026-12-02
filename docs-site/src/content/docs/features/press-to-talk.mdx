@@ -22,7 +22,7 @@ If you already copied Beacon's voice intents into Home Assistant, update them. C
 
 Replace `ADDON_SLUG` in the copied rest command file with the slug at the end of the add-on page URL (**Settings → Add-ons → Beacon**). From Home Assistant core, the add-on listens on port 3000 of the Supervisor network. Chore completion is `POST http://ADDON_SLUG:3000/beacon-action/complete-chore`. "What chores are left" is `GET http://ADDON_SLUG:3000/beacon-action/chores-left?member=`.
 
-Those calls send `Authorization: !secret beacon_token`. The header Beacon receives is `Authorization: Bearer <token>`. Open **Settings → Voice**, choose **Copy YAML line**, and paste that line into `secrets.yaml` before you restart Home Assistant, or Home Assistant will not load:
+Those calls send `Authorization: !secret beacon_token`. The header Beacon receives is `Authorization: Bearer <token>`. From Beacon 1.54.10, open **Settings → Voice**, choose **Copy YAML line**, and paste that line into `secrets.yaml` before you restart Home Assistant, or Home Assistant will not load:
 
 ```yaml
 beacon_token: "Bearer <token>"
