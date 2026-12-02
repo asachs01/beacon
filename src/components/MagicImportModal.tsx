@@ -289,7 +289,7 @@ export function MagicImportModal({
     setError('');
   };
 
-  const acceptFiles = async (list: FileList | null) => {
+  const acceptFiles = async (list: ArrayLike<File> | null) => {
     setPrepared(null);
     setFileName('');
     setFileBlocked(false);
@@ -384,7 +384,10 @@ export function MagicImportModal({
   };
 
   const onPickFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
+    // Chromium's FileList is live: clearing the input empties that same object.
+    // Copy the entries first so the picked photo or PDF is still accepted, then
+    // reset the value so the same file can be chosen again.
+    const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     void acceptFiles(files);
   };
