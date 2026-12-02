@@ -119,9 +119,22 @@ const ADDON_TO_SETTING = {
   photo_directory: 'photoDirectory',
   photo_interval: 'photoInterval',
   screen_saver_timeout: 'screenSaverTimeout',
+  mcp_enabled: {
+    label: 'MCP server',
+    description: 'Off by default. When on, the add-on starts the MCP HTTP server on port 3001 inside the container. Map a host port before anything outside Home Assistant can connect. Whoever holds the API key can control Home Assistant through Beacon.',
+  },
+  mcp_api_key: {
+    label: 'MCP API key',
+    description: 'Required when the MCP server is on. At least 32 characters. Clients send it as Authorization: Bearer or X-API-Key. The server does not listen without a key that long.',
+  },
 };
 
-const SCHEMA_TYPES = { str: 'string', bool: 'boolean', int: 'integer' };
+const SCHEMA_TYPES = {
+  str: 'string',
+  bool: 'boolean',
+  int: 'integer',
+  'password?': 'password (optional)',
+};
 
 function read(rel) {
   return readFileSync(path.join(root, rel), 'utf8');

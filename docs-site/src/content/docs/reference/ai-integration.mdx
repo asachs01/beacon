@@ -150,10 +150,39 @@ The API resolves list names and media players by fuzzy-matching against availabl
 The [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server exposes Beacon's features as structured tools that LLM agents can call. This is the best approach for AI-powered automation where an LLM decides which actions to take.
 
 The server supports **two transports**:
-- **stdio** (default) — for Claude Code, Claude Desktop, and other MCP clients that spawn a subprocess
-- **Streamable HTTP** — for web-based clients like Open Claw, Copilot Studio, and any remote MCP consumer
 
-### Option 1: stdio transport (Claude Code, Claude Desktop)
+- **stdio** (default) — for Claude Code, Claude Desktop, and other MCP clients that spawn a local subprocess. The add-on does not start this mode.
+- **Streamable HTTP** — for a remote client. The add-on starts this only when you opt in. HTTP never listens without an API key of at least 32 characters.
+
+**Security.** Turning MCP on gives whoever holds the key control of Home Assistant through Beacon. The MCP process calls Home Assistant with the add-on's Supervisor token (or `SUPERVISOR_TOKEN` / `HA_TOKEN` in a standalone container), which can change lists, calendars, media players, and the rest of the tools below. Treat `mcp_api_key` like a Home Assistant long-lived access token. Do not map port 3001 onto a network you do not trust. A missing or short key means the HTTP server does not listen.
+
+Earlier HTTP builds accepted every request when `MCP_API_KEY` was empty. That no longer happens. A client that connected with no key must send the key, and a key shorter than 32 characters will not start the server.
+
+### Option 1: Home Assistant add-on (HTTP)
+
+MCP is **off by default**. The add-on does not start it until all of the following are true:
+
+1. In the Beacon add-on configuration, turn **MCP server** (`mcp_enabled`) on.
+2. Set **MCP API key** (`mcp_api_key`) to a random secret of **at least 32 characters**. A password manager or `openssl rand -hex 32` is a good source. The field is optional in the schema so the add-on can still boot with MCP left off; if MCP is on and the key is missing or too short, the add-on logs an error and does not start MCP. The Beacon UI still starts.
+3. On the add-on's **Network** page, map **3001/tcp** to a host port. The add-on ships this port as `null`, so nothing is published on the host until you choose a port.
+4. Restart the add-on. The log should say `Starting MCP HTTP server on port 3001.` When MCP is off, the log says `MCP server is disabled.`
+
+Point the client at the host port you mapped:
+
+```
+http://<home-assistant-host>:<mapped-port>/mcp
+```
+
+Every request, including `GET /health` and CORS preflight, must include one of:
+
+- `Authorization: Bearer <mcp_api_key>`
+- `X-API-Key: <mcp_api_key>`
+
+The key is compared in constant time. A wrong or missing key gets `401`. Ingress on port 3000 does not authorize MCP, and a paired Beacon device token is not accepted here.
+
+### Option 2: stdio transport (Claude Code, Claude Desktop)
+
+stdio stays a local process. It does not open a port and does not check `MCP_API_KEY`.
 
 For **Claude Code**:
 
@@ -178,24 +207,20 @@ For **Claude Desktop** or other local MCP clients, add to your config file:
 }
 ```
 
-### Option 2: Streamable HTTP transport (Open Claw, Copilot Studio, remote clients)
+### Option 3: Standalone Streamable HTTP
 
-Start the server in HTTP mode:
+Use this when Beacon is not running as the add-on. The same 32-character rule applies: without it the process logs an error, exits, and does not listen.
 
 ```bash
 MCP_TRANSPORT=http \
 MCP_PORT=3001 \
-MCP_API_KEY=your-secret-key \
+MCP_API_KEY="$(openssl rand -hex 32)" \
 SUPERVISOR_TOKEN=your-ha-token \
 HA_URL=http://your-ha-instance:8123 \
   node beacon/mcp-server.cjs
 ```
 
-Or use the `--http` flag:
-
-```bash
-node beacon/mcp-server.cjs --http
-```
+`--http` is the same transport. It also refuses to listen when `MCP_API_KEY` is missing or shorter than 32 characters.
 
 The server exposes:
 
@@ -205,30 +230,27 @@ The server exposes:
 | `/mcp` | GET | SSE stream (for clients that need server-sent events) |
 | `/health` | GET | Health check (`{"status": "ok"}`) |
 
-**Authentication:** When `MCP_API_KEY` is set, all requests must include either:
-- `Authorization: Bearer <key>` header, or
-- `X-API-Key: <key>` header
+All three require the API key.
 
-**For Open Claw / other HTTP MCP clients**, point them at:
-
-```
-http://your-beacon-host:3001/mcp
-```
-
-:::note[Not available in the Home Assistant add-on yet]
-The add-on doesn't start the MCP server, and setting `MCP_TRANSPORT=http` in the add-on configuration doesn't turn it on ([#183](https://github.com/asachs01/beacon/issues/183)). A future release plans an add-on option that is off by default and needs the same pairing or token check as the rest of Beacon. Until then, run `mcp-server.cjs` yourself on a machine you control, using either option above. In HTTP mode, always set `MCP_API_KEY` and keep port 3001 on your home network.
-:::
+**For Open Claw / other HTTP MCP clients**, point them at `http://<host>:<port>/mcp` and configure the same bearer or `X-API-Key` header.
 
 ### Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SUPERVISOR_TOKEN` | — | **Required.** HA long-lived access token |
+| `SUPERVISOR_TOKEN` | — | **Required for Home Assistant calls.** HA long-lived access token. Inside the add-on this is the Supervisor token. |
 | `HA_URL` | `http://supervisor/core` | HA URL (change when running outside the add-on) |
 | `DATA_DIR` | `/data` | Beacon data directory (for chore/payout files) |
-| `MCP_TRANSPORT` | `stdio` | Set to `http` for Streamable HTTP transport |
+| `MCP_TRANSPORT` | `stdio` | Set to `http` for Streamable HTTP. The add-on sets this only when `mcp_enabled` is on and the key is valid. |
 | `MCP_PORT` | `3001` | HTTP server port (only in HTTP mode) |
-| `MCP_API_KEY` | — | API key for HTTP auth (optional; open if unset) |
+| `MCP_API_KEY` | — | **Required for HTTP.** At least 32 characters. The process does not listen without it. |
+
+### Add-on options
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `mcp_enabled` | `false` | When `true`, start the HTTP MCP server. |
+| `mcp_api_key` | empty | Password. Required in practice when MCP is on. At least 32 characters. |
 
 ### All 19 tools
 
