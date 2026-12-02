@@ -64,8 +64,14 @@ const store = vi.hoisted(() => {
 
 vi.mock('../api/beacon-store', () => ({
   loadDataSync: () => ({}),
+  // The calendar view-filter migration reads this key while settings load.
+  // It is not the settings document the rest of this test holds open.
+  loadData: async () => ({ hiddenCalendarIds: [] }),
   loadServerData: () => store.load(),
-  saveData: (key: string, data: Record<string, unknown>) => store.save(key, data),
+  saveData: (key: string, data: Record<string, unknown>) => {
+    if (key !== 'beacon-settings') return undefined;
+    return store.save(key, data);
+  },
 }));
 
 async function pump(ms = 0) {

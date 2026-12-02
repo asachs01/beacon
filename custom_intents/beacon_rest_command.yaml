@@ -11,14 +11,10 @@
 # The commands below send Authorization: !secret beacon_token.
 # The header Beacon receives is Authorization: Bearer <token>.
 #
-# Add-on: Beacon writes beacon_token into secrets.yaml at startup when
-# that key is missing. The token is listed under Settings → Devices.
-# Restart Home Assistant after the add-on is running.
-#
-# Standalone: Beacon does not edit Home Assistant's config. Add this to
-# secrets.yaml before you restart Home Assistant, or Home Assistant will
-# not load. Create the token under Settings → Devices → Create access
-# token and copy it once:
+# Beacon does not write secrets.yaml. Open Settings → Voice, copy the
+# YAML line, and paste it into secrets.yaml before you restart Home
+# Assistant, or Home Assistant will not load. The token is shown only
+# to a signed-in session:
 #
 #   beacon_token: "Bearer <paste the token here>"
 #
