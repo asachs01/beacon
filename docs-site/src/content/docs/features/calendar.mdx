@@ -224,10 +224,16 @@ Event blocks use a **pastel** version of the calendar color as the background an
 
 Above the week view, filter pills are displayed for each calendar. Each pill shows a colored dot and the calendar name.
 
-- **Click a pill** to hide that calendar's events from the view
-- **Click again** to show them
-- Hidden calendars show a gray dot instead of their assigned color
-- The filter state is local to the current session (it resets on page reload)
+- **Tap a pill** to hide that calendar's events from the calendar view. The pill stays, with a gray dot and a muted label.
+- **Tap it again** to show them.
+- Beacon remembers your choice after a reload or when you switch screens.
+- The pills only filter the calendar view. The dashboard still shows every calendar you haven't turned off in Settings.
+
+To remove a calendar everywhere, including its pill, turn it off under **Settings → Calendar → Connected Calendars**. Turn it back on there to bring the pill back.
+
+:::note[Upgrading from an earlier version]
+Before this fix ([#184](https://github.com/asachs01/beacon/issues/184)), tapping a pill turned the calendar off in Settings, so its pill disappeared. A calendar you hid that way stays hidden after you update. Turn it back on once under **Settings → Calendar → Connected Calendars**. After that, tapping its pill only filters the view.
+:::
 
 This is useful when you have many calendars and want to focus on a specific family member's schedule.
 
