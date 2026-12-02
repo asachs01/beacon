@@ -74,12 +74,14 @@ export async function loadServerData<T>(key: string): Promise<T | null> {
 }
 
 /**
- * Write to localStorage AND server (fire-and-forget).
+ * Write to localStorage and the server.
+ * The PUT stays fire-and-forget unless `awaitServer` is set, which settings
+ * uses so an older save cannot finish after a newer one.
  */
 export async function saveData<T>(
   key: string,
   data: T,
-  options: { browserStorage?: boolean; serverData?: unknown } = {},
+  options: { browserStorage?: boolean; serverData?: unknown; awaitServer?: boolean } = {},
 ): Promise<void> {
   if (options.browserStorage !== false) {
     try {
@@ -88,15 +90,19 @@ export async function saveData<T>(
       /* localStorage unavailable */
     }
   }
-  if (isAddOn()) {
-    const base = getIngressBasePath();
-    const payload = options.serverData !== undefined ? options.serverData : data;
-    fetch(`${base}/beacon-data/${key}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }).catch(() => {
-      /* server persistence is best-effort */
-    });
-  }
+  if (!isAddOn()) return;
+  const base = getIngressBasePath();
+  const payload = options.serverData !== undefined ? options.serverData : data;
+  const serverWrite = fetch(`${base}/beacon-data/${key}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }).then(async (res) => {
+    await res.text().catch(() => {});
+  }).catch(() => {
+    /* server persistence is best-effort */
+  });
+  // Settings waits so a newer save cannot finish behind an older one.
+  // Other callers keep the previous fire-and-forget timing.
+  if (options.awaitServer) await serverWrite;
 }

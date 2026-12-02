@@ -808,7 +808,8 @@ async function handleDataApi(req, res) {
         const merged = await mergeFamilyMembers(stored, parsed);
         await atomicWriteJson(filePath, merged);
       } else {
-        await fsp.writeFile(filePath, body, 'utf8');
+        // Temp file plus rename, so a GET never reads a half-written JSON file.
+        await atomicWriteJson(filePath, parsed);
       }
       if (key === 'beacon-settings') {
         let parsed = null;

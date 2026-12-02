@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { getConfig } from '../config';
 import { loadDataSync, loadServerData, saveData } from '../api/beacon-store';
 import {
@@ -313,12 +313,27 @@ export function readStoredCalendarLayout(): CalendarLayout {
   return normalizeCalendarLayout(stored.defaultCalendarView);
 }
 
-function persistSettings(settings: BeaconSettings): void {
-  const browserStorage = getConfig().save_config_in_browser && settings.saveConfigInBrowser;
-  if (!browserStorage) {
+/** Coalesce keystrokes so the server receives the latest settings, not every character. */
+export const SETTINGS_SAVE_DELAY_MS = 500;
+
+function browserStorageEnabled(settings: BeaconSettings): boolean {
+  return getConfig().save_config_in_browser && settings.saveConfigInBrowser;
+}
+
+function writeSettingsLocal(settings: BeaconSettings): void {
+  if (!browserStorageEnabled(settings)) {
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    return;
   }
-  saveData(STORAGE_KEY, settings, { browserStorage });
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* ignore */ }
+}
+
+function changedKeys(previous: BeaconSettings, next: BeaconSettings): Partial<BeaconSettings> {
+  const patch: Partial<BeaconSettings> = {};
+  (Object.keys(next) as (keyof BeaconSettings)[]).forEach((key) => {
+    if (next[key] !== previous[key]) patch[key] = next[key] as never;
+  });
+  return patch;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,10 +352,61 @@ function initialSettings(): BeaconSettings {
 export function useSettings() {
   const [settings, setSettingsState] = useState<BeaconSettings>(initialSettings);
   const [loaded, setLoaded] = useState(false);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const loadedRef = useRef(false);
+  /** Bumped on every local edit. A refresh that started earlier must not replace it. */
+  const revisionRef = useRef(0);
+  /** Revision whose server write has finished. Differs from revisionRef while an edit is unsaved. */
+  const ackedRef = useRef(0);
+  const savesInFlightRef = useRef(0);
+  /** Bumped when a queued server write finishes, so a GET that overlapped it is discarded. */
+  const saveEpochRef = useRef(0);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  /** Re-fetch settings from server. */
+  const enqueueServerSave = useCallback((snapshot: BeaconSettings, revision: number) => {
+    savesInFlightRef.current += 1;
+    const run = saveQueueRef.current.then(async () => {
+      try {
+        if (revision !== revisionRef.current) return;
+        await saveData(STORAGE_KEY, snapshot, { browserStorage: false, awaitServer: true });
+        if (revision === revisionRef.current) ackedRef.current = revision;
+      } finally {
+        savesInFlightRef.current -= 1;
+        saveEpochRef.current += 1;
+      }
+    });
+    saveQueueRef.current = run.then(() => undefined, () => undefined);
+  }, []);
+
+  /**
+   * Re-fetch settings from the server. The first read still wins over the
+   * built-in defaults. A later read (tab visible again) is dropped when a
+   * save is in flight, when this copy has unsaved edits, or when the GET
+   * started before the latest save finished — otherwise it would put the
+   * stale server copy back and the persist effect would write it again.
+   */
   const refresh = useCallback(async () => {
+    const revisionAtStart = revisionRef.current;
+    const epochAtStart = saveEpochRef.current;
+    const base = settingsRef.current;
     const serverSettings = await loadSettingsAsync();
+    const editedDuringFetch = revisionRef.current !== revisionAtStart;
+    const localNewer = revisionRef.current !== ackedRef.current;
+    const saveOverlapped = savesInFlightRef.current > 0 || saveEpochRef.current !== epochAtStart;
+
+    if (!loadedRef.current) {
+      const patch = editedDuringFetch ? changedKeys(base, settingsRef.current) : {};
+      loadedRef.current = true;
+      setSettingsState({ ...serverSettings, ...patch });
+      setLoaded(true);
+      return;
+    }
+
+    if (editedDuringFetch || localNewer || saveOverlapped) {
+      setLoaded(true);
+      return;
+    }
     setSettingsState(serverSettings);
     setLoaded(true);
   }, []);
@@ -350,24 +416,37 @@ export function useSettings() {
     refresh();
   }, [refresh]);
 
-  // Re-fetch when the app becomes visible (mirror ha-entity-store pattern)
+  // Re-fetch when the app becomes visible (mirror ha-entity-store pattern).
+  // Hiding flushes a pending edit first, so a tablet that sleeps mid-keystroke
+  // still writes the latest value before the next read.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        void refresh();
+      if (document.hidden) {
+        if (!loadedRef.current || revisionRef.current === ackedRef.current) return;
+        enqueueServerSave(settingsRef.current, revisionRef.current);
+        return;
       }
+      void refresh();
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [refresh]);
+  }, [enqueueServerSave, refresh]);
 
-  // Persist whenever settings change, and publish the reset time the
-  // chore chart and privilege switches read.
+  // Browser cache updates immediately. The server write is debounced and
+  // queued so a slower older PUT cannot land after the latest one.
   useEffect(() => {
-    if (loaded) persistSettings(settings);
-  }, [settings, loaded]);
+    if (!loaded) return;
+    writeSettingsLocal(settings);
+    if (revisionRef.current === ackedRef.current) return;
+    const revision = revisionRef.current;
+    const snapshot = settings;
+    const timer = window.setTimeout(() => {
+      enqueueServerSave(snapshot, revision);
+    }, SETTINGS_SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [settings, loaded, enqueueServerSave]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -377,6 +456,7 @@ export function useSettings() {
   /** Update one or more settings fields. Changes apply immediately. */
   const updateSettings = useCallback(
     (patch: Partial<BeaconSettings>) => {
+      revisionRef.current += 1;
       setSettingsState((prev) => ({ ...prev, ...patch }));
     },
     [],
@@ -384,9 +464,8 @@ export function useSettings() {
 
   /** Reset all settings to defaults (merged with config.yaml values). */
   const resetSettings = useCallback(() => {
-    const defaults = withUnstoredDefaults(buildDefaults(), null);
-    setSettingsState(defaults);
-    persistSettings(defaults);
+    revisionRef.current += 1;
+    setSettingsState(withUnstoredDefaults(buildDefaults(), null));
   }, []);
 
   /** Export current settings as a JSON string. */
@@ -399,6 +478,7 @@ export function useSettings() {
     try {
       const parsed = JSON.parse(json);
       const defaults = buildDefaults();
+      revisionRef.current += 1;
       setSettingsState(withUnstoredDefaults(withNormalizedFonts({ ...defaults, ...parsed }), parsed));
     } catch {
       // invalid JSON — do nothing
