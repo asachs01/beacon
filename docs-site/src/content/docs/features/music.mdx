@@ -120,16 +120,18 @@ If you have multiple media players:
 4. Players currently playing show a "Playing" badge
 5. Click a player to select it
 
-The selected player becomes the active player for all transport and volume controls.
+The selected player becomes the active player for all transport and volume controls. A pick from this dropdown lasts until the app reloads. Leaving Music and coming back keeps it, but it doesn't change your saved default.
 
-From Beacon **1.53.1**, Beacon only controls the player you chose as **Default Player** in **Settings → Integrations**. Picking a different player only from this dropdown isn't enough for its play, pause, skip, and volume buttons to work. If you want to control a different player, make it the Default Player. See [Home Assistant calls Beacon allows](/docs/reference/ha-calls/). If no player is explicitly selected, Beacon automatically selects the first player that is currently playing.
+From Beacon [1.54.9](https://github.com/asachs01/beacon/releases/tag/v1.54.9), Music opens on your Default Player. To choose the player Music opens on every time, set **Default Player** in **Settings → Integrations**. From Beacon **1.53.1**, Beacon also only controls the Default Player. Picking a different player only from this dropdown isn't enough for its play, pause, skip, and volume buttons to work. If you want to control a different player, make it the Default Player. See [Home Assistant calls Beacon allows](/docs/reference/ha-calls/).
 
 ### Player priority
 
-Beacon resolves the active player in this order:
-1. Any player with state `playing`
-2. The explicitly selected player (via the dropdown)
+When Music loads, Beacon picks the active player in this order:
+1. A player that is already playing
+2. Your **Default Player**, if Home Assistant still lists it
 3. The first player in the list
+
+A player you pick from the dropdown stays selected for the rest of that visit. If you change the Default Player in Settings after picking one here, the new default applies the next time the app loads.
 
 ---
 
