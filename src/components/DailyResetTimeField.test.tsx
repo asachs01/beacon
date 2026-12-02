@@ -67,6 +67,7 @@ const settings = {
   defaultCalendarView: 'week',
   defaultCalendar: '',
   permanentlyHiddenCalendars: [],
+  calendarViewFilterMigration: 0,
   guestHiddenCalendars: [],
   calendarColors: {},
   defaultEventDuration: 60,

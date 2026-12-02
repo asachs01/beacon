@@ -32,7 +32,14 @@ const COPY = {
   sidebarPosition: { labelKey: 'settings.appearance.sidebarPositionLabel', description: 'Which edge the navigation sits on.' },
   defaultCalendarView: { labelKey: 'settings.calendar.defaultViewLabel', descriptionKey: 'settings.calendar.defaultViewSublabel' },
   defaultCalendar: { labelKey: 'settings.calendar.defaultCalendarLabel', description: 'Calendar selected when creating an event.' },
-  permanentlyHiddenCalendars: { label: 'Hidden calendars', description: 'Calendar ids hidden from the calendar and dashboard.' },
+  permanentlyHiddenCalendars: {
+    label: 'Hidden calendars',
+    description: 'Calendar ids hidden from the calendar and dashboard. Settings → Calendar is the only place that writes this after the one-time view-filter migration. That migration moves ids already stored here onto the calendar pills as a temporary hide.',
+  },
+  calendarViewFilterMigration: {
+    label: 'Calendar filter migration',
+    description: 'Internal. 0 until the first load moves Hidden calendars into the calendar view filter. 1 after that, so a later Settings hide stays hidden.',
+  },
   guestHiddenCalendars: {
     labelKey: 'settings.calendar.hideFromGuests',
     description: 'Calendar ids left off every calendar view and card while guest mode is on. Default is none, so the per-calendar flag starts off.',
