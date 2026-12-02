@@ -277,8 +277,9 @@ function BeaconApp() {
   // Pill taps toggle this view filter. It persists like the dashboard's
   // saved views and is not settings.permanentlyHiddenCalendars. That list
   // stays a Settings-only choice: it removes the pill and hides the
-  // calendar on the dashboard as well as the calendar view.
-  const { hiddenCalendars, toggleCalendar: handleToggleCalendar } = useCalendarViewFilter();
+  // calendar on the dashboard as well as the calendar view. The first load
+  // moves ids that were already in the list into this filter.
+  const { hiddenCalendars, toggleCalendar: handleToggleCalendar } = useCalendarViewFilter(settingsLoaded);
   const permanentlyHidden = useMemo(
     () => new Set(settings.permanentlyHiddenCalendars),
     [settings.permanentlyHiddenCalendars],

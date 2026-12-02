@@ -11,6 +11,7 @@ import { normalizeCalendarLayout, type CalendarLayout } from '../types';
 import { isAddOn } from '../utils/ha-env';
 import { publishChoreResetTime } from '../api/chore-reset-time';
 import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensors/settings';
+import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -44,9 +45,15 @@ export interface BeaconSettings {
   /**
    * Calendar ids switched off in Settings → Calendar. Hidden on the calendar
    * and the dashboard, and omitted from the filter pills. A pill tap does not
-   * write this list.
+   * write this list. The one-time view-filter migration clears ids that were
+   * already here; hides chosen after that stay.
    */
   permanentlyHiddenCalendars: string[];
+  /**
+   * 0 until the first load moves permanentlyHiddenCalendars into the calendar
+   * view filter. 1 after that load. A later Settings hide is not moved again.
+   */
+  calendarViewFilterMigration: number;
   /**
    * Calendar ids left off every calendar view and card while guest mode is on.
    * Missing ids stay visible. Empty means every calendar's hide flag is off.
@@ -184,6 +191,7 @@ function buildDefaults(): BeaconSettings {
     defaultCalendarView: 'week',
     defaultCalendar: '',
     permanentlyHiddenCalendars: [],
+    calendarViewFilterMigration: 0,
     guestHiddenCalendars: [],
     calendarColors: {},
     defaultEventDuration: 60,
@@ -239,20 +247,36 @@ function buildDefaults(): BeaconSettings {
 // Persistence helpers
 // ---------------------------------------------------------------------------
 
-async function loadSettingsAsync(): Promise<BeaconSettings> {
+function assembleSettings(stored: Partial<BeaconSettings> | null | undefined): BeaconSettings {
   const defaults = buildDefaults();
   const configAllowsBrowserStorage = getConfig().save_config_in_browser;
-  const serverStored = await loadServerData<Partial<BeaconSettings>>(STORAGE_KEY);
-  const stored = serverStored ?? (configAllowsBrowserStorage
-    ? loadDataSync<Partial<BeaconSettings>>(STORAGE_KEY, {})
-    : {});
+  const source = stored ?? {};
   return withUnstoredDefaults(withNormalizedFonts({
     ...defaults,
-    ...stored,
+    ...source,
     // The add-on configuration is authoritative: it can disable browser
     // storage, while the user preference can opt out when config allows it.
-    saveConfigInBrowser: configAllowsBrowserStorage && (stored.saveConfigInBrowser ?? true),
-  }), stored);
+    saveConfigInBrowser: configAllowsBrowserStorage && (source.saveConfigInBrowser ?? true),
+  }), source);
+}
+
+/** Server copy when the add-on has one; otherwise the browser cache. */
+async function readStoredSettings(): Promise<Partial<BeaconSettings>> {
+  const serverStored = await loadServerData<Partial<BeaconSettings>>(STORAGE_KEY);
+  if (serverStored) return serverStored;
+  if (!getConfig().save_config_in_browser) return {};
+  return loadDataSync<Partial<BeaconSettings>>(STORAGE_KEY, {});
+}
+
+async function loadSettingsAsync(): Promise<BeaconSettings> {
+  // Migrate the copy just read, not a local snapshot that could be saved
+  // over a newer server document. The caller persists the result through
+  // the normal settings save.
+  const settings = assembleSettings(await readStoredSettings());
+  return applyCalendarViewFilterMigration(settings, async () => {
+    const latest = await loadServerData<Partial<BeaconSettings>>(STORAGE_KEY);
+    return latest ? assembleSettings(latest) : null;
+  });
 }
 
 /**
