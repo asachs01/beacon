@@ -64,6 +64,7 @@ const store = vi.hoisted(() => {
 
 vi.mock('../api/beacon-store', () => ({
   loadDataSync: () => ({}),
+  loadData: <T,>(_key: string, fallback: T) => Promise.resolve(fallback),
   loadServerData: () => store.load(),
   saveData: (key: string, data: Record<string, unknown>) => store.save(key, data),
 }));
