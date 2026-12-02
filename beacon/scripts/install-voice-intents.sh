@@ -330,12 +330,9 @@ cat <<'CHECKLIST'
      (Settings → Add-ons → Beacon). The rest commands send
      Authorization: !secret beacon_token. The header Beacon receives
      is Authorization: Bearer <token>.
-     Add-on: Beacon writes beacon_token into secrets.yaml on startup
-     when that key is missing. Restart Home Assistant after the add-on
-     is running.
-     Standalone: add this to secrets.yaml BEFORE you restart Home
-     Assistant, or Home Assistant will not load. Create the token under
-     Settings → Devices → Create access token and copy it once:
+     Beacon does not write secrets.yaml. Open Settings → Voice, copy
+     the YAML line, and paste it into secrets.yaml BEFORE you restart
+     Home Assistant, or Home Assistant will not load:
 
        beacon_token: "Bearer <paste the token here>"
      The wall's hold-to-talk button can still complete chores through

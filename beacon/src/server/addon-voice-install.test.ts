@@ -1,33 +1,9 @@
-import { execFileSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const packageRoot = join(here, '../..');
-
-const dirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'beacon-addon-voice-'));
-  dirs.push(dir);
-  return dir;
-}
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 function intentNames(yaml: string): string[] {
   return yaml.split('\n').flatMap((line) => {
@@ -66,9 +42,7 @@ function sentencesByIntent(yaml: string): Record<string, string[]> {
 function slots(sentences: string[]): string[] {
   const found = new Set<string>();
   for (const sentence of sentences) {
-    for (const match of sentence.matchAll(/\{([A-Za-z0-9_]+)\}/g)) {
-      found.add(match[1]);
-    }
+    for (const match of sentence.matchAll(/\{([A-Za-z0-9_]+)\}/g)) found.add(match[1]);
   }
   return [...found].sort();
 }
@@ -88,57 +62,24 @@ function assertBalanced(sentence: string) {
   expect(stack, sentence).toEqual([]);
 }
 
-function voiceInstallFunctions(): string {
-  const runSh = readFileSync(join(packageRoot, 'run.sh'), 'utf8');
-  const start = runSh.indexOf('# beacon-voice-install:begin');
-  const end = runSh.indexOf('# beacon-voice-install:end');
-  if (start < 0 || end <= start) {
-    throw new Error('voice install markers missing from run.sh');
-  }
-  return runSh.slice(start, end);
-}
-
-function runInstaller(env: NodeJS.ProcessEnv, body = 'install_beacon_voice_config'): string {
-  const script = [
-    'set -euo pipefail',
-    'bashio::log.info() { printf \'INFO: %s\\n\' "$*"; }',
-    'bashio::log.warning() { printf \'WARNING: %s\\n\' "$*"; }',
-    voiceInstallFunctions(),
-    body,
-    '',
-  ].join('\n');
-  return execFileSync('bash', ['-c', script], {
-    encoding: 'utf8',
-    env: { ...process.env, ...env },
-  });
-}
-
-function writeMounts(dir: string, mountPoint: string | null): string {
-  const file = join(dir, 'mounts');
-  writeFileSync(file, mountPoint ? `tmpfs ${mountPoint} tmpfs rw 0 0\n` : '');
-  return file;
-}
-
-function writeSources(dir: string): { sentences: string; intents: string } {
-  const sentences = join(dir, 'sentences');
-  mkdirSync(join(sentences, 'en'), { recursive: true });
-  mkdirSync(join(sentences, 'de'), { recursive: true });
-  writeFileSync(join(sentences, 'en', 'beacon.yaml'), 'language: en\n');
-  writeFileSync(join(sentences, 'de', 'beacon.yaml'), 'language: de\n');
-  const intents = join(dir, 'beacon-intent.yaml');
-  writeFileSync(intents, 'BeaconAddItem:\n');
-  return { sentences, intents };
-}
-
-describe('add-on voice sentence install', () => {
-  it('maps the Home Assistant config read-write at the default mount', () => {
+describe('voice sentences stay out of the Home Assistant config mount', () => {
+  it('does not map homeassistant_config', () => {
     const text = readFileSync(join(packageRoot, 'beacon/config.yaml'), 'utf8');
-    const map = text.split(/^map:\s*$/m)[1]?.split(/^\S/m)[0] ?? '';
-    expect(map).toContain('- type: homeassistant_config');
-    expect(map).toContain('read_only: false');
-    expect(map).not.toMatch(/^\s*path:/m);
-    expect(map).not.toContain('type: media');
-    expect(text).toContain('photo_directory: "/media/beacon/photos"');
+    expect(text).not.toMatch(/homeassistant_config/);
+    expect(text).not.toMatch(/^map:\s*$/m);
+  });
+
+  it('does not copy sentences from run.sh or write secrets.yaml', () => {
+    const runSh = readFileSync(join(packageRoot, 'run.sh'), 'utf8');
+    expect(runSh).toBe(readFileSync(join(packageRoot, 'beacon/run.sh'), 'utf8'));
+    expect(runSh).not.toMatch(/custom_sentences|custom_intents|Installed Beacon voice|secrets\.yaml/);
+    const server = readFileSync(join(packageRoot, 'server.js'), 'utf8');
+    expect(server).not.toMatch(/secrets\.yaml|ensureBeaconToken|ha-secrets-token/);
+    for (const name of readdirSync(join(packageRoot, 'lib'))) {
+      if (!name.endsWith('.cjs')) continue;
+      const source = readFileSync(join(packageRoot, 'lib', name), 'utf8');
+      expect(source, name).not.toMatch(/ensureBeaconToken|added beacon_token|writeFile(?:Sync)?\([\s\S]{0,160}secrets\.yaml/);
+    }
   });
 
   it('ships the same intents in German and English, and the image copies that directory', () => {
@@ -171,84 +112,5 @@ describe('add-on voice sentence install', () => {
         'COPY custom_sentences/ /app/custom_sentences/',
       );
     }
-  });
-
-  it('installs into the mounted Home Assistant config and logs that path', () => {
-    const dir = tempDir();
-    const home = join(dir, 'homeassistant');
-    const legacy = join(dir, 'config');
-    mkdirSync(home);
-    mkdirSync(legacy);
-    writeFileSync(join(legacy, 'configuration.yaml'), 'default_config:\n');
-    const sources = writeSources(dir);
-    const output = runInstaller({
-      BEACON_HA_CONFIG_HOMEASSISTANT: home,
-      BEACON_HA_CONFIG_LEGACY: legacy,
-      BEACON_PROC_MOUNTS: writeMounts(dir, home),
-      BEACON_SENTENCES_ROOT: sources.sentences,
-      BEACON_INTENTS_SRC: sources.intents,
-    });
-
-    expect(output).toContain(`INFO: Installing Beacon voice files into ${home}`);
-    expect(output).toContain(`INFO: Installed Beacon voice sentences to ${home}/custom_sentences/en/`);
-    expect(output).toContain(`INFO: Installed Beacon voice sentences to ${home}/custom_sentences/de/`);
-    expect(output).toContain(`INFO: Installed Beacon voice intents to ${home}/custom_intents/`);
-    expect(output).not.toContain('WARNING:');
-    expect(readFileSync(join(home, 'custom_sentences/de/beacon.yaml'), 'utf8')).toBe('language: de\n');
-    expect(readFileSync(join(home, 'custom_intents/beacon.yaml'), 'utf8')).toBe('BeaconAddItem:\n');
-    expect(existsSync(join(legacy, 'custom_sentences'))).toBe(false);
-  });
-
-  it('uses /config only when that directory is a Home Assistant config', () => {
-    const dir = tempDir();
-    const home = join(dir, 'homeassistant');
-    const legacy = join(dir, 'config');
-    mkdirSync(home);
-    mkdirSync(legacy);
-    writeFileSync(join(legacy, 'configuration.yaml'), 'default_config:\n');
-    const sources = writeSources(dir);
-    const env = {
-      BEACON_HA_CONFIG_HOMEASSISTANT: home,
-      BEACON_HA_CONFIG_LEGACY: legacy,
-      BEACON_PROC_MOUNTS: writeMounts(dir, null),
-      BEACON_SENTENCES_ROOT: sources.sentences,
-      BEACON_INTENTS_SRC: sources.intents,
-    };
-
-    const output = runInstaller(env);
-    expect(output).toContain(`INFO: Installing Beacon voice files into ${legacy}`);
-    expect(existsSync(join(legacy, 'custom_sentences/en/beacon.yaml'))).toBe(true);
-    expect(existsSync(join(legacy, 'custom_sentences/de/beacon.yaml'))).toBe(true);
-    expect(existsSync(join(home, 'custom_sentences'))).toBe(false);
-
-    rmSync(join(legacy, 'configuration.yaml'));
-    const bare = tempDir();
-    const bareLegacy = join(bare, 'config');
-    mkdirSync(join(bareLegacy, 'custom_sentences/en'), { recursive: true });
-    const warned = runInstaller({
-      ...env,
-      BEACON_HA_CONFIG_LEGACY: bareLegacy,
-      BEACON_PROC_MOUNTS: writeMounts(bare, null),
-    });
-    expect(warned).toContain('WARNING: Home Assistant config is not mounted, so Beacon voice sentences were not installed.');
-    expect(warned).not.toContain('Installed Beacon voice sentences');
-    expect(existsSync(join(bareLegacy, 'custom_sentences/en/beacon.yaml'))).toBe(false);
-  });
-
-  it('treats configuration.yaml under the homeassistant path as a real config when mounts cannot be read', () => {
-    const dir = tempDir();
-    const home = join(dir, 'homeassistant');
-    mkdirSync(home);
-    writeFileSync(join(home, 'configuration.yaml'), 'default_config:\n');
-    const sources = writeSources(dir);
-    const output = runInstaller({
-      BEACON_HA_CONFIG_HOMEASSISTANT: home,
-      BEACON_HA_CONFIG_LEGACY: join(dir, 'missing-config'),
-      BEACON_PROC_MOUNTS: join(dir, 'no-such-mounts'),
-      BEACON_SENTENCES_ROOT: sources.sentences,
-      BEACON_INTENTS_SRC: sources.intents,
-    });
-    expect(output).toContain(`INFO: Installing Beacon voice files into ${home}`);
-    expect(existsSync(join(home, 'custom_sentences/de/beacon.yaml'))).toBe(true);
   });
 });

@@ -10,6 +10,7 @@ import {
   ListChecks,
   Info,
   Smartphone,
+  Mic,
   Check,
   Pencil,
   Trash2,
@@ -43,6 +44,7 @@ import { guestPinProblem } from '../display/guest-mode';
 import { familyPinConfigured, normalizePin } from '../display/hidden-gesture';
 import { verifyFamilyPin } from '../api/verify-pin';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
+import { VoiceSetupSettings } from './VoiceSetupSettings';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,6 +57,7 @@ type SettingsSection =
   | 'calendar'
   | 'integrations'
   | 'display'
+  | 'voice'
   | 'devices'
   | 'chores'
   | 'about';
@@ -92,6 +95,7 @@ const NAV_ITEMS: Array<{ id: SettingsSection; labelKey: TranslationKey; icon: Re
   { id: 'calendar', labelKey: 'settings.nav.calendar', icon: <CalendarDays size={18} /> },
   { id: 'integrations', labelKey: 'settings.nav.integrations', icon: <Plug size={18} /> },
   { id: 'display', labelKey: 'settings.nav.display', icon: <Monitor size={18} /> },
+  { id: 'voice', labelKey: 'settings.nav.voice', icon: <Mic size={18} /> },
   { id: 'devices', labelKey: 'settings.nav.devices', icon: <Smartphone size={18} /> },
   { id: 'chores', labelKey: 'settings.nav.chores', icon: <ListChecks size={18} /> },
   { id: 'about', labelKey: 'settings.nav.about', icon: <Info size={18} /> },
@@ -437,6 +441,8 @@ export function SettingsView({
         return renderIntegrations();
       case 'display':
         return renderDisplay();
+      case 'voice':
+        return <VoiceSetupSettings />;
       case 'devices':
         return <PairedDevicesSettings />;
       case 'chores':

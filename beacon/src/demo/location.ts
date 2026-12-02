@@ -24,6 +24,7 @@ const SECTIONS = [
   'calendar',
   'integrations',
   'display',
+  'voice',
   'devices',
   'chores',
   'about',
