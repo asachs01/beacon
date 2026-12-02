@@ -119,7 +119,7 @@ Content-Type: application/json
 
 ### Examples
 
-The header Beacon receives is `Authorization: Bearer <token>`. On the add-on, Beacon writes `beacon_token` into `secrets.yaml` at startup when that key is missing. On a standalone install, add that secret **before** you restart Home Assistant. See [Access tokens for automations](/docs/getting-started/pairing/#access-tokens-for-automations).
+The header Beacon receives is `Authorization: Bearer <token>`. Copy the `beacon_token` line from **Settings → Voice** into `secrets.yaml` before you restart Home Assistant. See [Access tokens for automations](/docs/getting-started/pairing/#access-tokens-for-automations).
 
 ```bash
 # Add a grocery item
@@ -371,7 +371,7 @@ The intents reference these entities by default. Create or rename them to match:
 
 If your entities have different names, edit the installed YAML files in your HA config directory (`custom_intents/beacon.yaml` and `custom_sentences/en/beacon.yaml`).
 
-Chores do not use a todo list. `BeaconCompleteChore` and `BeaconCompleteChoreByPerson` call `rest_command.beacon_complete_chore`, which POSTs to `/beacon-action/complete-chore`. `BeaconChoreStatus` and `BeaconChoreStatusByPerson` call `rest_command.beacon_chores_left`, which GETs `/beacon-action/chores-left`. The install script copies `beacon_rest_command.yaml` and, when it can, adds the `rest_command` and `intent_script` includes to `configuration.yaml`. Replace `ADDON_SLUG` in that rest command file with the slug from the add-on page URL. The commands use `Authorization: !secret beacon_token`. The header Beacon receives is `Authorization: Bearer <token>`. On the add-on, Beacon writes that secret at startup when it is missing. On a standalone install, add `beacon_token` to `secrets.yaml` **before** you restart Home Assistant. See [Press-to-talk](/docs/features/press-to-talk/) for the upgrade steps.
+Chores do not use a todo list. `BeaconCompleteChore` and `BeaconCompleteChoreByPerson` call `rest_command.beacon_complete_chore`, which POSTs to `/beacon-action/complete-chore`. `BeaconChoreStatus` and `BeaconChoreStatusByPerson` call `rest_command.beacon_chores_left`, which GETs `/beacon-action/chores-left`. The install script copies `beacon_rest_command.yaml` and, when it can, adds the `rest_command` and `intent_script` includes to `configuration.yaml`. Replace `ADDON_SLUG` in that rest command file with the slug from the add-on page URL. The commands use `Authorization: !secret beacon_token`. The header Beacon receives is `Authorization: Bearer <token>`. Copy the line from **Settings → Voice** into `secrets.yaml` before you restart Home Assistant. The add-on does not mount or edit Home Assistant's config. **Settings → Voice** also downloads `config/custom_sentences/en/beacon.yaml`, `config/custom_sentences/de/beacon.yaml`, and `config/custom_intents/beacon.yaml`. Copy each file into the Home Assistant config at that path, then restart Home Assistant or reload conversation. See [Press-to-talk](/docs/features/press-to-talk/) for the upgrade steps.
 
 ### Customizing
 

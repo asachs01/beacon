@@ -498,6 +498,11 @@
 }
 
 /* --- Button styles for settings --- */
+a.settings-btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
 .settings-btn {
   padding: 8px 18px;
   border: 1px solid var(--border);

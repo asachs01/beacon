@@ -16,10 +16,6 @@ panel_icon: mdi:calendar-clock
 panel_title: Beacon
 homeassistant_api: true
 auth_api: true
-# Writable Home Assistant config. Supervisor mounts this at /homeassistant.
-map:
-  - type: homeassistant_config
-    read_only: false
 options:
   family_name: "My Family"
   ha_token: ""

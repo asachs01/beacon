@@ -44,7 +44,7 @@ Content-Type: application/json
 | `mark <chore> as done` / `I finished <chore>` / `<name> finished <chore>` | Completes a Beacon chore in FamilyStore |
 | `check off <item>` / `complete <item>` / `finish <item>` | Marks a todo item as completed |
 
-The header Beacon receives is `Authorization: Bearer <token>`. On the add-on, Beacon writes `beacon_token` into `secrets.yaml` at startup when that key is missing. On a standalone install, add that secret **before** you restart Home Assistant.
+The header Beacon receives is `Authorization: Bearer <token>`. Copy the `beacon_token` line from Settings → Voice into `secrets.yaml` before you restart Home Assistant. Beacon does not write that file.
 
 ```bash
 # Add an item
@@ -351,8 +351,16 @@ beacon/scripts/install-voice-intents.sh /config
 beacon/scripts/install-voice-intents.sh --dry-run /config
 ```
 
-The script copies these files into your HA config:
-- `custom_sentences/en/beacon.yaml` -- sentence patterns that HA Assist will recognize
+The add-on does not mount or edit Home Assistant's config. In Beacon, open Settings → Voice and download the English sentences, the German sentences, and the intent handlers. Copy them into the Home Assistant config:
+
+- `config/custom_sentences/en/beacon.yaml`
+- `config/custom_sentences/de/beacon.yaml`
+- `config/custom_intents/beacon.yaml`
+
+Paste the secrets line from that same screen into `secrets.yaml`. Restart Home Assistant, or reload conversation, after the sentence files are in place. A new `rest_command` still needs a full restart.
+
+You can also run the included install script on your HA machine. The script copies these files into your HA config:
+- `custom_sentences/en/beacon.yaml` and `custom_sentences/de/beacon.yaml` -- sentence patterns that HA Assist will recognize
 - `custom_intents/beacon.yaml` -- intent handlers that call HA services in response
 - `beacon_rest_command.yaml` -- the `rest_command` used to complete Beacon chores and read what's left
 
