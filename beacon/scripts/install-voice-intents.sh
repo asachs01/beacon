@@ -133,8 +133,14 @@ install_file() {
   echo "Installed: $dest"
 }
 
-# ── Install custom sentences ────────────────────────────────────
-install_file "$SENTENCES_SRC" "$HA_CONFIG/custom_sentences/en/beacon.yaml"
+# ── Install custom sentences (one directory per language) ───────
+SENTENCES_ROOT="$ADDON_DIR/custom_sentences"
+for lang_dir in "$SENTENCES_ROOT"/*; do
+  [ -d "$lang_dir" ] || continue
+  [ -f "$lang_dir/beacon.yaml" ] || continue
+  lang="$(basename "$lang_dir")"
+  install_file "$lang_dir/beacon.yaml" "$HA_CONFIG/custom_sentences/$lang/beacon.yaml"
+done
 
 # ── Install custom intents ──────────────────────────────────────
 install_file "$INTENTS_SRC" "$HA_CONFIG/custom_intents/beacon.yaml"
@@ -349,7 +355,8 @@ cat <<'CHECKLIST'
 
      If your entities have different names, edit the installed files:
        - Custom intents:   /config/custom_intents/beacon.yaml
-       - Custom sentences: /config/custom_sentences/en/beacon.yaml
+       - Custom sentences: /config/custom_sentences/<language>/beacon.yaml
+         English and German ship as en/beacon.yaml and de/beacon.yaml.
 
   3. TIMER HELPER — Create a Timer helper in HA:
      Settings > Devices & Services > Helpers > + Create Helper > Timer

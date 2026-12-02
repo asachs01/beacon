@@ -100,6 +100,7 @@ describe('install-voice-intents.sh configuration.yaml wiring', () => {
     expect(output).toMatch(/ha core check:/);
     expect(output).toContain('Restart Home Assistant');
     expect(existsSync(join(dir, 'custom_sentences/en/beacon.yaml'))).toBe(true);
+    expect(existsSync(join(dir, 'custom_sentences/de/beacon.yaml'))).toBe(true);
     expect(existsSync(join(dir, 'custom_intents/beacon.yaml'))).toBe(true);
     expect(existsSync(join(dir, 'beacon_rest_command.yaml'))).toBe(true);
 
@@ -192,6 +193,7 @@ describe('install-voice-intents.sh configuration.yaml wiring', () => {
     expect(backups(dir)).toEqual([]);
     expect(existsSync(join(dir, 'beacon_rest_command.yaml'))).toBe(false);
     expect(existsSync(join(dir, 'custom_sentences/en/beacon.yaml'))).toBe(false);
+    expect(existsSync(join(dir, 'custom_sentences/de/beacon.yaml'))).toBe(false);
     expect(output).toContain('Dry run. No files will be written.');
     expect(output).toContain(`Dry run: would append these lines to ${configPath}:`);
     expect(output).toContain(REST_INCLUDE);
