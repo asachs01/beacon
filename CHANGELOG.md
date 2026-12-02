@@ -1,3 +1,13 @@
+## [1.54.9](https://github.com/asachs01/beacon/compare/v1.54.8...v1.54.9) (2026-12-02)
+
+
+### Bug Fixes
+
+* **addon:** opt-in MCP server with API key auth ([#183](https://github.com/asachs01/beacon/issues/183)) ([#191](https://github.com/asachs01/beacon/issues/191)) ([6b24d97](https://github.com/asachs01/beacon/commit/6b24d97f1f89cc0969c231b275751a6ce1ca2329))
+* **calendar:** filter pill tap toggles visibility instead of hiding permanently ([#184](https://github.com/asachs01/beacon/issues/184)) ([#188](https://github.com/asachs01/beacon/issues/188)) ([e71cd45](https://github.com/asachs01/beacon/commit/e71cd45aa493c2ab40c72849127e36cf2248098c))
+* **magic-import:** read picked files before resetting the input ([#185](https://github.com/asachs01/beacon/issues/185)) ([#187](https://github.com/asachs01/beacon/issues/187)) ([969380b](https://github.com/asachs01/beacon/commit/969380b288aaedf7efe52b050795dd4c2e39d99d))
+* **music:** honor default player and stop stale settings refresh from reverting saves ([#179](https://github.com/asachs01/beacon/issues/179)) ([#192](https://github.com/asachs01/beacon/issues/192)) ([0548d8a](https://github.com/asachs01/beacon/commit/0548d8aebd62f68ddb0f6dfb5a032ae9ee9faf7e))
+
 ## [1.54.8](https://github.com/asachs01/beacon/compare/v1.54.7...v1.54.8) (2026-12-01)
 
 
