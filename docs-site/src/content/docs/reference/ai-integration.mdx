@@ -215,7 +215,9 @@ The server exposes:
 http://your-beacon-host:3001/mcp
 ```
 
-**For the Beacon HA add-on**, the MCP HTTP server can be exposed alongside the web UI. Set `MCP_TRANSPORT=http` in the add-on configuration to enable it on port 3001.
+:::note[Not available in the Home Assistant add-on yet]
+The add-on doesn't start the MCP server, and setting `MCP_TRANSPORT=http` in the add-on configuration doesn't turn it on ([#183](https://github.com/asachs01/beacon/issues/183)). A future release plans an add-on option that is off by default and needs the same pairing or token check as the rest of Beacon. Until then, run `mcp-server.cjs` yourself on a machine you control, using either option above. In HTTP mode, always set `MCP_API_KEY` and keep port 3001 on your home network.
+:::
 
 ### Environment variables
 
