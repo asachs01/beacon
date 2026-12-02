@@ -16,6 +16,7 @@ import { EventModal, EventFormData } from './components/EventModal';
 import { FamilyFilter } from './components/FamilyFilter';
 import { SettingsView } from './components/SettingsView';
 import { readStoredCalendarLayout, useSettings } from './hooks/useSettings';
+import { hiddenCalendarIdsForView, useCalendarViewFilter } from './hooks/useCalendarViewFilter';
 import { useAppliedFonts } from './hooks/useAppliedFonts';
 import { ChoresView } from './components/ChoresView';
 import { Leaderboard } from './components/Leaderboard';
@@ -273,22 +274,27 @@ function BeaconApp() {
     setTheme(settings.themeId);
   }, [settings.themeId, setTheme]);
 
-  // Calendar-view visibility state. Seeded from the Settings-level
-  // permanentlyHiddenCalendars list (source of truth) so calendars disabled
-  // in Settings → Calendar are hidden here too, and kept in sync whenever
-  // that setting changes (e.g. edited in another tab/session) rather than
-  // only on first mount.
-  const [hiddenCalendars, setHiddenCalendars] = useState<Set<string>>(
+  // Pill taps toggle this view filter. It persists like the dashboard's
+  // saved views and is not settings.permanentlyHiddenCalendars. That list
+  // stays a Settings-only choice: it removes the pill and hides the
+  // calendar on the dashboard as well as the calendar view.
+  const { hiddenCalendars, toggleCalendar: handleToggleCalendar } = useCalendarViewFilter();
+  const permanentlyHidden = useMemo(
     () => new Set(settings.permanentlyHiddenCalendars),
+    [settings.permanentlyHiddenCalendars],
+  );
+  const calendarsHiddenInView = useMemo(
+    () => hiddenCalendarIdsForView(hiddenCalendars, settings.permanentlyHiddenCalendars),
+    [hiddenCalendars, settings.permanentlyHiddenCalendars],
   );
 
-  useEffect(() => {
-    setHiddenCalendars(new Set(settings.permanentlyHiddenCalendars));
-  }, [settings.permanentlyHiddenCalendars]);
-
-  const visibleEvents = useMemo(
-    () => screenEvents.filter((event) => !hiddenCalendars.has(event.calendarId)),
-    [screenEvents, hiddenCalendars],
+  const dashboardEvents = useMemo(
+    () => screenEvents.filter((event) => !permanentlyHidden.has(event.calendarId)),
+    [screenEvents, permanentlyHidden],
+  );
+  const calendarEvents = useMemo(
+    () => screenEvents.filter((event) => !calendarsHiddenInView.has(event.calendarId)),
+    [screenEvents, calendarsHiddenInView],
   );
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -459,22 +465,6 @@ function BeaconApp() {
       : eventRangesRef.current;
     void colorRefreshRef.current.refetchRanges(ranges);
   }, [settings.calendarColors, members]);
-
-  const handleToggleCalendar = useCallback((calendarId: string) => {
-    setHiddenCalendars(prev => {
-      const next = new Set(prev);
-      if (next.has(calendarId)) {
-        next.delete(calendarId);
-      } else {
-        next.add(calendarId);
-      }
-      // Persist to Settings so the Calendar-view selection survives
-      // navigation/remount and reload — settings.permanentlyHiddenCalendars
-      // is the single source of truth for calendar visibility.
-      updateSettings({ permanentlyHiddenCalendars: Array.from(next) });
-      return next;
-    });
-  }, [updateSettings]);
 
   const handleEventClick = useCallback((event: CalendarEvent) => {
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
@@ -892,7 +882,7 @@ function BeaconApp() {
         {activeView === 'dashboard' ? (
           <>
             <DashboardView
-              events={visibleEvents}
+              events={dashboardEvents}
               weather={weather}
               chores={settings.choresEnabled ? chores : []}
               completedChoreIds={completedChoreIds}
@@ -1044,6 +1034,7 @@ function BeaconApp() {
               <FamilyFilter
                 calendars={screenCalendars}
                 hiddenCalendars={hiddenCalendars}
+                permanentlyHiddenCalendars={settings.permanentlyHiddenCalendars}
                 onToggle={handleToggleCalendar}
               />
             </div>
@@ -1054,7 +1045,7 @@ function BeaconApp() {
                 {calendarLayout === 'month' ? (
                   <MonthCalendar
                     events={screenEvents}
-                    hiddenCalendars={hiddenCalendars}
+                    hiddenCalendars={calendarsHiddenInView}
                     onEventClick={handleEventClick}
                     onSlotClick={handleSlotClick}
                     allowCreate={guest.canSee('createEvents')}
@@ -1068,7 +1059,7 @@ function BeaconApp() {
                 ) : (
                   <WeekCalendar
                     events={screenEvents}
-                    hiddenCalendars={hiddenCalendars}
+                    hiddenCalendars={calendarsHiddenInView}
                     onEventClick={handleEventClick}
                     onSlotClick={handleSlotClick}
                     onEventReschedule={guest.canSee('editEvents') ? handleEventReschedule : undefined}
@@ -1082,7 +1073,7 @@ function BeaconApp() {
                 )}
               </div>
               <CalendarSidebar
-                events={visibleEvents}
+                events={calendarEvents}
                 chores={settings.choresEnabled ? chores : []}
                 completedChoreIds={completedChoreIds}
                 onToggleChore={handleToggleChore}

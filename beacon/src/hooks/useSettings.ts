@@ -41,6 +41,11 @@ export interface BeaconSettings {
   /** Layout shown when the calendar tab opens. The switcher can change it for the session. */
   defaultCalendarView: CalendarLayout;
   defaultCalendar: string;
+  /**
+   * Calendar ids switched off in Settings → Calendar. Hidden on the calendar
+   * and the dashboard, and omitted from the filter pills. A pill tap does not
+   * write this list.
+   */
   permanentlyHiddenCalendars: string[];
   /**
    * Calendar ids left off every calendar view and card while guest mode is on.
