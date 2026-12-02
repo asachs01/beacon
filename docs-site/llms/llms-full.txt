@@ -32,7 +32,7 @@ Covers Home Assistant add-on vs standalone Docker (`HA_URL` and `HA_TOKEN` from 
 ### Pairing a device
 URL: __SITE_URL__/docs/getting-started/pairing/
 
-From [v1.54.0](https://github.com/asachs01/beacon/releases/tag/v1.54.0). A device that opens Beacon directly on its port (Docker, standalone, or a hand-mapped add-on port) pairs once with the family PIN or a 6-digit code. Opening Beacon from the Home Assistant sidebar, and the Android app's built-in dashboard, do not pair. `HA_BROWSER_TOKEN` is ignored. Automations and `rest_command`s send `Authorization: !secret beacon_token` (the add-on writes it to `secrets.yaml` automatically; on standalone, create one under Settings → Devices → Create access token and add it before restarting Home Assistant). Settings → Devices has Rotate pairing code. From [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3), the public `runtime-config.js` file contains the family name, theme, and auto dark mode setting; it never contains a token. Update to [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3) or later. Advisory: [GHSA-rj98-fx8p-896h](https://github.com/asachs01/beacon/security/advisories/GHSA-rj98-fx8p-896h).
+From [v1.54.0](https://github.com/asachs01/beacon/releases/tag/v1.54.0). A device that opens Beacon directly on its port (Docker, standalone, or a hand-mapped add-on port) pairs once with the family PIN or a 6-digit code. Opening Beacon from the Home Assistant sidebar, and the Android app's built-in dashboard, do not pair. `HA_BROWSER_TOKEN` is ignored. Automations and `rest_command`s send `Authorization: !secret beacon_token`. Create a token under Settings → Devices → Create access token, add it to Home Assistant's `secrets.yaml`, then restart Home Assistant. Settings → Devices has Rotate pairing code. From [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3), the public `runtime-config.js` file contains the family name, theme, and auto dark mode setting; it never contains a token. Update to [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3) or later. Advisory: [GHSA-rj98-fx8p-896h](https://github.com/asachs01/beacon/security/advisories/GHSA-rj98-fx8p-896h).
 
 ### Android app
 URL: __SITE_URL__/docs/getting-started/android/
@@ -107,7 +107,7 @@ Shopping lists from built-in local lists, Home Assistant to-do entities, or AnyL
 ### Photos
 URL: __SITE_URL__/docs/features/photos/
 
-Photo sources include a local `photo_directory`, any Home Assistant media-source folder (useful for Immich, a NAS, or album_slideshow), and Google Photos shared-album links. For Google Photos, paste one or more link-shared album URLs (`https://photos.google.com/share/...`) in Settings > Photos. Beacon's server downloads the pictures into `/data/photo-cache/google/`, refreshes about 15 seconds after startup and then every 6 hours (or when you press Refresh now), and skips videos. This depends on the unofficial HTML of Google's public share page. If a refresh cannot fetch or parse the page, the last successful download stays on the frame and Settings shows a warning with that timestamp.
+Photo sources include any Home Assistant media-source folder (top-level only, up to 1,000 photos per folder, from [v1.54.8](https://github.com/asachs01/beacon/releases/tag/v1.54.8); useful for Immich, a NAS, or album_slideshow) and Google Photos shared-album links. For Google Photos, paste one or more link-shared album URLs (`https://photos.google.com/share/...`) in Settings > Photos. Beacon's server downloads the pictures into `/data/photo-cache/google/`, refreshes about 15 seconds after startup and then every 6 hours (or when you press Refresh now), and skips videos. This depends on the unofficial HTML of Google's public share page. If a refresh cannot fetch or parse the page, the last successful download stays on the frame and Settings shows a warning with that timestamp.
 
 ### Screen Saver
 URL: __SITE_URL__/docs/features/screensaver/
@@ -161,6 +161,6 @@ Questions and setup help go to [Discussions Q&A](https://github.com/asachs01/bea
 - [Configuration](__SITE_URL__/docs/customization/configuration/): Add-on options and environment variables.
 - [Themes](__SITE_URL__/docs/customization/themes/): Built-in themes and auto dark mode.
 - [Fonts](__SITE_URL__/docs/customization/fonts/): Custom heading and body fonts.
-- [AI integration](__SITE_URL__/docs/reference/ai-integration/): MCP server tools for LLM agents, including meal-plan updates, plus voice/Assist notes.
+- [AI integration](__SITE_URL__/docs/reference/ai-integration/): MCP server for standalone installs (not yet in the add-on); in HTTP mode, set `MCP_API_KEY`. Includes meal-plan updates, plus voice/Assist notes.
 - [API reference](__SITE_URL__/docs/reference/api-reference/): HTTP API.
 - [Contributing](__SITE_URL__/docs/reference/contributing/): How to contribute.

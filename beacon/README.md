@@ -93,7 +93,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser. Beacon work
 
 From [v1.50.1](https://github.com/asachs01/beacon/releases/tag/v1.50.1), a standalone Docker container can also connect to Home Assistant when you set `HA_URL` (the base address, with no `/api`) and `HA_TOKEN` (a long-lived access token). Do not set `SUPERVISOR_TOKEN` in that mode. See the [deployment guide](https://beaconfamily.app/docs/getting-started/deployment/).
 
-From [v1.54.0](https://github.com/asachs01/beacon/releases/tag/v1.54.0), a device that opens Beacon directly on its port (Docker, standalone, or a hand-mapped add-on port) pairs once with the family PIN or a 6-digit code. Opening Beacon from the Home Assistant sidebar, and the Android app's built-in dashboard, do not pair. `HA_BROWSER_TOKEN` is ignored. Automations and `rest_command`s send `Authorization: !secret beacon_token` (the add-on writes it to `secrets.yaml` automatically; on standalone, create one under Settings → Devices → Create access token and add it before restarting Home Assistant). Settings → Devices has Rotate pairing code. From [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3), the public `runtime-config.js` file contains the family name, theme, and auto dark mode setting; it never contains a token. Update to [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3) or later. Advisory: [GHSA-rj98-fx8p-896h](https://github.com/asachs01/beacon/security/advisories/GHSA-rj98-fx8p-896h). See the [pairing guide](https://beaconfamily.app/docs/getting-started/pairing/).
+From [v1.54.0](https://github.com/asachs01/beacon/releases/tag/v1.54.0), a device that opens Beacon directly on its port (Docker, standalone, or a hand-mapped add-on port) pairs once with the family PIN or a 6-digit code. Opening Beacon from the Home Assistant sidebar, and the Android app's built-in dashboard, do not pair. `HA_BROWSER_TOKEN` is ignored. Automations and `rest_command`s send `Authorization: !secret beacon_token`. Create a token under Settings → Devices → Create access token, add it to Home Assistant's `secrets.yaml`, then restart Home Assistant. Settings → Devices has Rotate pairing code. From [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3), the public `runtime-config.js` file contains the family name, theme, and auto dark mode setting; it never contains a token. Update to [v1.54.3](https://github.com/asachs01/beacon/releases/tag/v1.54.3) or later. Advisory: [GHSA-rj98-fx8p-896h](https://github.com/asachs01/beacon/security/advisories/GHSA-rj98-fx8p-896h). See the [pairing guide](https://beaconfamily.app/docs/getting-started/pairing/).
 
 ## Configuration
 
@@ -112,7 +112,7 @@ Additional settings (themes, family members, chores, calendar sources, list prov
 - **Home Assistant native** — deep integration with calendars, media players, lists, weather, and more
 - **Works standalone** — built-in local calendar, task lists, and shopping lists work without HA
 - **Fully themeable** — 8+ themes with automatic dark mode
-- **Voice & LLM ready** — MCP server, voice API, and HA custom sentences for hands-free control
+- **Voice & LLM ready** — MCP server for standalone installs (not yet in the add-on), voice API, and HA custom sentences for hands-free control
 
 ## Built With
 
@@ -127,7 +127,7 @@ Additional settings (themes, family members, chores, calendar sources, list prov
 ## Documentation
 
 - [Getting Started Guide](docs/getting-started.md) -- full walkthrough with screenshots
-- [AI and Voice Control](docs/ai-integration.md) -- voice API, MCP server for LLM agents, HA Assist custom sentences
+- [AI and Voice Control](docs/ai-integration.md) -- voice API, MCP server for standalone installs (not yet in the add-on), HA Assist custom sentences
 - [Contributing Guide](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 - [Security Policy](SECURITY.md)
