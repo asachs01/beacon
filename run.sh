@@ -87,21 +87,76 @@ if ! grep -q 'runtime-config.js' "${INDEX_HTML}"; then
   sed -i 's|</head>|<script src="./runtime-config.js"></script></head>|' "${INDEX_HTML}"
 fi
 
-# Install Beacon voice intents into HA config (idempotent). /config is the
-# Supervisor share; skip it when this container is not an add-on.
+# beacon-voice-install:begin
+# Copy shipped voice files into the Home Assistant config directory.
+# homeassistant_config is mounted at /homeassistant. /config is only used
+# when that directory is itself a Home Assistant config (configuration.yaml),
+# which is what the deprecated `config` map did. Overrides exist so tests
+# can point the same checks at temporary directories.
+ha_path_is_mounted() {
+  local path="$1"
+  local mounts="${BEACON_PROC_MOUNTS:-/proc/mounts}"
+  [ -r "${mounts}" ] || return 1
+  awk -v target="${path}" '$2 == target { found=1 } END { exit !found }' "${mounts}"
+}
+
+ha_config_dir() {
+  local homeassistant="${BEACON_HA_CONFIG_HOMEASSISTANT:-/homeassistant}"
+  local legacy="${BEACON_HA_CONFIG_LEGACY:-/config}"
+  if ha_path_is_mounted "${homeassistant}" || [ -f "${homeassistant}/configuration.yaml" ]; then
+    printf '%s\n' "${homeassistant}"
+    return 0
+  fi
+  if [ -f "${legacy}/configuration.yaml" ]; then
+    printf '%s\n' "${legacy}"
+    return 0
+  fi
+  return 1
+}
+
+install_beacon_voice_files() {
+  local dest_root="$1"
+  local sentences_root="${BEACON_SENTENCES_ROOT:-/app/custom_sentences}"
+  local intents_src="${BEACON_INTENTS_SRC:-/app/custom_intents/beacon.yaml}"
+  local lang src installed=0
+
+  for src in "${sentences_root}"/*; do
+    [ -d "${src}" ] || continue
+    [ -f "${src}/beacon.yaml" ] || continue
+    lang="$(basename "${src}")"
+    mkdir -p "${dest_root}/custom_sentences/${lang}"
+    cp "${src}/beacon.yaml" "${dest_root}/custom_sentences/${lang}/beacon.yaml"
+    bashio::log.info "Installed Beacon voice sentences to ${dest_root}/custom_sentences/${lang}/"
+    installed=1
+  done
+
+  if [ -f "${intents_src}" ]; then
+    mkdir -p "${dest_root}/custom_intents"
+    cp "${intents_src}" "${dest_root}/custom_intents/beacon.yaml"
+    bashio::log.info "Installed Beacon voice intents to ${dest_root}/custom_intents/"
+    installed=1
+  fi
+
+  if [ "${installed}" -eq 0 ]; then
+    bashio::log.warning "No Beacon voice files were found to install into ${dest_root}."
+  fi
+}
+
+install_beacon_voice_config() {
+  local dest
+  if dest="$(ha_config_dir)"; then
+    bashio::log.info "Installing Beacon voice files into ${dest}"
+    install_beacon_voice_files "${dest}"
+  else
+    bashio::log.warning "Home Assistant config is not mounted, so Beacon voice sentences were not installed. Expected the homeassistant_config mount at /homeassistant, or /config/configuration.yaml when that directory is the Home Assistant config."
+  fi
+}
+# beacon-voice-install:end
+
+# Install Beacon voice files only in add-on mode. Skip the copy when this
+# container is standalone and has no Home Assistant config mounted.
 if [ "${ADDON_MODE}" -eq 1 ]; then
-  VOICE_SENTENCES_SRC="${APP_DIR}/custom_sentences/en/beacon.yaml"
-  VOICE_INTENTS_SRC="${APP_DIR}/custom_intents/beacon.yaml"
-  if [ -f "${VOICE_SENTENCES_SRC}" ]; then
-    mkdir -p /config/custom_sentences/en
-    cp "${VOICE_SENTENCES_SRC}" /config/custom_sentences/en/beacon.yaml
-    bashio::log.info "Installed Beacon voice sentences to /config/custom_sentences/en/"
-  fi
-  if [ -f "${VOICE_INTENTS_SRC}" ]; then
-    mkdir -p /config/custom_intents
-    cp "${VOICE_INTENTS_SRC}" /config/custom_intents/beacon.yaml
-    bashio::log.info "Installed Beacon voice intents to /config/custom_intents/"
-  fi
+  install_beacon_voice_config
 
   bashio::log.info "Starting Beacon server on port 3000 (API proxy enabled)..."
 else
