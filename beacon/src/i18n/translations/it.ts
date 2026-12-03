@@ -318,6 +318,8 @@ export const it: Record<TranslationKey, string> = {
   'settings.appearance.left': 'Sinistra',
   'settings.appearance.right': 'Destra',
   'settings.appearance.bottom': 'In basso',
+  'settings.appearance.sidebarTabsTitle': 'Schede della barra laterale',
+  'settings.appearance.sidebarTabsDesc': 'Disattiva le schede che non usi. Spariscono dalla barra laterale e dalla barra delle schede del telefono su ogni schermo.',
   'settings.appearance.advancedDashboardLabel': 'Bacheca avanzata',
   'settings.appearance.advancedDashboardSublabel': 'Attiva widget e layout della bacheca personalizzabili',
 

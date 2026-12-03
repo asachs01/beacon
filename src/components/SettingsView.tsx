@@ -44,11 +44,22 @@ import { guestPinProblem } from '../display/guest-mode';
 import { familyPinConfigured, normalizePin } from '../display/hidden-gesture';
 import { verifyFamilyPin } from '../api/verify-pin';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
+import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
 import { VoiceSetupSettings } from './VoiceSetupSettings';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+
+/** Screens offered as the Default View, in sidebar order. */
+const DEFAULT_VIEW_OPTIONS: Array<{ value: BeaconSettings['defaultView']; labelKey: TranslationKey }> = [
+  { value: 'dashboard', labelKey: 'nav.dashboard' },
+  { value: 'calendar', labelKey: 'nav.calendar' },
+  { value: 'grocery', labelKey: 'nav.grocery' },
+  { value: 'tasks', labelKey: 'nav.tasks' },
+  { value: 'music', labelKey: 'nav.music' },
+  { value: 'photos', labelKey: 'nav.photos' },
+];
 
 type SettingsSection =
   | 'general'
@@ -482,12 +493,12 @@ export function SettingsView({
             onChange={(e) => onUpdateSettings({ defaultView: e.target.value as BeaconSettings['defaultView'] })}
             style={{ maxWidth: 180 }}
           >
-            <option value="dashboard">{t('nav.dashboard')}</option>
-            <option value="calendar">{t('nav.calendar')}</option>
-            <option value="grocery">{t('nav.grocery')}</option>
-            <option value="tasks">{t('nav.tasks')}</option>
-            <option value="music">{t('nav.music')}</option>
-            <option value="photos">{t('nav.photos')}</option>
+            {DEFAULT_VIEW_OPTIONS
+              // A tab hidden under Appearance isn't offered, unless it's the saved choice.
+              .filter(({ value }) => value === settings.defaultView || !settings.hiddenTabs.includes(value))
+              .map(({ value, labelKey }) => (
+                <option key={value} value={value}>{t(labelKey)}</option>
+              ))}
           </select>
         </div>
         <div className="settings-row">
@@ -699,6 +710,32 @@ export function SettingsView({
             onChange={(v) => onUpdateSettings({ sidebarPosition: v })}
           />
         </div>
+      </div>
+
+      <div className="settings-group">
+        <div className="settings-group-title">{t('settings.appearance.sidebarTabsTitle')}</div>
+        <p className="settings-tabs-desc">{t('settings.appearance.sidebarTabsDesc')}</p>
+        {SIDEBAR_TABS.map((item) => {
+          const shown = !settings.hiddenTabs.includes(item.id);
+          const lastShown = shown && settings.hiddenTabs.length >= SIDEBAR_TABS.length - 1;
+          return (
+            <div key={item.id} className="settings-row">
+              <div className="settings-row-label settings-tab-label">
+                {item.icon}
+                <span>{t(item.labelKey)}</span>
+              </div>
+              <Toggle
+                checked={shown}
+                disabled={lastShown}
+                onChange={(show) => {
+                  const next = settings.hiddenTabs.filter((id) => id !== item.id);
+                  if (!show) next.push(item.id);
+                  onUpdateSettings({ hiddenTabs: next });
+                }}
+              />
+            </div>
+          );
+        })}
       </div>
 
       <FontSettings

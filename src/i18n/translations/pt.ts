@@ -318,6 +318,8 @@ export const pt: Record<TranslationKey, string> = {
   'settings.appearance.left': 'Esquerda',
   'settings.appearance.right': 'Direita',
   'settings.appearance.bottom': 'Baixo',
+  'settings.appearance.sidebarTabsTitle': 'Abas da barra lateral',
+  'settings.appearance.sidebarTabsDesc': 'Desative as abas que você não usa. Elas saem da barra lateral e da barra de abas do celular em todas as telas.',
   'settings.appearance.advancedDashboardLabel': 'Painel avançado',
   'settings.appearance.advancedDashboardSublabel': 'Ativa widgets e esquemas de painel personalizáveis',
 

@@ -318,6 +318,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.appearance.left': '왼쪽',
   'settings.appearance.right': '오른쪽',
   'settings.appearance.bottom': '아래쪽',
+  'settings.appearance.sidebarTabsTitle': '사이드바 탭',
+  'settings.appearance.sidebarTabsDesc': '사용하지 않는 탭을 끄세요. 모든 화면의 사이드바와 휴대폰 탭 바에서 사라집니다.',
   'settings.appearance.advancedDashboardLabel': '고급 대시보드',
   'settings.appearance.advancedDashboardSublabel': '사용자 지정 가능한 대시보드 위젯과 레이아웃을 활성화합니다',
 

@@ -35,6 +35,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `headingFont` | Heading font | `FontSelection` | builtin: fraunces | Heading face. Defaults to Fraunces, the face Beacon shipped with. |
 | `bodyFont` | Body font | `FontSelection` | builtin: inter | Body face. Defaults to Inter, the face Beacon shipped with. |
 | `sidebarPosition` | Sidebar Position | `'left' / 'right' / 'bottom'` | left | Which edge the navigation sits on. |
+| `hiddenTabs` | Sidebar Tabs | `HideableTab[]` | [] | Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. A hidden view cannot be opened from the keyboard or by a beacon_navigate event; a screen showing it moves to the default view. |
 
 ### Calendar
 

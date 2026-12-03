@@ -17,8 +17,9 @@ import {
 } from 'lucide-react';
 import beaconIcon from '../assets/beacon-app-icon.svg';
 import { useTranslation, type TranslationKey } from '../i18n';
+import { isTabHidden, splitMobileTabs, type HideableTab } from '../display/hidden-tabs';
 
-export type SidebarView = 'dashboard' | 'calendar' | 'chores' | 'grocery' | 'meals' | 'tasks' | 'leaderboard' | 'music' | 'photos' | 'timer' | 'weather' | 'settings';
+export type SidebarView = HideableTab | 'settings';
 
 interface SidebarProps {
   activeView: SidebarView;
@@ -26,18 +27,20 @@ interface SidebarProps {
   position?: 'left' | 'right' | 'bottom';
   /** Guest mode hides Settings. Family and reward edits live there. */
   showSettings?: boolean;
+  /** Tabs switched off under Settings → Appearance. Settings itself always shows. */
+  hiddenTabs?: readonly string[];
 }
 
 const ICON_SIZE = 24;
 const STROKE_WIDTH = 1.5;
 
-interface NavItem {
-  id: SidebarView;
+export interface NavItem {
+  id: HideableTab;
   icon: React.ReactNode;
   labelKey: TranslationKey;
 }
 
-const NAV_ITEMS: NavItem[] = [
+export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', icon: <LayoutDashboard size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.dashboard' },
   { id: 'calendar', icon: <Calendar size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.calendar' },
   { id: 'chores', icon: <ListChecks size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.chores' },
@@ -51,20 +54,21 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'weather', icon: <CloudSun size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.weather' },
 ];
 
-/** Items shown directly in the mobile bottom tab bar */
-const MOBILE_TAB_IDS: SidebarView[] = ['dashboard', 'calendar', 'chores', 'music'];
-
 export function Sidebar({
   activeView,
   onChangeView,
   position = 'left',
   showSettings = true,
+  hiddenTabs = [],
 }: SidebarProps) {
   const { t } = useTranslation();
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
-  const mobileTabItems = NAV_ITEMS.filter((item) => MOBILE_TAB_IDS.includes(item.id));
-  const mobileOverflowItems = NAV_ITEMS.filter((item) => !MOBILE_TAB_IDS.includes(item.id));
+  const navItems = NAV_ITEMS.filter((item) => !isTabHidden(hiddenTabs, item.id));
+  const mobileSplit = splitMobileTabs(navItems.map((item) => item.id));
+  const mobileTabItems = navItems.filter((item) => mobileSplit.bar.includes(item.id));
+  const mobileOverflowItems = navItems.filter((item) => mobileSplit.more.includes(item.id));
+  const showMore = mobileOverflowItems.length > 0 || showSettings;
 
   const handleMobileNav = (view: SidebarView) => {
     onChangeView(view);
@@ -86,7 +90,7 @@ export function Sidebar({
 
         {/* Main nav icons */}
         <div className="sidebar-nav-group">
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -134,6 +138,7 @@ export function Sidebar({
           </button>
         ))}
         {/* More button */}
+        {showMore && (
         <button
           type="button"
           className={`mobile-tab ${mobileMoreOpen ? 'mobile-tab--active' : ''}`}
@@ -143,6 +148,7 @@ export function Sidebar({
           <MoreHorizontal size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />
           <span className="mobile-tab-label">{t('nav.more')}</span>
         </button>
+        )}
 
         {/* Overflow menu */}
         {mobileMoreOpen && (

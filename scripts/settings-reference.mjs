@@ -30,6 +30,10 @@ const COPY = {
   headingFont: { labelKey: 'settings.appearance.headingFontLabel' },
   bodyFont: { labelKey: 'settings.appearance.bodyFontLabel' },
   sidebarPosition: { labelKey: 'settings.appearance.sidebarPositionLabel', description: 'Which edge the navigation sits on.' },
+  hiddenTabs: {
+    labelKey: 'settings.appearance.sidebarTabsTitle',
+    description: 'Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. A hidden view cannot be opened from the keyboard or by a beacon_navigate event; a screen showing it moves to the default view.',
+  },
   defaultCalendarView: { labelKey: 'settings.calendar.defaultViewLabel', descriptionKey: 'settings.calendar.defaultViewSublabel' },
   defaultCalendar: { labelKey: 'settings.calendar.defaultCalendarLabel', description: 'Calendar selected when creating an event.' },
   permanentlyHiddenCalendars: {

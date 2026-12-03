@@ -318,6 +318,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.appearance.left': '左',
   'settings.appearance.right': '右',
   'settings.appearance.bottom': '下',
+  'settings.appearance.sidebarTabsTitle': 'サイドバーのタブ',
+  'settings.appearance.sidebarTabsDesc': '使わないタブをオフにします。すべての画面のサイドバーとスマートフォンのタブバーから消えます。',
   'settings.appearance.advancedDashboardLabel': '高度なダッシュボード',
   'settings.appearance.advancedDashboardSublabel': 'カスタマイズ可能なダッシュボードウィジェットとレイアウトを有効にします',
 

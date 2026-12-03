@@ -12,6 +12,7 @@ import { isAddOn } from '../utils/ha-env';
 import { publishChoreResetTime } from '../api/chore-reset-time';
 import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensors/settings';
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
+import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -37,6 +38,13 @@ export interface BeaconSettings {
   /** Body face. Defaults to Inter, the face Beacon shipped with. */
   bodyFont: FontSelection;
   sidebarPosition: 'left' | 'right' | 'bottom';
+  /**
+   * Tabs left out of the sidebar, the phone's bottom bar and its More menu.
+   * Shared by every screen. Settings can't be hidden, and at least one other
+   * tab stays. A hidden view can't be opened from the keyboard or by an
+   * automation; a screen showing it moves to the default view.
+   */
+  hiddenTabs: HideableTab[];
 
   // Calendar
   /** Layout shown when the calendar tab opens. The switcher can change it for the session. */
@@ -187,6 +195,7 @@ function buildDefaults(): BeaconSettings {
     headingFont: DEFAULT_HEADING_FONT,
     bodyFont: DEFAULT_BODY_FONT,
     sidebarPosition: 'left',
+    hiddenTabs: [],
 
     defaultCalendarView: 'week',
     defaultCalendar: '',
@@ -333,6 +342,7 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     headingFont: normalizeFontSelection(settings.headingFont, DEFAULT_HEADING_FONT),
     bodyFont: normalizeFontSelection(settings.bodyFont, DEFAULT_BODY_FONT),
     defaultCalendarView: normalizeCalendarLayout(settings.defaultCalendarView),
+    hiddenTabs: normalizeHiddenTabs(settings.hiddenTabs),
   };
 }
 
