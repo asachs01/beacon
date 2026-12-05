@@ -772,6 +772,7 @@ export const it: Record<TranslationKey, string> = {
   'onboarding.urlError': 'L\'URL deve iniziare con http:// o https://',
   'onboarding.connectionFailed': 'Connessione fallita (HTTP {status}). Controlla l\'URL e riprova.',
   'onboarding.notReachable': 'Impossibile raggiungere Home Assistant. Verifica l\'URL e assicurati che sia accessibile.',
+  'onboarding.corsBlocked': 'Home Assistant ha risposto ma ha bloccato questa app. Aggiungi {origin} a cors_allowed_origins sotto http: in configuration.yaml, poi riavvia Home Assistant.',
   'onboarding.tokenRequired': 'Inserisci il tuo token di accesso.',
 
   // ---- meals ----

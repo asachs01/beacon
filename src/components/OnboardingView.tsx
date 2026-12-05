@@ -233,7 +233,21 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
         setUrlError(t('onboarding.connectionFailed', { status: response.status }));
       }
     } catch {
-      setUrlError(t('onboarding.notReachable'));
+      // A CORS block and an unreachable host both throw here. An opaque
+      // no-cors request still resolves when the server answered, so we can
+      // tell the user which one it is.
+      let answered = false;
+      try {
+        await fetch(`${trimmed}/api/`, { method: 'HEAD', mode: 'no-cors' });
+        answered = true;
+      } catch {
+        answered = false;
+      }
+      setUrlError(
+        answered
+          ? t('onboarding.corsBlocked', { origin: window.location.origin })
+          : t('onboarding.notReachable'),
+      );
     } finally {
       setConnecting(false);
     }

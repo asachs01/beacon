@@ -772,6 +772,7 @@ export const nl: Record<TranslationKey, string> = {
   'onboarding.urlError': 'URL moet beginnen met http:// of https://',
   'onboarding.connectionFailed': 'Verbinding mislukt (HTTP {status}). Controleer de URL en probeer opnieuw.',
   'onboarding.notReachable': 'Kan Home Assistant niet bereiken. Controleer de URL en zorg ervoor dat het toegankelijk is.',
+  'onboarding.corsBlocked': 'Home Assistant antwoordde maar blokkeerde deze app. Voeg {origin} toe aan cors_allowed_origins onder http: in configuration.yaml en herstart Home Assistant.',
   'onboarding.tokenRequired': 'Voer je toegangstoken in.',
 
   // ---- meals ----
