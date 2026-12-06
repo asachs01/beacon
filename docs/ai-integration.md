@@ -393,7 +393,7 @@ The sentence files use HA's [custom sentence syntax](https://www.home-assistant.
 - `{item}` -- captures a text slot
 - Multiple sentence patterns per intent
 
-To add your own phrasings, edit `/config/custom_sentences/en/beacon.yaml`. For example, to add a Spanish translation, create `/config/custom_sentences/es/beacon.yaml` with the same intent names but Spanish sentence patterns.
+To add your own phrasings, edit `custom_sentences/en/beacon.yaml` (or `custom_sentences/de/beacon.yaml`) inside your Home Assistant config folder. For example, to add a Spanish translation, create `custom_sentences/es/beacon.yaml` in the same folder with the same intent names but Spanish sentence patterns.
 
 ### How intent handlers work
 

@@ -89,7 +89,7 @@ describe('voice sentences stay out of the Home Assistant config mount', () => {
     expect(english).toBe(readFileSync(join(packageRoot, 'beacon/custom_sentences/en/beacon.yaml'), 'utf8'));
     expect(english).toMatch(/^language:\s*en\s*$/m);
     expect(german).toMatch(/^language:\s*de\s*$/m);
-    expect(german).toContain('öffne den {view}');
+    expect(german).toContain('(zeig[e] [mir]|öffne) [(den|die|das)] {view}');
 
     const englishNames = intentNames(english);
     const germanNames = intentNames(german);
