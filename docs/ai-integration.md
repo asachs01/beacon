@@ -119,9 +119,17 @@ When a list or media player command is recognized, Beacon resolves the entity by
 
 The MCP (Model Context Protocol) server exposes Beacon's features as structured tools that LLM agents (Claude Code, Claude Desktop, etc.) can call directly. This is the best approach for AI-powered automation where the LLM decides which actions to take.
 
-### Setup
+The published setup guide is [AI and Voice Control](https://beaconfamily.app/docs/reference/ai-integration/#mcp-server-for-llm-agents).
 
-Add the Beacon MCP server to your client's configuration. For Claude Code:
+**Security.** Turning MCP on gives whoever holds the key control of Home Assistant through Beacon. The process uses the Supervisor token. Treat the key like a long-lived access token.
+
+### Home Assistant add-on
+
+MCP is off by default. It starts only when `mcp_enabled` is on, `mcp_api_key` is at least 32 characters, and you map host port `3001/tcp` (the add-on ships that port as `null`). If the option is on and the key is missing or too short, the add-on logs an error and does not listen. Every HTTP request needs `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+
+### stdio (local process)
+
+stdio does not open a port and does not check the API key. For Claude Code:
 
 ```bash
 claude mcp add beacon -- node /path/to/beacon/mcp-server.cjs
@@ -144,6 +152,10 @@ Or add it to your MCP config file (`mcp-config.json`):
 }
 ```
 
+### Standalone HTTP
+
+`MCP_TRANSPORT=http` or `--http` refuses to listen unless `MCP_API_KEY` is at least 32 characters. An empty key is not an open server.
+
 ### Environment variables
 
 | Variable | Default | Description |
@@ -151,6 +163,9 @@ Or add it to your MCP config file (`mcp-config.json`):
 | `SUPERVISOR_TOKEN` | (none) | **Required.** A Home Assistant long-lived access token |
 | `HA_URL` | `http://supervisor/core` | HA base URL. Change this if running outside the add-on container |
 | `DATA_DIR` | `/data` | Path to Beacon's persistent data directory (for chore data) |
+| `MCP_TRANSPORT` | `stdio` | `http` for the HTTP transport |
+| `MCP_PORT` | `3001` | HTTP port |
+| `MCP_API_KEY` | (none) | **Required for HTTP.** At least 32 characters, or the process does not listen |
 
 To create a long-lived access token: open your HA profile page (click your name in the sidebar), scroll to "Long-lived access tokens", and create one.
 

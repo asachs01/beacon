@@ -26,6 +26,12 @@ if ! diff -q server.js beacon/server.js > /dev/null 2>&1; then
   exit 1
 fi
 
+if ! diff -q mcp-server.cjs beacon/mcp-server.cjs > /dev/null 2>&1; then
+  echo "❌ ERROR: beacon/mcp-server.cjs is out of sync with root mcp-server.cjs"
+  echo "Run: cp mcp-server.cjs beacon/mcp-server.cjs"
+  exit 1
+fi
+
 if ! diff -rq lib beacon/lib > /dev/null 2>&1; then
   echo "❌ ERROR: beacon/lib/ is out of sync with root lib/"
   echo "Run: rsync -av --delete lib/ beacon/lib/"

@@ -11,6 +11,8 @@
 # and the page keeps calling this server so a browser that cannot reach
 # HA_URL still works.
 
+APP_DIR="${BEACON_APP_DIR:-/app}"
+
 ADDON_MODE=0
 if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
   ADDON_MODE=1
@@ -29,6 +31,8 @@ if [ "${ADDON_MODE}" -eq 1 ]; then
   PHOTO_DIRECTORY="$(bashio::config 'photo_directory' 2>/dev/null || echo '/media/beacon/photos')"
   PHOTO_INTERVAL="$(bashio::config 'photo_interval' 2>/dev/null || echo '30')"
   SCREEN_SAVER_TIMEOUT="$(bashio::config 'screen_saver_timeout' 2>/dev/null || echo '5')"
+  MCP_ENABLED="$(bashio::config 'mcp_enabled' 2>/dev/null || echo 'false')"
+  MCP_API_KEY="$(bashio::config 'mcp_api_key' 2>/dev/null || echo '')"
 
   # Log token status
   if [ -n "${HA_TOKEN}" ]; then
@@ -53,6 +57,8 @@ else
   PHOTO_DIRECTORY="${PHOTO_DIRECTORY:-/media/beacon/photos}"
   PHOTO_INTERVAL="${PHOTO_INTERVAL:-30}"
   SCREEN_SAVER_TIMEOUT="${SCREEN_SAVER_TIMEOUT:-5}"
+  MCP_ENABLED="${MCP_ENABLED:-false}"
+  MCP_API_KEY="${MCP_API_KEY:-}"
   # Keep a provided HA_URL. Bind an empty value when it was never set: the
   # Supervisor shell runs with nounset, and an unbound HA_URL aborts startup
   # before the UI can be served.
@@ -69,14 +75,14 @@ export HA_URL FAMILY_NAME SAVE_CONFIG_IN_BROWSER THEME AUTO_DARK_MODE \
 # theme, and auto dark mode. The shell loads the rest from
 # GET /beacon-api/runtime-config after a session or ingress.
 # The Home Assistant token stays in the server environment.
-CONFIG_JS="/app/dist/runtime-config.js"
+CONFIG_JS="${APP_DIR}/dist/runtime-config.js"
 node -e "
-  const { renderRuntimeConfig } = require('/app/lib/runtime-config.cjs');
-  require('fs').writeFileSync(process.argv[1], renderRuntimeConfig(process.env));
-" "${CONFIG_JS}"
+  const { renderRuntimeConfig } = require(process.argv[1]);
+  require('fs').writeFileSync(process.argv[2], renderRuntimeConfig(process.env));
+" "${APP_DIR}/lib/runtime-config.cjs" "${CONFIG_JS}"
 
 # Inject the runtime-config script tag into index.html if not already present
-INDEX_HTML="/app/dist/index.html"
+INDEX_HTML="${APP_DIR}/dist/index.html"
 if ! grep -q 'runtime-config.js' "${INDEX_HTML}"; then
   sed -i 's|</head>|<script src="./runtime-config.js"></script></head>|' "${INDEX_HTML}"
 fi
@@ -84,8 +90,8 @@ fi
 # Install Beacon voice intents into HA config (idempotent). /config is the
 # Supervisor share; skip it when this container is not an add-on.
 if [ "${ADDON_MODE}" -eq 1 ]; then
-  VOICE_SENTENCES_SRC="/app/custom_sentences/en/beacon.yaml"
-  VOICE_INTENTS_SRC="/app/custom_intents/beacon.yaml"
+  VOICE_SENTENCES_SRC="${APP_DIR}/custom_sentences/en/beacon.yaml"
+  VOICE_INTENTS_SRC="${APP_DIR}/custom_intents/beacon.yaml"
   if [ -f "${VOICE_SENTENCES_SRC}" ]; then
     mkdir -p /config/custom_sentences/en
     cp "${VOICE_SENTENCES_SRC}" /config/custom_sentences/en/beacon.yaml
@@ -101,4 +107,68 @@ if [ "${ADDON_MODE}" -eq 1 ]; then
 else
   echo "Starting Beacon server on port 3000 (standalone)..."
 fi
-exec node /app/server.js
+
+# disabled | refused | start
+mcp_gate() {
+  local enabled="$1"
+  local key="$2"
+  if [ "$enabled" != "true" ]; then
+    echo disabled
+    return 0
+  fi
+  if [ "${#key}" -lt 32 ]; then
+    echo refused
+    return 0
+  fi
+  echo start
+}
+
+log_info() {
+  if [ "${ADDON_MODE}" -eq 1 ]; then
+    bashio::log.info "$1"
+  else
+    echo "$1"
+  fi
+}
+
+log_error() {
+  if [ "${ADDON_MODE}" -eq 1 ]; then
+    bashio::log.error "$1"
+  else
+    echo "$1" >&2
+  fi
+}
+
+# Start MCP only when the option is on and the key is long enough.
+# A crash restarts after 2s. Exit 78 is a configuration refusal: do not loop.
+MCP_DECISION="$(mcp_gate "${MCP_ENABLED}" "${MCP_API_KEY}")"
+case "${MCP_DECISION}" in
+  disabled)
+    log_info "MCP server is disabled."
+    ;;
+  refused)
+    log_error "MCP is enabled but mcp_api_key is missing or shorter than 32 characters. The MCP server will not start."
+    ;;
+  start)
+    log_info "Starting MCP HTTP server on port ${MCP_PORT:-3001}."
+    (
+      while true; do
+        code=0
+        MCP_TRANSPORT=http \
+        MCP_PORT="${MCP_PORT:-3001}" \
+        MCP_API_KEY="${MCP_API_KEY}" \
+          node "${APP_DIR}/mcp-server.cjs" || code=$?
+        if [ "$code" -eq 78 ]; then
+          echo "[beacon] MCP server refused to start (exit 78). Not restarting." >&2
+          exit 0
+        fi
+        echo "[beacon] MCP server exited with status ${code}. Restarting in 2s." >&2
+        sleep 2
+      done
+    ) &
+    ;;
+esac
+
+# The key is for the MCP process. The main server does not need it.
+unset MCP_API_KEY
+exec node "${APP_DIR}/server.js"
