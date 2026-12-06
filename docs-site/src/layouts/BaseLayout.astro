@@ -9,6 +9,7 @@ interface Props {
   ogImage?: string;
   ogType?: string;
   twitterCard?: string;
+  noindex?: boolean;
 }
 
 const {
@@ -17,7 +18,8 @@ const {
   canonicalURL,
   ogImage,
   ogType,
-  twitterCard
+  twitterCard,
+  noindex = false
 } = Astro.props;
 ---
 
@@ -27,9 +29,11 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#f7a832" />
+    <meta name="color-scheme" content="light dark" />
     <SEOHead
       title={title}
       description={description}
@@ -37,6 +41,7 @@ const {
       ogImage={ogImage}
       ogType={ogType}
       twitterCard={twitterCard}
+      noindex={noindex}
     />
     <script is:inline>
       // Restore theme + dark mode before first paint to prevent flash
@@ -44,15 +49,23 @@ const {
         var theme = localStorage.getItem('td-theme');
         if (theme) document.documentElement.setAttribute('data-theme', theme);
         else document.documentElement.setAttribute('data-theme', 'beacon');
+        // Light and dark follow the app: an explicit choice wins, otherwise
+        // follow the device's light/dark setting (and keep following it).
         var dark = localStorage.getItem('td-dark');
-        // Default to dark mode for Beacon theme (it's designed dark-first)
-        if (dark === 'true' || dark === null) {
-          document.documentElement.classList.add('dark');
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        var useDark = dark === null ? !!(mq && mq.matches) : dark === 'true';
+        document.documentElement.classList.toggle('dark', useDark);
+        if (dark === null && mq && mq.addEventListener) {
+          mq.addEventListener('change', function(e) {
+            if (localStorage.getItem('td-dark') === null) {
+              document.documentElement.classList.toggle('dark', e.matches);
+            }
+          });
         }
       })();
     </script>
   </head>
-  <body class="min-h-screen flex flex-col">
+  <body class="min-h-screen flex flex-col" data-pagefind-ignore={noindex ? "all" : undefined}>
     <slot />
     <script is:inline>
       // Copy code button for all pre blocks

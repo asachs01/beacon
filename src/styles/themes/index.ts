@@ -8,6 +8,19 @@ export interface Theme {
     textSecondary: string;
     gridLines: string;
     accent: string;
+    /**
+     * Text and icons drawn on `accent`. Beacon Dark and Beacon Light set
+     * #101d3c because white on brand gold (#f7a832) is about 1.98:1.
+     * Other themes omit this and keep white (or the control's own fallback).
+     */
+    accentForeground?: string;
+    /**
+     * Gold used as text or an icon. Beacon Light uses #9a5b00 so it clears
+     * 3:1 on #f8fafc and #f1f5f9. Beacon Dark uses #f7a832, the same as
+     * brand gold, because that gold already passes on the dark surfaces.
+     * Other themes omit this and keep their own accent for text.
+     */
+    brandText?: string;
     headerBg: string;
     todayHighlight: string;
     shadow: string;

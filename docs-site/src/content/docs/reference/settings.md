@@ -42,7 +42,8 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | --- | --- | --- | --- | --- |
 | `defaultCalendarView` | Default Calendar View | `'week' / 'month'` | week | Week or month shown when you open the calendar |
 | `defaultCalendar` | Default Calendar | `string` | (empty) | Calendar selected when creating an event. |
-| `permanentlyHiddenCalendars` | Hidden calendars | `string[]` | [] | Calendar ids hidden from the calendar and dashboard. |
+| `permanentlyHiddenCalendars` | Hidden calendars | `string[]` | [] | Calendar ids hidden from the calendar and dashboard. Settings → Calendar is the only place that writes this after the one-time view-filter migration. That migration moves ids already stored here onto the calendar pills as a temporary hide. |
+| `calendarViewFilterMigration` | Calendar filter migration | `number` | 0 | Internal. 0 until the first load moves Hidden calendars into the calendar view filter. 1 after that, so a later Settings hide stays hidden. |
 | `guestHiddenCalendars` | Hide from guests | `string[]` | [] | Calendar ids left off every calendar view and card while guest mode is on. Default is none, so the per-calendar flag starts off. |
 | `calendarColors` | Calendar colors | `Record<string, string>` | {} | Chosen color for each calendar id. Overrides the automatic palette. |
 | `defaultEventDuration` | Default Event Duration | `30 / 60 / 120` | 60 minutes | Length of a new timed event. |
@@ -131,3 +132,5 @@ These are the options in `beacon/config.yaml`, which Home Assistant uses for the
 | `photo_directory` | Source Directory | string | /media/beacon/photos | A /media path, or any Home Assistant media-source id. Browse to pick a folder. Uses add-on option `photo_directory` when Home Assistant provides it. |
 | `photo_interval` | Slideshow Interval | integer | 30 | Seconds between photo changes. Uses add-on option `photo_interval` when Home Assistant provides it. |
 | `screen_saver_timeout` | Screen Saver After | integer | 5 | Minutes before screen saver activates. Uses add-on option `screen_saver_timeout` when Home Assistant provides it. |
+| `mcp_enabled` | MCP server | boolean | false | Off by default. When on, the add-on starts the MCP HTTP server on port 3001 inside the container. Map a host port before anything outside Home Assistant can connect. Whoever holds the API key can control Home Assistant through Beacon. |
+| `mcp_api_key` | MCP API key | password (optional) | (empty) | Required when the MCP server is on. At least 32 characters. Clients send it as Authorization: Bearer or X-API-Key. The server does not listen without a key that long. |

@@ -129,6 +129,7 @@ a:focus:not(:focus-visible) {
 /* --- Sidebar width variable --- */
 :root {
   --sidebar-width: 64px;
+  --mobile-tab-bar-height: 72px;
 }
 
 /* --- Main Layout (sidebar + content grid) --- */
@@ -167,6 +168,33 @@ a:focus:not(:focus-visible) {
   grid-column: 2;
   border-left: 1px solid var(--border-subtle);
   border-right: none;
+}
+
+/* --- Floating action slots ---
+   Every fixed corner control (press-to-talk, Import, quick add, demo badge)
+   reads these instead of guessing the nav size, so they clear the rail, the
+   bottom tab bar and the device safe area together. */
+.beacon {
+  --fab-left: calc(16px + env(safe-area-inset-left, 0px));
+  --fab-right: calc(24px + env(safe-area-inset-right, 0px));
+  --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  --voice-assist-size: 52px;
+}
+
+/* Phones (<=768px) hide the rail; the media block below resets these. */
+@media (min-width: 769px) {
+  .beacon--sidebar-left:not(.beacon--compact) {
+    --fab-left: calc(var(--sidebar-width) + 16px + env(safe-area-inset-left, 0px));
+  }
+
+  .beacon--sidebar-right:not(.beacon--compact) {
+    --fab-right: calc(var(--sidebar-width) + 24px + env(safe-area-inset-right, 0px));
+  }
+}
+
+.beacon--sidebar-bottom,
+.beacon--compact {
+  --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Sidebar BOTTOM */
@@ -338,6 +366,8 @@ a:focus:not(:focus-visible) {
   background: var(--bg-sidebar, #f0eeeb);
   padding: 12px 0;
   height: 100vh;
+  min-height: 0;
+  overflow: hidden;
   z-index: 15;
 }
 
@@ -367,6 +397,22 @@ a:focus:not(:focus-visible) {
 
 .sidebar-nav-group--bottom {
   margin-top: auto;
+  flex-shrink: 0;
+}
+
+/* When many views are enabled on a short screen, the main list scrolls
+   (no visible scrollbar) and the logo, divider and Settings stay put. */
+.sidebar-nav-group:not(.sidebar-nav-group--bottom) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sidebar-nav-group:not(.sidebar-nav-group--bottom)::-webkit-scrollbar {
+  display: none;
 }
 
 .sidebar-divider {
@@ -397,7 +443,7 @@ a:focus:not(:focus-visible) {
 
 .sidebar-icon--active {
   background: color-mix(in srgb, var(--accent, #3b82f6) 15%, transparent);
-  color: var(--accent, #3b82f6);
+  color: var(--color-brand-text, var(--accent, #3b82f6));
 }
 
 .sidebar-icon--active::before {
@@ -919,12 +965,14 @@ a:focus:not(:focus-visible) {
 .event-details-popover-btn--primary {
   background: var(--accent, #3b82f6);
   border-color: var(--accent, #3b82f6);
-  color: #fff;
+  color: var(--color-on-accent, #fff);
 }
 
 .event-details-popover-btn--primary:hover {
   background: var(--accent-hover, #2563eb);
   border-color: var(--accent-hover, #2563eb);
+  /* Hover fill is the blue fallback, not brand gold, so white stays readable. */
+  color: #fff;
 }
 
 /* Column Headers */
@@ -1320,7 +1368,7 @@ a:focus:not(:focus-visible) {
 .drag-ghost-title {
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--accent, #3b82f6);
+  color: var(--color-brand-text, var(--accent, #3b82f6));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1441,10 +1489,13 @@ a:focus:not(:focus-visible) {
 }
 
 /* --- Demo Badge --- */
+/* Bottom centre: the bottom-left corner belongs to press-to-talk and Import. */
 .demo-badge {
   position: fixed;
-  bottom: 24px;
-  left: 24px;
+  bottom: var(--fab-bottom, 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
   background: var(--bg-surface);
   color: var(--text-muted);
   font-size: 0.65rem;
@@ -1742,6 +1793,140 @@ a:focus:not(:focus-visible) {
   display: none;
 }
 
+/* --- Bottom tab bar (phones, and Sidebar position = Bottom at any width) --- */
+.mobile-tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--mobile-tab-bar-height);
+  background: var(--bg-surface, #ffffff);
+  border-top: 1px solid var(--border, #e5e5e5);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+  z-index: 90;
+  align-items: stretch;
+  justify-content: space-around;
+  padding: 8px 4px 0;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+}
+
+.mobile-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  transition: color var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-tab--active {
+  color: var(--color-brand-text, var(--accent, #3b82f6));
+  position: relative;
+}
+
+.mobile-tab--active::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent, #3b82f6);
+}
+
+.mobile-tab-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* --- Mobile overflow menu --- */
+.mobile-more-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  z-index: 99;
+}
+
+.mobile-more-menu {
+  position: fixed;
+  bottom: var(--mobile-tab-bar-height);
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+  padding: 8px 0 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  animation: slide-up 200ms ease;
+}
+
+.mobile-more-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px 12px;
+}
+
+.mobile-more-title {
+  font-family: var(--font-family-heading);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mobile-more-close {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--text-muted);
+  transition: all var(--transition);
+}
+
+.mobile-more-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.mobile-more-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 24px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  min-height: 48px;
+  transition: background var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-more-item:hover,
+.mobile-more-item:active {
+  background: var(--bg-hover);
+}
+
+.mobile-more-item--active {
+  color: var(--color-brand-text, var(--accent, #3b82f6));
+}
+
+.mobile-more-theme {
+  padding: 8px 24px 0;
+}
+
 /* Hide mobile calendar nav on desktop */
 .week-mobile-nav {
   display: none;
@@ -1762,6 +1947,9 @@ a:focus:not(:focus-visible) {
   .beacon {
     grid-template-columns: 1fr !important;
     padding-bottom: var(--mobile-tab-bar-height);
+    --fab-left: calc(16px + env(safe-area-inset-left, 0px));
+    --fab-right: calc(16px + env(safe-area-inset-right, 0px));
+    --fab-bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
   }
 
   .beacon .beacon-main,
@@ -1784,139 +1972,9 @@ a:focus:not(:focus-visible) {
     display: none !important;
   }
 
-  /* --- Show mobile bottom tab bar --- */
+  /* --- Bottom tab bar: shown here; styles live above so sidebar-bottom works at every width --- */
   .mobile-tab-bar {
     display: flex;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: var(--mobile-tab-bar-height);
-    background: var(--bg-surface, #ffffff);
-    border-top: 1px solid var(--border, #e5e5e5);
-    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
-    z-index: 90;
-    align-items: stretch;
-    justify-content: space-around;
-    padding: 8px 4px 0;
-    padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
-  }
-
-  .mobile-tab {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-width: 56px;
-    min-height: 48px;
-    padding: 6px 8px;
-    border-radius: var(--radius-sm);
-    color: var(--text-muted);
-    transition: color var(--transition);
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mobile-tab--active {
-    color: var(--accent, #3b82f6);
-    position: relative;
-  }
-
-  .mobile-tab--active::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 24px;
-    height: 3px;
-    border-radius: 0 0 3px 3px;
-    background: var(--accent, #3b82f6);
-  }
-
-  .mobile-tab-label {
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-  }
-
-  /* --- Mobile overflow menu --- */
-  .mobile-more-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.25);
-    z-index: 99;
-  }
-
-  .mobile-more-menu {
-    position: fixed;
-    bottom: var(--mobile-tab-bar-height);
-    left: 0;
-    right: 0;
-    background: var(--bg-surface);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    box-shadow: var(--shadow-lg);
-    z-index: 100;
-    padding: 8px 0 16px;
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    animation: slide-up 200ms ease;
-  }
-
-  .mobile-more-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 20px 12px;
-  }
-
-  .mobile-more-title {
-    font-family: var(--font-family-heading);
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .mobile-more-close {
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    color: var(--text-muted);
-    transition: all var(--transition);
-  }
-
-  .mobile-more-close:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-  }
-
-  .mobile-more-item {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: 100%;
-    padding: 14px 24px;
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    min-height: 48px;
-    transition: background var(--transition);
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mobile-more-item:hover,
-  .mobile-more-item:active {
-    background: var(--bg-hover);
-  }
-
-  .mobile-more-item--active {
-    color: var(--accent, #3b82f6);
-  }
-
-  .mobile-more-theme {
-    padding: 8px 24px 0;
   }
 
   /* --- Header: simplified on mobile --- */
@@ -2465,7 +2523,7 @@ a:focus:not(:focus-visible) {
 
 .calendar-view-switcher-btn--active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--color-on-accent, #fff);
 }
 
 .month-day-popover-backdrop {
@@ -2525,7 +2583,7 @@ a:focus:not(:focus-visible) {
   margin: 12px 16px 16px;
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--color-on-accent, #fff);
 }
 
 .month-day-popover-list {

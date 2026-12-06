@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { haFetch } from '../api/ha-rest';
+import { browseMediaFolders } from '../api/photos';
 import {
   isGoogleShareUrl,
   loadGoogleAlbums,
@@ -40,11 +40,8 @@ function MediaFolderField({
   const load = useCallback(async (id: string | null) => {
     setError('');
     try {
-      const path = id
-        ? `/api/media_source/browse_media/${encodeURIComponent(id)}`
-        : '/api/media_source/browse_media';
-      const data = await haFetch(path) as { children?: MediaChild[] };
-      setEntries((data.children || []).filter(isFolder));
+      const children = await browseMediaFolders(id);
+      setEntries(children.filter(isFolder));
     } catch {
       setEntries([]);
       setError(t('settings.integrations.mediaBrowseFailed'));

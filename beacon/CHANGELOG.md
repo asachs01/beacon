@@ -1,3 +1,48 @@
+## [1.54.9](https://github.com/asachs01/beacon/compare/v1.54.8...v1.54.9) (2026-12-02)
+
+
+### Bug Fixes
+
+* **addon:** opt-in MCP server with API key auth ([#183](https://github.com/asachs01/beacon/issues/183)) ([#191](https://github.com/asachs01/beacon/issues/191)) ([6b24d97](https://github.com/asachs01/beacon/commit/6b24d97f1f89cc0969c231b275751a6ce1ca2329))
+* **calendar:** filter pill tap toggles visibility instead of hiding permanently ([#184](https://github.com/asachs01/beacon/issues/184)) ([#188](https://github.com/asachs01/beacon/issues/188)) ([e71cd45](https://github.com/asachs01/beacon/commit/e71cd45aa493c2ab40c72849127e36cf2248098c))
+* **magic-import:** read picked files before resetting the input ([#185](https://github.com/asachs01/beacon/issues/185)) ([#187](https://github.com/asachs01/beacon/issues/187)) ([969380b](https://github.com/asachs01/beacon/commit/969380b288aaedf7efe52b050795dd4c2e39d99d))
+* **music:** honor default player and stop stale settings refresh from reverting saves ([#179](https://github.com/asachs01/beacon/issues/179)) ([#192](https://github.com/asachs01/beacon/issues/192)) ([0548d8a](https://github.com/asachs01/beacon/commit/0548d8aebd62f68ddb0f6dfb5a032ae9ee9faf7e))
+
+## [1.54.8](https://github.com/asachs01/beacon/compare/v1.54.7...v1.54.8) (2026-12-01)
+
+
+### Bug Fixes
+
+* **photos:** browse and resolve Home Assistant media over the WebSocket API ([#174](https://github.com/asachs01/beacon/issues/174)) ([#178](https://github.com/asachs01/beacon/issues/178)) ([ce030ab](https://github.com/asachs01/beacon/commit/ce030ab0bfbcfeb886d6d6434dc445136ac6dc9f))
+
+## [1.54.7](https://github.com/asachs01/beacon/compare/v1.54.6...v1.54.7) (2026-11-29)
+
+
+### Bug Fixes
+
+* **layout:** keep floating buttons and slide panels clear of the nav rail and each other ([#175](https://github.com/asachs01/beacon/issues/175)) ([3c123a9](https://github.com/asachs01/beacon/commit/3c123a9bf2dc58bc69cfccea7e1a1a86e1a88c49))
+
+## [1.54.6](https://github.com/asachs01/beacon/compare/v1.54.5...v1.54.6) (2026-11-27)
+
+
+### Bug Fixes
+
+* **theme:** Beacon Light gold text token ([#170](https://github.com/asachs01/beacon/issues/170)) ([ad6e3cf](https://github.com/asachs01/beacon/commit/ad6e3cf699229934a9dbc30b89a5906262ff240b)), closes [#9a5b00](https://github.com/asachs01/beacon/issues/9a5b00) [#f7a832](https://github.com/asachs01/beacon/issues/f7a832)
+
+## [1.54.5](https://github.com/asachs01/beacon/compare/v1.54.4...v1.54.5) (2026-11-27)
+
+
+### Bug Fixes
+
+* **theme:** align brand gold to #f7a832 ([#166](https://github.com/asachs01/beacon/issues/166)) ([a53bbda](https://github.com/asachs01/beacon/commit/a53bbda2962cbfb6b7e53a064374a5cf5413adb8)), closes [#f7a832](https://github.com/asachs01/beacon/issues/f7a832) [#101d3c](https://github.com/asachs01/beacon/issues/101d3c) [#f7a832](https://github.com/asachs01/beacon/issues/f7a832)
+
+## [1.54.4](https://github.com/asachs01/beacon/compare/v1.54.3...v1.54.4) (2026-11-27)
+
+
+### Bug Fixes
+
+* **auth:** store family PINs as salted scrypt hashes ([#163](https://github.com/asachs01/beacon/issues/163)) ([2d9f0bf](https://github.com/asachs01/beacon/commit/2d9f0bfc6338aef9fb3aafd987d2775e9daa344f))
+
 ## [1.54.3](https://github.com/asachs01/beacon/compare/v1.54.2...v1.54.3) (2026-11-27)
 
 

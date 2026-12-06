@@ -37,6 +37,14 @@ const {
   requestIsSecure,
 } = require('./lib/device-sessions.cjs');
 const {
+  atomicWriteJson,
+  mergeFamilyMembers,
+  migrateFamilyPins,
+  readFamilyMemberList,
+  toPublicMembers,
+} = require('./lib/family-pins.cjs');
+const { handleVerifyPin } = require('./lib/verify-pin.cjs');
+const {
   credentialRequired,
   clientIp,
   headersForUpstream,
@@ -48,6 +56,7 @@ const {
   retryAfterSeconds,
 } = require('./lib/device-auth.cjs');
 const { warnIfBrowserTokenSet, buildRuntimeConfig, renderRuntimeConfig } = require('./lib/runtime-config.cjs');
+const { haMediaUpstreamPath, isMediaSourceId, listMediaFolder, openHaWsSession } = require('./lib/ha-media-photos.cjs');
 const { ADDED_LOG, ensureBeaconToken } = require('./lib/ha-secrets-token.cjs');
 
 // BEACON_PORT is for tests. The add-on keeps listening on 3000.
@@ -111,6 +120,15 @@ const pairingLimiter = createPairingLimiter({
   onLockout({ scope, ip, until }) {
     const who = scope === 'global' ? 'all clients' : ip;
     console.warn(`[beacon] pairing lockout (${scope}) for ${who} until ${new Date(until).toISOString()}`);
+  },
+});
+// Separate from pairing so PIN guesses cannot lock the pairing endpoint.
+// Same per-device cookie and per-IP ceiling, so one screen behind a shared
+// address cannot lock the others out of PIN checks.
+const pinLimiter = createPairingLimiter({
+  onLockout({ scope, ip, until }) {
+    const who = scope === 'global' ? 'all clients' : ip;
+    console.warn(`[beacon] pin check lockout (${scope}) for ${who} until ${new Date(until).toISOString()}`);
   },
 });
 
@@ -233,7 +251,7 @@ function handlePair(req, res) {
       return;
     }
     const pins = await readFamilyPins(DATA_DIR);
-    const ok = pairingSecretOk(payload.secret, sessionStore.pairingCode(), pins);
+    const ok = await pairingSecretOk(payload.secret, sessionStore.pairingCode(), pins);
     if (!ok) {
       const failed = pairingLimiter.fail(ip, attemptId);
       if (failed.scope === 'attempt' || failed.scope === 'ip' || failed.scope === 'global') {
@@ -755,9 +773,13 @@ async function handleDataApi(req, res) {
 
   if (req.method === 'GET') {
     try {
+      if (key === 'beacon_family_members') await migrateFamilyPins(DATA_DIR);
       const data = await fsp.readFile(filePath, 'utf8');
+      const body = key === 'beacon_family_members'
+        ? JSON.stringify(toPublicMembers(JSON.parse(data)))
+        : data;
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(data);
+      res.end(body);
     } catch (err) {
       if (err.code === 'ENOENT') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -774,12 +796,21 @@ async function handleDataApi(req, res) {
     try {
       const bodyBuf = await collectBody(req);
       const body = (bodyBuf || '{}').toString('utf8');
-      JSON.parse(body); // validate JSON
+      const parsed = JSON.parse(body); // validate JSON
       // The first rewrite of the meal plan keeps the previous file.
       if (key === 'beacon_meal_plans') {
         try { backupMealPlanFile(DATA_DIR); } catch { /* backup is best-effort */ }
       }
-      await fsp.writeFile(filePath, body, 'utf8');
+      if (key === 'beacon_family_members') {
+        if (!Array.isArray(parsed)) throw new Error('family members must be a list');
+        await migrateFamilyPins(DATA_DIR);
+        const stored = await readFamilyMemberList(DATA_DIR);
+        const merged = await mergeFamilyMembers(stored, parsed);
+        await atomicWriteJson(filePath, merged);
+      } else {
+        // Temp file plus rename, so a GET never reads a half-written JSON file.
+        await atomicWriteJson(filePath, parsed);
+      }
       if (key === 'beacon-settings') {
         let parsed = null;
         try { parsed = JSON.parse(body); } catch { parsed = null; }
@@ -923,6 +954,85 @@ function handleMediaRemove(req, res) {
     res.writeHead(502, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: err.message }));
   });
+}
+
+/**
+ * POST /beacon-action/media-photos { media_content_id, resolve? }
+ * Browses one Home Assistant media folder over the WebSocket API (HA has no
+ * REST browse route, #174). With resolve, each image in the folder is
+ * resolved to a signed URL on the same connection. Read-only.
+ */
+function handleMediaPhotos(req, res) {
+  if (req.method !== 'POST') {
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+    return;
+  }
+  collectBody(req).then(async (bodyBuf) => {
+    let parsed = {};
+    try { parsed = JSON.parse((bodyBuf || '{}').toString('utf8')) || {}; } catch { parsed = null; }
+    const mediaContentId = parsed && parsed.media_content_id !== undefined ? parsed.media_content_id : '';
+    if (!parsed || !isMediaSourceId(mediaContentId)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'media_content_id must be a media-source:// id' }));
+      return;
+    }
+    const session = await openHaWsSession({ url: HA_WS_URL, token: HA_ACCESS_TOKEN, WebSocketImpl: WebSocket });
+    try {
+      const result = await listMediaFolder(session.send, mediaContentId, {
+        resolve: parsed.resolve === true,
+        viaHomeAssistant: ingressTrusted(req),
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(result));
+    } finally {
+      session.close();
+    }
+  }).catch((err) => {
+    if (res.headersSent) return;
+    const status = err && err.code === 'browse_media_failed' ? 404 : 502;
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: err.message, code: (err && err.code) || null }));
+  });
+}
+
+/**
+ * GET /beacon-api/ha-media/media/<dir>/<path>?authSig=...
+ * For a browser that opened Beacon on its own port: streams one signed
+ * Home Assistant media file. Only image responses are passed through.
+ * The Supervisor proxy only forwards /api/*, so the add-on reaches HA's
+ * /media/ view on its internal hostname.
+ */
+const HA_MEDIA_BASE = process.env.HA_MEDIA_BASE_OVERRIDE
+  || (HA_MODE === 'addon' ? 'http://homeassistant:8123' : HA_API_BASE);
+
+function handleHaMedia(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    rejectJson(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  const upstreamPath = haMediaUpstreamPath(stripSessionQuery(req.url));
+  if (!upstreamPath || !HA_MEDIA_BASE) {
+    rejectJson(res, 404, { error: 'Not found' });
+    return;
+  }
+  const proxyReq = openHaRequest(`${HA_MEDIA_BASE}${upstreamPath}`, {
+    method: req.method,
+    headers: {},
+  }, (proxyRes) => {
+    const type = String(proxyRes.headers['content-type'] || '');
+    if (proxyRes.statusCode !== 200 || !type.startsWith('image/')) {
+      proxyRes.resume();
+      rejectJson(res, proxyRes.statusCode === 200 ? 415 : (proxyRes.statusCode || 502), { error: 'Photo unavailable' });
+      return;
+    }
+    const headers = { 'Content-Type': type, 'Cache-Control': 'private, max-age=3600' };
+    if (proxyRes.headers['content-length']) headers['Content-Length'] = proxyRes.headers['content-length'];
+    res.writeHead(200, headers);
+    proxyRes.pipe(res);
+  });
+  proxyReq.on('error', () => rejectJson(res, 502, { error: 'Failed to reach Home Assistant' }));
+  proxyReq.end();
 }
 
 /**
@@ -1370,6 +1480,10 @@ const server = http.createServer((req, res) => {
     handleAccessTokenCreate(req, res);
     return;
   }
+  if (pathname === '/beacon-auth/verify-pin') {
+    handleVerifyPin(req, res, { dataDir: DATA_DIR, limiter: pinLimiter });
+    return;
+  }
 
   // Voice / natural-language action API
   if (req.url === '/beacon-action/voice') {
@@ -1398,6 +1512,10 @@ const server = http.createServer((req, res) => {
   }
   if (mediaPath === '/beacon-action/media-browse') {
     handleMediaBrowse(req, res);
+    return;
+  }
+  if (mediaPath === '/beacon-action/media-photos') {
+    handleMediaPhotos(req, res);
     return;
   }
   if (mediaPath === '/beacon-action/media-remove') {
@@ -1452,6 +1570,12 @@ const server = http.createServer((req, res) => {
         res.end(JSON.stringify({ error: 'Home Assistant states unavailable' }));
       }
     });
+    return;
+  }
+
+  // Signed Home Assistant photos for browsers outside ingress (#174).
+  if (pathname.startsWith('/beacon-api/ha-media/')) {
+    handleHaMedia(req, res);
     return;
   }
 
@@ -1578,6 +1702,11 @@ const privilegeTimer = setInterval(() => {
 function startBeaconServer() {
   warnIfBrowserTokenSet();
   return sessionStore.load().then(async (code) => {
+    try {
+      await migrateFamilyPins(DATA_DIR);
+    } catch (err) {
+      console.warn(`[beacon] family PIN migration failed: ${err.message}`);
+    }
     console.log(`Beacon pairing code: ${code}`);
     if (HA_MODE === 'addon') {
       try {

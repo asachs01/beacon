@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MagicImportModal } from './MagicImportModal';
 import type { Extraction } from '../import/extract';
@@ -56,6 +56,21 @@ function renderModal(members: { pin?: string }[], guestMode = false) {
   return { onCreateEvent, onAddListItem, onClose };
 }
 
+beforeEach(() => {
+  vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? '{}')) as { pin?: string };
+    const ok = body.pin === '1234';
+    return new Response(JSON.stringify(ok ? { ok: true, memberId: 'ada' } : { ok: false }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('Magic Import review PIN gate', () => {
   it('does not write drafts until a family PIN is accepted', async () => {
     const { onCreateEvent, onAddListItem, onClose } = renderModal([{ pin: '1234' }]);
@@ -66,7 +81,7 @@ describe('Magic Import review PIN gate', () => {
 
     fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '0000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('That PIN is not recognized.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That PIN is not recognized.');
     expect(onCreateEvent).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
@@ -87,9 +102,23 @@ describe('Magic Import review PIN gate', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onCreateEvent).not.toHaveBeenCalled();
     expect(onAddListItem).not.toHaveBeenCalled();
+  });
+
+  it('does not approve when the PIN check cannot reach Beacon', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('offline');
+    });
+    const { onCreateEvent, onClose } = renderModal([{ pin: '1234' }]);
+    await openReview();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Can\'t reach Beacon. Check the connection and try again.');
+    expect(onCreateEvent).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('blocks approve and reject in guest mode', async () => {
@@ -274,6 +303,58 @@ function pickFile(name: string, type: string, bytes = 32) {
   return file;
 }
 
+/**
+ * Chrome keeps one live FileList on the input. Setting `input.value = ''`
+ * empties that same object, so a handler that saved the list and then reset
+ * the input sees length 0. jsdom leaves a plain array alone, so this installs
+ * the live list and returns whether the input was cleared.
+ */
+function changeWithLiveFileList(label: string, file: File) {
+  const input = screen.getByLabelText(label) as HTMLInputElement;
+  const list: {
+    0?: File;
+    length: number;
+    item: (index: number) => File | null;
+    [Symbol.iterator]: () => Generator<File>;
+  } = {
+    0: file,
+    length: 1,
+    item(index: number) {
+      return index === 0 ? (this[0] ?? null) : null;
+    },
+    *[Symbol.iterator]() {
+      if (this[0]) yield this[0];
+    },
+  };
+
+  const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  let cleared = false;
+  Object.defineProperty(input, 'value', {
+    configurable: true,
+    enumerable: true,
+    get() {
+      return proto?.get?.call(this) ?? '';
+    },
+    set(next: string) {
+      if (next === '') {
+        cleared = true;
+        list.length = 0;
+        list[0] = undefined;
+      }
+      proto?.set?.call(this, next);
+    },
+  });
+  Object.defineProperty(input, 'files', {
+    configurable: true,
+    enumerable: true,
+    writable: true,
+    value: list,
+  });
+
+  fireEvent.change(input);
+  return cleared;
+}
+
 describe('Magic Import photos and PDFs', () => {
   it('shows a plain HEIC error and does not continue', async () => {
     const { extract, extractImage } = renderFileModal({
@@ -420,5 +501,17 @@ describe('Magic Import photos and PDFs', () => {
     renderFileModal({ showCamera: true, aiTaskEntityId: 'ai_task.openai_ai_task' });
     expect(screen.getByLabelText('Take a photo')).toHaveAttribute('capture', 'environment');
     await screen.findByText('A local parser on this device will read this.');
+  });
+
+  it('still reads a photo or PDF when resetting the input clears the live FileList', async () => {
+    renderFileModal({ showCamera: true, aiTaskEntityId: 'ai_task.openai_ai_task' });
+    const photo = new File([new Uint8Array(32)], 'flyer.jpg', { type: 'image/jpeg' });
+    expect(changeWithLiveFileList('Add a photo or PDF', photo)).toBe(true);
+    expect(await screen.findByText('flyer.jpg is ready. Remove it to use pasted text instead.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove file' }));
+    const shot = new File([new Uint8Array(32)], 'camera.jpg', { type: 'image/jpeg' });
+    expect(changeWithLiveFileList('Take a photo', shot)).toBe(true);
+    expect(await screen.findByText('camera.jpg is ready. Remove it to use pasted text instead.')).toBeInTheDocument();
   });
 });

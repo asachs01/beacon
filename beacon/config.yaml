@@ -1,5 +1,5 @@
 name: Beacon
-version: "1.54.3"
+version: "1.54.9"
 slug: beacon
 description: "Family command center for wall-mounted displays"
 url: "https://github.com/asachs01/beacon"
@@ -26,6 +26,8 @@ options:
   photo_directory: "/media/beacon/photos"
   photo_interval: 30
   screen_saver_timeout: 5
+  mcp_enabled: false
+  mcp_api_key: ""
 schema:
   family_name: str
   ha_token: password
@@ -36,3 +38,9 @@ schema:
   photo_directory: str
   photo_interval: int
   screen_saver_timeout: int
+  mcp_enabled: bool
+  mcp_api_key: password?
+ports:
+  3001/tcp: null
+ports_description:
+  3001/tcp: "MCP HTTP server. Not published until you map a host port. Requires mcp_enabled and an mcp_api_key of at least 32 characters. Whoever holds that key can control Home Assistant through Beacon."

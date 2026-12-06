@@ -1,140 +1,161 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getPhotos } from './photos';
-import { haFetch, hasToken } from './ha-rest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { attachPhotoClient, browseMediaFolders, getPhotos } from './photos';
+import { callBeaconAction, hasToken } from './ha-rest';
+import { getIngressBasePath, isAddOn } from '../utils/ha-env';
 
 vi.mock('./ha-rest', () => ({
-  haFetch: vi.fn(),
+  callBeaconAction: vi.fn(),
   hasToken: vi.fn(),
 }));
 
-vi.mock('../config', () => ({
-  getConfig: () => ({ photo_directory: '/media/beacon/photos' }),
+vi.mock('../utils/ha-env', () => ({
+  isAddOn: vi.fn(),
+  getIngressBasePath: vi.fn(),
 }));
 
-const mockHaFetch = vi.mocked(haFetch);
-const mockHasToken = vi.mocked(hasToken);
+vi.mock('../config', () => ({
+  getConfig: () => ({ photo_directory: '/media/beacon/photos', ha_url: 'http://ha.local:8123/' }),
+}));
 
-describe('getPhotos', () => {
+const mockAction = vi.mocked(callBeaconAction);
+const mockHasToken = vi.mocked(hasToken);
+const mockIsAddOn = vi.mocked(isAddOn);
+const mockBase = vi.mocked(getIngressBasePath);
+
+describe('getPhotos with Beacon\'s server (add-on, Docker, paired devices)', () => {
   beforeEach(() => {
-    mockHaFetch.mockReset();
-    mockHasToken.mockReset();
+    mockAction.mockReset();
+    mockHasToken.mockReturnValue(true);
+    mockIsAddOn.mockReturnValue(true);
+    mockBase.mockReturnValue('/api/hassio_ingress/abc');
+    attachPhotoClient(null);
   });
 
-  it('returns no photos when there is no way to authenticate (not add-on, no token)', async () => {
+  it('never calls the non-existent REST browse_media route (#174)', async () => {
+    const fetchSpy = vi.fn(async () => ({ ok: false, json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetchSpy);
+    mockAction.mockResolvedValue({ children: [], photos: [] });
+
+    await getPhotos(['local']);
+
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/api/media_source/'))).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('asks the server to browse and resolve the configured folder as a media-source id', async () => {
+    mockAction.mockResolvedValue({
+      children: [],
+      photos: [{ url: '/media/local/beacon/photos/a.jpg?authSig=s1', caption: 'a', via: 'home-assistant' }],
+    });
+
+    const photos = await getPhotos(['local']);
+
+    expect(mockAction).toHaveBeenCalledWith('/beacon-action/media-photos', {
+      media_content_id: 'media-source://media_source/local/beacon/photos',
+      resolve: true,
+    });
+    // Through ingress the signed URL is already on Home Assistant's origin.
+    expect(photos).toEqual([
+      { url: '/media/local/beacon/photos/a.jpg?authSig=s1', caption: 'a', source: 'local' },
+    ]);
+  });
+
+  it('prefixes the Beacon base path for photos served through Beacon', async () => {
+    mockAction.mockResolvedValue({
+      photos: [{ url: '/beacon-api/ha-media/media/local/a.jpg?authSig=s', caption: 'a', via: 'beacon' }],
+    });
+
+    const photos = await getPhotos(['local'], '/media/Pictures');
+
+    expect(mockAction.mock.calls[0][1]).toEqual({
+      media_content_id: 'media-source://media_source/local/Pictures',
+      resolve: true,
+    });
+    expect(photos[0].url).toBe('/api/hassio_ingress/abc/beacon-api/ha-media/media/local/a.jpg?authSig=s');
+  });
+
+  it('passes other media-source ids through unchanged (Immich, NAS shares)', async () => {
+    const folder = 'media-source://immich/user/album-1';
+    mockAction.mockResolvedValue({ photos: [] });
+
+    await getPhotos(['local'], folder);
+
+    expect(mockAction.mock.calls[0][1]).toEqual({ media_content_id: folder, resolve: true });
+  });
+
+  it('browses the media root for ha_media', async () => {
+    mockAction.mockResolvedValue({ photos: [] });
+
+    await getPhotos(['ha_media']);
+
+    expect(mockAction.mock.calls[0][1]).toEqual({ media_content_id: '', resolve: true });
+  });
+
+  it('returns no photos, without throwing, when the server call fails', async () => {
+    mockAction.mockRejectedValue(new Error('502'));
+
+    await expect(getPhotos(['local'])).resolves.toEqual([]);
+  });
+
+  it('lists folders for the Settings picker without resolving photos', async () => {
+    mockAction.mockResolvedValue({
+      children: [{ media_content_id: 'media-source://media_source/local/Pictures', title: 'Pictures', media_content_type: 'directory' }],
+      photos: [],
+    });
+
+    const folders = await browseMediaFolders(null);
+
+    expect(mockAction).toHaveBeenCalledWith('/beacon-action/media-photos', { media_content_id: '', resolve: false });
+    expect(folders[0].title).toBe('Pictures');
+  });
+
+  it('lets the Settings picker report a failure', async () => {
+    mockAction.mockRejectedValue(new Error('502'));
+
+    await expect(browseMediaFolders('media-source://media_source/local')).rejects.toThrow();
+  });
+});
+
+describe('getPhotos with a browser-held token (dev server, native built-in dashboard)', () => {
+  beforeEach(() => {
+    mockAction.mockReset();
+    mockIsAddOn.mockReturnValue(false);
+    mockBase.mockReturnValue('');
+  });
+
+  afterEach(() => attachPhotoClient(null));
+
+  it('returns no photos when there is no way to authenticate', async () => {
     mockHasToken.mockReturnValue(false);
 
-    const photos = await getPhotos(['local']);
-
-    expect(photos).toEqual([]);
-    expect(mockHaFetch).not.toHaveBeenCalled();
+    expect(await getPhotos(['local'])).toEqual([]);
+    expect(mockAction).not.toHaveBeenCalled();
   });
 
-  it('browses the configured photo_directory as a media-source:// id, not the raw filesystem path', async () => {
+  it('uses the app websocket for browse and resolve and prefixes the HA URL', async () => {
     mockHasToken.mockReturnValue(true);
-    mockHaFetch.mockImplementation(async (path: string) => {
-      if (path.startsWith('/api/media_source/browse_media/')) {
-        return {
-          children: [
-            { media_content_id: 'media-source://media_source/local/beacon/photos/a.jpg', title: 'a', media_content_type: 'image/jpeg' },
-          ],
-        };
-      }
-      if (path.startsWith('/api/media_source/resolve_media/')) {
-        return { url: '/api/media_source/local/signed-a', mime_type: 'image/jpeg' };
-      }
-      throw new Error(`unexpected path: ${path}`);
-    });
+    const client = {
+      isConnected: true,
+      browseMedia: vi.fn(async () => ({
+        children: [
+          { media_content_id: 'id-ok', title: 'ok', media_content_type: 'image/jpeg' },
+          { media_content_id: 'id-bad', title: 'bad', media_content_type: 'image/png' },
+          { media_content_id: 'id-video', title: 'clip', media_content_type: 'video/mp4' },
+        ],
+      })),
+      resolveMedia: vi.fn(async (id: string) => {
+        if (id === 'id-bad') throw new Error('resolve_media_failed');
+        return { url: '/media/local/beacon/photos/ok.jpg?authSig=x', mime_type: 'image/jpeg' };
+      }),
+    };
+    attachPhotoClient(client);
 
     const photos = await getPhotos(['local']);
 
-    const browseCall = mockHaFetch.mock.calls.find(([p]) => p.includes('browse_media'));
-    expect(browseCall?.[0]).toBe(
-      `/api/media_source/browse_media/${encodeURIComponent('media-source://media_source/local/beacon/photos')}`,
-    );
+    expect(client.browseMedia).toHaveBeenCalledWith('media-source://media_source/local/beacon/photos');
+    expect(client.resolveMedia).toHaveBeenCalledTimes(2);
     expect(photos).toEqual([
-      { url: '/api/media_source/local/signed-a', caption: 'a', source: 'local' },
-    ]);
-  });
-
-  it('resolves each image to a signed URL instead of hand-building one', async () => {
-    mockHasToken.mockReturnValue(true);
-    mockHaFetch.mockImplementation(async (path: string) => {
-      if (path.includes('browse_media')) {
-        return {
-          children: [
-            { media_content_id: 'id-1', title: 'one', media_content_type: 'image/jpeg' },
-            { media_content_id: 'id-2', title: 'two', media_content_type: 'image/png' },
-          ],
-        };
-      }
-      if (path === `/api/media_source/resolve_media/${encodeURIComponent('id-1')}`) {
-        return { url: 'https://ha.local/signed-1' };
-      }
-      if (path === `/api/media_source/resolve_media/${encodeURIComponent('id-2')}`) {
-        return { url: 'https://ha.local/signed-2' };
-      }
-      throw new Error(`unexpected path: ${path}`);
-    });
-
-    const photos = await getPhotos(['local']);
-
-    expect(photos.map((p) => p.url).sort()).toEqual([
-      'https://ha.local/signed-1',
-      'https://ha.local/signed-2',
-    ]);
-  });
-
-  it('filters out non-image children and drops photos whose resolve_media call fails', async () => {
-    mockHasToken.mockReturnValue(true);
-    mockHaFetch.mockImplementation(async (path: string) => {
-      if (path.includes('browse_media')) {
-        return {
-          children: [
-            { media_content_id: 'ok', title: 'ok', media_content_type: 'image/jpeg' },
-            { media_content_id: 'broken', title: 'broken', media_content_type: 'image/jpeg' },
-            { media_content_id: 'folder', title: 'folder', media_content_type: 'directory' },
-          ],
-        };
-      }
-      if (path === `/api/media_source/resolve_media/${encodeURIComponent('ok')}`) {
-        return { url: 'https://ha.local/ok' };
-      }
-      if (path === `/api/media_source/resolve_media/${encodeURIComponent('broken')}`) {
-        throw new Error('resolve failed');
-      }
-      throw new Error(`unexpected path: ${path}`);
-    });
-
-    const photos = await getPhotos(['local']);
-
-    expect(photos).toEqual([{ url: 'https://ha.local/ok', caption: 'ok', source: 'local' }]);
-  });
-
-  it('browses a media-source id as given, including sources other than local media', async () => {
-    mockHasToken.mockReturnValue(true);
-    const folder = 'media-source://immich/user/album-1';
-    mockHaFetch.mockImplementation(async (path: string) => {
-      if (path.startsWith('/api/media_source/browse_media/')) {
-        return {
-          children: [
-            { media_content_id: `${folder}/pic`, title: 'pic', media_content_type: 'image/jpeg' },
-          ],
-        };
-      }
-      if (path.startsWith('/api/media_source/resolve_media/')) {
-        return { url: 'https://ha.local/immich-pic' };
-      }
-      throw new Error(`unexpected path: ${path}`);
-    });
-
-    const photos = await getPhotos(['local'], folder);
-
-    const browseCall = mockHaFetch.mock.calls.find(([p]) => p.includes('browse_media'));
-    expect(browseCall?.[0]).toBe(
-      `/api/media_source/browse_media/${encodeURIComponent(folder)}`,
-    );
-    expect(photos).toEqual([
-      { url: 'https://ha.local/immich-pic', caption: 'pic', source: 'local' },
+      { url: 'http://ha.local:8123/media/local/beacon/photos/ok.jpg?authSig=x', caption: 'ok', source: 'local' },
     ]);
   });
 
@@ -153,21 +174,8 @@ describe('getPhotos', () => {
     const photos = await getPhotos(['local', 'google_photos']);
 
     expect(photos).toEqual([
-      {
-        url: '/beacon-api/google-photos/file/abc/one.jpg?v=1',
-        caption: 'Picnic',
-        source: 'google_photos',
-      },
+      { url: '/beacon-api/google-photos/file/abc/one.jpg?v=1', caption: 'Picnic', source: 'google_photos' },
     ]);
     vi.unstubAllGlobals();
-  });
-
-  it('does not blow up the whole call when browse_media itself fails', async () => {
-    mockHasToken.mockReturnValue(true);
-    mockHaFetch.mockRejectedValue(new Error('network error'));
-
-    const photos = await getPhotos(['local']);
-
-    expect(photos).toEqual([]);
   });
 });

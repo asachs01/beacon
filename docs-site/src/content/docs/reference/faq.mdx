@@ -1,14 +1,14 @@
 ---
 title: "FAQ"
-description: "Answers to common questions about Beacon: cost, Beacon vs Skylight, which tablets work, offline use, privacy, updates, features and troubleshooting."
+description: "Answers to common questions about Beacon: cost, Beacon vs Skylight Calendar, which tablets work, offline use, privacy, updates, features and troubleshooting."
 order: 3
 faq:
   - question: "What is Beacon?"
     answer: "Beacon is a free, open-source family command center for a wall-mounted tablet or spare screen. It shows your shared calendar, chores, today's meals, lists, photos and weather, and runs on your own network as a Home Assistant add-on or a Docker container."
   - question: "How much does Beacon cost?"
     answer: "Nothing. Beacon is free and MIT-licensed, with no subscription, premium tier or account. Your only costs are a display (a tablet you already own works) and whatever runs Home Assistant or Docker."
-  - question: "How is Beacon different from Skylight?"
-    answer: "Skylight sells its own screen, and meal planning, photos and some other features need Calendar Plus (about $79 a year). Beacon runs on any tablet's browser, keeps your data on your network, and has no paid tier. The trade-off is that you set it up yourself."
+  - question: "How is Beacon different from Skylight Calendar?"
+    answer: "Skylight Calendar comes on its own screen that you buy, and meal planning, photos and some other features need Calendar Plus (about $79 a year). Beacon runs on any tablet's browser, keeps your data on your network, and has no paid tier. The trade-off is that you set it up yourself."
   - question: "Which tablets work?"
     answer: "Any tablet or screen with a modern web browser. Popular picks are an Amazon Fire HD, a Samsung Galaxy Tab or a Lenovo Tab, usually with Fully Kiosk Browser on Android. An old monitor with a Raspberry Pi works too."
   - question: "Does Beacon work offline?"
@@ -35,9 +35,9 @@ Beacon is a free, open-source family command center for a wall-mounted tablet or
 
 **Nothing.** Beacon is free and MIT-licensed, with no subscription, premium tier or account. Your only costs are a display (a tablet you already own works) and whatever runs Home Assistant or Docker.
 
-### How is Beacon different from Skylight?
+### How is Beacon different from Skylight Calendar?
 
-Skylight sells its own screen, and meal planning, photos and some other features need Calendar Plus (about $79 a year). Beacon runs on any tablet's browser, keeps your data on your network, and has no paid tier. The trade-off is that you set it up yourself. See [Beacon vs Skylight](/docs/getting-started/skylight-alternative/).
+Skylight Calendar comes on its own screen that you buy, and meal planning, photos and some other features need Calendar Plus (about $79 a year). Beacon runs on any tablet's browser, keeps your data on your network, and has no paid tier. The trade-off is that you set it up yourself. See [Beacon vs Skylight Calendar](/docs/getting-started/skylight-alternative/).
 
 ### Which tablets work?
 
@@ -128,17 +128,17 @@ Beacon is designed for **landscape displays** (16:9 or 16:10). In portrait mode,
 
 ## Features
 
-### Can I show photos like Skylight?
+### Can I show photos like Skylight Calendar?
 
 **Yes.** Beacon has a built-in photo frame with slideshow, crossfade transitions, clock/date overlay, and music controls on top. Photos can come from your HA media directory, any Home Assistant media folder (Immich, a NAS), or Google Photos shared-album links (1.44.0 and later). See [Photos](/docs/features/photos/).
 
 ### Does it have a dark mode?
 
-**Yes.** Beacon ships with 7 themes, including 4 dark themes: Midnight, Dracula, Monokai, and (partially dark) Nord. There is also an "Auto" mode that switches between Skylight (light) and Midnight (dark) based on time of day. See [Themes](/docs/customization/themes/). To dim the wall on a schedule, see [Night mode](/docs/features/night-mode/).
+**Yes.** Beacon ships with 8 themes, including 3 dark themes: Beacon Dark, Dracula, and Monokai. There is also an "Auto" mode that switches between Skylight (light) and Beacon Dark (dark) based on time of day. See [Themes](/docs/customization/themes/). To dim the wall on a schedule, see [Night mode](/docs/features/night-mode/).
 
 ### Can Beacon dim the screen at night?
 
-**Yes, from 1.50.0.** Open **Settings → Display → Night mode** and turn it on. It is off by default. You set start and end times in the device's local clock (overnight windows work; the default is 9:00 PM to 6:30 AM), or use a manual On or Off override. While it is on, Beacon switches to the Midnight theme and dims the dashboard with an overlay. An optional Clock only screen shows a large clock and the date. A tap brings the dashboard back for 60 seconds. A finished countdown timer wakes the screen and holds it until the alarm is dismissed, for at least 60 seconds. Beacon does not ship a plugin that changes the tablet's hardware brightness; a typical install only uses the overlay. This is separate from the idle [Screen Saver](/docs/features/screensaver/). See [Night mode](/docs/features/night-mode/).
+**Yes, from 1.50.0.** Open **Settings → Display → Night mode** and turn it on. It is off by default. You set start and end times in the device's local clock (overnight windows work; the default is 9:00 PM to 6:30 AM), or use a manual On or Off override. While it is on, Beacon switches to the Beacon Dark theme and dims the dashboard with an overlay. An optional Clock only screen shows a large clock and the date. A tap brings the dashboard back for 60 seconds. A finished countdown timer wakes the screen and holds it until the alarm is dismissed, for at least 60 seconds. Beacon does not ship a plugin that changes the tablet's hardware brightness; a typical install only uses the overlay. This is separate from the idle [Screen Saver](/docs/features/screensaver/). See [Night mode](/docs/features/night-mode/).
 
 ### Can multiple family members use it?
 
@@ -213,7 +213,7 @@ See [Notifications](/docs/features/notifications/) for setup details, permission
 
 ### How do I change the theme?
 
-Click the palette icon at the bottom of the sidebar. A dropdown shows all 7 themes plus Auto mode. Click to apply immediately. See [Themes](/docs/customization/themes/).
+Click the palette icon at the bottom of the sidebar. A dropdown shows all 8 themes plus Auto mode. Click to apply immediately. See [Themes](/docs/customization/themes/).
 
 ### How do I change the family name?
 
@@ -225,7 +225,7 @@ Set the `weather_entity` option to your HA weather entity ID (e.g., `weather.hom
 
 ### How do I connect multiple calendars?
 
-Add multiple calendar integrations in Home Assistant (Google Calendar, CalDAV, Local Calendar, etc.). Beacon discovers all `calendar.*` entities automatically. Use the filter pills above the calendar to show/hide specific calendars.
+Add multiple calendar integrations in Home Assistant (Google Calendar, CalDAV, Local Calendar, etc.). Beacon discovers all `calendar.*` entities automatically. Tap a filter pill above the calendar to hide or show that calendar. The pill stays, so you can tap it again. To remove a calendar entirely, turn it off under Settings → Calendar → Connected Calendars.
 
 ### How do I set up family members?
 
@@ -240,9 +240,9 @@ Nothing is shown until you reveal it. **Reveal navigation gesture** (same screen
 - **Touch or mouse**: long-press the top corner for about 2 seconds, or tap that corner 3 times quickly. The corner is the top-left, or the top-right when the sidebar position is set to the right.
 - **Keyboard**: hold Escape for about 2 seconds (outside a text field). You can also focus the same corner and hold Enter or Space, or press it 3 times quickly.
 
-The sidebar stays up for about 15 seconds after the last tap, click, or key press, then hides again. If any family member has a PIN, Beacon asks for that PIN before showing navigation. The same gesture can also start [guest mode](/docs/features/guest-mode/) when a guest PIN is set; the guest PIN never reveals navigation. Turn the gesture off under **Settings > Display** when this screen should stay locked with no way back from the display itself.
+The sidebar stays up for about 15 seconds after the last tap, click, or key press, then hides again. If any family member has a PIN, Beacon asks for that PIN before showing navigation. From Beacon **1.54.4**, that PIN is checked on the Beacon server; if the screen can't reach Beacon, navigation stays hidden and the prompt shows "Can't reach Beacon. Check the connection and try again." The same gesture can also start [guest mode](/docs/features/guest-mode/) when a guest PIN is set; the guest PIN never reveals navigation. Turn the gesture off under **Settings > Display** when this screen should stay locked with no way back from the display itself.
 
-**Kid Display** is a different mode (one child's routines and chores). The same corner gesture — long-press or 3 quick taps, or holding Escape — is the way out. When a family PIN is set, it is required. When no PIN is set, Beacon asks you to confirm. Five taps on the clock still opens that same PIN or confirm step.
+**Kid Display** is a different mode (one child's routines and chores). The same corner gesture — long-press or 3 quick taps, or holding Escape — is the way out. When a family PIN is set, it is required. When no PIN is set, Beacon asks you to confirm. Five taps on the clock still opens that same PIN or confirm step. If the screen can't reach Beacon to check the PIN, it stays on Kid Display and shows the same can't-reach message.
 
 **Home Assistant's sidebar** (when running as an HA add-on): Beacon cannot hide HA's sidebar when running inside Home Assistant ingress — that chrome is controlled by Home Assistant itself. For dedicated wall tablets or Windows kiosk setups, open Beacon's direct URL in full-screen mode instead:
 
@@ -262,6 +262,10 @@ See the [Installation guide](/docs/getting-started/installation/#mounting-and-di
 **Yes.** On the add-on, family members, chores, routines, settings and meal plans are saved by Beacon's server in the add-on's `/data` folder, and the display keeps a copy in the browser. Updates don't touch `/data`.
 
 On Docker, your data survives only if you mounted a volume at `/data`, for example `-v beacon-data:/data`. See [Updating and Troubleshooting](/docs/getting-started/updating/#docker).
+
+### Should I change our family PINs after updating?
+
+**Only if you've paired a device you don't fully trust.** Before Beacon **1.54.4**, a paired device could read family PINs. From that version, Beacon keeps only salted hashes of PINs on the server and converts existing PINs on its first start, with nothing for you to set up. Devices only learn whether someone has a PIN. To change one, open **Settings → Family Members**, edit the person, choose **Change**, and enter a new 4-6 digit PIN. See [PIN setup](/docs/features/family/#pin-setup).
 
 ### Can I back up my data?
 
@@ -302,6 +306,10 @@ This means Beacon cannot connect to Home Assistant. Check:
 
 ## More questions?
 
+- [Discussions Q&A](https://github.com/asachs01/beacon/discussions/categories/q-a) — questions and setup help
+- [Discussions Ideas](https://github.com/asachs01/beacon/discussions/categories/ideas) — feature ideas
+- [Show your setup](https://github.com/asachs01/beacon/discussions/categories/show-your-setup) — share your setup
+- [GitHub issues](https://github.com/asachs01/beacon/issues) — bug reports
 - [Getting Started](/docs/getting-started/installation/) — installation walkthrough
 - [Configuration](/docs/customization/configuration/) — all settings explained
 - [Contributing](/docs/reference/contributing/) — help make Beacon better

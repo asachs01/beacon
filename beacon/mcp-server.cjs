@@ -9,10 +9,16 @@
  *   SUPERVISOR_TOKEN  — HA long-lived access token (required)
  *   HA_URL            — HA base URL (default: http://supervisor/core)
  *   DATA_DIR          — Beacon persistent data dir (default: /data)
+ *   MCP_TRANSPORT     — `http` (or `--http`) selects the HTTP transport.
+ *                       stdio is the default and stays a local process.
+ *   MCP_API_KEY       — required for HTTP. At least 32 characters, or the
+ *                       process refuses to listen. Compared in constant time.
+ *   MCP_PORT          — HTTP port (default 3001)
  */
 
 'use strict';
 
+const crypto = require('crypto');
 const http = require('http');
 const https = require('https');
 const fs = require('fs');
@@ -23,6 +29,7 @@ const readline = require('readline');
 const { addCalendarDays, localDayKey } = require('./src/api/local-day-key.cjs');
 const { choreDayKey, resetTimeFromSettings } = require('./src/api/chore-day.cjs');
 const { applyMealMigration, mergeMealPlan, writeMealPlan } = require('./lib/meal-plan-files.cjs');
+const { migrateFamilyPins, toPublicMembers } = require('./lib/family-pins.cjs');
 
 // ---------------------------------------------------------------------------
 // Config
@@ -889,7 +896,8 @@ async function handleTool(name, args) {
     }
 
     case 'beacon_list_family_members': {
-      const members = loadJson('beacon_family_members.json');
+      await migrateFamilyPins(DATA_DIR);
+      const members = toPublicMembers(loadJson('beacon_family_members.json'));
       return { members };
     }
 
@@ -1008,7 +1016,145 @@ async function handleMessage(msg) {
   }
 }
 
-module.exports = { handleTool };
+const MIN_MCP_API_KEY_LENGTH = 32;
+// sysexits EX_CONFIG. run.sh does not restart the process on this status.
+const MCP_CONFIG_EXIT = 78;
+
+function mcpApiKeyConfigured(key) {
+  return typeof key === 'string' && key.length >= MIN_MCP_API_KEY_LENGTH;
+}
+
+/** SHA-256 both sides so timingSafeEqual never bails out on length. */
+function apiKeyMatches(presented, expected) {
+  const left = crypto.createHash('sha256').update(String(presented), 'utf8').digest();
+  const right = crypto.createHash('sha256').update(String(expected), 'utf8').digest();
+  return crypto.timingSafeEqual(left, right);
+}
+
+function presentedCredentials(req) {
+  const header = String(req.headers?.authorization || '');
+  const bearer = /^Bearer\s+(\S+)\s*$/i.exec(header);
+  const raw = req.headers?.['x-api-key'];
+  const apiKey = Array.isArray(raw) ? String(raw[0] || '') : (typeof raw === 'string' ? raw : '');
+  return {
+    bearer: bearer ? bearer[1] : '',
+    apiKey,
+  };
+}
+
+/** Both headers are compared even when the first one matches. */
+function requestAuthorized(req, expectedKey) {
+  const presented = presentedCredentials(req);
+  const bearerOk = apiKeyMatches(presented.bearer, expectedKey);
+  const headerOk = apiKeyMatches(presented.apiKey, expectedKey);
+  return bearerOk || headerOk;
+}
+
+/**
+ * HTTP transport. Returns null, and does not listen, unless apiKey is at
+ * least 32 characters. Every request, including /health and CORS preflight,
+ * requires that key as Authorization: Bearer or X-API-Key.
+ */
+function createMcpHttpServer(options = {}) {
+  const apiKey = Object.prototype.hasOwnProperty.call(options, 'apiKey')
+    ? options.apiKey
+    : (process.env.MCP_API_KEY || '');
+  if (!mcpApiKeyConfigured(apiKey)) return null;
+
+  /** Per-session SSE connections keyed by session ID */
+  const sseClients = new Map();
+
+  function collectBody(req) {
+    return new Promise((resolve, reject) => {
+      const chunks = [];
+      let size = 0;
+      req.on('data', (c) => {
+        size += c.length;
+        if (size > 1024 * 1024) { req.destroy(); reject(new Error('Too large')); return; }
+        chunks.push(c);
+      });
+      req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      req.on('error', reject);
+    });
+  }
+
+  return http.createServer(async (req, res) => {
+    if (!requestAuthorized(req, apiKey)) {
+      res.writeHead(401, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+      });
+      res.end(JSON.stringify({ error: 'Unauthorized' }));
+      return;
+    }
+
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
+
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    const pathOnly = (req.url || '').split('?')[0];
+
+    if (pathOnly === '/health' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok', server: MCP_SERVER_INFO }));
+      return;
+    }
+
+    if (pathOnly === '/mcp' || pathOnly === '/v1/mcp') {
+      if (req.method === 'GET') {
+        const sessionId = Math.random().toString(36).slice(2);
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive',
+          'X-Session-Id': sessionId,
+        });
+        res.write(`data: ${JSON.stringify({ type: 'session', sessionId })}\n\n`);
+        sseClients.set(sessionId, res);
+        req.on('close', () => sseClients.delete(sessionId));
+        return;
+      }
+
+      if (req.method === 'POST') {
+        try {
+          const body = await collectBody(req);
+          const msg = JSON.parse(body);
+          const response = await handleMessage(msg);
+
+          if (response) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify(response));
+          } else {
+            res.writeHead(202);
+            res.end();
+          }
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(makeError(null, -32700, `Parse error: ${err.message}`)));
+        }
+        return;
+      }
+    }
+
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Not found' }));
+  });
+}
+
+module.exports = {
+  handleTool,
+  createMcpHttpServer,
+  mcpApiKeyConfigured,
+  apiKeyMatches,
+  MIN_MCP_API_KEY_LENGTH,
+  MCP_CONFIG_EXIT,
+};
 
 // Tests require this file. Only the CLI process should listen on stdio or HTTP.
 function startMcpServer() {
@@ -1016,121 +1162,25 @@ function startMcpServer() {
 
   // ---------------------------------------------------------------------------
   // Transport selection: --http or MCP_TRANSPORT=http → Streamable HTTP
-  //                      otherwise → stdio (default)
+  //                      otherwise → stdio (default, local process, no API key)
   // ---------------------------------------------------------------------------
 
   const USE_HTTP = process.argv.includes('--http') || process.env.MCP_TRANSPORT === 'http';
-  const MCP_PORT = parseInt(process.env.MCP_PORT || '3001', 10);
-  const MCP_API_KEY = process.env.MCP_API_KEY || '';
 
   if (USE_HTTP) {
-    // ─── Streamable HTTP transport ───────────────────────────────────────────
-    //
-    // POST /mcp   — JSON-RPC request → JSON-RPC response
-    // GET  /mcp   — SSE stream (kept for backwards compat with older clients)
-    // GET  /health — simple health check
-    //
-    // Auth: Bearer token or X-API-Key header (if MCP_API_KEY is set)
-
-    /** Per-session SSE connections keyed by session ID */
-    const sseClients = new Map();
-
-    function checkAuth(req, res) {
-      if (!MCP_API_KEY) return true;
-      const auth = req.headers['authorization'] || '';
-      const apiKey = req.headers['x-api-key'] || '';
-      if (auth === `Bearer ${MCP_API_KEY}` || apiKey === MCP_API_KEY) return true;
-      res.writeHead(401, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Unauthorized' }));
-      return false;
+    const MCP_PORT = parseInt(process.env.MCP_PORT || '3001', 10);
+    const mcpHttpServer = createMcpHttpServer();
+    if (!mcpHttpServer) {
+      log(`ERROR: HTTP transport requires MCP_API_KEY of at least ${MIN_MCP_API_KEY_LENGTH} characters. Refusing to listen.`);
+      process.exit(MCP_CONFIG_EXIT);
     }
-
-    function collectBody(req) {
-      return new Promise((resolve, reject) => {
-        const chunks = [];
-        let size = 0;
-        req.on('data', (c) => {
-          size += c.length;
-          if (size > 1024 * 1024) { req.destroy(); reject(new Error('Too large')); return; }
-          chunks.push(c);
-        });
-        req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-        req.on('error', reject);
-      });
-    }
-
-    const mcpHttpServer = http.createServer(async (req, res) => {
-      // CORS headers for browser-based clients
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
-
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-
-      // Health check
-      if (req.url === '/health' && req.method === 'GET') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ status: 'ok', server: MCP_SERVER_INFO }));
-        return;
-      }
-
-      // MCP endpoint
-      if (req.url === '/mcp' || req.url === '/v1/mcp') {
-        if (!checkAuth(req, res)) return;
-
-        // GET → SSE stream (for clients that need server-sent events)
-        if (req.method === 'GET') {
-          const sessionId = Math.random().toString(36).slice(2);
-          res.writeHead(200, {
-            'Content-Type': 'text/event-stream',
-            'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            'X-Session-Id': sessionId,
-          });
-          res.write(`data: ${JSON.stringify({ type: 'session', sessionId })}\n\n`);
-          sseClients.set(sessionId, res);
-          req.on('close', () => sseClients.delete(sessionId));
-          return;
-        }
-
-        // POST → JSON-RPC request/response
-        if (req.method === 'POST') {
-          try {
-            const body = await collectBody(req);
-            const msg = JSON.parse(body);
-            const response = await handleMessage(msg);
-
-            if (response) {
-              res.writeHead(200, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify(response));
-            } else {
-              // Notification — no response body
-              res.writeHead(202);
-              res.end();
-            }
-          } catch (err) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(makeError(null, -32700, `Parse error: ${err.message}`)));
-          }
-          return;
-        }
-      }
-
-      // 404
-      res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Not found' }));
-    });
 
     mcpHttpServer.listen(MCP_PORT, () => {
       log(`Beacon MCP server (HTTP) listening on port ${MCP_PORT}`);
-      log(`Endpoints: POST /mcp, GET /mcp (SSE), GET /health`);
+      log('Endpoints: POST /mcp, GET /mcp (SSE), GET /health');
       log(`HA URL: ${HA_URL}`);
       log(`Token: ${SUPERVISOR_TOKEN ? 'configured' : 'NOT configured'}`);
-      log(`API Key: ${MCP_API_KEY ? 'required' : 'none (open)'}`);
+      log('API key: required');
     });
 
   } else {

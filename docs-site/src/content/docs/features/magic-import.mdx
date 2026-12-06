@@ -16,7 +16,7 @@ Pasted text needs Beacon **1.47.0** or later. Photos and PDFs need Beacon **1.49
 
 ## Where to find it
 
-- On the dashboard, **Import** sits at the lower left.
+- On the dashboard, **Import** sits at the lower left. When the [press-to-talk](/docs/features/press-to-talk/) button is on, Import sits just to its right (from 1.54.7), so the two never overlap.
 - On the calendar, **Import** is in the header, next to the clock.
 
 The button is hidden in kiosk mode, while [guest mode](/docs/features/guest-mode/) is on, and it is not on [Kid Display](/docs/features/kid-display/). To show or hide it, use **Settings → Display → Magic Import**. A guest PIN can never approve or reject an import.
@@ -39,6 +39,8 @@ The button is hidden in kiosk mode, while [guest mode](/docs/features/guest-mode
 The paste screen and the review screen both name the path that will run or that already ran. When Home Assistant will read the text, they show the conversation agent's name and entity id, and label it **local**, **cloud**, or **may be cloud**. When the local parser will run, they say a local parser will read it (or already did). A photo or a scanned PDF names the AI Task entity the same way: **local**, **cloud**, or **may be cloud**. Beacon never says the local parser read a photo.
 
 If any family member has a PIN, Approve and Reject ask for a family PIN first. It is the same digits used to reveal kiosk navigation and to leave Kid Display. If no family PIN is set, Approve saves immediately.
+
+From Beacon **1.54.4**, the family PIN is checked on the Beacon server. If the screen can't reach Beacon (a network error, a server error, or no answer within about 8 seconds), nothing is saved or discarded. The dialog stays open with your drafts and shows "Can't reach Beacon. Check the connection and try again." Enter the PIN again once the connection is back.
 
 Drafts exist only while the dialog is open. Closing it without approving discards them. Existing calendar events, list items, and other stored records are not rewritten.
 

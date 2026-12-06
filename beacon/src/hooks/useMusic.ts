@@ -23,18 +23,39 @@ interface UseMusicReturn {
   selectPlayer: (entityId: string) => void;
 }
 
+function normalizePlayerId(playerId: string | null | undefined): string {
+  return (playerId ?? '').trim();
+}
+
 export function useMusic(
   getClient: () => HomeAssistantClient | null,
   connected: boolean,
+  defaultPlayerId?: string | null,
 ): UseMusicReturn {
   const [players, setPlayers] = useState<MediaPlayer[]>([]);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const subscriptionRef = useRef<number | null>(null);
+  // A choice in the Music view lasts for this visit only. It does not
+  // rewrite Settings → Default Player; the next load uses that saved id.
+  const sessionPickRef = useRef(false);
+  const normalizedDefault = normalizePlayerId(defaultPlayerId);
 
   const activePlayer =
     players.find((p) => p.state === 'playing') ||
     players.find((p) => p.entity_id === selectedPlayerId) ||
+    players.find((p) => p.entity_id === normalizedDefault) ||
     null;
+
+  useEffect(() => {
+    if (players.length === 0) return;
+    const available = new Set(players.map((player) => player.entity_id));
+    if (sessionPickRef.current && selectedPlayerId && available.has(selectedPlayerId)) return;
+    sessionPickRef.current = false;
+    const next = normalizedDefault && available.has(normalizedDefault)
+      ? normalizedDefault
+      : players[0].entity_id;
+    if (next !== selectedPlayerId) setSelectedPlayerId(next);
+  }, [players, normalizedDefault, selectedPlayerId]);
 
   // Fetch players and subscribe to state changes (or poll in REST mode)
   useEffect(() => {
@@ -162,6 +183,7 @@ export function useMusic(
   );
 
   const selectPlayer = useCallback((entityId: string) => {
+    sessionPickRef.current = true;
     setSelectedPlayerId(entityId);
   }, []);
 
