@@ -772,6 +772,7 @@ export const ko: Record<TranslationKey, string> = {
   'onboarding.urlError': 'URL은 http:// 또는 https://로 시작해야 합니다',
   'onboarding.connectionFailed': '연결 실패 (HTTP {status}). URL을 확인하고 다시 시도하세요.',
   'onboarding.notReachable': 'Home Assistant에 연결할 수 없습니다. URL을 확인하고 접근 가능한지 확인하세요.',
+  'onboarding.corsBlocked': 'Home Assistant가 응답했지만 이 앱을 차단했습니다. configuration.yaml의 http: 아래 cors_allowed_origins에 {origin}을(를) 추가한 뒤 Home Assistant를 다시 시작하세요.',
   'onboarding.tokenRequired': '액세스 토큰을 입력하세요.',
 
   // ---- meals ----

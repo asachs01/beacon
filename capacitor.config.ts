@@ -33,6 +33,10 @@ const config: CapacitorConfig = {
   },
   android: {
     backgroundColor: '#faf9f6',
+    // The app page is served from https://localhost. Many Home Assistant
+    // installs are plain http on the LAN (http://homeassistant.local:8123),
+    // and the WebView blocks those requests as mixed content unless this is on.
+    allowMixedContent: true,
   },
 };
 

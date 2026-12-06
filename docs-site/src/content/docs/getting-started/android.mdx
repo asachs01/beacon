@@ -76,6 +76,18 @@ The APK already contains the Beacon UI. On first launch it asks where your data 
 3. Tap **Connect**.
 4. Create a long-lived access token in Home Assistant: open your profile, scroll to **Long-lived access tokens**, and choose **Create Token**. Paste that token into Beacon.
 
+The app page runs from `https://localhost` inside the app, so Home Assistant has to allow that origin. Add it under `http:` in `configuration.yaml`, then restart Home Assistant:
+
+```yaml
+http:
+  cors_allowed_origins:
+    - https://localhost
+```
+
+If Home Assistant answers but blocks the app, the setup screen says so and names `cors_allowed_origins`. **Could not reach Home Assistant** means the request got no answer at all. Check the URL, and try the host's IP instead of `homeassistant.local`.
+
+Older versions of the Android app block plain `http://` Home Assistant URLs, including `http://homeassistant.local:8123` and IP addresses. They show **Could not reach Home Assistant** even when the URL works in the phone's browser. Install the latest APK from the [releases](https://github.com/asachs01/beacon/releases) page. On an older APK, use an `https://` URL such as your Nabu Casa address.
+
 Use the Home Assistant URL, including when Beacon itself runs as the Home Assistant add-on. The add-on's ingress path is for the browser panel. The Android app calls the Home Assistant API directly.
 
 The app's built-in dashboard talks to Home Assistant directly and never asks you to pair. From Beacon **1.54.0**, if you point the app at a Beacon server URL instead, it shows **Pair this device** the first time and stays paired after you force-quit it. See [Pairing a device](/docs/getting-started/pairing/).

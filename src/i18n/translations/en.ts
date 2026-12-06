@@ -788,6 +788,7 @@ export const en = {
   'onboarding.urlError': 'URL must start with http:// or https://',
   'onboarding.connectionFailed': 'Connection failed (HTTP {status}). Check the URL and try again.',
   'onboarding.notReachable': 'Could not reach Home Assistant. Verify the URL and ensure it is accessible.',
+  'onboarding.corsBlocked': 'Home Assistant answered but blocked this app. Add {origin} to cors_allowed_origins under http: in configuration.yaml, then restart Home Assistant.',
   'onboarding.tokenRequired': 'Please enter your access token.',
 
   // ---- meals ----
