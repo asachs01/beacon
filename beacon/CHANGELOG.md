@@ -1,3 +1,10 @@
+## [1.54.11](https://github.com/asachs01/beacon/compare/v1.54.10...v1.54.11) (2026-12-06)
+
+
+### Bug Fixes
+
+* **android:** reach plain-http Home Assistant and name CORS blocks in setup ([#199](https://github.com/asachs01/beacon/issues/199)) ([#202](https://github.com/asachs01/beacon/issues/202)) ([7bfb1ff](https://github.com/asachs01/beacon/commit/7bfb1ffd30392b9a89b9bca9add675bf65a7c7c7))
+
 ## [1.54.10](https://github.com/asachs01/beacon/compare/v1.54.9...v1.54.10) (2026-12-06)
 
 
