@@ -41,6 +41,8 @@ schema:
   mcp_enabled: bool
   mcp_api_key: password?
 ports:
+  3000/tcp: null
   3001/tcp: null
 ports_description:
+  3000/tcp: "Beacon dashboard for phones and browsers outside Home Assistant. Not published until you map a host port. Each device must pair with a family PIN or the pairing code. Keep it on your home network."
   3001/tcp: "MCP HTTP server. Not published until you map a host port. Requires mcp_enabled and an mcp_api_key of at least 32 characters. Whoever holds that key can control Home Assistant through Beacon."
