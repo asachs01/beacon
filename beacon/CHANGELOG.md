@@ -1,3 +1,10 @@
+## [1.54.10](https://github.com/asachs01/beacon/compare/v1.54.9...v1.54.10) (2026-12-06)
+
+
+### Bug Fixes
+
+* **voice:** offer sentence files and token copy in Settings instead of writing HA config ([#177](https://github.com/asachs01/beacon/issues/177)) ([#190](https://github.com/asachs01/beacon/issues/190)) ([96532ff](https://github.com/asachs01/beacon/commit/96532ffe3cafd92303a3de2ead0b3c86bc9af4a8))
+
 ## [1.54.9](https://github.com/asachs01/beacon/compare/v1.54.8...v1.54.9) (2026-12-02)
 
 
