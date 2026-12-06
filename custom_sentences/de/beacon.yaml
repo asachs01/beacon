@@ -1,0 +1,145 @@
+# German Assist sentences for the same Beacon intents as en/beacon.yaml.
+# Wording reviewed by a native speaker (@GitGramm) in #190.
+language: de
+intents:
+  # ── List Management ──────────────────────────────────────────────
+  BeaconAddItem:
+    data:
+      - sentences:
+          - "füg[e] {item} zur {list_name} liste hinzu"
+          - "füg[e] {item} zu der {list_name} liste hinzu"
+          - "setz[e] {item} auf die {list_name} liste"
+          - "füg[e] {item} zu {list_name} hinzu"
+          - "trag[e] {item} in die {list_name} liste ein"
+        requires_context:
+          domain: todo
+        slots:
+          item:
+            type: text
+          list_name:
+            type: text
+
+  # Check off / uncheck stay on the Home Assistant to-do item.
+  # They are not Beacon chore completions. Same intents as English.
+  BeaconCheckOffItem:
+    data:
+      - sentences:
+          - "[bitte] hak[e] {item} ab"
+          - "[bitte] hak[e] [(den|die|das)] {item} ab"
+          - "[bitte] streich[e] {item} [ab]"
+          - "[bitte] markier[e] {item} als erledigt"
+        slots:
+          item:
+            type: text
+
+  BeaconUncheckItem:
+    data:
+      - sentences:
+          - "[bitte] entfern[e] den haken [(bei|für)] {item}"
+          - "[bitte] mach[e] den haken bei {item} weg"
+          - "[bitte] setz[e] {item} zurück"
+          - "[bitte] markier[e] {item} als offen"
+        slots:
+          item:
+            type: text
+
+  # ── Chore Tracking ──────────────────────────────────────────────
+  BeaconCompleteChore:
+    data:
+      - sentences:
+          - "[bitte] markier[e] {chore} als erledigt"
+          - "[bitte] markier[e] {chore} als fertig"
+          - "[die] aufgabe {chore} ist gemacht"
+          - "{chore} ist erledigt"
+          - "ich habe {chore} erledigt"
+          - "ich bin mit {chore} fertig"
+        slots:
+          chore:
+            type: text
+
+  BeaconCompleteChoreByPerson:
+    data:
+      - sentences:
+          - "{name} hat [die aufgabe] {chore} (erledigt|[fertig] gemacht)"
+        slots:
+          name:
+            type: text
+          chore:
+            type: text
+
+  # ── Calendar ────────────────────────────────────────────────────
+  BeaconCalendarToday:
+    data:
+      - sentences:
+          - "was (steht|ist) [heute] im kalender"
+          - "zeig[e] [mir] den kalender [von heute]"
+          - "was ist heute los"
+          - "was haben wir heute [vor]"
+          - "welche termine (sind|haben wir) heute"
+          - "was steht [heute] (an|auf dem plan)"
+
+  BeaconCalendarTomorrow:
+    data:
+      - sentences:
+          - "was (steht|ist) morgen im kalender"
+          - "was ist morgen los"
+          - "welche termine (sind|haben wir) morgen"
+          - "was haben wir morgen [vor]"
+
+  # ── Navigation ──────────────────────────────────────────────────
+  BeaconShowView:
+    data:
+      - sentences:
+          - "(zeig[e] [mir]|öffne) [(den|die|das)] {view}"
+          - "(wechsle|geh[e]|navigier[e]) zu [(dem|der)] {view}"
+          - "(zeig[e] [mir]|öffne) [die] {view} ansicht"
+          - "wechsle zur {view} ansicht"
+          - "zeig[e] [mir] [(den|die)] {view} (bildschirm|seite)"
+        slots:
+          view:
+            type: text
+
+  # ── Timer ───────────────────────────────────────────────────────
+  BeaconSetTimer:
+    data:
+      - sentences:
+          - "[(stell[e]|start[e]) eine[n]] (timer|countdown|stoppuhr) (für|auf) {duration}"
+          - "(stell[e]|start[e]) [eine[n]] {duration} (timer|countdown|stoppuhr)"
+        slots:
+          duration:
+            type: text
+
+  # ── Quick Status ────────────────────────────────────────────────
+  BeaconGroceryList:
+    data:
+      - sentences:
+          - "was (steht|ist) auf der einkaufsliste"
+          - "was brauchen wir [noch] [aus dem laden]"
+          - "lies [mir] die einkaufsliste [vor]"
+          - "was müssen wir [noch] (einkaufen|besorgen|kaufen)"
+          - "zeig[e] [mir] die einkaufsliste"
+
+  BeaconChoreStatus:
+    data:
+      - sentences:
+          - "welche aufgaben (sind [noch] offen|müssen [noch] erledigt werden)"
+          - "sind [noch] aufgaben offen"
+          - "zeig[e] [mir] die aufgabenliste"
+          - "was muss [noch] (erledigt|gemacht) werden"
+          - "welche aufgaben stehen [noch] an"
+          - "lies [mir] die aufgabenliste [vor]"
+          - "was haben wir noch zu tun"
+
+  BeaconChoreStatusByPerson:
+    data:
+      - sentences:
+          - "welche aufgaben hat {name} [noch]"
+          - "(welche aufgaben sind|was ist) [noch] offen für {name}"
+          - "hat {name} [noch] aufgaben [offen]"
+          - "was muss {name} [noch] (erledigen|machen)"
+          - "was hat {name} noch zu tun"
+          - "was bleibt [noch] für {name}"
+          - "was steht bei {name} [noch] an"
+        slots:
+          name:
+            type: text

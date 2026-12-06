@@ -57,7 +57,10 @@ const {
 } = require('./lib/device-auth.cjs');
 const { warnIfBrowserTokenSet, buildRuntimeConfig, renderRuntimeConfig } = require('./lib/runtime-config.cjs');
 const { haMediaUpstreamPath, isMediaSourceId, listMediaFolder, openHaWsSession } = require('./lib/ha-media-photos.cjs');
-const { ADDED_LOG, ensureBeaconToken } = require('./lib/ha-secrets-token.cjs');
+const {
+  ensureVoiceAssistToken,
+  readVoiceFile,
+} = require('./lib/voice-setup.cjs');
 
 // BEACON_PORT is for tests. The add-on keeps listening on 3000.
 const PORT = process.env.BEACON_PORT ? Number(process.env.BEACON_PORT) : 3000;
@@ -1437,6 +1440,44 @@ function handleVoiceAction(req, res) {
   });
 }
 
+function handleVoiceSetup(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    json(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  if (!requireSession(req, res)) return;
+  ensureVoiceAssistToken(sessionStore, DATA_DIR).then((setup) => {
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    json(res, 200, setup);
+  }).catch((err) => {
+    console.warn(`[beacon] voice setup failed: ${err.message}`);
+    if (!res.headersSent) json(res, 500, { error: 'voice_setup_failed' });
+  });
+}
+
+function handleVoiceFile(req, res, id) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    json(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  if (!requireSession(req, res)) return;
+  const file = readVoiceFile(id);
+  if (!file) {
+    json(res, 404, { error: 'Not found' });
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/yaml; charset=utf-8',
+    'Content-Disposition': `attachment; filename="${file.filename}"`,
+    'Cache-Control': 'no-store',
+  });
+  res.end(req.method === 'HEAD' ? undefined : file.body);
+}
+
 const server = http.createServer((req, res) => {
   const pathname = (req.url || '/').split('?')[0];
 
@@ -1544,6 +1585,17 @@ const server = http.createServer((req, res) => {
   // Persistent data API
   if (req.url.startsWith('/beacon-data/')) {
     handleDataApi(req, res);
+    return;
+  }
+
+  // Voice sentences and the automation token. Same session gate as other /beacon-api routes.
+  if (pathname === '/beacon-api/voice-setup') {
+    handleVoiceSetup(req, res);
+    return;
+  }
+  const voiceFileMatch = /^\/beacon-api\/voice-files\/([A-Za-z0-9-]+)$/.exec(pathname);
+  if (voiceFileMatch) {
+    handleVoiceFile(req, res, voiceFileMatch[1]);
     return;
   }
 
@@ -1708,18 +1760,6 @@ function startBeaconServer() {
       console.warn(`[beacon] family PIN migration failed: ${err.message}`);
     }
     console.log(`Beacon pairing code: ${code}`);
-    if (HA_MODE === 'addon') {
-      try {
-        const secrets = await ensureBeaconToken({
-          secretsPath: process.env.BEACON_SECRETS_PATH || '/config/secrets.yaml',
-          createToken: (label) => sessionStore.createSession(label, { kind: 'token' }),
-          revokeToken: (id) => sessionStore.revoke(id),
-        });
-        if (secrets.added) console.log(ADDED_LOG);
-      } catch (err) {
-        console.warn(`[beacon] could not add beacon_token to secrets.yaml: ${err.message}`);
-      }
-    }
     server.listen(PORT, () => {
       const address = server.address();
       const port = address && typeof address === 'object' ? address.port : PORT;

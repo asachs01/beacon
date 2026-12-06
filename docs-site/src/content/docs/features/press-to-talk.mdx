@@ -22,13 +22,13 @@ If you already copied Beacon's voice intents into Home Assistant, update them. C
 
 Replace `ADDON_SLUG` in the copied rest command file with the slug at the end of the add-on page URL (**Settings → Add-ons → Beacon**). From Home Assistant core, the add-on listens on port 3000 of the Supervisor network. Chore completion is `POST http://ADDON_SLUG:3000/beacon-action/complete-chore`. "What chores are left" is `GET http://ADDON_SLUG:3000/beacon-action/chores-left?member=`.
 
-Those calls send `Authorization: !secret beacon_token`. The header Beacon receives is `Authorization: Bearer <token>`. On the add-on, Beacon writes `beacon_token` into `secrets.yaml` at startup when that key is missing, so you do not paste it yourself. On a standalone install, add the secret **before** you restart Home Assistant, or Home Assistant will not load:
+Those calls send `Authorization: !secret beacon_token`. The header Beacon receives is `Authorization: Bearer <token>`. From Beacon 1.54.10, open **Settings → Voice**, choose **Copy YAML line**, and paste that line into `secrets.yaml` before you restart Home Assistant, or Home Assistant will not load:
 
 ```yaml
-beacon_token: "Bearer <paste the token here>"
+beacon_token: "Bearer <token>"
 ```
 
-Create that token under **Settings → Devices → Create access token** and copy it once. See [Access tokens for automations](/docs/getting-started/pairing/#access-tokens-for-automations). A curl looks like this:
+The token stays hidden until you choose **Show**, and only a signed-in session can see it. See [Access tokens for automations](/docs/getting-started/pairing/#access-tokens-for-automations). A curl looks like this:
 
 ```bash
 curl -X POST http://<beacon-host>:8099/beacon-action/voice \
