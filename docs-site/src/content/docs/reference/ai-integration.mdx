@@ -1,12 +1,12 @@
 ---
 title: "AI and Voice Control"
-description: "Control Beacon with voice commands, LLM agents, and Home Assistant Assist — three integration approaches for hands-free family dashboard control."
+description: "Use Beacon with AI assistants through its MCP server or the Claude Code plugin, and control it by voice with the Voice API and Home Assistant Assist."
 order: 1
 ---
 
 # AI and Voice Control
 
-Beacon supports four approaches for voice and AI control. Choose the one that fits your setup, or use them all together.
+Beacon supports four approaches for voice and AI control. Choose the one that fits your setup, or use them all together. To connect an AI assistant, start with [Use Beacon with AI assistants](#use-beacon-with-ai-assistants).
 
 | Approach | Best for | Requires LLM? |
 |----------|----------|----------------|
@@ -14,6 +14,63 @@ Beacon supports four approaches for voice and AI control. Choose the one that fi
 | [Voice API](#voice-api-built-in) | Quick automations, custom UIs | No |
 | [MCP Server](#mcp-server-for-llm-agents) | Any LLM agent (Open Claw, etc.) | Yes |
 | [HA Custom Sentences](#ha-custom-sentences-for-ha-assist) | Home Assistant Assist | No |
+
+---
+
+## Use Beacon with AI assistants
+
+There are two ways to let an AI assistant work with Beacon: the MCP server, which works with any MCP client, and the Claude Code plugin.
+
+| Route | Works with | What you get |
+|-------|-----------|--------------|
+| [MCP server](#route-1-the-mcp-server-any-mcp-client) | Any MCP client that can reach the server, such as Claude, Cursor, or Home Assistant's Model Context Protocol Client | Beacon's tools for lists, calendar, media, weather, chores and payouts, family members, and meal plans |
+| [Claude Code plugin](#route-2-the-claude-code-plugin) | Claude Code | The same MCP server, plus slash commands and skills (domain knowledge) |
+
+### Route 1: the MCP server (any MCP client)
+
+This is the main route. The [MCP server](#mcp-server-for-llm-agents) is a standard [Model Context Protocol](https://modelcontextprotocol.io/) server, so a client you already use can call Beacon's tools without a plugin. Your assistant decides which tools to call, for example "add milk to the grocery list" or "what's for dinner tonight".
+
+1. **Pick a transport.**
+   - **Beacon runs as the Home Assistant add-on:** turn on `mcp_enabled`, set a `mcp_api_key` of at least 32 characters, map port 3001/tcp, and restart. See [Option 1](#option-1-home-assistant-add-on-http). MCP is off until you do.
+   - **The client runs on the same machine as Beacon's data:** use stdio. See [Option 2](#option-2-stdio-transport-claude-code-claude-desktop).
+   - **Beacon runs outside the add-on:** see [Option 3](#option-3-standalone-streamable-http).
+2. **Add the server to your client.** Beacon's HTTP endpoint is `http://<host>:<port>/mcp`. It needs your key on every request, as `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+
+   Claude Code (set `BEACON_MCP_KEY` in your shell first, so the key is not typed into the command):
+
+   ```bash
+   claude mcp add --transport http beacon http://<home-assistant-host>:<mapped-port>/mcp \
+     --header "Authorization: Bearer $BEACON_MCP_KEY"
+   ```
+
+   Cursor (`.cursor/mcp.json`, or the global `~/.cursor/mcp.json`):
+
+   ```json
+   {
+     "mcpServers": {
+       "beacon": {
+         "url": "http://<home-assistant-host>:<mapped-port>/mcp",
+         "headers": { "Authorization": "Bearer <your mcp_api_key>" }
+       }
+     }
+   }
+   ```
+
+   Other clients: use their setting for a remote (Streamable HTTP) MCP server and add one of the two headers. Clients that start a local command instead can run `node beacon/mcp-server.cjs` over stdio.
+
+   **Home Assistant's assistant.** Home Assistant's [Model Context Protocol Client](https://www.home-assistant.io/integrations/mcp/) integration connects a conversation agent to an MCP server and supports tools, which is what Beacon offers. Its documentation describes signing in to servers with OAuth. Beacon's server checks an API key header instead, and we haven't confirmed that the two work together. If your Home Assistant version has no way to send that header, use one of the other clients above. For hands-free control through Assist today, see [HA Custom Sentences](#ha-custom-sentences-for-ha-assist).
+3. **Ask something.** Try "what's on the calendar today" or "show the chore balances".
+
+What to know:
+
+- **Tools only.** The server provides tools. It does not offer MCP resources or prompts, so the plugin's skills and slash commands are not available through it. A client sees each tool's description and inputs, and that is usually enough for everyday requests.
+- **Where the data is.** List, calendar, media, and weather tools call Home Assistant. Chore, family, payout, and meal tools read and write Beacon's data files in `DATA_DIR`. Over HTTP to the add-on that is the add-on's own `/data` folder. With stdio, the process must be able to read the folder where Beacon keeps its data.
+- **Treat the key like a Home Assistant token.** Anyone who has it can use all of the tools below. Read the [security note](#mcp-server-for-llm-agents) before you map the port.
+- **Magic Import is separate.** Importing from a photo, PDF, or pasted text is done in the Beacon app, and is processed by your Home Assistant conversation/AI Task agent. It is not an MCP tool.
+
+### Route 2: the Claude Code plugin
+
+If you use Claude Code, the plugin adds slash commands and skills on top of the same tools. It is installed from the repo's marketplace file, `.claude-plugin/marketplace.json`. See [Claude Code Plugin](#claude-code-plugin) for the steps, the commands, and the skills.
 
 ---
 
@@ -25,11 +82,12 @@ The Beacon plugin for Claude Code gives you slash commands, domain knowledge (sk
 
 ```
 /plugin marketplace add asachs01/beacon
+/plugin install beacon@beacon
 ```
 
-Then restart Claude Code. That's it — the plugin, skills, commands, and MCP server are all installed.
+The first command reads the repo's `.claude-plugin/marketplace.json`. The second installs the `beacon` plugin from it. Then restart Claude Code.
 
-Then set your environment variables:
+Set your environment variables:
 
 ```bash
 export BEACON_HA_TOKEN="your-ha-long-lived-access-token"
@@ -46,7 +104,7 @@ Generate a token in Home Assistant: **Profile > Security > Long-Lived Access Tok
 | `/create-chore` | Create a family chore with assignments, frequency, and payout |
 | `/family-schedule` | Per-person calendar breakdown for today |
 | `/whats-for-dinner` | Show today's meal plan |
-| `/chore-status` | Chore completion status and earnings for today |
+| `/chore-status` | Chore completion status and balances for today |
 
 ### Skills
 
@@ -55,9 +113,12 @@ Skills are domain knowledge files that teach Claude how Beacon works. They activ
 | Skill | Triggers on |
 |-------|-------------|
 | **MCP Server** | Setup, connection, available tools |
-| **Chores** | Creating, assigning, completing, payouts, streaks |
+| **Chores** | Creating, assigning, completing, balances, payouts |
 | **Calendar** | Events, schedules, calendar-to-person mapping |
-| **Meal Plans** | Viewing menus, AnyList sync, meal data |
+| **Meal Plans** | Viewing menus, merging meals, AnyList sync |
+| **Grocery** | Adding, reading, and checking off list items |
+| **Music** | Listing media players, play, pause, skip, volume |
+| **Weather** | Current conditions from a Home Assistant weather entity |
 | **Dashboard** | Layout presets, widgets, per-member columns |
 
 ### Example Usage
@@ -78,7 +139,7 @@ Skills are domain knowledge files that teach Claude how Beacon works. They activ
 > /chore-status
 ✅ Make bed — Lennon, Elliott
 ⬜ Walk the dog — pending (Lennon, Elliott)
-💰 Lennon: $1.50 today
+💰 Balances: Lennon $1.50
 ```
 
 ---
@@ -154,7 +215,7 @@ The server supports **two transports**:
 - **stdio** (default) — for Claude Code, Claude Desktop, and other MCP clients that spawn a local subprocess. The add-on does not start this mode.
 - **Streamable HTTP** — for a remote client. The add-on starts this only when you opt in. HTTP never listens without an API key of at least 32 characters.
 
-**Security.** Turning MCP on gives whoever holds the key control of Home Assistant through Beacon. The MCP process calls Home Assistant with the add-on's Supervisor token (or `SUPERVISOR_TOKEN` / `HA_TOKEN` in a standalone container), which can change lists, calendars, media players, and the rest of the tools below. Treat `mcp_api_key` like a Home Assistant long-lived access token. Do not map port 3001 onto a network you do not trust. A missing or short key means the HTTP server does not listen.
+**Security.** Turning MCP on gives whoever holds the key control of Home Assistant through Beacon. The MCP process calls Home Assistant with the add-on's Supervisor token (or the `SUPERVISOR_TOKEN` you set when you run the server yourself), which can change lists, calendars, media players, and the rest of the tools below. Treat `mcp_api_key` like a Home Assistant long-lived access token. Do not map port 3001 onto a network you do not trust. A missing or short key means the HTTP server does not listen.
 
 Earlier HTTP builds accepted every request when `MCP_API_KEY` was empty. That no longer happens. A client that connected with no key must send the key, and a key shorter than 32 characters will not start the server.
 

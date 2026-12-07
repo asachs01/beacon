@@ -13,9 +13,9 @@ Show a per-person breakdown of calendar events.
 
 ## Steps
 
-1. Call `beacon_list_family_members` to get all members
-2. Call `beacon_get_calendar` with the requested number of days
-3. Group events by calendar, matching calendar entity IDs to family members
+1. Call `beacon_list_family_members` to get all members and their `calendar_entity` (and `additional_calendar_entities`, if set)
+2. Call `beacon_get_calendar` with `days_ahead` set to the requested number of days minus one (it counts days after today, so the default of 1 day means `days_ahead: 0`)
+3. The result groups events by calendar *name*. The keys are Home Assistant's calendar names, not entity IDs, so match them to each member's `calendar_entity` by comparing the name to the entity ID (for example `calendar.aaron_sachs` and "Aaron Sachs"). Show events from calendars you cannot match under "Other"
 4. Present each member's schedule in a clear format
 
 ## Example Output
