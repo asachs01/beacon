@@ -116,6 +116,10 @@ See [Deployment](/docs/getting-started/deployment/) for detailed hardware recomm
 
 **Yes, as a sideloaded APK.** Every release since v1.42.0 attaches a signed `beacon-vX.Y.Z.apk` and its checksum. It isn't in the Play Store yet. The app talks to your Home Assistant server directly, so use your Home Assistant URL on first launch. See [Install the Android app](/docs/getting-started/android/). A browser in kiosk mode (Fully Kiosk Browser) still works too.
 
+### Why doesn't the Android app show my add-on's chores, lists or calendars?
+
+**The Android app doesn't read the Beacon add-on's data yet.** It connects straight to Home Assistant with your Home Assistant URL and token, and it uses its own built-in dashboard. Anything you created in the Beacon add-on, such as chores, lists and calendars, is stored by the add-on, so it won't appear in the app. If you run the add-on, for now open the add-on's paired port 3000 address (for example `http://YOUR_HA_IP:3000`) in your phone's browser instead. See [Open the add-on without a Home Assistant login](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login) to map the port and pair the phone. Support for connecting the app to the add-on is planned.
+
 ### Does it work in portrait mode?
 
 Beacon is designed for **landscape displays** (16:9 or 16:10). In portrait mode, the layout works but some views (especially the week calendar) are not optimized for the narrower width.
