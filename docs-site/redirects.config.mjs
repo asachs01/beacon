@@ -46,7 +46,7 @@ export const DOCS_REDIRECTS = {
 };
 
 // Top-level folders under src/content/docs/. The old Netlify docs site's
-// catch-all sends /<path> to https://beaconfamily.app/<path> without /docs,
+// catch-all sends /<path> to the same path on SITE_URL, without /docs,
 // so functions/_middleware.js 301s /<section>/... to /docs/<section>/...
 // Keep this in step with the folders in src/content/docs/.
 export const DOCS_SECTIONS = ['getting-started', 'features', 'customization', 'guides', 'reference'];
