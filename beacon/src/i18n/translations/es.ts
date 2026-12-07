@@ -774,9 +774,9 @@ export const es: Record<TranslationKey, string> = {
   'onboarding.urlError': 'La URL debe comenzar con http:// o https://',
   'onboarding.connectionFailed': 'Conexión fallida (HTTP {status}). Verifica la URL e intenta nuevamente.',
   'onboarding.notReachable': 'No se pudo alcanzar Home Assistant. Verifica la URL y asegúrate de que sea accesible.',
-  'onboarding.corsBlocked': 'Home Assistant respondió pero bloqueó esta app. Añade {origin} a cors_allowed_origins en http: de configuration.yaml y reinicia Home Assistant.',
-  'onboarding.corsOrProxy': 'Home Assistant respondió, pero el navegador no pudo leer la respuesta. Añade {origin} a cors_allowed_origins, o configura trusted_proxies si un proxy rechaza la solicitud.',
-  'onboarding.proxyRejected': 'Home Assistant rechazó la solicitud (HTTP 400). Suele deberse a un proxy inverso o a Tailscale Serve. Activa use_x_forwarded_for: true y trusted_proxies en http: de configuration.yaml y reinicia Home Assistant.',
+  'onboarding.corsBlocked': 'En Home Assistant 2026.8 o posterior, ve a Configuración > Sistema > Red > Servidor HTTP y añade {origin} a Orígenes permitidos por CORS. En versiones anteriores, añádelo bajo http: en configuration.yaml.',
+  'onboarding.corsOrProxy': 'En Home Assistant 2026.8 o posterior, ve a Configuración > Sistema > Red > Servidor HTTP y añade {origin} a Orígenes permitidos por CORS, o la dirección del proxy (100.64.0.0/10 para Tailscale) a Proxies de confianza. En versiones anteriores, añádelo bajo http: en configuration.yaml.',
+  'onboarding.proxyRejected': 'En Home Assistant 2026.8 o posterior, ve a Configuración > Sistema > Red > Servidor HTTP y añade la dirección del proxy (100.64.0.0/10 para Tailscale) a Proxies de confianza. En versiones anteriores, añádela bajo http: en configuration.yaml.',
   'onboarding.forbidden': 'Home Assistant rechazó la solicitud (HTTP 403). Es posible que esta dirección esté bloqueada. Revisa ip_bans.yaml.',
   'onboarding.tokenRequired': 'Por favor ingresa tu token de acceso.',
 

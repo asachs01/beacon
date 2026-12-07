@@ -774,9 +774,9 @@ export const pt: Record<TranslationKey, string> = {
   'onboarding.urlError': 'URL deve começar com http:// ou https://',
   'onboarding.connectionFailed': 'Conexão falhou (HTTP {status}). Verifique a URL e tente novamente.',
   'onboarding.notReachable': 'Não foi possível alcançar o Home Assistant. Verifique a URL e certifique-se de que esteja acessível.',
-  'onboarding.corsBlocked': 'O Home Assistant respondeu, mas bloqueou este app. Adicione {origin} a cors_allowed_origins em http: no configuration.yaml e reinicie o Home Assistant.',
-  'onboarding.corsOrProxy': 'O Home Assistant respondeu, mas o navegador não conseguiu ler a resposta. Adicione {origin} a cors_allowed_origins ou defina trusted_proxies se um proxy estiver rejeitando o pedido.',
-  'onboarding.proxyRejected': 'O Home Assistant rejeitou o pedido (HTTP 400). Isso costuma ser um proxy reverso ou o Tailscale Serve. Defina use_x_forwarded_for: true e trusted_proxies em http: no configuration.yaml e reinicie o Home Assistant.',
+  'onboarding.corsBlocked': 'No Home Assistant 2026.8 ou mais recente, vá a Configuração > Sistema > Rede > Servidor HTTP e adicione {origin} a Origens permitidas pelo CORS. Em versões anteriores, adicione-o em http: no configuration.yaml.',
+  'onboarding.corsOrProxy': 'No Home Assistant 2026.8 ou mais recente, vá a Configuração > Sistema > Rede > Servidor HTTP e adicione {origin} a Origens permitidas pelo CORS, ou o endereço do proxy (100.64.0.0/10 para o Tailscale) a Proxies de confiança. Em versões anteriores, adicione-o em http: no configuration.yaml.',
+  'onboarding.proxyRejected': 'No Home Assistant 2026.8 ou mais recente, vá a Configuração > Sistema > Rede > Servidor HTTP e adicione o endereço do proxy (100.64.0.0/10 para o Tailscale) a Proxies de confiança. Em versões anteriores, adicione-o em http: no configuration.yaml.',
   'onboarding.forbidden': 'O Home Assistant recusou o pedido (HTTP 403). Este endereço pode estar banido. Verifique ip_bans.yaml.',
   'onboarding.tokenRequired': 'Por favor, insira seu token de acesso.',
 
