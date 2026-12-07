@@ -73,6 +73,8 @@ The APK already contains the Beacon UI. On first launch it asks where your data 
    - `https://homeassistant.local:8123` on your LAN
    - `http://192.168.1.20:8123` if you use the host's IP
    - your Nabu Casa or reverse-proxy URL if the tablet is not on the same network
+
+   Use your Home Assistant port. New HA OS installs from 2026.8 default to port 80 (existing installs keep their port; Container stays on 8123), so if `:8123` doesn't connect, try the address without it.
 3. Tap **Connect**.
 4. Create a long-lived access token in Home Assistant: open your profile, scroll to **Long-lived access tokens**, and choose **Create Token**. Paste that token into Beacon.
 

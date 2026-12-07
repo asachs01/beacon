@@ -148,6 +148,8 @@ Replace:
 - `YOUR_HA_LONG_LIVED_TOKEN` with a long-lived access token from Home Assistant (create one at **Profile > Long-Lived Access Tokens**)
 - `YOUR_HA_IP` with your Home Assistant IP address or hostname
 
+Use your Home Assistant port. New HA OS installs from 2026.8 default to port 80 (existing installs keep their port; Container stays on 8123), so if `:8123` doesn't connect, try the address without it.
+
 `HA_URL` is the Home Assistant base URL the Beacon container can reach, with no `/api` path. Do not set `SUPERVISOR_TOKEN` here. That variable is only for the Home Assistant add-on. To keep the token out of your shell history, put `HA_URL` and `HA_TOKEN` in a `.env` file (do not commit it) and replace the two `-e` lines with `--env-file .env`.
 
 ### Step 2: Create a long-lived access token
