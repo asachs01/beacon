@@ -18,11 +18,13 @@ triggers:
 
 The Beacon MCP server exposes tools for lists, calendars, media players, weather, chores, family members, and meal plans on a family dashboard that runs as a Home Assistant add-on. It talks to Home Assistant over its REST API and reads and writes local JSON data files for chores, family members, payouts, and meal plans.
 
-The server advertises tools only. Ask the server for `tools/list` to get the current tool names and parameters. They are the source of truth, and this skill does not hardcode a count.
+Ask the server for `tools/list` to get the current tool names and parameters. They are the source of truth, and this skill does not hardcode a count.
+
+The server also shares the skills and slash commands in `claude-plugin/` as MCP resources (`resources/list`, `resources/read`, URIs `beacon://skills/<name>`) and prompts (`prompts/list`, `prompts/get`). Home Assistant's own MCP client asks for tools only.
 
 ## Transports
 
-- **stdio** (default) — a local process the MCP client starts. This is what the Claude Code plugin uses. It opens no port.
+- **stdio** (default) — a local process the MCP client starts. It opens no port. The Claude Code plugin does not use stdio.
 - **Streamable HTTP** — for remote clients. Set `MCP_TRANSPORT=http` (or pass `--http`). It never listens unless `MCP_API_KEY` is at least 32 characters. Every request, including `/health`, needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Endpoints: `POST /mcp`, `GET /mcp` (SSE), `GET /health`.
 - In the add-on, HTTP is off by default. It starts only when `mcp_enabled` is on and `mcp_api_key` is set, and port 3001/tcp is mapped on the add-on's Network page.
 
@@ -37,7 +39,12 @@ The server advertises tools only. Ask the server for `tools/list` to get the cur
 | `MCP_API_KEY` | HTTP only | — | At least 32 characters |
 | `MCP_PORT` | No | `3001` | HTTP port |
 
-The Claude Code plugin reads `BEACON_HA_TOKEN`, `BEACON_HA_URL`, and `BEACON_DATA_DIR` and passes them to the server as `SUPERVISOR_TOKEN`, `HA_URL`, and `DATA_DIR`.
+The Claude Code plugin does not start the server and does not use the variables above. It connects over HTTP to a server that is already running, using two variables of its own:
+
+| Variable | Description |
+|----------|-------------|
+| `BEACON_URL` | Full MCP endpoint, including `/mcp`, for example `http://homeassistant.local:3001/mcp` (the host port mapped to 3001/tcp) |
+| `BEACON_MCP_KEY` | The add-on `mcp_api_key` (or `MCP_API_KEY`). At least 32 characters. Sent as `Authorization: Bearer` |
 
 ## Tools by area
 
@@ -92,4 +99,5 @@ Stored in `DATA_DIR`:
 - **"No todo list matching…" / "No calendar matching…"**: The error lists the names that are available. Check Home Assistant Developer Tools > States for the entity ID
 - **"Weather entity … not found"**: Pass `entity_id`; the default is `weather.home`
 - **Empty chore/member lists**: `DATA_DIR` may point at the wrong folder, or the files do not exist yet. Create a chore or member in the Beacon UI first
-- **HTTP `401`**: The API key is missing or wrong
+- **HTTP `401`**: The API key is missing or wrong. For the Claude Code plugin, check that `BEACON_MCP_KEY` matches `mcp_api_key`
+- **Plugin cannot connect**: Check that MCP over HTTP is on (`mcp_enabled` and a 32+ character `mcp_api_key`), that 3001/tcp is mapped, and that `BEACON_URL` ends in `/mcp`
