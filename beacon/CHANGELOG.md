@@ -1,3 +1,10 @@
+## [1.57.1](https://github.com/asachs01/beacon/compare/v1.57.0...v1.57.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **onboarding:** check Home Assistant with GET, since HA answers HEAD /api/ with 405 ([#232](https://github.com/asachs01/beacon/issues/232)) ([64c051f](https://github.com/asachs01/beacon/commit/64c051f6044e4bcc3118ba4d58112388eb47fd6b))
+
 # [1.57.0](https://github.com/asachs01/beacon/compare/v1.56.1...v1.57.0) (2026-12-07)
 
 
