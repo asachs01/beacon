@@ -1,3 +1,10 @@
+## [1.55.3](https://github.com/asachs01/beacon/compare/v1.55.2...v1.55.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **calendar:** show shared calendar events in every assigned person's column ([#214](https://github.com/asachs01/beacon/issues/214)) ([8a8087e](https://github.com/asachs01/beacon/commit/8a8087e78feb4d5e417c272f6464312b11aca7a0)), closes [#211](https://github.com/asachs01/beacon/issues/211)
+
 ## [1.55.2](https://github.com/asachs01/beacon/compare/v1.55.1...v1.55.2) (2026-12-07)
 
 
