@@ -1,7 +1,9 @@
 /**
  * Sidebar tabs a parent can hide under Settings → Appearance, in sidebar
- * order. Settings is not listed: it always stays, so nothing can be hidden
- * for good. The sidebar's own view type is built from this list.
+ * order. Hiding only takes a tab out of the menus: its page still opens by
+ * number key or a beacon_navigate event. Settings is not listed: it always
+ * stays, so nothing can be hidden for good. The sidebar's own view type is
+ * built from this list.
  */
 export const HIDEABLE_TABS = [
   'dashboard',
@@ -43,16 +45,6 @@ export function normalizeHiddenTabs(value: unknown): HideableTab[] {
 /** Settings is never hidden. */
 export function isTabHidden(hidden: readonly string[], view: NavView): boolean {
   return view !== 'settings' && hidden.includes(view);
-}
-
-/**
- * The view to open when `preferred` is hidden: the preferred view if it is
- * shown, then the dashboard, then the first shown tab.
- */
-export function firstVisibleView(hidden: readonly string[], preferred: NavView): NavView {
-  if (!isTabHidden(hidden, preferred)) return preferred;
-  if (!isTabHidden(hidden, 'dashboard')) return 'dashboard';
-  return HIDEABLE_TABS.find((id) => !isTabHidden(hidden, id)) ?? 'settings';
 }
 
 /**

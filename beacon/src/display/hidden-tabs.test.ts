@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   HIDEABLE_TABS,
-  firstVisibleView,
   isTabHidden,
   normalizeHiddenTabs,
   splitMobileTabs,
@@ -29,18 +28,6 @@ describe('isTabHidden', () => {
     expect(isTabHidden(['settings'], 'settings')).toBe(false);
     expect(isTabHidden(['music'], 'music')).toBe(true);
     expect(isTabHidden(['music'], 'photos')).toBe(false);
-  });
-});
-
-describe('firstVisibleView', () => {
-  it('keeps the preferred view when it is shown', () => {
-    expect(firstVisibleView(['music'], 'calendar')).toBe('calendar');
-  });
-
-  it('falls back to the dashboard, then the first shown tab', () => {
-    expect(firstVisibleView(['music'], 'music')).toBe('dashboard');
-    expect(firstVisibleView(['dashboard', 'music'], 'music')).toBe('calendar');
-    expect(firstVisibleView(['dashboard', 'calendar', 'chores'], 'dashboard')).toBe('grocery');
   });
 });
 

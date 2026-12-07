@@ -51,16 +51,6 @@ import { VoiceSetupSettings } from './VoiceSetupSettings';
 // Types
 // ---------------------------------------------------------------------------
 
-/** Screens offered as the Default View, in sidebar order. */
-const DEFAULT_VIEW_OPTIONS: Array<{ value: BeaconSettings['defaultView']; labelKey: TranslationKey }> = [
-  { value: 'dashboard', labelKey: 'nav.dashboard' },
-  { value: 'calendar', labelKey: 'nav.calendar' },
-  { value: 'grocery', labelKey: 'nav.grocery' },
-  { value: 'tasks', labelKey: 'nav.tasks' },
-  { value: 'music', labelKey: 'nav.music' },
-  { value: 'photos', labelKey: 'nav.photos' },
-];
-
 type SettingsSection =
   | 'general'
   | 'appearance'
@@ -493,12 +483,12 @@ export function SettingsView({
             onChange={(e) => onUpdateSettings({ defaultView: e.target.value as BeaconSettings['defaultView'] })}
             style={{ maxWidth: 180 }}
           >
-            {DEFAULT_VIEW_OPTIONS
-              // A tab hidden under Appearance isn't offered, unless it's the saved choice.
-              .filter(({ value }) => value === settings.defaultView || !settings.hiddenTabs.includes(value))
-              .map(({ value, labelKey }) => (
-                <option key={value} value={value}>{t(labelKey)}</option>
-              ))}
+            <option value="dashboard">{t('nav.dashboard')}</option>
+            <option value="calendar">{t('nav.calendar')}</option>
+            <option value="grocery">{t('nav.grocery')}</option>
+            <option value="tasks">{t('nav.tasks')}</option>
+            <option value="music">{t('nav.music')}</option>
+            <option value="photos">{t('nav.photos')}</option>
           </select>
         </div>
         <div className="settings-row">

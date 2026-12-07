@@ -325,7 +325,7 @@ export const en = {
   'settings.appearance.right': 'Right',
   'settings.appearance.bottom': 'Bottom',
   'settings.appearance.sidebarTabsTitle': 'Sidebar Tabs',
-  'settings.appearance.sidebarTabsDesc': "Switch off tabs you don't use. They leave the sidebar and the phone's tab bar on every screen.",
+  'settings.appearance.sidebarTabsDesc': "Switch off tabs you don't use. They're hidden from the sidebar and the phone's tab bar on every screen.",
   'settings.appearance.advancedDashboardLabel': 'Advanced Dashboard',
   'settings.appearance.advancedDashboardSublabel': 'Enable customizable dashboard widgets and layouts',
 

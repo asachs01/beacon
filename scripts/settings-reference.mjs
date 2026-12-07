@@ -32,7 +32,7 @@ const COPY = {
   sidebarPosition: { labelKey: 'settings.appearance.sidebarPositionLabel', description: 'Which edge the navigation sits on.' },
   hiddenTabs: {
     labelKey: 'settings.appearance.sidebarTabsTitle',
-    description: 'Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. A hidden view cannot be opened from the keyboard or by a beacon_navigate event; a screen showing it moves to the default view.',
+    description: 'Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. Only the menus change: the page of a hidden tab still opens by number key or a beacon_navigate event, so automations keep working.',
   },
   defaultCalendarView: { labelKey: 'settings.calendar.defaultViewLabel', descriptionKey: 'settings.calendar.defaultViewSublabel' },
   defaultCalendar: { labelKey: 'settings.calendar.defaultCalendarLabel', description: 'Calendar selected when creating an event.' },

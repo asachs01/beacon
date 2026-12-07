@@ -41,8 +41,8 @@ export interface BeaconSettings {
   /**
    * Tabs left out of the sidebar, the phone's bottom bar and its More menu.
    * Shared by every screen. Settings can't be hidden, and at least one other
-   * tab stays. A hidden view can't be opened from the keyboard or by an
-   * automation; a screen showing it moves to the default view.
+   * tab stays. Only the menus change: a hidden tab's page still opens by
+   * number key or a beacon_navigate event.
    */
   hiddenTabs: HideableTab[];
 

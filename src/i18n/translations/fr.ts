@@ -319,7 +319,7 @@ export const fr: Record<TranslationKey, string> = {
   'settings.appearance.right': 'Droite',
   'settings.appearance.bottom': 'Bas',
   'settings.appearance.sidebarTabsTitle': 'Onglets de la barre latérale',
-  'settings.appearance.sidebarTabsDesc': "Désactivez les onglets que vous n'utilisez pas. Ils disparaissent de la barre latérale et de la barre d'onglets du téléphone sur chaque écran.",
+  'settings.appearance.sidebarTabsDesc': 'Désactivez les onglets que vous n’utilisez pas. Ils sont masqués dans la barre latérale et la barre d’onglets du téléphone, sur chaque écran.',
   'settings.appearance.advancedDashboardLabel': 'Tableau de bord avancé',
   'settings.appearance.advancedDashboardSublabel': 'Active les widgets et dispositions de tableau de bord personnalisables',
 

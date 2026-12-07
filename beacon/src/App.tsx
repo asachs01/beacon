@@ -21,7 +21,6 @@ import { useAppliedFonts } from './hooks/useAppliedFonts';
 import { ChoresView } from './components/ChoresView';
 import { Leaderboard } from './components/Leaderboard';
 import { Sidebar, SidebarView } from './components/Sidebar';
-import { firstVisibleView, isTabHidden } from './display/hidden-tabs';
 import { MusicView } from './components/MusicView';
 import { PhotoFrame } from './components/PhotoFrame';
 import { NowPlayingBar } from './components/NowPlayingBar';
@@ -633,15 +632,9 @@ function BeaconApp() {
     setShowModal(true);
   }, [activeView, dashboardDate, guest.active]);
 
-  // Read through a ref so a settings refresh doesn't renew the HA event subscriptions below.
-  const hiddenTabsRef = useRef(settings.hiddenTabs);
-  hiddenTabsRef.current = settings.hiddenTabs;
-
   const handleChangeView = useCallback(
     (view: SidebarView) => {
       if (view === 'settings' && !guestCanSee(guest.active, 'settings')) return;
-      // A tab hidden in Settings → Appearance stays closed, even for automations.
-      if (isTabHidden(hiddenTabsRef.current, view)) return;
       // Leaderboard opens as an overlay, doesn't change the main view.
       // Chores is a real activeView now (dedicated full-screen view).
       if (view === 'leaderboard') {
@@ -721,15 +714,6 @@ function BeaconApp() {
     if (guest.active && activeView === 'settings') setActiveView('dashboard');
   }, [guest.active, activeView]);
 
-  // A screen showing a tab that was just hidden (here or on another screen)
-  // moves to the default view, or the first tab still shown.
-  useEffect(() => {
-    if (isTabHidden(settings.hiddenTabs, activeView)) {
-      setActiveView(firstVisibleView(settings.hiddenTabs, (settings.defaultView as SidebarView) || 'dashboard'));
-    }
-    if (showLeaderboard && isTabHidden(settings.hiddenTabs, 'leaderboard')) setShowLeaderboard(false);
-  }, [settings.hiddenTabs, settings.defaultView, activeView, showLeaderboard]);
-
   // Handle onboarding completion
   const handleOnboardingComplete = useCallback(async (haUrl: string, haToken: string) => {
     await auth.saveManualToken(haUrl, haToken);
@@ -766,7 +750,6 @@ function BeaconApp() {
       const view = viewMap[e.key];
       if (view) {
         if (view === 'settings' && !guestCanSee(guest.active, 'settings')) return;
-        if (isTabHidden(settings.hiddenTabs, view)) return;
         e.preventDefault();
         setActiveView(view);
       }
@@ -774,7 +757,7 @@ function BeaconApp() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [settings.kioskMode, settings.hiddenTabs, kioskNavRevealed, guest.active]);
+  }, [settings.kioskMode, kioskNavRevealed, guest.active]);
 
   const sidebarPos = settings.sidebarPosition || 'left';
   const showNav = kioskNavVisible(settings.kioskMode, settings.kioskRevealGesture, kioskNavRevealed);

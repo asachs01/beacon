@@ -319,7 +319,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.appearance.right': 'Rechts',
   'settings.appearance.bottom': 'Onder',
   'settings.appearance.sidebarTabsTitle': 'Tabbladen in de zijbalk',
-  'settings.appearance.sidebarTabsDesc': 'Zet tabbladen uit die je niet gebruikt. Ze verdwijnen op elk scherm uit de zijbalk en de tabbalk van de telefoon.',
+  'settings.appearance.sidebarTabsDesc': 'Zet tabbladen uit die je niet gebruikt. Ze worden op elk scherm verborgen in de zijbalk en de tabbalk van de telefoon.',
   'settings.appearance.advancedDashboardLabel': 'Geavanceerd dashboard',
   'settings.appearance.advancedDashboardSublabel': 'Schakel aanpasbare dashboardwidgets en -indelingen in',
 

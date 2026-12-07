@@ -319,7 +319,7 @@ export const es: Record<TranslationKey, string> = {
   'settings.appearance.right': 'Derecha',
   'settings.appearance.bottom': 'Abajo',
   'settings.appearance.sidebarTabsTitle': 'Pestañas de la barra lateral',
-  'settings.appearance.sidebarTabsDesc': 'Desactiva las pestañas que no uses. Desaparecen de la barra lateral y de la barra de pestañas del móvil en todas las pantallas.',
+  'settings.appearance.sidebarTabsDesc': 'Desactiva las pestañas que no uses. Se ocultan en la barra lateral y en la barra de pestañas del móvil, en todas las pantallas.',
   'settings.appearance.advancedDashboardLabel': 'Panel avanzado',
   'settings.appearance.advancedDashboardSublabel': 'Activa widgets y diseños de panel personalizables',
 
