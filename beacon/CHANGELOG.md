@@ -1,3 +1,10 @@
+## [1.55.1](https://github.com/asachs01/beacon/compare/v1.55.0...v1.55.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **docs:** /docs/ hub page, 301s for section folders and moved pages, real 404 status ([#206](https://github.com/asachs01/beacon/issues/206)) ([6fc33c2](https://github.com/asachs01/beacon/commit/6fc33c24130ef35e7dc6397976661da7ecae5a98))
+
 # [1.55.0](https://github.com/asachs01/beacon/compare/v1.54.11...v1.55.0) (2026-12-06)
 
 
