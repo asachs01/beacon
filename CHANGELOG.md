@@ -1,3 +1,10 @@
+# [1.60.0](https://github.com/asachs01/beacon/compare/v1.59.0...v1.60.0) (2026-12-07)
+
+
+### Features
+
+* **intercom:** add Pop In and Call signaling ([#225](https://github.com/asachs01/beacon/issues/225)) ([129f214](https://github.com/asachs01/beacon/commit/129f214adc0681d9abb1a10731e91f75b94e6af2)), closes [#201](https://github.com/asachs01/beacon/issues/201)
+
 # [1.59.0](https://github.com/asachs01/beacon/compare/v1.58.2...v1.59.0) (2026-12-07)
 
 
