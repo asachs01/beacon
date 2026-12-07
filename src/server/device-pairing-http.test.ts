@@ -122,6 +122,16 @@ const FORGED_INGRESS = {
   'X-Hass-Source': 'core',
 };
 
+// startBeacon resolves on "listening". The mode line is the next stdout write,
+// and stderr warnings (browser-token deprecation) can arrive on a later chunk.
+// Poll so the assertion waits for the line instead of racing the pipe.
+const STARTUP_LOG_TIMEOUT_MS = 5_000;
+
+function waitForStartupLog(logs: { text: string }, expected: string | RegExp) {
+  const polled = expect.poll(() => logs.text, { timeout: STARTUP_LOG_TIMEOUT_MS });
+  return typeof expected === 'string' ? polled.toContain(expected) : polled.toMatch(expected);
+}
+
 // Each test spawns a real server (8s listen budget) and waits on sockets and
 // timers, so the 5s default flakes on busy CI runners.
 describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
@@ -148,7 +158,7 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
 
   it('requires a session for protected routes and ignores a forged ingress header', async () => {
     const beacon = await boot();
-    expect(beacon.logs.text).toContain('HA_BROWSER_TOKEN is no longer used and is ignored; the browser now goes through Beacon\'s server');
+    await waitForStartupLog(beacon.logs, 'HA_BROWSER_TOKEN is no longer used and is ignored; the browser now goes through Beacon\'s server');
 
     const base = `http://127.0.0.1:${beacon.port}`;
     const health = await fetch(`${base}/health`);
@@ -516,7 +526,7 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
     });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'pairing_required' });
-    expect(beacon.logs.text).toContain('Mode: standalone');
+    await waitForStartupLog(beacon.logs, 'Mode: standalone');
   });
 
   it('serves public runtime-config.js without house settings and the full config with a session', async () => {
@@ -705,7 +715,7 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
   it('hashes family PINs at startup and checks them without returning the secret', async () => {
     const beacon = await boot();
     const base = `http://127.0.0.1:${beacon.port}`;
-    expect(beacon.logs.text).toMatch(/migrated 1 family PINs/);
+    await waitForStartupLog(beacon.logs, /migrated 1 family PINs/);
     expect(beacon.logs.text).not.toContain('pinHash');
 
     const stored = JSON.parse(await readFile(join(beacon.dataDir, 'beacon_family_members.json'), 'utf8'));
