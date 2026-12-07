@@ -52,6 +52,30 @@
   background: #020617;
 }
 
+.intercom-preview-blur {
+  filter: blur(40px);
+  transform: scale(1.15);
+}
+
+.intercom-live-camera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fecaca;
+}
+
+.intercom-live-camera::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
+}
+
 .intercom-local {
   position: absolute;
   right: 12px;
@@ -102,6 +126,11 @@
   overflow: auto;
 }
 
+.intercom-room {
+  display: flex;
+  gap: 8px;
+}
+
 .intercom-rooms button {
   text-align: left;
   min-height: 52px;
@@ -112,4 +141,8 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+.intercom-room button:first-child {
+  flex: 1;
 }

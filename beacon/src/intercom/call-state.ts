@@ -4,9 +4,9 @@
  * idle → ringing → connecting → in-call → ended
  *
  * A Pop In the add-on has already authorized skips ringing on that device
- * and goes straight to connecting. The call screen still feeds that invite
- * in as a ring, so Answer and Decline stay on screen and the camera stays
- * closed until Answer. This module does not touch the camera or microphone.
+ * and goes straight to connecting. The call screen then chimes and blurs
+ * the incoming video for about three seconds. A normal Call stays ringing
+ * until Answer. This module does not touch the camera or microphone.
  *
  * Feed server messages through `signalToEvent`. Dispatch `start` locally
  * when this device places the call so a setup error (`target_offline`,

@@ -18,9 +18,9 @@ function mediaStream(constraints: MediaStreamConstraints) {
   } as unknown as MediaStream;
 }
 
-function setup(cameraEnabled = false, stunUrls: string[] = []) {
+function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false) {
   const sent = {
-    invite: [] as Array<[string, string]>,
+    invite: [] as Array<[string, string, boolean]>,
     accept: [] as string[],
     decline: [] as string[],
     hangup: [] as string[],
@@ -30,6 +30,9 @@ function setup(cameraEnabled = false, stunUrls: string[] = []) {
   };
   const added: IceCandidateSignal[] = [];
   let emitIce: (candidate: IceCandidateSignal) => void = () => {};
+  let emitRemote: (stream: MediaStream) => void = () => {};
+  const scheduled: Array<{ fn: () => void; ms: number }> = [];
+  const playChime = vi.fn();
   const peer: CallPeer = {
     addStream: vi.fn(),
     createOffer: vi.fn(async () => 'offer-sdp'),
@@ -41,15 +44,17 @@ function setup(cameraEnabled = false, stunUrls: string[] = []) {
     onIceCandidate(handler) {
       emitIce = handler;
     },
-    onRemoteStream: vi.fn(),
+    onRemoteStream(handler) {
+      emitRemote = handler;
+    },
     close: vi.fn(),
   };
   const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => mediaStream(constraints));
   const createPeer = vi.fn(() => peer);
   const controller = createCallController({
     transport: {
-      invite: (callId, targetDeviceId) => {
-        sent.invite.push([callId, targetDeviceId]);
+      invite: (callId, targetDeviceId, dropIn) => {
+        sent.invite.push([callId, targetDeviceId, dropIn]);
         return true;
       },
       accept: (callId) => {
@@ -80,13 +85,17 @@ function setup(cameraEnabled = false, stunUrls: string[] = []) {
     getUserMedia,
     createPeer,
     newCallId: () => CALL,
+    schedule(fn, ms) {
+      scheduled.push({ fn, ms });
+    },
+    playChime,
   });
   controller.onSignal({
     type: 'hello',
     deviceId: A,
     label: 'Kitchen',
     stunUrls,
-    screen: { allowPopIn: false, cameraEnabled, kid: false },
+    screen: { allowPopIn: false, cameraEnabled, kid },
   });
   return {
     controller,
@@ -95,6 +104,9 @@ function setup(cameraEnabled = false, stunUrls: string[] = []) {
     createPeer,
     added,
     emitIce: (candidate: IceCandidateSignal) => emitIce(candidate),
+    emitRemote: (stream: MediaStream) => emitRemote(stream),
+    scheduled,
+    playChime,
   };
 }
 
@@ -113,7 +125,7 @@ describe('LAN call controller', () => {
   it('keeps the camera closed until the other screen answers, then asks for audio only', async () => {
     const { controller, sent, getUserMedia, createPeer } = setup(false);
     controller.place(B, 'Den');
-    expect(sent.invite).toEqual([[CALL, B]]);
+    expect(sent.invite).toEqual([[CALL, B, false]]);
     expect(getUserMedia).not.toHaveBeenCalled();
     expect(createPeer).not.toHaveBeenCalled();
 
@@ -141,8 +153,8 @@ describe('LAN call controller', () => {
     expect(controller.snapshot().state.phase).toBe('ended');
   });
 
-  it('shows Answer for a Pop In and does not open the camera until Answer', async () => {
-    const { controller, sent, getUserMedia } = setup(false);
+  it('chimes and blurs an incoming Pop In, then reveals it after the preview', async () => {
+    const { controller, sent, getUserMedia, playChime, scheduled, emitRemote } = setup(true);
     controller.onSignal({
       type: 'invite',
       callId: 'call-popin1',
@@ -150,25 +162,90 @@ describe('LAN call controller', () => {
       fromLabel: 'Den',
       dropIn: true,
     });
-    expect(controller.snapshot().state.phase).toBe('ringing');
-    expect(controller.snapshot().state.role).toBe('callee');
-    expect(getUserMedia).not.toHaveBeenCalled();
-
-    controller.onSignal({
-      type: 'offer',
-      callId: 'call-popin1',
-      fromDeviceId: B,
-      sdp: 'v=0',
-    });
-    expect(getUserMedia).not.toHaveBeenCalled();
-
-    controller.answer();
+    expect(controller.snapshot().state.phase).toBe('connecting');
+    expect(controller.snapshot().receivingPopIn).toBe(true);
+    expect(playChime).toHaveBeenCalledOnce();
     expect(sent.accept).toEqual([]);
-    await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: false }));
-    await vi.waitFor(() => expect(sent.answer).toEqual(['answer-sdp']));
+    expect(controller.snapshot().remoteBlurred).toBe(false);
+    await vi.waitFor(() => {
+      expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: { facingMode: 'user' } });
+    });
+    expect(controller.snapshot().cameraLive).toBe(true);
+
+    const remote = mediaStream({ audio: true, video: true });
+    emitRemote(remote);
+    expect(controller.snapshot().remoteStream).toBe(remote);
+    expect(controller.snapshot().remoteBlurred).toBe(true);
+    expect(scheduled).toEqual([{ fn: expect.any(Function), ms: 3000 }]);
+
+    scheduled[0].fn();
+    expect(controller.snapshot().remoteBlurred).toBe(false);
+    expect(controller.snapshot().receivingPopIn).toBe(false);
+    expect(controller.snapshot().cameraLive).toBe(true);
+    expect(sent.hangup).toEqual([]);
   });
 
-  it('declines a normal ring and hangs up a Pop In the add-on already accepted', () => {
+  it('lets the callee end a Pop In during the blurred preview', async () => {
+    const { controller, sent, getUserMedia, scheduled, emitRemote } = setup(true);
+    controller.onSignal({
+      type: 'invite',
+      callId: 'call-popin1',
+      fromDeviceId: B,
+      fromLabel: 'Den',
+      dropIn: true,
+    });
+    await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    emitRemote(mediaStream({ audio: true, video: true }));
+    expect(controller.snapshot().remoteBlurred).toBe(true);
+
+    controller.hangup();
+    expect(sent.hangup).toEqual(['call-popin1']);
+    expect(sent.accept).toEqual([]);
+    expect(sent.decline).toEqual([]);
+    expect(controller.snapshot().state.phase).toBe('ended');
+    expect(controller.snapshot().remoteStream).toBeNull();
+    expect(controller.snapshot().remoteBlurred).toBe(false);
+    expect(controller.snapshot().cameraLive).toBe(false);
+
+    scheduled[0].fn();
+    expect(controller.snapshot().state.phase).toBe('ended');
+    expect(controller.snapshot().remoteBlurred).toBe(false);
+  });
+
+  it('does not start a Pop In from a kid screen or with the camera off', () => {
+    const kid = setup(true, [], true);
+    kid.controller.place(B, 'Den', true);
+    expect(kid.sent.invite).toEqual([]);
+    expect(kid.playChime).not.toHaveBeenCalled();
+
+    const cameraOff = setup(false);
+    cameraOff.controller.place(B, 'Den', true);
+    expect(cameraOff.sent.invite).toEqual([]);
+    expect(cameraOff.getUserMedia).not.toHaveBeenCalled();
+
+    const allowed = setup(true);
+    allowed.controller.place(B, 'Den', true);
+    expect(allowed.sent.invite).toEqual([[CALL, B, true]]);
+    expect(allowed.getUserMedia).not.toHaveBeenCalled();
+    expect(allowed.playChime).not.toHaveBeenCalled();
+  });
+
+  it('rings a downgraded Pop In and leaves the camera closed until Answer', () => {
+    const { controller, getUserMedia, playChime } = setup(true);
+    controller.onSignal({
+      type: 'invite',
+      callId: 'call-ring2',
+      fromDeviceId: B,
+      fromLabel: 'Den',
+      dropIn: false,
+    });
+    expect(controller.snapshot().state.phase).toBe('ringing');
+    expect(controller.snapshot().receivingPopIn).toBe(false);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(playChime).not.toHaveBeenCalled();
+  });
+
+  it('declines a normal ring and keeps a camera-off Pop In audio only', async () => {
     const normal = setup(false);
     normal.controller.onSignal({
       type: 'invite',
@@ -190,11 +267,14 @@ describe('LAN call controller', () => {
       fromLabel: 'Den',
       dropIn: true,
     });
-    popIn.controller.decline();
+    expect(popIn.sent.accept).toEqual([]);
+    await vi.waitFor(() => {
+      expect(popIn.getUserMedia).toHaveBeenCalledWith({ audio: true, video: false });
+    });
+    expect(popIn.controller.snapshot().cameraLive).toBe(false);
+    popIn.controller.hangup();
     expect(popIn.sent.hangup).toEqual(['call-popin1']);
     expect(popIn.sent.decline).toEqual([]);
-    expect(popIn.sent.accept).toEqual([]);
-    expect(popIn.getUserMedia).not.toHaveBeenCalled();
   });
 
   it('drops relay candidates and keeps host candidates on the LAN', async () => {

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getIngressBasePath } from '../utils/ha-env';
 import { useTranslation } from '../i18n';
 import { createCallController, type CallController, type CallPeer, type CallSnapshot } from '../intercom/call-controller';
 import { initialCallState } from '../intercom/call-state';
 import { createLanPeer } from '../intercom/lan-peer';
 import { DEVICE_ID_RE, type IntercomServerMessage } from '../intercom/messages';
+import { presentRemotePreview } from '../intercom/pop-in-preview';
 import { createSignalingClient, intercomWebSocketUrl, newCallId, type SignalingClient } from '../intercom/signaling-client';
 import '../styles/intercom.css';
 
@@ -34,6 +35,8 @@ export interface IntercomServices {
   createPeer(stunUrls: readonly string[]): CallPeer;
   getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
   loadRooms(): Promise<Room[]>;
+  schedule?(fn: () => void, ms: number): void;
+  playChime?(): void;
 }
 
 const defaultServices: IntercomServices = {
@@ -64,17 +67,37 @@ function emptySnapshot(): CallSnapshot {
     state: initialCallState(),
     peerLabel: '',
     cameraEnabled: false,
+    kid: false,
     muted: false,
     localStream: null,
     remoteStream: null,
+    receivingPopIn: false,
+    remoteBlurred: false,
+    cameraLive: false,
     mediaError: false,
   };
 }
 
+function RemoteVideo({ stream, blurred }: { stream: MediaStream | null; blurred: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) presentRemotePreview(ref.current, stream, blurred);
+  }, [stream, blurred]);
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      className={blurred ? 'intercom-preview-blur' : undefined}
+    />
+  );
+}
+
 /**
- * Ring a paired screen and answer with a LAN peer connection.
- * The camera stays closed until the other screen answers, or this screen
- * taps Answer. Video is requested only when this screen's camera switch is on.
+ * Call a paired screen, or Pop In when this screen is allowed to.
+ * A normal Call leaves the camera closed until Answer. A Pop In plays a
+ * chime and blurs the incoming video on this screen for about three seconds.
+ * Video is requested only when this screen's camera switch is on.
  */
 export function IntercomCall({ services = defaultServices }: { services?: IntercomServices }) {
   const { t } = useTranslation();
@@ -96,7 +119,7 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
     }
     const call = createCallController({
       transport: {
-        invite: (callId, targetDeviceId) => send((client) => client.invite(callId, targetDeviceId, false)),
+        invite: (callId, targetDeviceId, dropIn) => send((client) => client.invite(callId, targetDeviceId, dropIn)),
         accept: (callId) => send((client) => client.accept(callId)),
         decline: (callId) => send((client) => client.decline(callId)),
         hangup: (callId) => send((client) => client.hangup(callId)),
@@ -107,6 +130,8 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
       getUserMedia: services.getUserMedia,
       createPeer: services.createPeer,
       newCallId,
+      schedule: services.schedule,
+      playChime: services.playChime,
       onChange: (next) => {
         if (!stopped) setSnapshot(next);
       },
@@ -135,8 +160,10 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   const phase = snapshot.state.phase;
   const incoming = phase === 'ringing' && snapshot.state.role === 'callee';
   const calling = phase === 'ringing' && snapshot.state.role === 'caller';
-  const live = phase === 'connecting' || phase === 'in-call';
-  const showOverlay = incoming || calling || live || phase === 'ended';
+  const preview = snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
+  const live = !snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
+  const showOverlay = incoming || calling || preview || live || phase === 'ended';
+  const canPopIn = snapshot.cameraEnabled && !snapshot.kid;
 
   async function openPicker() {
     setPicker(true);
@@ -150,6 +177,46 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
       setRoomsNote(t('intercom.noScreens'));
     }
   }
+
+  function start(room: Room, popIn: boolean) {
+    setPicker(false);
+    controller?.place(room.id, room.label, popIn);
+  }
+
+  const stage = (preview || live) && (
+    <>
+      <h2>{preview
+        ? t('intercom.incomingPopIn', { name: snapshot.peerLabel })
+        : t('intercom.inCall', { name: snapshot.peerLabel })}
+      </h2>
+      {snapshot.cameraLive && (
+        <p className="intercom-live-camera" role="status">{t('intercom.cameraLive')}</p>
+      )}
+      {!snapshot.cameraEnabled && <p>{t('intercom.cameraOff')}</p>}
+      <div className="intercom-stage">
+        <RemoteVideo stream={snapshot.remoteStream} blurred={snapshot.remoteBlurred} />
+        {snapshot.cameraLive && snapshot.localStream && (
+          <video
+            className="intercom-local"
+            autoPlay
+            playsInline
+            muted
+            ref={(node) => {
+              if (node && snapshot.localStream) node.srcObject = snapshot.localStream;
+            }}
+          />
+        )}
+      </div>
+      <div className="intercom-actions">
+        <button type="button" className="intercom-quiet" onClick={() => controller?.toggleMute()}>
+          {snapshot.muted ? t('intercom.unmute') : t('intercom.mute')}
+        </button>
+        <button type="button" className="intercom-hangup" onClick={() => controller?.hangup()}>
+          {t('intercom.hangup')}
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <>
@@ -167,16 +234,20 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
                 {roomsNote && <p>{roomsNote}</p>}
                 <div className="intercom-rooms">
                   {rooms.map((room) => (
-                    <button
-                      key={room.id}
-                      type="button"
-                      onClick={() => {
-                        setPicker(false);
-                        controller?.place(room.id, room.label);
-                      }}
-                    >
-                      {room.label}
-                    </button>
+                    <div key={room.id} className="intercom-room">
+                      <button type="button" onClick={() => start(room, false)}>
+                        {room.label}
+                      </button>
+                      {canPopIn && (
+                        <button
+                          type="button"
+                          aria-label={`${t('intercom.popIn')} ${room.label}`}
+                          onClick={() => start(room, true)}
+                        >
+                          {t('intercom.popIn')}
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
                 <div className="intercom-actions">
@@ -209,40 +280,7 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
                 </div>
               </>
             )}
-            {live && (
-              <>
-                <h2>{t('intercom.inCall', { name: snapshot.peerLabel })}</h2>
-                {!snapshot.cameraEnabled && <p>{t('intercom.cameraOff')}</p>}
-                <div className="intercom-stage">
-                  <video
-                    autoPlay
-                    playsInline
-                    ref={(node) => {
-                      if (node && snapshot.remoteStream) node.srcObject = snapshot.remoteStream;
-                    }}
-                  />
-                  {snapshot.cameraEnabled && snapshot.localStream && snapshot.localStream.getVideoTracks().length > 0 && (
-                    <video
-                      className="intercom-local"
-                      autoPlay
-                      playsInline
-                      muted
-                      ref={(node) => {
-                        if (node && snapshot.localStream) node.srcObject = snapshot.localStream;
-                      }}
-                    />
-                  )}
-                </div>
-                <div className="intercom-actions">
-                  <button type="button" className="intercom-quiet" onClick={() => controller?.toggleMute()}>
-                    {snapshot.muted ? t('intercom.unmute') : t('intercom.mute')}
-                  </button>
-                  <button type="button" className="intercom-hangup" onClick={() => controller?.hangup()}>
-                    {t('intercom.hangup')}
-                  </button>
-                </div>
-              </>
-            )}
+            {stage}
             {phase === 'ended' && (
               <>
                 <h2>{snapshot.mediaError ? t('intercom.mediaFailed') : t('intercom.ended')}</h2>
