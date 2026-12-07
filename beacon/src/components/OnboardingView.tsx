@@ -251,9 +251,13 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
     setUrlError('');
     setConnecting(true);
     try {
-      const response = await fetch(`${trimmed}/api/`, { method: 'HEAD' });
+      // GET /api/ with no Authorization header. Home Assistant's APIStatusView
+      // only registers get, so HEAD /api/ is aiohttp's 405 and that response
+      // has no CORS headers. The WebView then throws even when
+      // cors_allowed_origins is already correct. A readable 200 or 401 means
+      // Home Assistant is reachable (401 is expected without a token).
+      const response = await fetch(`${trimmed}/api/`, { method: 'GET' });
       if (response.ok || response.status === 401) {
-        // 401 is expected without auth — the server is reachable
         setHaUrl(trimmed);
         setStep(3);
       } else {
@@ -267,12 +271,12 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
         const status = await nativeApiStatus(trimmed);
         setUrlError(status === null ? t('onboarding.notReachable') : messageForHttpStatus(status, t));
       } else {
-        // The browser still cannot read the status. An opaque no-cors request
+        // The browser still cannot read the status. An opaque no-cors GET
         // resolves whenever something answered, which is usually CORS or a
         // proxy rejection.
         let answered = false;
         try {
-          await fetch(`${trimmed}/api/`, { method: 'HEAD', mode: 'no-cors' });
+          await fetch(`${trimmed}/api/`, { method: 'GET', mode: 'no-cors' });
           answered = true;
         } catch {
           answered = false;
