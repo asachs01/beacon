@@ -113,6 +113,7 @@ Additional settings (themes, family members, chores, calendar sources, list prov
 - **Works standalone** — built-in local calendar, task lists, and shopping lists work without HA
 - **Fully themeable** — 8+ themes with automatic dark mode
 - **Voice & LLM ready** — MCP server (opt-in in the add-on from 1.54.9; standalone too), voice API, and HA custom sentences for hands-free control
+- **Use Beacon with AI assistants** — from [v1.58.0](https://github.com/asachs01/beacon/releases/tag/v1.58.0), the MCP server also shares Beacon's skills and slash commands with clients that ask for them. In Claude Code, run `/plugin marketplace add asachs01/beacon`, then `/plugin install beacon@beacon`. The plugin needs MCP over HTTP turned on in the add-on, with a key of at least 32 characters, plus `BEACON_URL` and `BEACON_MCP_KEY`. Tested with Claude Code; other clients that can send an API key header, such as Cursor, may work but are untested. Home Assistant's own MCP client sees Beacon's tools only. [Setup guide](https://beaconfamily.app/docs/reference/ai-integration/#use-beacon-with-ai-assistants)
 
 ## Built With
 
