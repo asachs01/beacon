@@ -118,6 +118,9 @@ jobs:
   addon-image:
     name: Add-on image (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
+    # Native builds of this Dockerfile finish in about a minute. Cap the job
+    # so a stuck build cannot hold the runner for the default six hours.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
