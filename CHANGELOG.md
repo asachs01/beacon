@@ -1,3 +1,10 @@
+# [1.61.0](https://github.com/asachs01/beacon/compare/v1.60.0...v1.61.0) (2026-12-07)
+
+
+### Features
+
+* **intercom:** ring Calls with Answer and Decline ([#201](https://github.com/asachs01/beacon/issues/201)) ([#248](https://github.com/asachs01/beacon/issues/248)) ([c1adca3](https://github.com/asachs01/beacon/commit/c1adca3acf94486bb9c2c76825d2aa350bec10be))
+
 # [1.60.0](https://github.com/asachs01/beacon/compare/v1.59.0...v1.60.0) (2026-12-07)
 
 
