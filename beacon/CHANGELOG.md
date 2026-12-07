@@ -1,3 +1,24 @@
+# [1.55.0](https://github.com/asachs01/beacon/compare/v1.54.11...v1.55.0) (2026-12-06)
+
+
+### Features
+
+* **addon:** optional dashboard port for paired phones and browsers ([#199](https://github.com/asachs01/beacon/issues/199)) ([#203](https://github.com/asachs01/beacon/issues/203)) ([0a4483e](https://github.com/asachs01/beacon/commit/0a4483e36a3c5a837652c6449c46988219f06345))
+
+## [1.54.11](https://github.com/asachs01/beacon/compare/v1.54.10...v1.54.11) (2026-12-06)
+
+
+### Bug Fixes
+
+* **android:** reach plain-http Home Assistant and name CORS blocks in setup ([#199](https://github.com/asachs01/beacon/issues/199)) ([#202](https://github.com/asachs01/beacon/issues/202)) ([7bfb1ff](https://github.com/asachs01/beacon/commit/7bfb1ffd30392b9a89b9bca9add675bf65a7c7c7))
+
+## [1.54.10](https://github.com/asachs01/beacon/compare/v1.54.9...v1.54.10) (2026-12-06)
+
+
+### Bug Fixes
+
+* **voice:** offer sentence files and token copy in Settings instead of writing HA config ([#177](https://github.com/asachs01/beacon/issues/177)) ([#190](https://github.com/asachs01/beacon/issues/190)) ([96532ff](https://github.com/asachs01/beacon/commit/96532ffe3cafd92303a3de2ead0b3c86bc9af4a8))
+
 ## [1.54.9](https://github.com/asachs01/beacon/compare/v1.54.8...v1.54.9) (2026-12-02)
 
 

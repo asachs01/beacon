@@ -16,7 +16,7 @@ Pair a device if it opens Beacon directly on Beacon's own address and port:
 
 - A **Docker or standalone** install, for example `http://YOUR_DOCKER_HOST:3000`
 - The **native iOS and Android apps**, only when you point them at a Beacon server URL (the built-in dashboard talks to Home Assistant directly and never asks to pair)
-- A Home Assistant add-on where you **mapped the add-on's port by hand**
+- A Home Assistant add-on where you **mapped the dashboard port** (`3000/tcp`), see [below](#open-the-add-on-without-a-home-assistant-login)
 
 You don't need to pair if you open Beacon from the **Home Assistant sidebar** (ingress). It sits behind your Home Assistant login, so Beacon trusts it. The add-on doesn't publish a port by default, so most add-on setups never see the pairing screen. A wall tablet that loads Beacon through your Home Assistant address, including a Fully Kiosk Browser pointed at the ingress URL, doesn't pair either.
 
@@ -25,6 +25,19 @@ After you update, a wall tablet that opens Beacon directly on its port shows the
 :::
 
 From Beacon **1.54.2**, anything that isn't on Beacon's short public list needs a paired device or an [access token](#access-tokens-for-automations). The public list is just what the pairing screen needs to load. Opening Beacon from the Home Assistant sidebar still works without pairing, and automations that send `beacon_token` keep working.
+
+## Open the add-on without a Home Assistant login
+
+Family members who shouldn't have a Home Assistant account, such as kids on their own phones, can use Beacon's pairing instead of Home Assistant's login:
+
+1. Open **Settings → Add-ons → Beacon → Configuration** and find **Network**.
+2. Next to `3000/tcp`, enter a host port, for example `3000`, and choose **Save**. Restart the add-on.
+3. On the phone, open `http://YOUR_HA_IP:3000` (or `http://homeassistant.local:3000`) in the browser.
+4. Enter a family PIN or the pairing code. The phone stays paired until you choose **Revoke** in **Settings → Devices**.
+
+If you don't see `3000/tcp` under **Network**, update Beacon first. Leave the field empty to keep the port closed, which is the default.
+
+Everything past the pairing screen on the mapped port needs a paired device or an access token. Only Home Assistant's own ingress proxy skips pairing, and Beacon checks that by the connection's address, not by headers. A paired phone can do anything in Beacon that the wall tablet can, so pair only devices you'd trust with the wall display. Keep the port on your home network and don't forward it to the internet.
 
 ## How to pair
 
@@ -80,15 +93,23 @@ This needs Beacon **1.54.1** or later.
 
 Home Assistant automations and `curl` are not a screen, so they do not pair with a PIN. The header Beacon receives is `Authorization: Bearer <token>`. Rest commands send it as `Authorization: !secret beacon_token`.
 
-On the **Home Assistant add-on**, Beacon writes `beacon_token` into `secrets.yaml` the first time it starts if that key is missing. The value is `Bearer` plus a token named "Home Assistant automations (installer)". It is listed under **Settings → Devices**, marked **Access token**, and **Revoke** turns it off. If you revoke it and delete the `beacon_token` line, the next add-on start creates a new one. You do not paste the token yourself. Restart Home Assistant after the add-on is running so the rest commands pick up the secret.
-
-On a **standalone** install, Beacon does not edit Home Assistant's config. Create a token under **Settings → Devices → Create access token**, copy it once, and add this to `secrets.yaml` **before** you restart Home Assistant. A missing secret makes Home Assistant refuse to load the configuration.
+From Beacon 1.54.10, Beacon does not edit Home Assistant's config. Open **Settings → Voice**. The automation token is hidden until you choose **Show**. **Copy YAML line** copies the exact line for `secrets.yaml`:
 
 ```yaml
-beacon_token: "Bearer <paste the token here>"
+beacon_token: "Bearer <token>"
 ```
 
-You can also create a token by hand on the add-on. Copy it immediately. Beacon stores only a hash and will not show it again.
+Paste that line into `secrets.yaml` before you restart Home Assistant. A missing secret makes Home Assistant refuse to load the configuration. The token is shown only to a signed-in or paired session, and it is not in the public `runtime-config.js` file. **Revoke** under **Settings → Devices** turns it off. The next visit to **Settings → Voice** creates a new line, so paste that line and restart Home Assistant again.
+
+The same screen downloads the English and German sentence files and the intent handlers. Copy each file to the same path inside your Home Assistant config folder (the folder that holds `configuration.yaml`):
+
+- `custom_sentences/en/beacon.yaml`
+- `custom_sentences/de/beacon.yaml`
+- `custom_intents/beacon.yaml`
+
+When `configuration.yaml` has no `intent_script` key, add the line shown on that screen: `intent_script: !include_dir_merge_named custom_intents`. Restart Home Assistant, or reload conversation, after the sentence files are in place. A new `rest_command` or `intent_script` still needs a full restart.
+
+You can also create a separate token under **Settings → Devices → Create access token**. Copy that one immediately. Beacon stores only a hash for those tokens and will not show them again.
 
 ## If pairing is locked
 

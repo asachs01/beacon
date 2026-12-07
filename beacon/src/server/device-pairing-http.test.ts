@@ -186,6 +186,8 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
       '/beacon-api/google-photos/photos',
       '/beacon-api/google-photos/file/abc/one.jpg',
       '/beacon-api/runtime-config',
+      '/beacon-api/voice-setup',
+      '/beacon-api/voice-files/sentences-en',
       '/beacon-auth/devices',
       '/beacon-auth/pairing-code',
       '/beacon-auth/pairing-code/rotate',
@@ -420,10 +422,11 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
     expect(await after.json()).toEqual({ error: 'pairing_required' });
   });
 
-  it('mints beacon_token once for the add-on and does not log the token', async () => {
+  it('serves voice files only after pairing and never writes secrets.yaml', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'beacon-ha-secrets-'));
     const secretsPath = join(dir, 'secrets.yaml');
-    await writeFile(secretsPath, 'other_secret: keep\n');
+    const originalSecrets = 'other_secret: keep\n';
+    await writeFile(secretsPath, originalSecrets);
     const ha = await startDummyHa();
     closers.push(ha.close);
     const beacon = await startBeacon({
@@ -431,30 +434,68 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
       HA_API_BASE_OVERRIDE: ha.url,
       HA_WS_URL_OVERRIDE: ha.url.replace(/^http/, 'ws') + '/api/websocket',
       BEACON_SECRETS_PATH: secretsPath,
+      BEACON_VOICE_ROOT: root,
     });
     children.push(beacon.child);
-    expect(beacon.logs.text).toContain('added beacon_token to secrets.yaml');
-    const written = await readFile(secretsPath, 'utf8');
-    expect(written.startsWith('other_secret: keep\n')).toBe(true);
-    const match = /beacon_token: "Bearer ([^"]+)"/.exec(written);
-    expect(match?.[1]).toBeTruthy();
-    expect(beacon.logs.text).not.toContain(match?.[1]);
-    const stored = await readFile(join(beacon.dataDir, 'device-sessions.json'), 'utf8');
-    expect(stored).not.toContain(match?.[1]);
-    expect(stored).toContain('Home Assistant automations (installer)');
+    const base = `http://127.0.0.1:${beacon.port}`;
 
-    beacon.child.kill('SIGTERM');
-    await new Promise((resolve) => beacon.child.once('exit', resolve));
-    const again = await startBeacon({
-      SUPERVISOR_TOKEN: 'supervisor-token',
-      HA_API_BASE_OVERRIDE: ha.url,
-      HA_WS_URL_OVERRIDE: ha.url.replace(/^http/, 'ws') + '/api/websocket',
-      BEACON_SECRETS_PATH: secretsPath,
-      BEACON_DATA: beacon.dataDir,
+    for (const path of ['/beacon-api/voice-setup', '/beacon-api/voice-files/sentences-en', '/beacon-api/voice-files/sentences-de', '/beacon-api/voice-files/intents']) {
+      const denied = await fetch(`${base}${path}`);
+      expect(denied.status, path).toBe(401);
+      expect(await denied.json(), path).toEqual({ error: 'pairing_required' });
+    }
+
+    expect(await readFile(secretsPath, 'utf8')).toBe(originalSecrets);
+    expect(beacon.logs.text).not.toContain('added beacon_token');
+    expect(beacon.logs.text).not.toContain('Installed Beacon voice');
+
+    const paired = await fetch(`${base}/beacon-auth/pair`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: '1234', label: 'Kitchen tablet' }),
     });
-    children.push(again.child);
-    expect(again.logs.text).not.toContain('added beacon_token to secrets.yaml');
-    expect(await readFile(secretsPath, 'utf8')).toBe(written);
+    expect(paired.status).toBe(200);
+    const cookies = paired.headers.getSetCookie?.() ?? [paired.headers.get('set-cookie') || ''];
+    const sessionCookie = (cookies.find((value) => value.includes('beacon_session=')) || '').split(';')[0];
+    expect(sessionCookie).toContain('beacon_session=');
+
+    const setupRes = await fetch(`${base}/beacon-api/voice-setup`, { headers: { cookie: sessionCookie } });
+    expect(setupRes.status).toBe(200);
+    const setup = await setupRes.json() as {
+      token: string;
+      secretsLine: string;
+      files: Array<{ id: string; filename: string; destination: string }>;
+    };
+    expect(setup.secretsLine).toBe(`beacon_token: "Bearer ${setup.token}"`);
+    expect(setup.files.map((file) => file.id)).toEqual(['sentences-en', 'sentences-de', 'intents']);
+    expect(setup.files.map((file) => file.destination)).toEqual([
+      'config/custom_sentences/en/beacon.yaml',
+      'config/custom_sentences/de/beacon.yaml',
+      'config/custom_intents/beacon.yaml',
+    ]);
+    expect(beacon.logs.text).not.toContain(setup.token);
+    expect(await readFile(secretsPath, 'utf8')).toBe(originalSecrets);
+    const stored = await readFile(join(beacon.dataDir, 'device-sessions.json'), 'utf8');
+    expect(stored).not.toContain(setup.token);
+
+    const expected = {
+      'sentences-en': await readFile(join(root, 'custom_sentences/en/beacon.yaml')),
+      'sentences-de': await readFile(join(root, 'custom_sentences/de/beacon.yaml')),
+      intents: await readFile(join(root, 'custom_intents/beacon.yaml')),
+    };
+    for (const [id, bytes] of Object.entries(expected)) {
+      const file = await fetch(`${base}/beacon-api/voice-files/${id}`, { headers: { cookie: sessionCookie } });
+      expect(file.status, id).toBe(200);
+      expect(file.headers.get('content-type')).toContain('text/yaml');
+      expect(Buffer.from(await file.arrayBuffer()).equals(bytes)).toBe(true);
+    }
+    const missing = await fetch(`${base}/beacon-api/voice-files/not-a-file`, { headers: { cookie: sessionCookie } });
+    expect(missing.status).toBe(404);
+
+    const publicConfig = await fetch(`${base}/runtime-config.js`);
+    const publicJs = await publicConfig.text();
+    expect(publicJs).not.toContain(setup.token);
+    expect(publicJs).not.toContain('beacon_token');
   });
 
   it('never treats 172.30.32.1 as trusted in standalone mode', async () => {

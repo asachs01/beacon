@@ -27,6 +27,7 @@ Home Assistant pulls `ghcr.io/asachs01/beacon` for the version in `beacon/config
    - Injects the script tag into `index.html`
    - Starts Beacon's server (`node /app/server.js`) on port 3000. It serves the app, passes allowed requests to Home Assistant, and saves Beacon's data in `/data`
 3. HA's ingress proxy forwards requests from the sidebar panel to port 3000. The add-on doesn't publish a host port by default, and the sidebar panel needs no [pairing](/docs/getting-started/pairing/).
+4. To open Beacon on a phone or browser without a Home Assistant login, map the dashboard port. See [Open the add-on without a Home Assistant login](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login).
 
 **Health check**: The container includes a health check that runs every 30 seconds:
 ```
