@@ -141,7 +141,7 @@ Older versions of the Android app block plain `http://` Home Assistant URLs, inc
 
 Use the Home Assistant URL, including when Beacon itself runs as the Home Assistant add-on. The add-on's ingress path is for the browser panel. The Android app calls the Home Assistant API directly.
 
-The app's built-in dashboard talks to Home Assistant directly and never asks you to pair. From Beacon **1.54.0**, if you point the app at a Beacon server URL instead, it shows **Pair this device** the first time and stays paired after you force-quit it. See [Pairing a device](/docs/getting-started/pairing/).
+The Android app connects to Home Assistant directly and doesn't pair with the Beacon add-on. Connecting the app to the add-on, with pairing, is coming in [#241](https://github.com/asachs01/beacon/issues/241). Until then, if you run the add-on, open its paired port 3000 address in the phone's browser. See [Open the add-on without a Home Assistant login](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login).
 
 The tablet and Home Assistant have to see each other. A URL that works on your laptop still has to resolve from the tablet.
 
