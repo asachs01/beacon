@@ -37,7 +37,7 @@ From [v1.54.0](https://github.com/asachs01/beacon/releases/tag/v1.54.0). A devic
 ### Android app
 URL: __SITE_URL__/docs/getting-started/android/
 
-Each GitHub release attaches a signed APK (`beacon-vX.Y.Z.apk`) and a SHA-256 checksum. Sideload the APK, verify the checksum, and point the app at your Home Assistant URL. From [v1.54.11](https://github.com/asachs01/beacon/releases/tag/v1.54.11), the app can reach a Home Assistant at a plain `http://` address on your network, such as `http://homeassistant.local:8123`. This is not a Play Store listing. There is no iOS app.
+Each GitHub release attaches a signed APK (`beacon-vX.Y.Z.apk`) and a SHA-256 checksum. Sideload the APK, verify the checksum, and point the app at your Home Assistant URL. From [v1.54.11](https://github.com/asachs01/beacon/releases/tag/v1.54.11), the app can reach a Home Assistant at a plain HTTP address on your network, such as homeassistant.local on port 8123. This is not a Play Store listing. There is no iOS app.
 
 ### Updating and Troubleshooting
 URL: __SITE_URL__/docs/getting-started/updating/
