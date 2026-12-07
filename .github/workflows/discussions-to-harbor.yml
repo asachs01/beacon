@@ -1,0 +1,33 @@
+# Forwards each new discussion and each new discussion comment on this repo
+# to Harbor's webhook routine, so Harbor can reply within minutes. The 9am
+# issue sweep still checks Discussions as a backup.
+#
+# The raw event payload is sent from $GITHUB_EVENT_PATH. Discussion titles and
+# bodies are never interpolated into the shell. Events from asachs01 (the
+# account Harbor's replies post as) are skipped so Harbor doesn't wake on its
+# own replies. If either secret is missing, the step exits cleanly.
+name: Forward discussions to Harbor
+
+on:
+  discussion:
+    types: [created]
+  discussion_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  forward:
+    if: github.actor != 'asachs01'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the event to Harbor's webhook
+        env:
+          HARBOR_WEBHOOK_URL: ${{ secrets.HARBOR_WEBHOOK_URL }}
+          HARBOR_WEBHOOK_AUTH: ${{ secrets.HARBOR_WEBHOOK_AUTH }}
+        run: |
+          if [ -z "$HARBOR_WEBHOOK_URL" ] || [ -z "$HARBOR_WEBHOOK_AUTH" ]; then
+            echo "HARBOR_WEBHOOK_URL or HARBOR_WEBHOOK_AUTH is not set. Skipping."
+            exit 0
+          fi
+          curl -sf -X POST "$HARBOR_WEBHOOK_URL" -H "Authorization: $HARBOR_WEBHOOK_AUTH" -H 'Content-Type: application/json' --data @"$GITHUB_EVENT_PATH"
