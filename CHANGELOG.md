@@ -1,3 +1,10 @@
+## [1.56.1](https://github.com/asachs01/beacon/compare/v1.56.0...v1.56.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **onboarding:** tell CORS blocks apart from proxy and other HA rejections ([#219](https://github.com/asachs01/beacon/issues/219)) ([be8ead6](https://github.com/asachs01/beacon/commit/be8ead6ca71bdf96ec098ad589d6289a4a1cda0b)), closes [#216](https://github.com/asachs01/beacon/issues/216)
+
 # [1.56.0](https://github.com/asachs01/beacon/compare/v1.55.3...v1.56.0) (2026-12-07)
 
 
