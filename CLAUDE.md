@@ -16,10 +16,14 @@ Keep `init: false`. The runtime image is `ghcr.io/hassio-addons/base`, whose s6-
 After ANY source change, sync the add-on copy:
 ```bash
 rsync -av --delete src/ beacon/src/
-cp Dockerfile run.sh CHANGELOG.md beacon/
+rsync -av --delete lib/ beacon/lib/
+rsync -av --delete claude-plugin/ beacon/claude-plugin/
+cp Dockerfile run.sh CHANGELOG.md mcp-server.cjs beacon/
 ```
 
-The published image is built from `beacon/` (`scripts/publish-addon-image.sh` and `build-addon.yml`). The root Dockerfile is kept identical so a root-context `docker build` still works. Anything that Dockerfile `COPY`s, including `custom_intents/` and `custom_sentences/`, must exist at the repo root as well:
+Root `claude-plugin/` is the only source of the plugin skills and slash commands. The MCP server reads that directory at runtime (the copy next to `mcp-server.cjs`). Do not copy the markdown into `src/`. The add-on image build context is `beacon/`, so `beacon/claude-plugin/` is the mirror that `Dockerfile` `COPY`s into the image. A new `claude-plugin/skills/<name>/SKILL.md` is served on the next `resources/list` with no server code change; it ships in the image once this mirror is synced and the image is rebuilt.
+
+The published image is built from `beacon/` (`scripts/publish-addon-image.sh` and `build-addon.yml`). The root Dockerfile is kept identical so a root-context `docker build` still works. Anything that Dockerfile `COPY`s, including `custom_intents/`, `custom_sentences/`, and `claude-plugin/`, must exist at the repo root as well:
 ```bash
 rsync -av --delete beacon/custom_intents/ custom_intents/
 rsync -av --delete beacon/custom_sentences/ custom_sentences/

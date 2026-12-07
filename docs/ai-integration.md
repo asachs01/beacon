@@ -166,6 +166,7 @@ Or add it to your MCP config file (`mcp-config.json`):
 | `MCP_TRANSPORT` | `stdio` | `http` for the HTTP transport |
 | `MCP_PORT` | `3001` | HTTP port |
 | `MCP_API_KEY` | (none) | **Required for HTTP.** At least 32 characters, or the process does not listen |
+| `BEACON_PLUGIN_ROOT` | `claude-plugin/` next to `mcp-server.cjs` | Optional. Directory of plugin skills and slash commands. Leave unset for the add-on image and a normal checkout. |
 
 To create a long-lived access token: open your HA profile page (click your name in the sidebar), scroll to "Long-lived access tokens", and create one.
 
@@ -311,9 +312,28 @@ Pass `replace: true` to replace the whole plan with `entries`. That is the previ
 { "replace": true, "entries": [{ "date": "2026-11-20", "meal_type": "Dinner", "name": "Tacos" }] }
 ```
 
+### Skills and prompts
+
+The same server serves the Claude Code plugin to any MCP client. `claude-plugin/` is the only source of that markdown. The process reads it from the `claude-plugin` directory next to `mcp-server.cjs` (in the add-on image, `/app/claude-plugin`). No extra configuration is required. Set `BEACON_PLUGIN_ROOT` only when that directory lives somewhere else.
+
+`resources/list` returns one resource per `claude-plugin/skills/<name>/SKILL.md`:
+
+| Field | Value |
+|-------|--------|
+| URI | `beacon://skills/<name>` (`<name>` is the skill directory) |
+| `mimeType` | `text/markdown` |
+| `name` | Frontmatter `name`, or the directory name when the skill has none |
+| `description` | Frontmatter `description` |
+
+`resources/read` with that URI returns the `SKILL.md` file. Any other URI is an error. The server opens only the file it enumerated for that directory name.
+
+`prompts/list` returns one prompt per `claude-plugin/commands/*.md`: `chore-status`, `create-chore`, `family-schedule`, and `whats-for-dinner`. Arguments come from the command frontmatter. `prompts/get` returns the command body (frontmatter removed) as a single user message. Arguments you pass are appended after that body, one `name: value` line each.
+
+A new directory under `claude-plugin/skills/` appears on the next `resources/list` with no server code change. It is in the add-on image after `beacon/claude-plugin/` is synced and the image is rebuilt.
+
 ### Protocol details
 
-The MCP server communicates over stdio using JSON-RPC 2.0. It implements the MCP `2024-11-05` protocol version and supports `initialize`, `tools/list`, `tools/call`, and `ping` methods.
+The MCP server communicates over stdio or HTTP using JSON-RPC 2.0. It implements the MCP `2024-11-05` protocol version and supports `initialize`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`, and `ping`. `initialize` advertises `tools`, `resources`, and `prompts`. Tool calls are unchanged.
 
 ---
 

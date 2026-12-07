@@ -38,6 +38,15 @@ if ! diff -rq lib beacon/lib > /dev/null 2>&1; then
   exit 1
 fi
 
+# The add-on image build context is beacon/. The MCP server reads
+# claude-plugin/ at runtime, so the plugin tree has to be in that context
+# and stay identical to the repo-root source of truth.
+if ! diff -rq claude-plugin beacon/claude-plugin > /dev/null 2>&1; then
+  echo "❌ ERROR: beacon/claude-plugin/ is out of sync with root claude-plugin/"
+  echo "Run: rsync -av --delete claude-plugin/ beacon/claude-plugin/"
+  exit 1
+fi
+
 # Check that required files are synced
 for file in Dockerfile run.sh CHANGELOG.md; do
   if ! diff "$file" "beacon/$file" > /dev/null 2>&1; then

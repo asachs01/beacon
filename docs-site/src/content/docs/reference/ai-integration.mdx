@@ -307,6 +307,7 @@ All three require the API key.
 | `MCP_TRANSPORT` | `stdio` | Set to `http` for Streamable HTTP. The add-on sets this only when `mcp_enabled` is on and the key is valid. |
 | `MCP_PORT` | `3001` | HTTP server port (only in HTTP mode) |
 | `MCP_API_KEY` | — | **Required for HTTP.** At least 32 characters. The process does not listen without it. |
+| `BEACON_PLUGIN_ROOT` | `claude-plugin/` next to `mcp-server.cjs` | Optional. Override only when the plugin skills and commands are not beside the server. The add-on image already includes them at `/app/claude-plugin`. |
 
 ### Add-on options
 
@@ -314,6 +315,26 @@ All three require the API key.
 |--------|---------|-------------|
 | `mcp_enabled` | `false` | When `true`, start the HTTP MCP server. |
 | `mcp_api_key` | empty | Password. Required in practice when MCP is on. At least 32 characters. |
+
+### Skills and prompts
+
+Any MCP client can read the Claude Code plugin through this server. The markdown stays in `claude-plugin/` (shipped in the add-on image at `/app/claude-plugin`, next to `mcp-server.cjs`). You do not set anything else to turn this on. `BEACON_PLUGIN_ROOT` is only for a checkout where that directory is somewhere else.
+
+**List skills** with `resources/list`. Each `claude-plugin/skills/<name>/SKILL.md` is one resource:
+
+- URI `beacon://skills/<name>` (`<name>` is the directory, for example `beacon://skills/chores`)
+- `mimeType` `text/markdown`
+- `name` and `description` from the skill frontmatter (`name` falls back to the directory name)
+
+**Read a skill** with `resources/read` and that URI. The response is the `SKILL.md` text. Any other URI is rejected. The server opens only the file it enumerated for that directory name.
+
+**List prompts** with `prompts/list`. Each `claude-plugin/commands/*.md` file is one prompt: `chore-status`, `create-chore`, `family-schedule`, and `whats-for-dinner`. Arguments are the ones in the command frontmatter.
+
+**Run a prompt** with `prompts/get` and the prompt name. The result is one user message whose text is the command body, with the frontmatter removed. Pass `arguments` as a map of strings; each supplied value is appended after the body as `name: value`.
+
+A skill directory added under `claude-plugin/skills/` shows up on the next `resources/list` with no server code change. The add-on picks it up when the image that contains that directory is rebuilt.
+
+`initialize` advertises `resources` and `prompts` alongside `tools`. Existing tool calls behave the same.
 
 ### All 19 tools
 
