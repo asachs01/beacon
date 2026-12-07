@@ -31,6 +31,10 @@ COPY --from=builder /app/node_modules/ws /app/node_modules/ws
 COPY run.sh /etc/services.d/beacon/run
 COPY server.js /app/server.js
 COPY mcp-server.cjs /app/mcp-server.cjs
+# Plugin skills and slash commands. The MCP server reads this directory at
+# runtime. claude-plugin/ is the source of truth; do not copy the markdown
+# into src/. A skill directory added here is served with no server code change.
+COPY claude-plugin/ /app/claude-plugin/
 COPY src/api/local-day-key.cjs src/api/chore-day.cjs /app/src/api/
 COPY lib/ /app/lib/
 COPY custom_sentences/ /app/custom_sentences/

@@ -5,6 +5,12 @@
  * Exposes Beacon / Home Assistant features as MCP tools so an LLM agent
  * can control lists, calendars, media players, weather, and chores.
  *
+ * Also serves the Claude Code plugin as MCP resources and prompts.
+ * claude-plugin/ next to this file is the only copy of that markdown
+ * (override with BEACON_PLUGIN_ROOT). Skills are resources
+ * (beacon://skills/<dir>) and slash commands are prompts. A new skill
+ * directory is picked up on the next list call.
+ *
  * Environment variables:
  *   SUPERVISOR_TOKEN  — HA long-lived access token (required)
  *   HA_URL            — HA base URL (default: http://supervisor/core)
@@ -14,6 +20,8 @@
  *   MCP_API_KEY       — required for HTTP. At least 32 characters, or the
  *                       process refuses to listen. Compared in constant time.
  *   MCP_PORT          — HTTP port (default 3001)
+ *   BEACON_PLUGIN_ROOT — directory that contains skills/ and commands/.
+ *                       Default: claude-plugin/ next to this file.
  */
 
 'use strict';
@@ -30,6 +38,14 @@ const { addCalendarDays, localDayKey } = require('./src/api/local-day-key.cjs');
 const { choreDayKey, resetTimeFromSettings } = require('./src/api/chore-day.cjs');
 const { applyMealMigration, mergeMealPlan, writeMealPlan } = require('./lib/meal-plan-files.cjs');
 const { migrateFamilyPins, toPublicMembers } = require('./lib/family-pins.cjs');
+const {
+  CatalogError,
+  getPrompt,
+  listPromptDefinitions,
+  listSkillResources,
+  readSkillResource,
+  resolvePluginRoot,
+} = require('./lib/plugin-catalog.cjs');
 
 // ---------------------------------------------------------------------------
 // Config
@@ -958,6 +974,14 @@ function makeError(id, code, message) {
   return { jsonrpc: '2.0', id, error: { code, message } };
 }
 
+function pluginRoot() {
+  return resolvePluginRoot(__dirname, process.env.BEACON_PLUGIN_ROOT);
+}
+
+function catalogError(err) {
+  return err instanceof CatalogError || err?.name === 'CatalogError';
+}
+
 async function handleMessage(msg) {
   const { id, method, params } = msg;
 
@@ -965,7 +989,7 @@ async function handleMessage(msg) {
     case 'initialize':
       return makeResponse(id, {
         protocolVersion: '2024-11-05',
-        capabilities: { tools: {} },
+        capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: MCP_SERVER_INFO,
       });
 
@@ -975,6 +999,32 @@ async function handleMessage(msg) {
 
     case 'tools/list':
       return makeResponse(id, { tools: TOOLS });
+
+    case 'resources/list':
+      return makeResponse(id, { resources: listSkillResources(pluginRoot()) });
+
+    case 'resources/read': {
+      try {
+        const content = readSkillResource(pluginRoot(), params?.uri);
+        return makeResponse(id, { contents: [content] });
+      } catch (err) {
+        if (catalogError(err)) return makeError(id, -32602, err.message);
+        throw err;
+      }
+    }
+
+    case 'prompts/list':
+      return makeResponse(id, { prompts: listPromptDefinitions(pluginRoot()) });
+
+    case 'prompts/get': {
+      try {
+        const result = getPrompt(pluginRoot(), params?.name, params?.arguments);
+        return makeResponse(id, result);
+      } catch (err) {
+        if (catalogError(err)) return makeError(id, -32602, err.message);
+        throw err;
+      }
+    }
 
     case 'tools/call': {
       const toolName = params?.name;
@@ -1149,6 +1199,7 @@ function createMcpHttpServer(options = {}) {
 
 module.exports = {
   handleTool,
+  handleMessage,
   createMcpHttpServer,
   mcpApiKeyConfigured,
   apiKeyMatches,

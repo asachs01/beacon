@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "beacon": {
+      "type": "http",
+      "url": "${BEACON_URL}",
+      "headers": {
+        "Authorization": "Bearer ${BEACON_MCP_KEY}"
+      }
+    }
+  }
+}

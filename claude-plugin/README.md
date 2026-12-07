@@ -16,6 +16,8 @@ Control your [Beacon](https://github.com/asachs01/beacon) family dashboard from 
 
 ## Setup
 
+The plugin connects to a Beacon MCP server that is already running. It does not launch `mcp-server.cjs`. On the Home Assistant add-on, turn on `mcp_enabled`, set `mcp_api_key` to at least 32 characters, map port `3001/tcp`, and restart Beacon. The same URL and key work for a standalone process started with `MCP_TRANSPORT=http`.
+
 1. Install the plugin:
    ```
    /plugin marketplace add asachs01/beacon
@@ -24,12 +26,13 @@ Control your [Beacon](https://github.com/asachs01/beacon) family dashboard from 
 
 2. Set environment variables (or create `.env` from `.env.example`):
    ```bash
-   export BEACON_HA_TOKEN="your-ha-long-lived-access-token"
-   export BEACON_HA_URL="http://homeassistant.local:8123"
-   export BEACON_DATA_DIR="/path/to/beacon/data"
+   export BEACON_URL="http://homeassistant.local:3001/mcp"
+   export BEACON_MCP_KEY="your-mcp-api-key"
    ```
 
-3. Generate an HA token: **Profile > Security > Long-Lived Access Tokens > Create Token**
+   `BEACON_URL` is the full endpoint, including `/mcp`. `BEACON_MCP_KEY` is the add-on `mcp_api_key`. The plugin sends it as `Authorization: Bearer`.
+
+3. Restart Claude Code.
 
 ## Documentation
 
