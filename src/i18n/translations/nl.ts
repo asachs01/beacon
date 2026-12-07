@@ -860,6 +860,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': 'Een gekoppeld scherm verbindt na een seintje en een korte wazige preview. Uit betekent dat de poging als een normaal gesprek overgaat.',
   'settings.intercom.camera': 'Camera',
   'settings.intercom.cameraHint': 'Uit blokkeert Pop In en video, ook als Pop In toestaan aan staat. De fysieke cameraschuif van de Portal blokkeert de camera nog steeds.',
+  'settings.intercom.remoteOffOnly': 'Alleen dat scherm kan dit aanzetten. Vanaf hier kun je het uitzetten.',
   'settings.intercom.kid': 'Kinderscherm',
   'settings.intercom.kidHint': 'Dit scherm kan een Pop In ontvangen en een gesprek starten. Het kan geen Pop In starten en dit niet zelf wijzigen.',
   'settings.intercom.thisScreen': 'Dit scherm',

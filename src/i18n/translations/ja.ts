@@ -860,6 +860,7 @@ export const ja: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': 'ペアリング済みの画面は、チャイムと短いぼかしプレビューのあと接続します。オフのときは通常の着信になります。',
   'settings.intercom.camera': 'カメラ',
   'settings.intercom.cameraHint': 'オフにすると、Pop In を許可がオンでも Pop In と映像はできません。Portal のカメラカバーもカメラを止めます。',
+  'settings.intercom.remoteOffOnly': 'オンにできるのはその画面だけです。ここからオフにはできます。',
   'settings.intercom.kid': '子ども用画面',
   'settings.intercom.kidHint': 'この画面は Pop In を受けられ、通話をかけられます。Pop In を始めることはできず、ここから自分では変更できません。',
   'settings.intercom.thisScreen': 'この画面',

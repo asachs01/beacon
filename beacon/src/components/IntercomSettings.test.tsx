@@ -48,6 +48,10 @@ describe('Pop In and Call settings', () => {
     expect(screen.getByText('Kids room')).toBeInTheDocument();
     expect(screen.queryByText('Automation')).not.toBeInTheDocument();
 
+    expect(allow[1]).toBeDisabled();
+    expect(screen.getAllByRole('checkbox', { name: 'Camera' })[1]).toBeDisabled();
+    expect(screen.getAllByText(/Only that screen can turn this on/).length).toBeGreaterThan(0);
+
     await user.click(allow[0]);
     expect(saved[0]).toEqual({ deviceId: A, allowPopIn: true });
 
@@ -82,5 +86,49 @@ describe('Pop In and Call settings', () => {
     expect(screen.queryByRole('checkbox', { name: 'Kid screen' })).not.toBeInTheDocument();
     const calls = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => String(call[0]));
     expect(calls.some((url) => url.includes(`deviceId=${B}`))).toBe(false);
+  });
+
+  it('lets this screen turn another screen’s Allow Pop In and camera off, and not on', async () => {
+    const user = userEvent.setup();
+    const saved: unknown[] = [];
+    const open = { allowPopIn: true, cameraEnabled: true, kid: false };
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/beacon-auth/devices')) {
+        return json({
+          devices: [
+            { id: A, label: 'Kitchen', kind: 'device', current: true },
+            { id: B, label: 'Den', kind: 'device', current: false },
+          ],
+        });
+      }
+      if (url.includes('/beacon-api/intercom/settings')) {
+        const body = JSON.parse(String(init?.body));
+        saved.push(body);
+        return json({
+          ok: true,
+          deviceId: body.deviceId,
+          screen: { ...open, ...body },
+        });
+      }
+      if (url.includes(`deviceId=${B}`)) {
+        return json({ deviceId: B, screen: open, canEditOthers: true });
+      }
+      return json({ deviceId: A, screen: CLOSED, canEditOthers: true });
+    }));
+
+    render(<IntercomSettings />);
+    const allow = await screen.findAllByRole('checkbox', { name: 'Allow Pop In' });
+    const camera = screen.getAllByRole('checkbox', { name: 'Camera' });
+    expect(allow[0]).toBeEnabled();
+    expect(allow[1]).toBeEnabled();
+    expect(allow[1]).toBeChecked();
+    expect(camera[1]).toBeChecked();
+    await user.click(allow[1]);
+    await user.click(camera[1]);
+    expect(saved).toEqual([
+      { deviceId: B, allowPopIn: false },
+      { deviceId: B, cameraEnabled: false },
+    ]);
   });
 });

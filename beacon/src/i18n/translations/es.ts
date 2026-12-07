@@ -860,6 +860,7 @@ export const es: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': 'Una pantalla vinculada se conecta tras un aviso y una vista breve desenfocada. Apagado, ese intento suena como una llamada normal.',
   'settings.intercom.camera': 'Cámara',
   'settings.intercom.cameraHint': 'Apagada bloquea Pop In y el video, aunque Permitir Pop In esté activado. El interruptor físico de la cámara del Portal también la bloquea.',
+  'settings.intercom.remoteOffOnly': 'Solo esa pantalla puede activarlo. Desde aquí puedes desactivarlo.',
   'settings.intercom.kid': 'Pantalla infantil',
   'settings.intercom.kidHint': 'Esta pantalla puede recibir un Pop In y hacer una llamada. No puede iniciar un Pop In, ni cambiar esto aquí.',
   'settings.intercom.thisScreen': 'Esta pantalla',

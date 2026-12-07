@@ -102,7 +102,9 @@ describe('intercom screen settings HTTP', () => {
       other,
       ctx(store, device, '/beacon-api/intercom/settings'),
     );
-    expect(other.status).toBe(200);
+    expect(other.status).toBe(403);
+    expect(other.body).toEqual({ error: 'forbidden' });
+    expect(store.screen(A).allowPopIn).toBe(false);
 
     const selfKid = response();
     await handleIntercomApi(
@@ -185,6 +187,82 @@ describe('intercom screen settings HTTP', () => {
       deviceId: A,
       canEditOthers: true,
       screen: { kid: true, allowPopIn: false, cameraEnabled: false },
+    });
+  });
+
+  it('lets only that screen turn Allow Pop In and the camera on', async () => {
+    const store = await policy();
+    await store.update(A, { allowPopIn: true, cameraEnabled: true });
+    const den = { ok: true, via: 'session', session: { id: B, kind: 'device' } };
+    const ingress = { ok: true, via: 'ingress', session: null };
+
+    const remotePopIn = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, allowPopIn: true })),
+      remotePopIn,
+      ctx(store, den, '/beacon-api/intercom/settings'),
+    );
+    expect(remotePopIn.status).toBe(403);
+    expect(remotePopIn.body).toEqual({ error: 'forbidden' });
+
+    const remoteCamera = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, cameraEnabled: true })),
+      remoteCamera,
+      ctx(store, den, '/beacon-api/intercom/settings'),
+    );
+    expect(remoteCamera.status).toBe(403);
+    expect(store.screen(A)).toMatchObject({ allowPopIn: true, cameraEnabled: true });
+
+    const ingressPopIn = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, allowPopIn: true })),
+      ingressPopIn,
+      ctx(store, ingress, '/beacon-api/intercom/settings'),
+    );
+    expect(ingressPopIn.status).toBe(403);
+
+    const ingressCamera = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, cameraEnabled: true, kid: true })),
+      ingressCamera,
+      ctx(store, ingress, '/beacon-api/intercom/settings'),
+    );
+    expect(ingressCamera.status).toBe(403);
+    expect(store.screen(A).kid).toBe(false);
+
+    const remoteOff = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, allowPopIn: false, cameraEnabled: false })),
+      remoteOff,
+      ctx(store, den, '/beacon-api/intercom/settings'),
+    );
+    expect(remoteOff.status).toBe(200);
+    expect(remoteOff.body).toMatchObject({
+      deviceId: A,
+      screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+    });
+
+    const ingressKid = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, kid: true })),
+      ingressKid,
+      ctx(store, ingress, '/beacon-api/intercom/settings'),
+    );
+    expect(ingressKid.status).toBe(200);
+    expect(store.screen(A).kid).toBe(true);
+
+    const self = { ok: true, via: 'session', session: { id: A, kind: 'device' } };
+    const selfOn = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ allowPopIn: true, cameraEnabled: true })),
+      selfOn,
+      ctx(store, self, '/beacon-api/intercom/settings'),
+    );
+    expect(selfOn.status).toBe(200);
+    expect(selfOn.body).toMatchObject({
+      deviceId: A,
+      screen: { allowPopIn: true, cameraEnabled: true, kid: true },
     });
   });
 });

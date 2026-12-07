@@ -232,6 +232,16 @@ describe('intercom signaling hub', () => {
     expect(JSON.stringify(again.sent)).not.toContain('typ relay');
 
     send(kitchen, { type: 'hangup', callId: 'call-popi3' });
+    state[A] = { cameraEnabled: true, kid: false };
+    state[B] = { cameraEnabled: false, allowPopIn: true, kid: true };
+    send(kitchen, { type: 'invite', callId: 'call-popi4', targetDeviceId: B, dropIn: true });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'camera_off', callId: 'call-popi4' });
+    expect(ofType(again, 'invite').some((message) => message.callId === 'call-popi4')).toBe(false);
+    state[B] = { cameraEnabled: true, allowPopIn: false, kid: true };
+    send(kitchen, { type: 'invite', callId: 'call-popi5', targetDeviceId: B, dropIn: true });
+    expect(ofType(again, 'invite').at(-1)).toMatchObject({ callId: 'call-popi5', dropIn: false });
+    expect(ofType(kitchen, 'ringing').at(-1)).toMatchObject({ dropIn: false, popInDowngraded: true });
+    send(again, { type: 'decline', callId: 'call-popi5' });
     send(kitchen, { type: 'invite', callId: 'call-unknown', targetDeviceId: C, dropIn: false });
     expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'unknown_device', callId: 'call-unknown' });
     expect(hub.callCount()).toBe(0);

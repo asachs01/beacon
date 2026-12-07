@@ -860,6 +860,7 @@ export const fr: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': 'Un écran appairé se connecte après une sonnerie et un court aperçu flou. Désactivé, la tentative sonne comme un appel normal.',
   'settings.intercom.camera': 'Caméra',
   'settings.intercom.cameraHint': 'Désactivée, elle bloque Pop In et la vidéo, même si Autoriser Pop In est activé. Le volet physique du Portal bloque aussi la caméra.',
+  'settings.intercom.remoteOffOnly': 'Seul cet écran peut l’activer. Vous pouvez le désactiver d’ici.',
   'settings.intercom.kid': 'Écran enfant',
   'settings.intercom.kidHint': 'Cet écran peut recevoir un Pop In et passer un appel. Il ne peut pas démarrer un Pop In, ni modifier cela lui-même.',
   'settings.intercom.thisScreen': 'Cet écran',

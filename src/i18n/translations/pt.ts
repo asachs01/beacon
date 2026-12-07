@@ -860,6 +860,7 @@ export const pt: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': 'Um ecrã emparelhado liga-se depois de um aviso e de uma pré-visualização curta desfocada. Desligado, a tentativa toca como uma chamada normal.',
   'settings.intercom.camera': 'Câmara',
   'settings.intercom.cameraHint': 'Desligada bloqueia Pop In e vídeo, mesmo com Permitir Pop In ligado. O interruptor físico da câmara do Portal também a bloqueia.',
+  'settings.intercom.remoteOffOnly': 'Só esse ecrã pode ligar isto. Daqui pode desligar.',
   'settings.intercom.kid': 'Ecrã de criança',
   'settings.intercom.kidHint': 'Este ecrã pode receber um Pop In e fazer uma chamada. Não pode iniciar um Pop In, nem mudar isto sozinho.',
   'settings.intercom.thisScreen': 'Este ecrã',

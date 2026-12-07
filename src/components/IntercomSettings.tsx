@@ -144,14 +144,20 @@ export function IntercomSettings() {
               </div>
               <SettingToggle
                 label={t('settings.intercom.allowPopIn')}
-                hint={t('settings.intercom.allowPopInHint')}
+                hint={row.current
+                  ? t('settings.intercom.allowPopInHint')
+                  : `${t('settings.intercom.allowPopInHint')} ${t('settings.intercom.remoteOffOnly')}`}
                 checked={row.screen.allowPopIn}
+                disabled={!row.current && !row.screen.allowPopIn}
                 onChange={(allowPopIn) => { void save(row.id, { allowPopIn }); }}
               />
               <SettingToggle
                 label={t('settings.intercom.camera')}
-                hint={t('settings.intercom.cameraHint')}
+                hint={row.current
+                  ? t('settings.intercom.cameraHint')
+                  : `${t('settings.intercom.cameraHint')} ${t('settings.intercom.remoteOffOnly')}`}
                 checked={row.screen.cameraEnabled}
+                disabled={!row.current && !row.screen.cameraEnabled}
                 onChange={(cameraEnabled) => { void save(row.id, { cameraEnabled }); }}
               />
               {row.current && row.screen.kid && (
@@ -179,11 +185,13 @@ function SettingToggle({
   label,
   hint,
   checked,
+  disabled = false,
   onChange,
 }: {
   label: string;
   hint: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
@@ -196,6 +204,7 @@ function SettingToggle({
         <input
           type="checkbox"
           checked={checked}
+          disabled={disabled}
           aria-label={label}
           onChange={(event) => onChange(event.target.checked)}
         />

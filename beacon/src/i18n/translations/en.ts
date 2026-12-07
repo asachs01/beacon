@@ -878,6 +878,7 @@ export const en = {
   'settings.intercom.allowPopInHint': 'A paired screen can connect after a chime and a short blurred preview. Off means that attempt rings as a normal call.',
   'settings.intercom.camera': 'Camera',
   'settings.intercom.cameraHint': 'Off blocks Pop In and video, even when Allow Pop In is on. A closed Portal camera slider still blocks the camera.',
+  'settings.intercom.remoteOffOnly': 'Only that screen can turn this on. You can turn it off from here.',
   'settings.intercom.kid': 'Kid screen',
   'settings.intercom.kidHint': 'This screen can receive a Pop In and can place a Call. It cannot start a Pop In, and it cannot change this itself.',
   'settings.intercom.thisScreen': 'This screen',

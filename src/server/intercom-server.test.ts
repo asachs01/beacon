@@ -426,6 +426,42 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
     expect(kidCall).toMatchObject({ type: 'error' });
     expect(hallWs.messages.some((message) => message.code === 'kid_cannot_pop_in' && message.callId === 'call-kidring')).toBe(false);
 
+    denWs.ws.send(JSON.stringify({ type: 'hangup', callId: 'call-route2' }));
+    await until(
+      () => kitchenWs.messages.find((message) => message.type === 'hangup' && message.callId === 'call-route2'),
+      'pop in hangup',
+    );
+    const remoteEnable = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kitchen.token}`,
+      },
+      body: JSON.stringify({ deviceId: den.device.id, allowPopIn: true, cameraEnabled: true }),
+    });
+    expect(remoteEnable.status).toBe(403);
+    const remoteOff = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kitchen.token}`,
+      },
+      body: JSON.stringify({ deviceId: den.device.id, cameraEnabled: false }),
+    });
+    expect(remoteOff.status).toBe(200);
+    kitchenWs.ws.send(JSON.stringify({
+      type: 'invite',
+      callId: 'call-liveoff',
+      targetDeviceId: den.device.id,
+      dropIn: true,
+    }));
+    const liveOff = await until(
+      () => kitchenWs.messages.find((message) => message.code === 'camera_off' && message.callId === 'call-liveoff'),
+      'live camera off',
+    );
+    expect(liveOff).toMatchObject({ type: 'error' });
+    expect(denWs.messages.some((message) => message.callId === 'call-liveoff')).toBe(false);
+
     const stored = await dumpData(beacon.dataDir);
     expect(stored).not.toContain(SECRET);
     expect(stored).not.toContain(ICE);
