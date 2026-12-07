@@ -61,5 +61,5 @@ Latest release: https://github.com/asachs01/beacon/releases
 - [Settings](__SITE_URL__/docs/reference/settings/): Settings reference.
 - [Configuration](__SITE_URL__/docs/customization/configuration/): Add-on and environment configuration.
 - [Themes](__SITE_URL__/docs/customization/themes/) and [Fonts](__SITE_URL__/docs/customization/fonts/): Appearance customization.
-- [AI integration](__SITE_URL__/docs/reference/ai-integration/): MCP server, opt-in in the add-on from 1.54.9 (off by default, key of 32+ characters) or standalone with `MCP_API_KEY`, including meal-plan updates.
+- [AI integration](__SITE_URL__/docs/reference/ai-integration/): MCP server, opt-in in the add-on from 1.54.9 (off by default, key of 32+ characters) or standalone with `MCP_API_KEY`, including meal-plan updates. From [v1.58.0](https://github.com/asachs01/beacon/releases/tag/v1.58.0), the MCP server also shares Beacon's skills and slash commands as MCP resources and prompts, and the Claude Code plugin installs with `/plugin install beacon@beacon`. Tested with Claude Code; Home Assistant's own MCP client sees tools only.
 - [Full docs index for language models](__SITE_URL__/llms-full.txt)
