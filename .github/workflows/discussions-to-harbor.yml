@@ -6,6 +6,12 @@
 # bodies are never interpolated into the shell. Events from asachs01 (the
 # account Harbor's replies post as) are skipped so Harbor doesn't wake on its
 # own replies. If either secret is missing, the step exits cleanly.
+#
+# Bursts: each run waits 90 seconds in a per-discussion concurrency group
+# with cancel-in-progress, so a newer comment on the same discussion cancels
+# the waiting run. Only the last event of a burst is forwarded; Harbor rereads
+# the whole thread before replying, so earlier comments in the burst are not
+# lost.
 name: Forward discussions to Harbor
 
 on:
@@ -20,7 +26,14 @@ jobs:
   forward:
     if: github.actor != 'asachs01'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: harbor-discussion-${{ github.event.discussion.number }}
+      cancel-in-progress: true
     steps:
+      - name: Wait for the rest of a comment burst
+        run: sleep 90
+
       - name: Send the event to Harbor's webhook
         env:
           HARBOR_WEBHOOK_URL: ${{ secrets.HARBOR_WEBHOOK_URL }}
