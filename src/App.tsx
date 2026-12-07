@@ -14,6 +14,7 @@ import { MonthCalendar } from './components/MonthCalendar';
 import { DashboardView } from './components/DashboardView';
 import { EventModal, EventFormData } from './components/EventModal';
 import { FamilyFilter } from './components/FamilyFilter';
+import { IntercomCall } from './components/IntercomCall';
 import { SettingsView } from './components/SettingsView';
 import { readStoredCalendarLayout, useSettings } from './hooks/useSettings';
 import { hiddenCalendarIdsForView, useCalendarViewFilter } from './hooks/useCalendarViewFilter';
@@ -850,6 +851,7 @@ function BeaconApp() {
             onRefreshChores={() => { void refreshChores(); }}
           />
         )}
+        <IntercomCall />
         {nightMode}
       </I18nContext.Provider>
     );
@@ -1188,6 +1190,7 @@ function BeaconApp() {
         />
       )}
 
+      <IntercomCall />
       {/* Screen saver / dim mode */}
       {nightMode}
       <ScreenSaver

@@ -6,7 +6,7 @@ import {
   sdpHasActiveVideo,
   stunUrlsFromEnv,
 } from '../../lib/intercom-ice.cjs';
-import { DEFAULT_STUN_URLS, peerConnectionConfig, sanitizeStunUrls } from './ice';
+import { callMediaConstraints, DEFAULT_STUN_URLS, outboundIceAllowed, peerConnectionConfig, sanitizeStunUrls } from './ice';
 
 const SAMPLES = [
   'stun:stun.example:19302',
@@ -76,5 +76,15 @@ describe('intercom ICE config', () => {
     expect(sdpHasActiveVideo('v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n')).toBe(true);
     expect(sdpHasActiveVideo('v=0\r\nm=video 0 UDP/TLS/RTP/SAVPF 96\r\n')).toBe(false);
     expect(sdpHasActiveVideo('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n')).toBe(false);
+  });
+
+  it('asks for audio only when the camera switch is off and never sends a relay candidate', () => {
+    expect(callMediaConstraints(false)).toEqual({ audio: true, video: false });
+    expect(callMediaConstraints(true).video).toEqual({ facingMode: 'user' });
+    expect(outboundIceAllowed('candidate:1 1 UDP 1 203.0.113.5 9 typ relay', true)).toBe(false);
+    expect(outboundIceAllowed('candidate:1 1 UDP 1 203.0.113.5 9 typ srflx', false)).toBe(false);
+    expect(outboundIceAllowed('candidate:1 1 UDP 1 203.0.113.5 9 typ srflx', true)).toBe(true);
+    expect(outboundIceAllowed('candidate:1 1 UDP 1 192.168.1.9 54000 typ host', false)).toBe(true);
+    expect(outboundIceAllowed(null, false)).toBe(true);
   });
 });
