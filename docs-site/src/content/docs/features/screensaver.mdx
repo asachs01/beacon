@@ -15,14 +15,16 @@ Beacon includes a built-in screen saver to protect wall-mounted displays from bu
 | Phase | Trigger | What happens |
 |-------|---------|-------------|
 | **Awake** | User interaction | Normal display — Beacon UI is fully visible |
-| **Dim** | 5 minutes of inactivity | A semi-transparent dark overlay covers the screen |
-| **Screensaver** | 10 minutes of inactivity | A moving clock replaces the UI entirely |
+| **Dim** | **Dim After** minutes of inactivity (default 5) | A semi-transparent dark overlay covers the screen |
+| **Screensaver** | **Screen Saver After** minutes of inactivity (default 5) | A moving clock replaces the UI entirely |
+
+Both timers count from the last interaction, and Beacon checks them every 10 seconds. With both at their default of 5 minutes, the clock appears at 5 minutes and the dim step is skipped. To see the dim step first, set **Screen Saver After** higher than **Dim After**, for example dim at 5 and clock at 10.
 
 ---
 
 ## Dim mode
 
-After 5 minutes of no interaction, a dark overlay fades in over the entire UI. The underlying Beacon interface is still partially visible but significantly dimmed.
+After **Dim After** minutes of no interaction (default 5), a dark overlay fades in over the entire UI. The underlying Beacon interface is still partially visible but significantly dimmed.
 
 - The overlay is a full-screen `div` with a dark background
 - Clicking anywhere on the overlay immediately wakes the display (returns to Awake phase)
@@ -36,7 +38,7 @@ After 5 minutes of no interaction, a dark overlay fades in over the entire UI. T
 
 ## Clock screensaver
 
-After 10 minutes of no interaction, the dim overlay is replaced by a full-screen clock screensaver. The display shows:
+After **Screen Saver After** minutes of no interaction (default 5), a full-screen clock screensaver replaces the screen. The display shows:
 
 - **Time**: Large text showing the current time (e.g., "2:45")
 - **Date**: Below the time, showing the full date (e.g., "Wednesday, March 28")
@@ -84,37 +86,34 @@ The idle screen saver is separate from [Night mode](/docs/features/night-mode/),
 
 ## Configuration
 
-The screen saver timeout can be adjusted through the `screen_saver_timeout` configuration option:
+The screen saver settings are under **Settings → Display**:
 
-| Setting | Type | Default | Description |
-|---------|------|---------|-------------|
-| `screen_saver_timeout` | integer | `5` | Minutes of inactivity before dim mode activates |
+| Setting | Default | What it does |
+|---------|---------|-------------|
+| **Screen Saver** | On | Turns the dim and clock phases on or off |
+| **Dim After** | 5 minutes | Minutes of inactivity before the dim overlay (1–30) |
+| **Screen Saver After** | 5 minutes | Minutes of inactivity before the clock (5–60, in steps of 5) |
 
-The screensaver phase always activates at 2x the dim timeout (e.g., 5-minute dim = 10-minute screensaver, 3-minute dim = 6-minute screensaver).
-
-**Configuration examples:**
-- **Add-on**: `screen_saver_timeout: 5`
+The starting value for **Screen Saver After** comes from the `screen_saver_timeout` option. A value saved in Settings takes its place.
+- **Add-on**: `screen_saver_timeout: 5` in the add-on configuration
 - **Docker**: `SCREEN_SAVER_TIMEOUT=5`
 - **Development**: `VITE_SCREEN_SAVER_TIMEOUT=5`
 
-> **Note**: The current implementation uses hardcoded values (5 minutes for dim, 10 minutes for screensaver). The configuration option affects the dim timeout; the screensaver timeout is always double.
+See the [settings reference](/docs/reference/settings/) for every display setting.
 
 ---
 
 ## Disabling the screen saver
 
-There is no built-in toggle to disable the screen saver. If you want to prevent it:
-
-1. **Move input periodically**: Some kiosk browsers (like Fully Kiosk Browser) have a "Keep Screen On" or "Prevent Screen Saver" option that simulates touch input at intervals
-2. **Set a very long timeout**: Set `screen_saver_timeout` to a high value like `999` (this would require 999 minutes of inactivity before dimming)
+Turn off **Settings → Display → Screen Saver**. Neither the dim overlay nor the clock appears while it's off.
 
 ---
 
 ## Troubleshooting
 
-### Screen dims too quickly
+### Screen dims or shows the clock too quickly
 
-Increase the `screen_saver_timeout` value. The default of 5 minutes works well for most wall displays, but if your household frequently glances at the display, you may want to increase it to 10 or 15 minutes.
+Raise **Dim After** and **Screen Saver After** in **Settings → Display**. The default of 5 minutes works well for most wall displays, but if your household glances at the display often, try 10 or 15 minutes.
 
 ### Screen does not wake on touch
 
