@@ -80,6 +80,8 @@ The app reaches the add-on on its own port, so map that port first: in **Setting
 4. On the **Pair this device** screen, enter the family PIN or the 6-digit pairing code from the add-on log (**Settings → Add-ons → Beacon → Log**), then choose **Pair this device**. You don't need a Home Assistant long-lived token in this mode.
 5. From then on, your lists, chores, photos and the rest of the dashboard come from the add-on.
 
+Too many wrong tries lock pairing for a while, and the screen shows when you can try again. Choosing **Rotate pairing code** in **Settings → Devices** stops the old code from working, but devices that are already paired stay paired. To sign one out, choose **Revoke** next to it under **Paired devices**. See [Pairing a device](/docs/getting-started/pairing/).
+
 To disconnect or switch modes, open **Settings → About** and choose **Disconnect / switch mode**. The same button is on the pairing screen if you need to leave before pairing works. It clears the add-on URL, the device session and any stored Home Assistant credentials, then goes back to the first screen.
 
 You can also open the same `http://homeassistant.local:3000` address in the phone's browser and pair there instead of using the app.

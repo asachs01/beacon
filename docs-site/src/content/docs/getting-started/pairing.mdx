@@ -50,7 +50,7 @@ Everything past the pairing screen on the mapped port needs a paired device or a
 3. Optionally give the device a name under **Name for this device**, such as "Kitchen tablet". That's the name you'll see when you manage devices later.
 4. Choose **Pair this device**.
 
-If you get it wrong, the screen says **That PIN or code did not match.**
+If you get it wrong, the screen says **That PIN or code did not match.** Too many wrong tries lock pairing for a while, and the screen shows when you can try again: **Too many tries. Try again in N min.** See [If pairing is locked](#if-pairing-is-locked).
 
 From Beacon **1.54.4**, family PINs are saved only as hashes, and pairing checks the PIN you type against them on the server. Pairing with a family PIN or the pairing code works the same as before.
 
@@ -61,7 +61,7 @@ From Beacon **1.54.4**, family PINs are saved only as hashes, and pairing checks
 
 ### Rotate the pairing code
 
-From Beacon **1.54.2**, open **Settings → Devices** and choose **Rotate pairing code** under **Pairing code**. Beacon asks you to confirm: the current code stops working immediately, and paired devices and access tokens stay signed in. Once it's done, Beacon shows the new code and says **The pairing code was updated. The previous code no longer works.** Rotate it after a guest has seen the code, or any time you're not sure who has it.
+From Beacon **1.54.2**, open **Settings → Devices** and choose **Rotate pairing code** under **Pairing code**. Beacon asks you to confirm: the current code stops working immediately, and paired devices and access tokens stay signed in. Once it's done, Beacon shows the new code and says **The pairing code was updated. The previous code no longer works.** Rotate it after a guest has seen the code, or any time you're not sure who has it. Rotating doesn't sign anyone out: to disconnect a device that's already paired, [revoke it](#see-paired-devices-and-revoke-one).
 
 ## What an unpaired device can see
 
@@ -85,7 +85,7 @@ A browser stays paired until you revoke it.
 
 ## See paired devices and revoke one
 
-Open **Settings → Devices**. Each paired device is listed with when it was last seen, and your current screen is marked **This device**.
+Open **Settings → Devices**. Under **Paired devices**, each device is listed with when it was last seen, and your current screen is marked **This device**.
 
 Choose **Revoke** next to a device to sign it out. It takes effect immediately, including for a screen that's open right now, and that screen goes back to **Pair this device**. To use it again, pair it again.
 
