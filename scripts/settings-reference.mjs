@@ -131,6 +131,10 @@ const ADDON_TO_SETTING = {
     label: 'MCP API key',
     description: 'Required when the MCP server is on. At least 32 characters. Clients send it as Authorization: Bearer or X-API-Key. The server does not listen without a key that long.',
   },
+  intercom_stun: {
+    label: 'Pop In and Call STUN',
+    description: 'Optional STUN URLs for Pop In and Call, separated by commas. Each URL must start with stun:. Empty, the default, uses host candidates only, so two screens have to reach each other on the home network. Beacon never uses TURN and does not relay audio or video. A public STUN server learns the devices\' public addresses.',
+  },
 };
 
 const SCHEMA_TYPES = {

@@ -62,6 +62,10 @@ const {
   ensureVoiceAssistToken,
   readVoiceFile,
 } = require('./lib/voice-setup.cjs');
+const { stunUrlsFromEnv } = require('./lib/intercom-ice.cjs');
+const { createPopInPolicy } = require('./lib/intercom-policy.cjs');
+const { createIntercomHub } = require('./lib/intercom-signaling.cjs');
+const { handleIntercomApi } = require('./lib/intercom-http.cjs');
 
 // BEACON_PORT is for tests. The add-on keeps listening on 3000.
 const PORT = process.env.BEACON_PORT ? Number(process.env.BEACON_PORT) : 3000;
@@ -115,10 +119,38 @@ const MIME_TYPES = {
 // Ensure data directory exists
 try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch { /* ignore */ }
 
+function clampInt(raw, fallback, min, max) {
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(value)));
+}
+
+// Pop In and Call signaling. STUN is opt-in (empty = host candidates, LAN
+// only). No TURN credentials exist. Media is not relayed.
+const intercomStunUrls = stunUrlsFromEnv(process.env.BEACON_INTERCOM_STUN || '');
+const intercomMaxBytes = clampInt(process.env.BEACON_INTERCOM_MAX_MESSAGE_BYTES, 16 * 1024, 256, 16 * 1024);
+const popInPolicy = createPopInPolicy({ dataDir: DATA_DIR });
+const intercomHub = createIntercomHub({
+  maxMessageBytes: intercomMaxBytes,
+  maxPerWindow: clampInt(process.env.BEACON_INTERCOM_MAX_PER_WINDOW, 40, 1, 40),
+  windowMs: clampInt(process.env.BEACON_INTERCOM_WINDOW_MS, 10_000, 1000, 60_000),
+  ringMs: clampInt(process.env.BEACON_INTERCOM_RING_MS, 30_000, 1000, 120_000),
+  stunUrls: () => intercomStunUrls,
+  screenOf: (deviceId) => popInPolicy.screen(deviceId),
+  deviceExists: (id) => sessionStore.list().some((device) => device.id === id && device.kind !== 'token'),
+});
+const intercomWss = new WebSocket.Server({ noServer: true, maxPayload: intercomMaxBytes });
+
 const deviceSockets = createSocketRegistry();
 const sessionStore = createSessionStore({
   dataDir: DATA_DIR,
-  onRevoke(id) { deviceSockets.closeSession(id); },
+  onRevoke(id) {
+    deviceSockets.closeSession(id);
+    intercomHub.disconnect(id);
+    popInPolicy.forget(id).catch((err) => {
+      console.warn(`[beacon] intercom screen settings could not be updated: ${err.message}`);
+    });
+  },
 });
 const pairingLimiter = createPairingLimiter({
   onLockout({ scope, ip, until }) {
@@ -173,9 +205,12 @@ function requireSession(req, res) {
   return auth;
 }
 
-function denyUpgrade(socket) {
+function denyUpgrade(socket, error = 'pairing_required') {
+  const body = JSON.stringify({ error });
   try {
-    socket.write('HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{"error":"pairing_required"}');
+    socket.write(
+      `HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
+    );
   } catch { /* peer already gone */ }
   socket.destroy();
 }
@@ -1599,6 +1634,22 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Pop In and Call signaling config. Media does not travel through this route.
+  if (pathname === '/beacon-api/intercom/config' || pathname === '/beacon-api/intercom/settings') {
+    handleIntercomApi(req, res, {
+      pathname,
+      url: req.url,
+      auth: establishedSession(req),
+      stunUrls: intercomStunUrls,
+      policy: popInPolicy,
+      deviceExists: (id) => sessionStore.list().some((device) => device.id === id && device.kind !== 'token'),
+    }).catch((err) => {
+      console.warn(`[beacon] intercom config failed: ${err.message}`);
+      if (!res.headersSent) json(res, 400, { error: 'invalid_message' });
+    });
+    return;
+  }
+
   // Voice sentences and the automation token. Same session gate as other /beacon-api routes.
   if (pathname === '/beacon-api/voice-setup') {
     handleVoiceSetup(req, res);
@@ -1662,13 +1713,38 @@ const server = http.createServer((req, res) => {
   serveStatic(req, res);
 });
 
+// /beacon-ws/intercom is Pop In and Call signaling. It requires a paired
+// device session (not an access token, and not ingress alone). SDP and ICE
+// are relayed only to the other device in that call. No media is proxied.
 // /beacon-ws/ha is the home-sensor bridge: the server authenticates upstream
 // and only forwards the read commands that bridge allows.
 // /api/websocket is a raw pass-through. The server token is not attached
 // there; the browser authenticates itself after auth_required.
-// Both require a paired session or a verified ingress connection.
+// The HA sockets require a paired session or a verified ingress connection.
 server.on('upgrade', (req, socket, head) => {
   const pathOnly = (req.url || '').split('?')[0];
+  if (pathOnly === '/beacon-ws/intercom') {
+    const token = readPresentedToken(req);
+    const session = token ? sessionStore.verify(token) : null;
+    if (!session) {
+      denyUpgrade(socket, 'pairing_required');
+      return;
+    }
+    if (session.kind === 'token') {
+      denyUpgrade(socket, 'device_session_required');
+      return;
+    }
+    sessionStore.touch(session.id);
+    intercomWss.handleUpgrade(req, socket, head, (ws) => {
+      deviceSockets.track(session.id, ws);
+      intercomHub.attach(ws, {
+        id: session.id,
+        label: session.label,
+        kind: 'device',
+      });
+    });
+    return;
+  }
   let auth = null;
   if (credentialRequired(pathOnly, ingressTrusted(req))) {
     auth = establishedSession(req);
@@ -1765,6 +1841,9 @@ const privilegeTimer = setInterval(() => {
 function startBeaconServer() {
   warnIfBrowserTokenSet();
   return sessionStore.load().then(async (code) => {
+    await popInPolicy.load();
+    const intercomPoll = setInterval(() => intercomHub.poll(), 1000);
+    intercomPoll.unref?.();
     try {
       await migrateFamilyPins(DATA_DIR);
     } catch (err) {

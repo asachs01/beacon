@@ -33,6 +33,7 @@ if [ "${ADDON_MODE}" -eq 1 ]; then
   SCREEN_SAVER_TIMEOUT="$(bashio::config 'screen_saver_timeout' 2>/dev/null || echo '5')"
   MCP_ENABLED="$(bashio::config 'mcp_enabled' 2>/dev/null || echo 'false')"
   MCP_API_KEY="$(bashio::config 'mcp_api_key' 2>/dev/null || echo '')"
+  BEACON_INTERCOM_STUN="$(bashio::config 'intercom_stun' 2>/dev/null || echo '')"
 
   # Log token status
   if [ -n "${HA_TOKEN}" ]; then
@@ -59,6 +60,7 @@ else
   SCREEN_SAVER_TIMEOUT="${SCREEN_SAVER_TIMEOUT:-5}"
   MCP_ENABLED="${MCP_ENABLED:-false}"
   MCP_API_KEY="${MCP_API_KEY:-}"
+  BEACON_INTERCOM_STUN="${BEACON_INTERCOM_STUN:-}"
   # Keep a provided HA_URL. Bind an empty value when it was never set: the
   # Supervisor shell runs with nounset, and an unbound HA_URL aborts startup
   # before the UI can be served.
@@ -68,7 +70,8 @@ fi
 # The runtime-config writer and server.js are child processes. Export the
 # values this script just resolved so they see the add-on options.
 export HA_URL FAMILY_NAME SAVE_CONFIG_IN_BROWSER THEME AUTO_DARK_MODE \
-  WEATHER_ENTITY PHOTO_DIRECTORY PHOTO_INTERVAL SCREEN_SAVER_TIMEOUT HA_TOKEN
+  WEATHER_ENTITY PHOTO_DIRECTORY PHOTO_INTERVAL SCREEN_SAVER_TIMEOUT HA_TOKEN \
+  BEACON_INTERCOM_STUN
 
 # Generate runtime-config.js. lib/runtime-config.cjs never writes a token,
 # the Home Assistant URL, or house settings. The script is family name,

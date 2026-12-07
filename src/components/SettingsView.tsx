@@ -43,6 +43,7 @@ import { PRIVILEGE_DOMAINS } from '../api/chore-privileges';
 import { guestPinProblem } from '../display/guest-mode';
 import { familyPinConfigured, normalizePin } from '../display/hidden-gesture';
 import { verifyFamilyPin } from '../api/verify-pin';
+import { IntercomSettings } from './IntercomSettings';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
 import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
 import { VoiceSetupSettings } from './VoiceSetupSettings';
@@ -450,7 +451,12 @@ export function SettingsView({
       case 'voice':
         return <VoiceSetupSettings />;
       case 'devices':
-        return <PairedDevicesSettings />;
+        return (
+          <>
+            <PairedDevicesSettings />
+            <IntercomSettings />
+          </>
+        );
       case 'chores':
         return renderChores();
       case 'about':

@@ -27,8 +27,11 @@ describe('native device session on Beacon URLs', () => {
     expect(withDeviceSession('https://ha.local/api/websocket')).toBe('https://ha.local/api/websocket');
     const bridge = `${window.location.origin.replace(/^http/, 'ws')}/beacon-ws/ha`;
     expect(withDeviceSession(bridge)).toBe(`${bridge}?session=native-token`);
+    const intercom = `${window.location.origin.replace(/^http/, 'ws')}/beacon-ws/intercom`;
+    expect(withDeviceSession(intercom)).toBe(`${intercom}?session=native-token`);
     // A beacon-ws path on some other host is not Beacon. The token stays off it.
     expect(withDeviceSession('wss://tablet.local/beacon-ws/ha')).toBe('wss://tablet.local/beacon-ws/ha');
+    expect(withDeviceSession('wss://tablet.local/beacon-ws/intercom')).toBe('wss://tablet.local/beacon-ws/intercom');
     setDeviceSessionToken(null);
     expect(withDeviceSession('/api/states')).toBe('/api/states');
   });
@@ -40,6 +43,8 @@ describe('native device session on Beacon URLs', () => {
       .toBe(`${ADDON}/api/media_source/local/a.jpg?session=native-token`);
     expect(withDeviceSession(`${ADDON}/beacon-ws/ha`))
       .toBe(`${ADDON}/beacon-ws/ha?session=native-token`);
+    expect(withDeviceSession(`${ADDON}/beacon-ws/intercom`))
+      .toBe(`${ADDON}/beacon-ws/intercom?session=native-token`);
 
     const pageSocket = `${window.location.origin.replace(/^http/, 'ws')}/api/websocket`;
     expect(withDeviceSession(pageSocket)).toBe(`${ADDON.replace(/^http/, 'ws')}/api/websocket?session=native-token`);
