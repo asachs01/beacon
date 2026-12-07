@@ -56,12 +56,15 @@ describe('OnboardingView connection test', () => {
     nativeGet.mockReset();
   });
 
-  it('reaches authentication when Home Assistant answers 401', async () => {
-    const fetchMock = stubFetch(async () => new Response(null, { status: 401 }));
+  it.each([401, 200])('reaches authentication when a CORS-enabled GET answers %s', async (status) => {
+    const fetchMock = stubFetch(async () => new Response(null, { status }));
     goToUrlStep(HA_URL);
     await waitFor(() => expect(screen.getByText('Authentication')).toBeTruthy());
     expect(nativeGet).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalledWith(API_URL, expect.objectContaining({ mode: 'no-cors' }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(API_URL, { method: 'GET' });
+    expect(fetchMock.mock.calls[0]?.[1]).not.toHaveProperty('headers');
+    expect(screen.queryByText(/blocked this app/)).toBeNull();
   });
 
   it('shows the status when the browser can read another error', async () => {
@@ -94,15 +97,19 @@ describe('OnboardingView connection test', () => {
     expect(screen.getByText(/cors_allowed_origins/)).toBeTruthy();
     expect(screen.getByText(/trusted_proxies/)).toBeTruthy();
     expect(screen.getByText(new RegExp(window.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith(API_URL, expect.objectContaining({ mode: 'no-cors' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(1, API_URL, { method: 'GET' });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, API_URL, { method: 'GET', mode: 'no-cors' });
     expect(nativeGet).not.toHaveBeenCalled();
     expect(screen.queryByText(/blocked this app/)).toBeNull();
   });
 
   it('keeps the not-reachable message when nothing answers in the browser', async () => {
-    browserFetchThrows();
-    goToUrlStep('http://192.168.1.20:8123');
+    const fetchMock = browserFetchThrows();
+    const url = 'http://192.168.1.20:8123';
+    goToUrlStep(url);
     await waitFor(() => expect(screen.getByText(/Could not reach Home Assistant/)).toBeTruthy());
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${url}/api/`, { method: 'GET' });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${url}/api/`, { method: 'GET', mode: 'no-cors' });
     expect(nativeGet).not.toHaveBeenCalled();
   });
 
@@ -114,6 +121,7 @@ describe('OnboardingView connection test', () => {
     expect(screen.getByText(new RegExp(window.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
     expect(screen.queryByText(/trusted_proxies/)).toBeNull();
     expect(nativeGet).toHaveBeenCalledWith({ url: API_URL });
+    expect(fetchMock).toHaveBeenCalledWith(API_URL, { method: 'GET' });
     expect(fetchMock).not.toHaveBeenCalledWith(API_URL, expect.objectContaining({ mode: 'no-cors' }));
     expect(screen.queryByText('Authentication')).toBeNull();
   });
@@ -150,6 +158,7 @@ describe('OnboardingView connection test', () => {
     const fetchMock = browserFetchThrows();
     goToUrlStep(HA_URL);
     await waitFor(() => expect(screen.getByText(/Could not reach Home Assistant/)).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledWith(API_URL, { method: 'GET' });
     expect(fetchMock).not.toHaveBeenCalledWith(API_URL, expect.objectContaining({ mode: 'no-cors' }));
     expect(screen.queryByText(/cors_allowed_origins/)).toBeNull();
   });
