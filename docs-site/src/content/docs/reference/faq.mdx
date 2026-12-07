@@ -288,6 +288,10 @@ This means Beacon cannot connect to Home Assistant. Check:
 2. Check that `calendar.*` entities exist in **Developer Tools > States**
 3. Wait up to 5 minutes for the initial data fetch, or reload the page
 
+### My tablet or Skylight Calendar can't connect to `homeassistant.local`
+
+Some Android devices, including Skylight Calendar hardware, can't resolve `.local` (mDNS) names, so `http://homeassistant.local:8123` never answers even though Home Assistant is running. Enter your Home Assistant host's IP address instead, for example `http://192.168.1.50:8123`. See [Point Beacon at your Home Assistant URL](/docs/getting-started/android/#point-beacon-at-your-home-assistant-url) in the Android app docs.
+
 ### Everything is slow on my old tablet
 
 1. Use a dark theme (fewer bright pixels = less power on OLED/AMOLED)
