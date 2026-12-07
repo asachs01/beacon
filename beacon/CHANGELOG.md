@@ -1,3 +1,10 @@
+# [1.58.0](https://github.com/asachs01/beacon/compare/v1.57.1...v1.58.0) (2026-12-07)
+
+
+### Features
+
+* **mcp:** serve plugin skills as MCP resources and commands as prompts ([#221](https://github.com/asachs01/beacon/issues/221)) ([5813e6a](https://github.com/asachs01/beacon/commit/5813e6a050148d68f241bec9d9956d9728336789))
+
 ## [1.57.1](https://github.com/asachs01/beacon/compare/v1.57.0...v1.57.1) (2026-12-07)
 
 
