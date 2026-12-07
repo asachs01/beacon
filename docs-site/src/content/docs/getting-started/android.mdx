@@ -1,17 +1,17 @@
 ---
 title: "Android app"
-description: "Sideload the signed Beacon APK from a GitHub release, verify its checksum, and point it at your Home Assistant URL."
+description: "Sideload the signed Beacon APK from a GitHub release, verify its checksum, and connect it to the Beacon add-on or straight to your Home Assistant URL."
 order: 6
 ---
 
 # Install the Android app
 
-Each Beacon release includes a signed Android APK. Install it on a tablet or phone by sideloading. The app is the Beacon interface, packaged with Capacitor, and it talks to your Home Assistant server.
+Each Beacon release includes a signed Android APK. Install it on a tablet or phone by sideloading. The app is the Beacon interface, packaged with Capacitor. It can connect to the Beacon add-on, or straight to your Home Assistant server.
 
 iOS builds are not published. App Store and TestFlight distribution need an Apple developer account.
 
 :::note[Running the Beacon add-on?]
-The app connects straight to Home Assistant and uses its own built-in dashboard, so chores, lists, calendars and other data stored by the Beacon add-on won't appear in it yet. For now, open the add-on's paired port 3000 address in your phone's browser instead. See [Open the add-on without a Home Assistant login](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login). Support for connecting the app to the add-on is planned.
+From Beacon **1.59.0**, the app can connect to the add-on and show its chores, lists, calendars and photos. See [Connect to the Beacon add-on](#connect-to-the-beacon-add-on).
 :::
 
 ---
@@ -68,11 +68,29 @@ You can turn the unknown-sources permission back off after the install.
 
 ---
 
+## Connect to the Beacon add-on
+
+This needs Beacon **1.59.0** or later on both the app and the add-on. Version 1.59.0 also changed the add-on so the app can reach it.
+
+The app reaches the add-on on its own port, so map that port first: in **Settings → Add-ons → Beacon → Configuration → Network**, enter a host port next to `3000/tcp` (for example `3000`), save, and restart the add-on. See [Open the add-on without a Home Assistant login](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login).
+
+1. Install the APK from the [Beacon releases](https://github.com/asachs01/beacon/releases) page, as described above.
+2. On the first screen, choose **I run the Beacon add-on**. The other choice, **Connect directly to Home Assistant**, is the original URL-and-token setup for people who don't run the add-on.
+3. Under **Beacon add-on URL**, enter the add-on's address including the port, usually `http://homeassistant.local:3000`, and tap **Connect**.
+4. On the **Pair this device** screen, enter the family PIN or the 6-digit pairing code from the add-on log (**Settings → Add-ons → Beacon → Log**), then choose **Pair this device**. You don't need a Home Assistant long-lived token in this mode.
+5. From then on, your lists, chores, photos and the rest of the dashboard come from the add-on.
+
+To disconnect or switch modes, open **Settings → About** and choose **Disconnect / switch mode**. The same button is on the pairing screen if you need to leave before pairing works. It clears the add-on URL, the device session and any stored Home Assistant credentials, then goes back to the first screen.
+
+You can also open the same `http://homeassistant.local:3000` address in the phone's browser and pair there instead of using the app.
+
+---
+
 ## Point Beacon at your Home Assistant URL
 
-The APK already contains the Beacon UI. On first launch it asks where your data lives.
+This is the **Connect directly to Home Assistant** setup, for people who don't run the Beacon add-on. The APK already contains the Beacon UI, and in this mode it keeps Beacon's own data on the device.
 
-1. Tap **Get Started**.
+1. On the first screen, choose **Connect directly to Home Assistant** (versions before 1.59.0 show **Get Started**).
 2. Enter the **Home Assistant URL** the tablet can actually reach. Examples:
    - `https://homeassistant.local:8123` on your LAN
    - `http://192.168.1.20:8123` if you use the host's IP
@@ -139,9 +157,9 @@ If Home Assistant changes made no difference, open **Settings > System > Repairs
 
 Older versions of the Android app block plain `http://` Home Assistant URLs, including `http://homeassistant.local:8123` and IP addresses. They show **Could not reach Home Assistant** even when the URL works in the phone's browser. Install the latest APK from the [releases](https://github.com/asachs01/beacon/releases) page. On an older APK, use an `https://` URL such as your Nabu Casa address.
 
-Use the Home Assistant URL, including when Beacon itself runs as the Home Assistant add-on. The add-on's ingress path is for the browser panel. The Android app calls the Home Assistant API directly.
+In this mode, use the Home Assistant URL, not the add-on's ingress path. The ingress path is for the browser panel, and the app calls the Home Assistant API directly.
 
-The Android app connects to Home Assistant directly and doesn't pair with the Beacon add-on. Connecting the app to the add-on, with pairing, is coming in [#241](https://github.com/asachs01/beacon/issues/241). Until then, if you run the add-on, open its paired port 3000 address in the phone's browser. See [Open the add-on without a Home Assistant login](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login).
+In this mode the app never asks you to pair. To use the add-on's data instead, see [Connect to the Beacon add-on](#connect-to-the-beacon-add-on).
 
 The tablet and Home Assistant have to see each other. A URL that works on your laptop still has to resolve from the tablet.
 
