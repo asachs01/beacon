@@ -59,7 +59,29 @@ export function sanitizeStunUrls(input: unknown): string[] {
   return urls;
 }
 
-/** Config for a future RTCPeerConnection. Does not open a peer connection. */
+/**
+ * Whether this device may send the candidate to the peer.
+ * Relay (TURN) is never sent. Reflexive candidates are sent only when the
+ * add-on actually configured a STUN server. The default is host only.
+ */
+export function outboundIceAllowed(candidate: string | null, allowReflexive: boolean): boolean {
+  if (candidate == null || candidate === '') return true;
+  if (/\btyp relay\b/i.test(candidate)) return false;
+  const reflexive = /\btyp (?:srflx|prflx)\b/i.test(candidate);
+  const host = /\btyp host\b/i.test(candidate);
+  if (!host && (reflexive || /\btyp\b/i.test(candidate))) return allowReflexive && reflexive;
+  return true;
+}
+
+/** Audio always. Video only when this screen's camera switch is on. */
+export function callMediaConstraints(cameraEnabled: boolean): MediaStreamConstraints {
+  return {
+    audio: true,
+    video: cameraEnabled ? { facingMode: 'user' } : false,
+  };
+}
+
+/** Config for an RTCPeerConnection. Does not open a peer connection. */
 export function peerConnectionConfig(stunUrls: readonly unknown[] = DEFAULT_STUN_URLS): IntercomPeerConfig {
   return {
     iceServers: sanitizeStunUrls(stunUrls).map((url) => ({ urls: url })),
