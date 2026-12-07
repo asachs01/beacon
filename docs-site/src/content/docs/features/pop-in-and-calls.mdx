@@ -1,17 +1,17 @@
 ---
 title: "Pop In and Calls"
-description: "Set which Beacon screens allow Pop In and turn on their camera, ahead of calls between paired screens on your home network."
+description: "Call between paired Beacon screens on your home network, and set which screens allow Pop In and turn on their camera."
 order: 4.7
 ---
 
 # Pop In and Calls
 
-Pop In and Calls will let two paired Beacon screens in your home talk to each other with audio and video. A **Call** rings on the other screen. A **Pop In** connects to a screen that has allowed it.
+Pop In and Calls let two paired Beacon screens in your home talk to each other with audio and video. A **Call** rings on the other screen. A **Pop In** connects to a screen that has allowed it.
 
-This needs Beacon **1.60.0** or later.
+The settings need Beacon **1.60.0** or later, and Calls need **1.61.0** or later.
 
-:::note[Settings only for now]
-Beacon 1.60.0 adds the settings and the signaling on the Beacon add-on. Nobody can place a Call or start a Pop In yet. Ringing calls and Pop In are coming in later releases. You can set up each screen now so it's ready.
+:::note[Calls now, Pop In later]
+From Beacon **1.61.0**, you can place a Call from one paired screen to another. It rings on the other screen with **Answer** and **Decline**. Pop In, with a chime and a short blurred preview, is coming in a later release. Beacon 1.60.0 added only the settings below.
 :::
 
 ## Set up a screen
@@ -24,11 +24,25 @@ If you see **Pair this screen with the Beacon add-on to change these settings.**
 - **Camera** is off by default. While it's off, that screen can't Pop In and can't send video, even if **Allow Pop In** is on. On a Portal, a closed physical camera slider still blocks the camera.
 - **Kid screen** marks a screen as a kid screen. A kid screen can receive a Pop In and can place a Call, but it can't start a Pop In, and it can't change this setting itself. Another paired screen, or the Beacon panel in the Home Assistant sidebar, sets it.
 
+## Make a call
+
+Both screens need to be paired with the Beacon add-on.
+
+1. Tap **Call** in the bottom-right corner of the screen.
+2. Under **Call a screen**, choose the screen you want. If no other screen is paired, Beacon says **No other paired screens.** Choose **Cancel** to go back.
+3. The other screen rings and shows who's calling, with **Answer** and **Decline**. While it rings, your screen shows **Hang up** in case you want to stop.
+
+On both screens, the camera and microphone stay off until someone taps **Answer**. If the other side taps **Decline**, they never turn on. During the call, use **Mute** (or **Unmute**) and **Hang up**. Either side can hang up at any time.
+
+If a screen's **Camera** setting is off, its calls are audio only, and the call shows **Camera is off. This call is audio only.** A closed physical camera slider always wins over the setting.
+
+Kid screens can place and answer Calls too. They still can't start a Pop In.
+
 ## Who can change what
 
 Only the screen itself can turn on its **Allow Pop In** or its **Camera**. Another paired screen, or the Beacon panel in the Home Assistant sidebar, can turn them off, but can't turn them on. On another screen's row, Beacon shows **Only that screen can turn this on. You can turn it off from here.**
 
-Only paired devices can use Beacon's call signaling. The add-on itself checks that a kid screen doesn't start a Pop In.
+Only paired devices can use Beacon's call signaling. The add-on only connects the two screens. It never relays audio or video. The add-on itself checks that a kid screen doesn't start a Pop In.
 
 ## Calls stay on your home network
 
