@@ -44,12 +44,24 @@ jobs:
 
       - name: Check _redirects
         run: |
-          expected='/*  https://beaconfamily.app/:splat  301!'
-          actual="$(cat netlify-docs-redirect/_redirects)"
-          if [ "$actual" != "$expected" ]; then
-            echo "Unexpected _redirects contents: $actual"
-            exit 1
+          f=netlify-docs-redirect/_redirects
+          fail=0
+          for rule in \
+            '/  https://beaconfamily.app/  301!' \
+            '/docs/*  https://beaconfamily.app/docs/:splat  301!' \
+            '/reference/*  https://beaconfamily.app/docs/reference/:splat  301!' \
+            '/*  https://beaconfamily.app/:splat  301!'; do
+            grep -qxF "$rule" "$f" || { echo "Missing rule: $rule"; fail=1; }
+          done
+          if [ "$(head -n 1 "$f")" != '/  https://beaconfamily.app/  301!' ] || \
+             [ "$(sed -n 2p "$f")" != '/docs/*  https://beaconfamily.app/docs/:splat  301!' ] || \
+             [ "$(tail -n 1 "$f")" != '/*  https://beaconfamily.app/:splat  301!' ]; then
+            echo "Rule order is wrong: / and /docs/* must come first, /* last"
+            fail=1
           fi
+          if grep -q '/docs/docs/' "$f"; then echo "Found /docs/docs/"; fail=1; fi
+          cat "$f"
+          exit $fail
 
       - name: Deploy redirect to Netlify
         uses: nwtgck/actions-netlify@v3
