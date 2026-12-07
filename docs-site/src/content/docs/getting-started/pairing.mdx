@@ -16,8 +16,9 @@ Pair a device if it opens Beacon directly on Beacon's own address and port:
 
 - A **Docker or standalone** install, for example `http://YOUR_DOCKER_HOST:3000`
 - A Home Assistant add-on where you **mapped the dashboard port** (`3000/tcp`), see [below](#open-the-add-on-without-a-home-assistant-login)
+- The **Android app** when you choose **I run the Beacon add-on** (Beacon 1.59.0 or later on both the app and the add-on), see [Connect to the Beacon add-on](/docs/getting-started/android/#connect-to-the-beacon-add-on)
 
-The **Android app** doesn't pair. It connects to Home Assistant directly and doesn't show the add-on's data. Connecting the app to the add-on, with pairing, is coming in [#241](https://github.com/asachs01/beacon/issues/241).
+In **Connect directly to Home Assistant** mode, the Android app talks to Home Assistant itself and never pairs.
 
 You don't need to pair if you open Beacon from the **Home Assistant sidebar** (ingress). It sits behind your Home Assistant login, so Beacon trusts it. The add-on doesn't publish a port by default, so most add-on setups never see the pairing screen. A wall tablet that loads Beacon through your Home Assistant address, including a Fully Kiosk Browser pointed at the ingress URL, doesn't pair either.
 
@@ -35,6 +36,8 @@ Family members who shouldn't have a Home Assistant account, such as kids on thei
 2. Next to `3000/tcp`, enter a host port, for example `3000`, and choose **Save**. Restart the add-on.
 3. On the phone, open `http://YOUR_HA_IP:3000` (or `http://homeassistant.local:3000`) in the browser.
 4. Enter a family PIN or the pairing code. The phone stays paired until you choose **Revoke** in **Settings → Devices**.
+
+From Beacon 1.59.0, the Android app can use the same address and pairing instead of the browser. See [Connect to the Beacon add-on](/docs/getting-started/android/#connect-to-the-beacon-add-on).
 
 If you don't see `3000/tcp` under **Network**, update Beacon first. Leave the field empty to keep the port closed, which is the default.
 
