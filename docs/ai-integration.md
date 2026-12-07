@@ -314,7 +314,9 @@ Pass `replace: true` to replace the whole plan with `entries`. That is the previ
 
 ### Skills and prompts
 
-The same server serves the Claude Code plugin to any MCP client. `claude-plugin/` is the only source of that markdown. The process reads it from the `claude-plugin` directory next to `mcp-server.cjs` (in the add-on image, `/app/claude-plugin`). No extra configuration is required. Set `BEACON_PLUGIN_ROOT` only when that directory lives somewhere else.
+Clients that call the resources and prompts methods can read the Claude Code plugin through this server. Home Assistant's MCP client does not call those methods, so it only sees tools. `claude-plugin/` is the only source of that markdown. The process reads it from the `claude-plugin` directory next to `mcp-server.cjs` (in the add-on image, `/app/claude-plugin`). Set `BEACON_PLUGIN_ROOT` only when that directory lives somewhere else.
+
+The Claude Code plugin itself does not spawn this process. `claude-plugin/.mcp.json` is an `http` server entry. Set `BEACON_URL` to the full endpoint (`http://<host>:<mapped-port>/mcp`) and `BEACON_MCP_KEY` to the add-on `mcp_api_key`. The plugin sends that key as `Authorization: Bearer`.
 
 `resources/list` returns one resource per `claude-plugin/skills/<name>/SKILL.md`:
 

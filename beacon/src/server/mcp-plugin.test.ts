@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path, { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +13,11 @@ const REAL_SKILLS = [
   'beacon://skills/calendar',
   'beacon://skills/chores',
   'beacon://skills/dashboard',
-  'beacon://skills/meal-plans',
+  'beacon://skills/grocery',
   'beacon://skills/mcp-server',
+  'beacon://skills/meal-plans',
+  'beacon://skills/music',
+  'beacon://skills/weather',
 ];
 
 type Rpc = {
@@ -237,5 +240,20 @@ description: >
   it('advertises resources and prompts from initialize', async () => {
     const init = await rpc('initialize', {});
     expect(init.result?.capabilities).toEqual({ tools: {}, resources: {}, prompts: {} });
+  });
+
+  it('points a marketplace install at the running HTTP server', () => {
+    const raw = readFileSync(join(root, 'claude-plugin/.mcp.json'), 'utf8');
+    expect(raw).not.toContain('mcp-server.cjs');
+    expect(raw).not.toContain('CLAUDE_PLUGIN_ROOT');
+    expect(JSON.parse(raw)).toEqual({
+      mcpServers: {
+        beacon: {
+          type: 'http',
+          url: '${BEACON_URL}',
+          headers: { Authorization: 'Bearer ${BEACON_MCP_KEY}' },
+        },
+      },
+    });
   });
 });

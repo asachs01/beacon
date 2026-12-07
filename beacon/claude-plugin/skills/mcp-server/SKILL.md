@@ -1,8 +1,9 @@
 ---
+name: mcp-server
 description: >
   Use this skill when connecting to or configuring the Beacon MCP server,
   troubleshooting connection issues, or understanding what tools are available.
-  Covers setup, authentication, environment variables, and all 17 tools.
+  Covers setup, authentication, environment variables, and the tool list.
 triggers:
   - beacon mcp
   - beacon server
@@ -15,59 +16,80 @@ triggers:
 
 ## Overview
 
-The Beacon MCP server exposes 17 tools for controlling a family dashboard that runs as a Home Assistant add-on. It communicates with HA via REST API and manages local JSON data files for chores, family members, and meal plans.
+The Beacon MCP server exposes tools for lists, calendars, media players, weather, chores, family members, and meal plans on a family dashboard that runs as a Home Assistant add-on. It talks to Home Assistant over its REST API and reads and writes local JSON data files for chores, family members, payouts, and meal plans.
+
+The server advertises tools only. Ask the server for `tools/list` to get the current tool names and parameters. They are the source of truth, and this skill does not hardcode a count.
+
+## Transports
+
+- **stdio** (default) — a local process the MCP client starts. This is what the Claude Code plugin uses. It opens no port.
+- **Streamable HTTP** — for remote clients. Set `MCP_TRANSPORT=http` (or pass `--http`). It never listens unless `MCP_API_KEY` is at least 32 characters. Every request, including `/health`, needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Endpoints: `POST /mcp`, `GET /mcp` (SSE), `GET /health`.
+- In the add-on, HTTP is off by default. It starts only when `mcp_enabled` is on and `mcp_api_key` is set, and port 3001/tcp is mapped on the add-on's Network page.
 
 ## Environment Variables
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `SUPERVISOR_TOKEN` | Yes | — | HA long-lived access token |
-| `HA_URL` | No | `http://supervisor/core` | HA instance URL |
-| `DATA_DIR` | No | `/data` | Directory for chore/member/meal JSON files |
+| `SUPERVISOR_TOKEN` | Yes | — | Home Assistant token. Inside the add-on this is the Supervisor token; elsewhere use a long-lived access token |
+| `HA_URL` | No | `http://supervisor/core` | Home Assistant URL |
+| `DATA_DIR` | No | `/data` | Directory for chore, member, payout, and meal JSON files |
+| `MCP_TRANSPORT` | No | `stdio` | `http` selects the HTTP transport |
+| `MCP_API_KEY` | HTTP only | — | At least 32 characters |
+| `MCP_PORT` | No | `3001` | HTTP port |
 
-## All 17 Tools
+The Claude Code plugin reads `BEACON_HA_TOKEN`, `BEACON_HA_URL`, and `BEACON_DATA_DIR` and passes them to the server as `SUPERVISOR_TOKEN`, `HA_URL`, and `DATA_DIR`.
+
+## Tools by area
 
 ### Lists
-- `beacon_add_list_item` — Add item to a todo list (fuzzy name matching)
+- `beacon_add_list_item` — Add an item to a Home Assistant todo list
 - `beacon_get_list_items` — Get all items from a list
-- `beacon_check_item` — Mark item completed
-- `beacon_uncheck_item` — Mark item as needs_action
+- `beacon_check_item` — Mark an item completed
+- `beacon_uncheck_item` — Mark an item as needs_action
+
+List names are matched against `todo.*` entities: an exact entity ID first, then a case-insensitive match on the friendly name or entity ID.
 
 ### Calendar
-- `beacon_get_calendar` — Get events for today + N days
+- `beacon_get_calendar` — Events from every calendar for today plus `days_ahead` days
 - `beacon_create_event` — Create a calendar event
 
 ### Media
 - `beacon_get_media_players` — List all players and states
-- `beacon_media_control` — Play, pause, next, previous, volume
+- `beacon_media_control` — `play`, `pause`, `next`, `previous`, or `volume`
 
 ### Weather
-- `beacon_get_weather` — Current weather conditions
+- `beacon_get_weather` — Current conditions from a weather entity
 
-### Chores
-- `beacon_manage_chore` — Complete/uncomplete a chore for a member
-- `beacon_create_chore` — Create a new chore with assignments
-- `beacon_update_chore` — Update chore by name or ID
-- `beacon_delete_chore` — Delete chore and its completions
-- `beacon_list_chores` — List all chores with today's status
+### Chores and payouts
+- `beacon_manage_chore` — Complete or uncomplete a chore for a member
+- `beacon_create_chore` — Create a chore with assignments
+- `beacon_update_chore` — Update a chore by name or ID
+- `beacon_delete_chore` — Delete a chore and its completions
+- `beacon_list_chores` — List chores with today's completion status and child balances
+- `beacon_get_balances` — Each child's earnings balance
+- `beacon_process_payout` — Pay out a child's balance (needs a parent name)
 
 ### Family
-- `beacon_list_family_members` — List all members
+- `beacon_list_family_members` — List all members (PIN hashes are not returned; each member has a `hasPin` flag)
 
 ### Meal Plans
-- `beacon_get_meal_plan` — Get meal plan entries for a date range
-- `beacon_set_meal_plan` — Merge meals by date and meal_type (empty name clears that slot; `replace: true` replaces the whole plan)
+- `beacon_get_meal_plan` — Meal plan entries for a date range. Returns `{ date, days, entries }`
+- `beacon_set_meal_plan` — Merges meals by `date` and `meal_type`. An empty or null `name` clears that slot. `replace: true` replaces the whole plan
 
 ## Data Files
 
-Stored in `DATA_DIR` as JSON arrays:
+Stored in `DATA_DIR`:
 - `beacon_chores.json` — Chore definitions
 - `beacon_family_members.json` — Family member profiles
 - `beacon_completions.json` — Chore completion records
-- `beacon_meal_plans.json` — Meal plan entries
+- `beacon_payouts.json` — Payout records
+- `beacon_meal_plans.json` — Meal plan entries (the first rewrite is backed up to `beacon_meal_plans.bak.json`)
+- `beacon_recipes.json` — Recipes, touched only by the meal-plan migration
 
 ## Troubleshooting
 
-- **"Cannot connect"**: Verify `HA_URL` is reachable and `SUPERVISOR_TOKEN` is valid
-- **"Entity not found"**: Check HA Developer Tools > States for correct entity IDs
-- **Empty chore/member lists**: Data files may not exist yet — create a chore or member via the Beacon UI first
+- **"Cannot connect" / `HA API 401`**: Verify `HA_URL` is reachable and `SUPERVISOR_TOKEN` is valid
+- **"No todo list matching…" / "No calendar matching…"**: The error lists the names that are available. Check Home Assistant Developer Tools > States for the entity ID
+- **"Weather entity … not found"**: Pass `entity_id`; the default is `weather.home`
+- **Empty chore/member lists**: `DATA_DIR` may point at the wrong folder, or the files do not exist yet. Create a chore or member in the Beacon UI first
+- **HTTP `401`**: The API key is missing or wrong
