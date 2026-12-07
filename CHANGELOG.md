@@ -1,3 +1,10 @@
+# [1.55.0](https://github.com/asachs01/beacon/compare/v1.54.11...v1.55.0) (2026-12-06)
+
+
+### Features
+
+* **addon:** optional dashboard port for paired phones and browsers ([#199](https://github.com/asachs01/beacon/issues/199)) ([#203](https://github.com/asachs01/beacon/issues/203)) ([0a4483e](https://github.com/asachs01/beacon/commit/0a4483e36a3c5a837652c6449c46988219f06345))
+
 ## [1.54.11](https://github.com/asachs01/beacon/compare/v1.54.10...v1.54.11) (2026-12-06)
 
 
