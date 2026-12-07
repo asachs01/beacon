@@ -1,3 +1,10 @@
+## [1.55.2](https://github.com/asachs01/beacon/compare/v1.55.1...v1.55.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **docs:** send /docs/getting-started/ to the Installation page ([#209](https://github.com/asachs01/beacon/issues/209)) ([806a853](https://github.com/asachs01/beacon/commit/806a8534028dcdc6e5049435ba16220c62451830))
+
 ## [1.55.1](https://github.com/asachs01/beacon/compare/v1.55.0...v1.55.1) (2026-12-07)
 
 
