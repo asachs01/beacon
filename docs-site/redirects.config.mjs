@@ -7,7 +7,9 @@ const HUB = '/docs/';
 export const DOCS_REDIRECTS = {
   // Section folders have no index page of their own; send them to the
   // /docs/ hub (src/pages/docs/index.astro). /docs/ itself is a real page.
-  '/docs/getting-started/': HUB,
+  // /docs/getting-started/ was the Installation page before 2026-04-02, so
+  // old links there go to Installation instead.
+  '/docs/getting-started/': '/docs/getting-started/installation/',
   '/docs/features/': HUB,
   '/docs/customization/': HUB,
   '/docs/guides/': HUB,
@@ -16,8 +18,8 @@ export const DOCS_REDIRECTS = {
   // Pages the old Netlify docs site served at a different path. The flat
   // /docs/<page>/ paths were live from 2026-03-28 until the sidebar
   // reorganization on 2026-04-02 (5fe0261); /blog/ was the first theme's
-  // docs index, so it goes to the hub. The old /docs/getting-started/ (installation) is covered by
-  // the folder redirect above.
+  // docs index, so it goes to the hub. The old /docs/getting-started/
+  // (Installation) is covered above.
   '/blog/': HUB,
   '/docs/welcome/': '/docs/getting-started/welcome/',
   '/docs/walkthrough/': '/docs/getting-started/walkthrough/',
