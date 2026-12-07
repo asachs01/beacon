@@ -19,12 +19,12 @@ Beacon supports four approaches for voice and AI control. Choose the one that fi
 
 ## Use Beacon with AI assistants
 
-There are two ways to let an AI assistant work with Beacon: the MCP server, for MCP clients that can send an API key header, such as Claude Code and Cursor, and the Claude Code plugin.
+There are two ways to let an AI assistant work with Beacon: the MCP server, for MCP clients that can send an API key header, and the Claude Code plugin. Both connect to the same MCP server. We've tested Claude Code. Other clients that can send an API key header, such as Cursor, may work, but we haven't tested them.
 
 | Route | Works with | What you get |
 |-------|-----------|--------------|
-| [MCP server](#route-1-the-mcp-server) | MCP clients that can send an API key header, such as Claude Code and Cursor | Beacon's tools for lists, calendar, media, weather, chores and payouts, family members, and meal plans |
-| [Claude Code plugin](#route-2-the-claude-code-plugin) | Claude Code | The same MCP server, plus slash commands and skills (domain knowledge) |
+| [MCP server](#route-1-the-mcp-server) | MCP clients that can send an API key header (tested with Claude Code) | Beacon's tools for lists, calendar, media, weather, chores and payouts, family members, and meal plans. Clients that ask for them also get the skills (as resources) and slash commands (as prompts) |
+| [Claude Code plugin](#route-2-the-claude-code-plugin) | Claude Code | A one-step install that connects Claude Code to the same MCP server over HTTP, with the slash commands and skills (domain knowledge) |
 
 ### Route 1: the MCP server
 
@@ -43,7 +43,7 @@ This is the main route. The [MCP server](#mcp-server-for-llm-agents) is a standa
      --header "Authorization: Bearer $BEACON_MCP_KEY"
    ```
 
-   Cursor (`.cursor/mcp.json`, or the global `~/.cursor/mcp.json`):
+   Cursor (`.cursor/mcp.json`, or the global `~/.cursor/mcp.json`). Cursor can send the header, but we haven't tested it with Beacon:
 
    ```json
    {
@@ -63,20 +63,22 @@ This is the main route. The [MCP server](#mcp-server-for-llm-agents) is a standa
 
 What to know:
 
-- **Tools for every client. Skills and prompts only when the client asks.** `tools/list` is what clients use for actions, including Home Assistant's MCP client, which does not call `resources/*` or `prompts/*`. Clients that call `resources/list`, `resources/read`, `prompts/list`, and `prompts/get` also receive the plugin skills and slash commands. See [Skills and prompts](#skills-and-prompts). A client that only reads tools still sees each tool's description and inputs, which is enough for everyday requests.
+- **Tools for every client. Skills and prompts only when the client asks.** From Beacon 1.58.0, the server shares the skills and slash commands in `claude-plugin/` as MCP resources and prompts. `tools/list` is what clients use for actions. Home Assistant's own MCP client still sees tools only, because it does not call `resources/*` or `prompts/*`. Clients that call `resources/list`, `resources/read`, `prompts/list`, and `prompts/get` also receive the skills and slash commands; Claude Code is the client we've tested. See [Skills and prompts](#skills-and-prompts). A client that only reads tools still sees each tool's description and inputs, which is enough for everyday requests.
 - **Where the data is.** List, calendar, media, and weather tools call Home Assistant. Chore, family, payout, and meal tools read and write Beacon's data files in `DATA_DIR`. Over HTTP to the add-on that is the add-on's own `/data` folder. With stdio, the process must be able to read the folder where Beacon keeps its data.
 - **Treat the key like a Home Assistant token.** Anyone who has it can use all of the tools below. Read the [security note](#mcp-server-for-llm-agents) before you map the port.
 - **Magic Import is separate.** Importing from a photo, PDF, or pasted text is done in the Beacon app, and is processed by your Home Assistant conversation/AI Task agent. It is not an MCP tool.
 
 ### Route 2: the Claude Code plugin
 
-If you use Claude Code, the plugin adds slash commands and skills on top of the same tools. It is installed from the repo's marketplace file, `.claude-plugin/marketplace.json`. See [Claude Code Plugin](#claude-code-plugin) for the steps, the commands, and the skills.
+If you use Claude Code, the plugin adds slash commands and skills on top of the same tools. It is installed from the repo's marketplace file, `.claude-plugin/marketplace.json`, with `/plugin install beacon@beacon`.
+
+From Beacon 1.58.0 (plugin version 1.1.0), the plugin connects to the add-on's MCP endpoint over HTTP. It no longer starts a local copy of the server. Before you install it, turn on MCP over HTTP in the add-on with an API key of at least 32 characters (see [Option 1](#option-1-home-assistant-add-on-http)). Then set `BEACON_URL` and `BEACON_MCP_KEY`. See [Claude Code Plugin](#claude-code-plugin) for the steps, the commands, and the skills.
 
 ---
 
 ## Claude Code Plugin
 
-The Beacon plugin for Claude Code gives you slash commands, domain knowledge (skills), and the MCP server in one package. Install it once and Claude understands how to manage your family dashboard.
+The Beacon plugin for Claude Code gives you slash commands, domain knowledge (skills), and a connection to Beacon's MCP server in one package. Install it once and Claude understands how to manage your family dashboard. The plugin is MIT licensed, version 1.1.0, and needs Beacon 1.58.0 or later with MCP over HTTP turned on.
 
 ### Installation
 
@@ -87,7 +89,7 @@ The Beacon plugin for Claude Code gives you slash commands, domain knowledge (sk
 
 The first command reads the repo's `.claude-plugin/marketplace.json`. The second installs the `beacon` plugin from it. The installed copy is only `claude-plugin/`. It connects to Beacon over HTTP (`POST /mcp` returns a JSON-RPC response; `GET /mcp` is the SSE stream). It does not start `mcp-server.cjs`.
 
-Turn MCP on first: `mcp_enabled`, an `mcp_api_key` of at least 32 characters, and a host port mapped to `3001/tcp`. Then set the plugin environment. `BEACON_URL` is the full endpoint, including `/mcp`. `BEACON_MCP_KEY` is that `mcp_api_key`. The plugin config sends it as `Authorization: Bearer`.
+Turn MCP on first: `mcp_enabled`, an `mcp_api_key` of at least 32 characters, and a host port mapped to `3001/tcp` (see [Option 1](#option-1-home-assistant-add-on-http)). Then set the plugin environment. `BEACON_URL` is the full endpoint, including `/mcp`. `BEACON_MCP_KEY` is that `mcp_api_key`. The plugin config sends it as `Authorization: Bearer`.
 
 ```bash
 export BEACON_URL="http://homeassistant.local:3001/mcp"

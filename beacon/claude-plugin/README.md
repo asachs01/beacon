@@ -34,6 +34,10 @@ The plugin connects to a Beacon MCP server that is already running. It does not 
 
 3. Restart Claude Code.
 
+We've tested this plugin with Claude Code. Beacon's MCP server also shares these skills and commands as MCP resources and prompts with other clients that ask for them. Home Assistant's own MCP client sees tools only.
+
+The plugin is MIT licensed, version 1.1.0, and needs Beacon 1.58.0 or later.
+
 ## Documentation
 
 - [Dashboard](https://beaconfamily.app/docs/features/dashboard/)
