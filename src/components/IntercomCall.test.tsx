@@ -37,6 +37,7 @@ function services(options: {
   createPeer?: IntercomServices['createPeer'];
   schedule?: IntercomServices['schedule'];
   playChime?: IntercomServices['playChime'];
+  openOutgoingPreview?: IntercomServices['openOutgoingPreview'];
 }): IntercomServices {
   return {
     connect(onMessage) {
@@ -50,6 +51,8 @@ function services(options: {
     },
     createPeer: options.createPeer ?? (() => ({
       addStream() {},
+      addTrack() {},
+      async replaceTrack() {},
       async createOffer() { return 'offer'; },
       async createAnswer() { return 'answer'; },
       async setRemoteDescription() {},
@@ -60,6 +63,7 @@ function services(options: {
     })),
     schedule: options.schedule,
     playChime: options.playChime,
+    openOutgoingPreview: options.openOutgoingPreview,
     getUserMedia: options.getUserMedia ?? vi.fn(async () => {
       throw new Error('camera should stay closed');
     }),
@@ -166,31 +170,46 @@ describe('Call screen', () => {
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
-  it('blurs an incoming Pop In before any clear frame and reveals it after the preview', async () => {
+  it('shows an incoming Pop In and swaps to the camera only after the preview', async () => {
     const user = userEvent.setup();
     const playChime = vi.fn();
     const hangup = vi.fn(() => true);
-    const scheduled: Array<{ fn: () => void; ms: number }> = [];
-    let emitRemote: ((stream: MediaStream) => void) | null = null;
+    const scheduled: Array<{ fn: () => void | Promise<void>; ms: number }> = [];
+    const added: MediaStreamTrack[] = [];
+    const replaced: MediaStreamTrack[] = [];
+    const camera = { kind: 'video', enabled: true, readyState: 'live', stop: vi.fn() } as unknown as MediaStreamTrack;
+    const canvas = { kind: 'video', enabled: true, readyState: 'live', stop: vi.fn() } as unknown as MediaStreamTrack;
+    const mic = { kind: 'audio', enabled: true, readyState: 'live', stop: vi.fn() } as unknown as MediaStreamTrack;
     const local = {
-      getTracks: () => [{ kind: 'video', enabled: true, readyState: 'live', stop: vi.fn() }, { kind: 'audio', enabled: true, readyState: 'live', stop: vi.fn() }],
-      getAudioTracks: () => [{ kind: 'audio', enabled: true, readyState: 'live', stop: vi.fn() }],
-      getVideoTracks: () => [{ kind: 'video', enabled: true, readyState: 'live', stop: vi.fn() }],
+      getTracks: () => [camera, mic],
+      getAudioTracks: () => [mic],
+      getVideoTracks: () => [camera],
     } as unknown as MediaStream;
     const remote = { id: 'remote' } as MediaStream;
     render(<IntercomCall services={services({
       playChime,
       hangup,
       schedule(fn, ms) { scheduled.push({ fn, ms }); },
+      openOutgoingPreview(track) {
+        return {
+          track: canvas,
+          camera: track,
+          mode: 'canvas',
+          releasePreview() {},
+          stop() { track.stop(); },
+        };
+      },
       getUserMedia: vi.fn(async () => local),
       createPeer: () => ({
         addStream() {},
+        addTrack(track: MediaStreamTrack) { added.push(track); },
+        async replaceTrack(track: MediaStreamTrack) { replaced.push(track); },
         async createOffer() { return 'offer'; },
         async createAnswer() { return 'answer'; },
         async setRemoteDescription() {},
         async addIceCandidate() {},
         onIceCandidate() {},
-        onRemoteStream(handler) { emitRemote = handler; },
+        onRemoteStream(handler) { handler(remote); },
         close() {},
       }),
       onConnect(onMessage) {
@@ -215,24 +234,22 @@ describe('Call screen', () => {
     expect(playChime).toHaveBeenCalledOnce();
     expect(screen.queryByRole('button', { name: 'Answer' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Camera is live');
-    await vi.waitFor(() => expect(emitRemote).toEqual(expect.any(Function)));
-    await act(async () => {
-      emitRemote?.(remote);
-    });
-    const blurred = await vi.waitFor(() => {
-      const node = document.querySelector('video.intercom-preview-blur');
-      expect(node).toBeTruthy();
+    await vi.waitFor(() => expect(added.filter((track) => track.kind === 'video')).toEqual([canvas]));
+    expect(added).not.toContain(camera);
+    expect(replaced).toEqual([]);
+    const shown = await vi.waitFor(() => {
+      const node = document.querySelector('.intercom-stage video:not(.intercom-local)') as HTMLVideoElement | null;
+      expect(node?.srcObject).toBe(remote);
       return node as HTMLVideoElement;
     });
-    expect((blurred as HTMLVideoElement).style.filter).toBe('blur(40px)');
-    expect((blurred as HTMLVideoElement).srcObject).toBe(remote);
+    expect(shown.style.filter).toBe('');
     expect(scheduled[0]?.ms).toBe(3000);
 
     await act(async () => {
-      scheduled[0].fn();
+      await scheduled[0].fn();
     });
+    expect(replaced).toEqual([camera]);
     expect(await screen.findByRole('heading', { name: 'In call with Den' })).toBeInTheDocument();
-    expect(document.querySelector('video.intercom-preview-blur')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('Camera is live');
 
     await user.click(screen.getByRole('button', { name: 'Hang up' }));
@@ -276,7 +293,6 @@ describe('Call screen', () => {
     expect(await screen.findByRole('heading', { name: 'Call ended' })).toBeInTheDocument();
     scheduled.forEach((fn) => fn());
     expect(screen.queryByRole('heading', { name: 'In call with Den' })).not.toBeInTheDocument();
-    expect(document.querySelector('video.intercom-preview-blur')).toBeNull();
   });
 
   it('hides Pop In for a kid screen and when the camera is off', async () => {

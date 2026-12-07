@@ -4,19 +4,32 @@
  * A normal Call keeps the camera and microphone closed until this screen
  * places the call and the other screen answers, or this screen taps Answer.
  * A Pop In the add-on already accepted plays a chime on the receiving screen
- * and shows the incoming video blurred for about three seconds. The callee
- * can hang up during that preview. The blur is applied before any frame is
- * attached. Video is requested only when this screen's camera is on.
+ * and sends that screen's camera blurred for about three seconds. The blur
+ * is applied before any frame leaves the device. The callee can hang up
+ * during that preview. Video is requested only when this screen's camera is on.
  * A kid screen, or a screen with the camera off, cannot start a Pop In.
  */
 
 import { reduceCall, signalToEvent, initialCallState, type CallState } from './call-state';
 import { callMediaConstraints, outboundIceAllowed, sanitizeStunUrls } from './ice';
 import type { IceCandidateSignal, IntercomServerMessage } from './messages';
-import { cameraIsLive, playPopInChime, POP_IN_PREVIEW_MS } from './pop-in-preview';
+import { cameraIsLive, openOutgoingPreview, playPopInChime, POP_IN_PREVIEW_MS, type OutgoingPreview } from './pop-in-preview';
+
+function outgoingCarrier(tracks: MediaStreamTrack[], fallback: MediaStream): MediaStream {
+  if (typeof MediaStream !== 'function') return fallback;
+  try {
+    const stream = new MediaStream();
+    for (const track of tracks) stream.addTrack(track);
+    return stream;
+  } catch {
+    return fallback;
+  }
+}
 
 export interface CallPeer {
   addStream(stream: MediaStream): void;
+  addTrack(track: MediaStreamTrack, stream: MediaStream): void;
+  replaceTrack(track: MediaStreamTrack): Promise<void>;
   createOffer(): Promise<string>;
   createAnswer(): Promise<string>;
   setRemoteDescription(type: 'offer' | 'answer', sdp: string): Promise<void>;
@@ -44,10 +57,8 @@ export interface CallSnapshot {
   muted: boolean;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
-  /** Receiving a Pop In, before the blurred preview has been revealed. */
+  /** Receiving a Pop In, before this screen's camera is sent clear. */
   receivingPopIn: boolean;
-  /** Incoming video must stay blurred. True only while a stream is held back. */
-  remoteBlurred: boolean;
   /** This screen is transmitting video. */
   cameraLive: boolean;
   mediaError: boolean;
@@ -72,6 +83,7 @@ export function createCallController(options: {
   onChange?: (snapshot: CallSnapshot) => void;
   schedule?: (fn: () => void, ms: number) => void;
   playChime?: () => void;
+  openOutgoingPreview?: (camera: MediaStreamTrack) => OutgoingPreview;
 }): CallController {
   const schedule = options.schedule ?? ((fn, ms) => {
     setTimeout(fn, ms);
@@ -98,6 +110,7 @@ export function createCallController(options: {
   let serverAlreadyOpen = false;
   let opening: Promise<void> | null = null;
   let openingToken: object | null = null;
+  let outgoing: OutgoingPreview | null = null;
 
   function snapshot(): CallSnapshot {
     return {
@@ -109,7 +122,6 @@ export function createCallController(options: {
       localStream,
       remoteStream,
       receivingPopIn,
-      remoteBlurred: receivingPopIn && !previewRevealed && remoteStream != null,
       cameraLive: cameraIsLive(localStream, cameraEnabled),
       mediaError,
     };
@@ -120,6 +132,12 @@ export function createCallController(options: {
   }
 
   function stopMedia() {
+    previewRevealed = true;
+    receivingPopIn = false;
+    previewArmed = false;
+    const held = outgoing;
+    outgoing = null;
+    held?.stop();
     peer?.close();
     peer = null;
     localStream?.getTracks().forEach((track) => track.stop());
@@ -130,9 +148,6 @@ export function createCallController(options: {
     remoteSet = false;
     opening = null;
     openingToken = null;
-    receivingPopIn = false;
-    previewRevealed = true;
-    previewArmed = false;
   }
 
   function iceAllowed(candidate: IceCandidateSignal): boolean {
@@ -149,21 +164,49 @@ export function createCallController(options: {
     }
   }
 
-  function armPreview(callId: string) {
-    schedule(() => {
-      if (state.callId !== callId || state.phase === 'ended' || state.phase === 'idle' || previewRevealed) return;
-      previewRevealed = true;
-      receivingPopIn = false;
-      publish();
-    }, POP_IN_PREVIEW_MS);
+  function armOutgoingPreview(callId: string) {
+    if (previewArmed) return;
+    previewArmed = true;
+    schedule(() => revealOutgoing(callId), POP_IN_PREVIEW_MS);
+  }
+
+  function previewStillOpen(callId: string) {
+    return state.callId === callId
+      && state.phase !== 'ended'
+      && state.phase !== 'idle'
+      && !previewRevealed;
+  }
+
+  async function revealOutgoing(callId: string) {
+    if (!previewStillOpen(callId)) return;
+    const held = outgoing;
+    const sender = peer;
+    previewRevealed = true;
+    receivingPopIn = false;
+    outgoing = null;
+    if (held && sender) {
+      try {
+        if (held.mode === 'canvas') {
+          await sender.replaceTrack(held.camera);
+          if (state.callId !== callId || state.phase === 'ended' || state.phase === 'idle') {
+            held.stop();
+            return;
+          }
+          held.releasePreview();
+        } else {
+          held.camera.enabled = true;
+        }
+      } catch {
+        outgoing = held;
+        previewRevealed = false;
+        receivingPopIn = true;
+      }
+    }
+    publish();
   }
 
   function holdRemote(streamIn: MediaStream) {
     remoteStream = streamIn;
-    if (receivingPopIn && !previewRevealed && !previewArmed && state.callId) {
-      previewArmed = true;
-      armPreview(state.callId);
-    }
     publish();
   }
 
@@ -195,7 +238,18 @@ export function createCallController(options: {
       next.onRemoteStream((streamIn) => {
         holdRemote(streamIn);
       });
-      next.addStream(stream);
+      const camera = cameraEnabled ? stream.getVideoTracks()[0] : undefined;
+      if (receivingPopIn && camera) {
+        const preview = (options.openOutgoingPreview ?? openOutgoingPreview)(camera);
+        outgoing = preview;
+        const sending = [...stream.getAudioTracks(), preview.track];
+        const carrier = outgoingCarrier(sending, stream);
+        for (const track of sending) next.addTrack(track, carrier);
+        if (state.callId) armOutgoingPreview(state.callId);
+      } else {
+        next.addStream(stream);
+        if (receivingPopIn && state.callId) armOutgoingPreview(state.callId);
+      }
       peer = next;
       publish();
     })();

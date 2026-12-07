@@ -19,6 +19,7 @@ export function createLanPeer(
   let onCandidate: (candidate: IceCandidateSignal) => void = () => {};
   let onStream: (stream: MediaStream) => void = () => {};
   const remote = new MediaStream();
+  const senders = new Map<string, RTCRtpSender>();
 
   pc.onicecandidate = (event) => {
     if (!event.candidate) {
@@ -40,8 +41,17 @@ export function createLanPeer(
   };
 
   return {
+    addTrack(track, stream) {
+      const sender = pc.addTrack(track, stream);
+      if (sender) senders.set(track.kind, sender);
+    },
+    async replaceTrack(track) {
+      const sender = senders.get(track.kind);
+      if (!sender) throw new Error('no outgoing sender for this track');
+      await sender.replaceTrack(track);
+    },
     addStream(stream) {
-      for (const track of stream.getTracks()) pc.addTrack(track, stream);
+      for (const track of stream.getTracks()) this.addTrack(track, stream);
     },
     async createOffer() {
       const offer = await pc.createOffer();

@@ -18,7 +18,7 @@ function mediaStream(constraints: MediaStreamConstraints) {
   } as unknown as MediaStream;
 }
 
-function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false) {
+function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false, previewMode: 'canvas' | 'disabled' = 'canvas') {
   const sent = {
     invite: [] as Array<[string, string, boolean]>,
     accept: [] as string[],
@@ -29,12 +29,27 @@ function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false) {
     ice: [] as IceCandidateSignal[],
   };
   const added: IceCandidateSignal[] = [];
+  const addedTracks: MediaStreamTrack[] = [];
+  const replacedTracks: MediaStreamTrack[] = [];
   let emitIce: (candidate: IceCandidateSignal) => void = () => {};
   let emitRemote: (stream: MediaStream) => void = () => {};
-  const scheduled: Array<{ fn: () => void; ms: number }> = [];
+  const scheduled: Array<{ fn: () => void | Promise<void>; ms: number }> = [];
   const playChime = vi.fn();
+  let previewCamera: MediaStreamTrack | null = null;
+  const canvasTrack = {
+    kind: 'video',
+    enabled: true,
+    readyState: 'live',
+    stop: vi.fn(),
+  } as unknown as MediaStreamTrack;
   const peer: CallPeer = {
     addStream: vi.fn(),
+    addTrack: vi.fn((track: MediaStreamTrack) => {
+      addedTracks.push(track);
+    }),
+    replaceTrack: vi.fn(async (track: MediaStreamTrack) => {
+      replacedTracks.push(track);
+    }),
     createOffer: vi.fn(async () => 'offer-sdp'),
     createAnswer: vi.fn(async () => 'answer-sdp'),
     setRemoteDescription: vi.fn(async () => {}),
@@ -89,6 +104,29 @@ function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false) {
       scheduled.push({ fn, ms });
     },
     playChime,
+    openOutgoingPreview(camera) {
+      previewCamera = camera;
+      if (previewMode === 'disabled') {
+        camera.enabled = false;
+        return {
+          track: camera,
+          camera,
+          mode: 'disabled' as const,
+          releasePreview() {},
+          stop() { camera.stop(); },
+        };
+      }
+      return {
+        track: canvasTrack,
+        camera,
+        mode: 'canvas' as const,
+        releasePreview() { canvasTrack.stop(); },
+        stop() {
+          canvasTrack.stop();
+          camera.stop();
+        },
+      };
+    },
   });
   controller.onSignal({
     type: 'hello',
@@ -107,6 +145,10 @@ function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false) {
     emitRemote: (stream: MediaStream) => emitRemote(stream),
     scheduled,
     playChime,
+    addedTracks,
+    replacedTracks,
+    canvasTrack,
+    previewCamera: () => previewCamera,
   };
 }
 
@@ -153,8 +195,8 @@ describe('LAN call controller', () => {
     expect(controller.snapshot().state.phase).toBe('ended');
   });
 
-  it('chimes and blurs an incoming Pop In, then reveals it after the preview', async () => {
-    const { controller, sent, getUserMedia, playChime, scheduled, emitRemote } = setup(true);
+  it('sends a blurred canvas track, then swaps in the camera after the preview', async () => {
+    const { controller, sent, getUserMedia, playChime, scheduled, addedTracks, replacedTracks, canvasTrack, previewCamera } = setup(true);
     controller.onSignal({
       type: 'invite',
       callId: 'call-popin1',
@@ -166,27 +208,26 @@ describe('LAN call controller', () => {
     expect(controller.snapshot().receivingPopIn).toBe(true);
     expect(playChime).toHaveBeenCalledOnce();
     expect(sent.accept).toEqual([]);
-    expect(controller.snapshot().remoteBlurred).toBe(false);
     await vi.waitFor(() => {
       expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: { facingMode: 'user' } });
     });
+    const camera = previewCamera();
+    expect(camera).toBeTruthy();
+    expect(addedTracks.filter((track) => track.kind === 'video')).toEqual([canvasTrack]);
+    expect(addedTracks).not.toContain(camera);
+    expect(replacedTracks).toEqual([]);
+    expect(scheduled).toEqual([{ fn: expect.any(Function), ms: 3000 }]);
     expect(controller.snapshot().cameraLive).toBe(true);
 
-    const remote = mediaStream({ audio: true, video: true });
-    emitRemote(remote);
-    expect(controller.snapshot().remoteStream).toBe(remote);
-    expect(controller.snapshot().remoteBlurred).toBe(true);
-    expect(scheduled).toEqual([{ fn: expect.any(Function), ms: 3000 }]);
-
-    scheduled[0].fn();
-    expect(controller.snapshot().remoteBlurred).toBe(false);
+    await scheduled[0].fn();
+    expect(replacedTracks).toEqual([camera]);
     expect(controller.snapshot().receivingPopIn).toBe(false);
     expect(controller.snapshot().cameraLive).toBe(true);
     expect(sent.hangup).toEqual([]);
   });
 
-  it('lets the callee end a Pop In during the blurred preview', async () => {
-    const { controller, sent, getUserMedia, scheduled, emitRemote } = setup(true);
+  it('keeps the camera disabled until the preview ends when canvas blur is unavailable', async () => {
+    const { controller, getUserMedia, scheduled, addedTracks, replacedTracks, previewCamera } = setup(true, [], false, 'disabled');
     controller.onSignal({
       type: 'invite',
       callId: 'call-popin1',
@@ -195,21 +236,63 @@ describe('LAN call controller', () => {
       dropIn: true,
     });
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
-    emitRemote(mediaStream({ audio: true, video: true }));
-    expect(controller.snapshot().remoteBlurred).toBe(true);
+    const camera = previewCamera();
+    expect(camera?.enabled).toBe(false);
+    expect(addedTracks.filter((track) => track.kind === 'video')).toEqual([camera]);
+    expect(replacedTracks).toEqual([]);
+    expect(scheduled[0].ms).toBe(3000);
+
+    await scheduled[0].fn();
+    expect(camera?.enabled).toBe(true);
+    expect(replacedTracks).toEqual([]);
+  });
+
+  it('does not enable a fallback camera track when the preview is ended early', async () => {
+    const { controller, getUserMedia, scheduled, replacedTracks, previewCamera } = setup(true, [], false, 'disabled');
+    controller.onSignal({
+      type: 'invite',
+      callId: 'call-popin1',
+      fromDeviceId: B,
+      fromLabel: 'Den',
+      dropIn: true,
+    });
+    await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    const camera = previewCamera();
+    expect(camera?.enabled).toBe(false);
+    controller.hangup();
+    await scheduled[0].fn();
+    expect(camera?.enabled).toBe(false);
+    expect(replacedTracks).toEqual([]);
+    expect(camera?.stop).toHaveBeenCalled();
+  });
+
+  it('lets the callee end a Pop In during the blurred preview', async () => {
+    const { controller, sent, getUserMedia, scheduled, addedTracks, replacedTracks, canvasTrack, previewCamera } = setup(true);
+    controller.onSignal({
+      type: 'invite',
+      callId: 'call-popin1',
+      fromDeviceId: B,
+      fromLabel: 'Den',
+      dropIn: true,
+    });
+    await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    const camera = previewCamera();
+    expect(addedTracks.filter((track) => track.kind === 'video')).toEqual([canvasTrack]);
+    expect(addedTracks).not.toContain(camera);
 
     controller.hangup();
     expect(sent.hangup).toEqual(['call-popin1']);
     expect(sent.accept).toEqual([]);
     expect(sent.decline).toEqual([]);
+    expect(replacedTracks).toEqual([]);
+    expect(addedTracks).not.toContain(camera);
+    expect(camera?.stop).toHaveBeenCalled();
     expect(controller.snapshot().state.phase).toBe('ended');
-    expect(controller.snapshot().remoteStream).toBeNull();
-    expect(controller.snapshot().remoteBlurred).toBe(false);
     expect(controller.snapshot().cameraLive).toBe(false);
 
-    scheduled[0].fn();
+    await scheduled[0].fn();
+    expect(replacedTracks).toEqual([]);
     expect(controller.snapshot().state.phase).toBe('ended');
-    expect(controller.snapshot().remoteBlurred).toBe(false);
   });
 
   it('does not start a Pop In from a kid screen or with the camera off', () => {

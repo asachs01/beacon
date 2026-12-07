@@ -5,7 +5,7 @@ import { createCallController, type CallController, type CallPeer, type CallSnap
 import { initialCallState } from '../intercom/call-state';
 import { createLanPeer } from '../intercom/lan-peer';
 import { DEVICE_ID_RE, type IntercomServerMessage } from '../intercom/messages';
-import { presentRemotePreview } from '../intercom/pop-in-preview';
+import type { OutgoingPreview } from '../intercom/pop-in-preview';
 import { createSignalingClient, intercomWebSocketUrl, newCallId, type SignalingClient } from '../intercom/signaling-client';
 import '../styles/intercom.css';
 
@@ -37,6 +37,7 @@ export interface IntercomServices {
   loadRooms(): Promise<Room[]>;
   schedule?(fn: () => void, ms: number): void;
   playChime?(): void;
+  openOutgoingPreview?(camera: MediaStreamTrack): OutgoingPreview;
 }
 
 const defaultServices: IntercomServices = {
@@ -72,31 +73,23 @@ function emptySnapshot(): CallSnapshot {
     localStream: null,
     remoteStream: null,
     receivingPopIn: false,
-    remoteBlurred: false,
     cameraLive: false,
     mediaError: false,
   };
 }
 
-function RemoteVideo({ stream, blurred }: { stream: MediaStream | null; blurred: boolean }) {
+function RemoteVideo({ stream }: { stream: MediaStream | null }) {
   const ref = useRef<HTMLVideoElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) presentRemotePreview(ref.current, stream, blurred);
-  }, [stream, blurred]);
-  return (
-    <video
-      ref={ref}
-      autoPlay
-      playsInline
-      className={blurred ? 'intercom-preview-blur' : undefined}
-    />
-  );
+    if (ref.current) ref.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={ref} autoPlay playsInline />;
 }
 
 /**
  * Call a paired screen, or Pop In when this screen is allowed to.
  * A normal Call leaves the camera closed until Answer. A Pop In plays a
- * chime and blurs the incoming video on this screen for about three seconds.
+ * chime and sends this screen's camera blurred for about three seconds.
  * Video is requested only when this screen's camera switch is on.
  */
 export function IntercomCall({ services = defaultServices }: { services?: IntercomServices }) {
@@ -132,6 +125,7 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
       newCallId,
       schedule: services.schedule,
       playChime: services.playChime,
+      openOutgoingPreview: services.openOutgoingPreview,
       onChange: (next) => {
         if (!stopped) setSnapshot(next);
       },
@@ -194,7 +188,7 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
       )}
       {!snapshot.cameraEnabled && <p>{t('intercom.cameraOff')}</p>}
       <div className="intercom-stage">
-        <RemoteVideo stream={snapshot.remoteStream} blurred={snapshot.remoteBlurred} />
+        <RemoteVideo stream={snapshot.remoteStream} />
         {snapshot.cameraLive && snapshot.localStream && (
           <video
             className="intercom-local"
