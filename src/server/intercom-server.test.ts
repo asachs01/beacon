@@ -193,13 +193,13 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
     expect(tokenUpgrade).toContain('401');
     expect(tokenUpgrade).toContain('device_session_required');
 
-    const tokenPut = await fetch(`${base}/beacon-api/intercom/pop-in`, {
+    const tokenPut = await fetch(`${base}/beacon-api/intercom/settings`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${access.token}`,
       },
-      body: JSON.stringify({ allowFrom: [kitchen.device.id] }),
+      body: JSON.stringify({ allowPopIn: true, cameraEnabled: true }),
     });
     expect(tokenPut.status).toBe(403);
     expect(await tokenPut.json()).toEqual({ error: 'device_session_required' });
@@ -216,7 +216,7 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
       deviceId: kitchen.device.id,
       label: 'Kitchen',
       stunUrls: ['stun:stun.example:19302'],
-      popInAllowFrom: [],
+      screen: { allowPopIn: false, cameraEnabled: false, kid: false },
     });
     expect(JSON.stringify(hello)).not.toContain('turn:');
     expect(JSON.stringify(hello)).not.toContain('credential');
@@ -225,9 +225,22 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
 
     kitchenWs.ws.send(JSON.stringify({
       type: 'invite',
-      callId: 'call-route1',
+      callId: 'call-closed',
       targetDeviceId: den.device.id,
       dropIn: true,
+    }));
+    const closedCamera = await until(
+      () => kitchenWs.messages.find((message) => message.type === 'error' && message.callId === 'call-closed'),
+      'camera off',
+    );
+    expect(closedCamera).toMatchObject({ code: 'camera_off' });
+    expect(denWs.messages.some((message) => message.callId === 'call-closed')).toBe(false);
+
+    kitchenWs.ws.send(JSON.stringify({
+      type: 'invite',
+      callId: 'call-route1',
+      targetDeviceId: den.device.id,
+      dropIn: false,
       fromDeviceId: hall.device.id,
       sdp: SECRET,
     }));
@@ -246,7 +259,7 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
       () => kitchenWs.messages.find((message) => message.type === 'ringing'),
       'ringing',
     );
-    expect(ringing).toMatchObject({ dropIn: false, popInDowngraded: true });
+    expect(ringing).toMatchObject({ dropIn: false, popInDowngraded: false });
     expect(hallWs.messages.some((message) => message.type === 'invite')).toBe(false);
 
     kitchenWs.ws.send(JSON.stringify({ type: 'offer', callId: 'call-route1', sdp: SECRET }));
@@ -277,27 +290,91 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
     expect(JSON.stringify(hallWs.messages)).not.toContain(ICE);
     expect(JSON.stringify(hallWs.messages)).not.toContain(SECRET);
 
-    const forbidden = await fetch(`${base}/beacon-api/intercom/pop-in`, {
+    const video = `v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n${SECRET}\r\n`;
+    kitchenWs.ws.send(JSON.stringify({ type: 'offer', callId: 'call-route1', sdp: video }));
+    const videoBlocked = await until(
+      () => kitchenWs.messages.find((message) => message.code === 'camera_off' && message.callId === 'call-route1'),
+      'video blocked',
+    );
+    expect(videoBlocked).toMatchObject({ type: 'error' });
+    expect(denWs.messages.filter((message) => message.type === 'offer')).toHaveLength(1);
+
+    kitchenWs.ws.send(JSON.stringify({
+      type: 'ice',
+      callId: 'call-route1',
+      candidate: { candidate: `${ICE} typ relay`, sdpMid: '0', sdpMLineIndex: 0 },
+    }));
+    const relayBlocked = await until(
+      () => kitchenWs.messages.find((message) => message.code === 'relay_forbidden'),
+      'relay blocked',
+    );
+    expect(relayBlocked).toMatchObject({ callId: 'call-route1' });
+    expect(JSON.stringify(denWs.messages)).not.toContain('typ relay');
+
+    const ownKid = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kitchen.token}`,
+      },
+      body: JSON.stringify({ kid: false }),
+    });
+    expect(ownKid.status).toBe(403);
+
+    const markKid = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kitchen.token}`,
+      },
+      body: JSON.stringify({ deviceId: hall.device.id, kid: true }),
+    });
+    expect(markKid.status).toBe(200);
+    expect(await markKid.json()).toMatchObject({ deviceId: hall.device.id, screen: { kid: true } });
+
+    const forbidden = await fetch(`${base}/beacon-api/intercom/settings`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${hall.token}`,
       },
-      body: JSON.stringify({ deviceId: den.device.id, allowFrom: [kitchen.device.id] }),
+      body: JSON.stringify({ deviceId: den.device.id, allowPopIn: true, cameraEnabled: true }),
     });
     expect(forbidden.status).toBe(403);
     expect(await forbidden.json()).toEqual({ error: 'forbidden' });
 
-    const allowed = await fetch(`${base}/beacon-api/intercom/pop-in`, {
+    const clearKid = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${hall.token}`,
+      },
+      body: JSON.stringify({ kid: false }),
+    });
+    expect(clearKid.status).toBe(403);
+
+    const openKitchen = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kitchen.token}`,
+      },
+      body: JSON.stringify({ cameraEnabled: true }),
+    });
+    expect(openKitchen.status).toBe(200);
+    const allowed = await fetch(`${base}/beacon-api/intercom/settings`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${den.token}`,
       },
-      body: JSON.stringify({ allowFrom: [kitchen.device.id] }),
+      body: JSON.stringify({ allowPopIn: true, cameraEnabled: true }),
     });
     expect(allowed.status).toBe(200);
-    expect(await allowed.json()).toMatchObject({ deviceId: den.device.id, allowFrom: [kitchen.device.id] });
+    expect(await allowed.json()).toMatchObject({
+      deviceId: den.device.id,
+      screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+    });
 
     denWs.ws.send(JSON.stringify({ type: 'hangup', callId: 'call-route1' }));
     await until(
@@ -322,6 +399,32 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
     );
     expect(autoAccept).toMatchObject({ dropIn: true });
     expect(hallWs.messages.some((message) => message.callId === 'call-route2')).toBe(false);
+
+    hallWs.ws.send(JSON.stringify({
+      type: 'invite',
+      callId: 'call-kidpop',
+      targetDeviceId: den.device.id,
+      dropIn: true,
+    }));
+    const kidBlocked = await until(
+      () => hallWs.messages.find((message) => message.code === 'kid_cannot_pop_in'),
+      'kid pop in',
+    );
+    expect(kidBlocked).toMatchObject({ callId: 'call-kidpop' });
+    expect(denWs.messages.some((message) => message.callId === 'call-kidpop')).toBe(false);
+
+    hallWs.ws.send(JSON.stringify({
+      type: 'invite',
+      callId: 'call-kidring',
+      targetDeviceId: den.device.id,
+      dropIn: false,
+    }));
+    const kidCall = await until(
+      () => hallWs.messages.find((message) => message.code === 'busy' && message.callId === 'call-kidring'),
+      'kid call',
+    );
+    expect(kidCall).toMatchObject({ type: 'error' });
+    expect(hallWs.messages.some((message) => message.code === 'kid_cannot_pop_in' && message.callId === 'call-kidring')).toBe(false);
 
     const stored = await dumpData(beacon.dataDir);
     expect(stored).not.toContain(SECRET);
@@ -364,7 +467,7 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
       'rate limit',
     );
     expect(limited).toMatchObject({ type: 'error', code: 'rate_limited' });
-    expect(caller.messages.filter((message) => message.code === 'target_offline')).toHaveLength(2);
+    expect(caller.messages.filter((message) => message.code === 'unknown_device')).toHaveLength(2);
     expect(callee.messages.some((message) => message.type === 'invite')).toBe(false);
 
     const again = await connect(beacon.port, kitchen.token, 'bearer');

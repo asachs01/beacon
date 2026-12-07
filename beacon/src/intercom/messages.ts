@@ -2,9 +2,16 @@
  * Pop In and Call signaling messages.
  *
  * The Beacon server relays these between the two devices in a call.
- * `dropIn: true` is a Pop In request. The server forwards that as
- * auto-connect only when the callee has allow-listed the caller.
+ * `dropIn: true` is a Pop In request. The add-on forwards that as
+ * auto-connect only when the caller is not a kid screen, both cameras are
+ * on, and the callee has Allow Pop In on. The client does not decide that.
  */
+
+export interface IntercomScreen {
+  allowPopIn: boolean;
+  cameraEnabled: boolean;
+  kid: boolean;
+}
 
 export interface IceCandidateSignal {
   candidate: string | null;
@@ -30,10 +37,15 @@ export type IntercomErrorCode =
   | 'busy'
   | 'invalid_target'
   | 'call_id_taken'
-  | 'not_a_device';
+  | 'not_a_device'
+  | 'kid_cannot_pop_in'
+  | 'camera_off'
+  | 'unknown_device'
+  | 'relay_forbidden'
+  | 'lan_only';
 
 export type IntercomServerMessage =
-  | { type: 'hello'; deviceId: string; label: string; stunUrls: string[]; popInAllowFrom: string[] }
+  | { type: 'hello'; deviceId: string; label: string; stunUrls: string[]; screen: IntercomScreen }
   | { type: 'invite'; callId: string; fromDeviceId: string; fromLabel: string; dropIn: boolean }
   | { type: 'ringing'; callId: string; targetDeviceId: string; dropIn: boolean; popInDowngraded: boolean }
   | { type: 'accept'; callId: string; fromDeviceId: string; dropIn: boolean }

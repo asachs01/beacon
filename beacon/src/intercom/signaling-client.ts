@@ -17,6 +17,7 @@ import {
   MAX_SDP_CHARS,
   type IceCandidateSignal,
   type IntercomClientMessage,
+  type IntercomScreen,
   type IntercomServerMessage,
 } from './messages';
 
@@ -58,7 +59,7 @@ export interface SignalingClient {
   close(): void;
   readonly deviceId: string | null;
   readonly stunUrls: readonly string[];
-  readonly popInAllowFrom: readonly string[];
+  readonly screen: IntercomScreen;
   invite(callId: string, targetDeviceId: string, dropIn?: boolean): boolean;
   accept(callId: string): boolean;
   decline(callId: string): boolean;
@@ -88,16 +89,19 @@ export function createSignalingClient(options: SignalingClientOptions): Signalin
   let socket: SignalingSocket | null = null;
   let deviceId: string | null = null;
   let stunUrls: readonly string[] = [];
-  let popInAllowFrom: readonly string[] = [];
+  let screen: IntercomScreen = { allowPopIn: false, cameraEnabled: false, kid: false };
   let opened = false;
 
   function emitMessage(message: IntercomServerMessage) {
     if (message.type === 'hello') {
       deviceId = typeof message.deviceId === 'string' ? message.deviceId : deviceId;
       stunUrls = sanitizeStunUrls(message.stunUrls);
-      popInAllowFrom = Array.isArray(message.popInAllowFrom)
-        ? message.popInAllowFrom.filter((id): id is string => typeof id === 'string' && DEVICE_ID_RE.test(id))
-        : [];
+      const reported = message.screen;
+      screen = {
+        allowPopIn: reported?.allowPopIn === true,
+        cameraEnabled: reported?.cameraEnabled === true,
+        kid: reported?.kid === true,
+      };
     }
     options.onMessage?.(message);
   }
@@ -111,7 +115,7 @@ export function createSignalingClient(options: SignalingClientOptions): Signalin
   return {
     get deviceId() { return deviceId; },
     get stunUrls() { return stunUrls; },
-    get popInAllowFrom() { return popInAllowFrom; },
+    get screen() { return screen; },
     connect() {
       if (socket) return Promise.reject(new Error('intercom signaling is already open'));
       const Impl = options.WebSocketImpl ?? (WebSocket as unknown as new (url: string) => SignalingSocket);

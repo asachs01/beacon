@@ -136,8 +136,8 @@ const intercomHub = createIntercomHub({
   windowMs: clampInt(process.env.BEACON_INTERCOM_WINDOW_MS, 10_000, 1000, 60_000),
   ringMs: clampInt(process.env.BEACON_INTERCOM_RING_MS, 30_000, 1000, 120_000),
   stunUrls: () => intercomStunUrls,
-  popInAllowed: (callerId, targetId) => popInPolicy.allows(callerId, targetId),
-  popInAllowFrom: (deviceId) => popInPolicy.allowFrom(deviceId),
+  screenOf: (deviceId) => popInPolicy.screen(deviceId),
+  deviceExists: (id) => sessionStore.list().some((device) => device.id === id && device.kind !== 'token'),
 });
 const intercomWss = new WebSocket.Server({ noServer: true, maxPayload: intercomMaxBytes });
 
@@ -148,7 +148,7 @@ const sessionStore = createSessionStore({
     deviceSockets.closeSession(id);
     intercomHub.disconnect(id);
     popInPolicy.forget(id).catch((err) => {
-      console.warn(`[beacon] intercom pop-in list could not be updated: ${err.message}`);
+      console.warn(`[beacon] intercom screen settings could not be updated: ${err.message}`);
     });
   },
 });
@@ -1635,7 +1635,7 @@ const server = http.createServer((req, res) => {
   }
 
   // Pop In and Call signaling config. Media does not travel through this route.
-  if (pathname === '/beacon-api/intercom/config' || pathname === '/beacon-api/intercom/pop-in') {
+  if (pathname === '/beacon-api/intercom/config' || pathname === '/beacon-api/intercom/settings') {
     handleIntercomApi(req, res, {
       pathname,
       url: req.url,

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setAddonBaseUrl } from '../api/addon-connection';
 import { setDeviceSessionToken } from '../api/device-session';
 import { createSignalingClient, intercomWebSocketUrl, newCallId } from './signaling-client';
 import { CALL_ID_RE, MAX_SDP_CHARS } from './messages';
@@ -52,6 +53,7 @@ class FakeSocket {
 describe('intercom signaling client', () => {
   afterEach(() => {
     setDeviceSessionToken(null);
+    setAddonBaseUrl(null);
     FakeSocket.latest = null;
   });
 
@@ -61,10 +63,15 @@ describe('intercom signaling client', () => {
       configurable: true,
       value: { getUserMedia },
     });
+    setAddonBaseUrl('https://tablet.local');
     setDeviceSessionToken('native-token');
     expect(intercomWebSocketUrl('https://tablet.local/')).toBe(
       'wss://tablet.local/beacon-ws/intercom?session=native-token',
     );
+    expect(intercomWebSocketUrl(window.location.origin)).toBe(
+      'wss://tablet.local/beacon-ws/intercom?session=native-token',
+    );
+    expect(intercomWebSocketUrl('https://evil.example')).toBe('wss://evil.example/beacon-ws/intercom');
     expect(CALL_ID_RE.test(newCallId())).toBe(true);
 
     const seen: string[] = [];
@@ -85,7 +92,7 @@ describe('intercom signaling client', () => {
         deviceId: A,
         label: 'Kitchen',
         stunUrls: ['turn:evil.example:3478', 'stun:stun.example:19302'],
-        popInAllowFrom: [B, 'not-a-device'],
+        screen: { allowPopIn: true, cameraEnabled: false, kid: true, extra: true },
       }),
     });
     socket.emit('message', {
@@ -99,7 +106,7 @@ describe('intercom signaling client', () => {
     });
     expect(client.deviceId).toBe(A);
     expect(client.stunUrls).toEqual(['stun:stun.example:19302']);
-    expect(client.popInAllowFrom).toEqual([B]);
+    expect(client.screen).toEqual({ allowPopIn: true, cameraEnabled: false, kid: true });
     expect(seen).toEqual(['hello', 'invite']);
     expect(getUserMedia).not.toHaveBeenCalled();
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeStunUrls as sanitizeInServer, stunUrlsFromEnv } from '../../lib/intercom-ice.cjs';
+import {
+  candidateDisposition,
+  sanitizeStunUrls as sanitizeInServer,
+  sdpDisposition,
+  sdpHasActiveVideo,
+  stunUrlsFromEnv,
+} from '../../lib/intercom-ice.cjs';
 import { DEFAULT_STUN_URLS, peerConnectionConfig, sanitizeStunUrls } from './ice';
 
 const SAMPLES = [
@@ -52,5 +58,23 @@ describe('intercom ICE config', () => {
     expect(encoded).not.toContain('turn:');
     expect(encoded).not.toContain('credential');
     expect(encoded).not.toContain('username');
+  });
+
+  it('keeps host candidates on the LAN and rejects TURN relay', () => {
+    const relay = 'candidate:1 1 UDP 1 203.0.113.5 3478 typ relay';
+    const srflx = 'candidate:1 1 UDP 1 203.0.113.5 3478 typ srflx';
+    const host = 'candidate:1 1 UDP 1 192.168.1.20 54000 typ host';
+    expect(candidateDisposition(relay, true)).toEqual({ ok: false, code: 'relay_forbidden' });
+    expect(candidateDisposition(srflx, false)).toEqual({ ok: false, code: 'lan_only' });
+    expect(candidateDisposition(srflx, true)).toEqual({ ok: true });
+    expect(candidateDisposition(host, false)).toEqual({ ok: true });
+    expect(candidateDisposition('', false)).toEqual({ ok: true });
+
+    const sdp = `v=0\r\na=candidate:${relay.slice('candidate:'.length)}\r\n`;
+    expect(sdpDisposition(sdp, true)).toEqual({ ok: false, code: 'relay_forbidden' });
+    expect(sdpDisposition(`v=0\r\na=${host}\r\n`, false)).toEqual({ ok: true });
+    expect(sdpHasActiveVideo('v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n')).toBe(true);
+    expect(sdpHasActiveVideo('v=0\r\nm=video 0 UDP/TLS/RTP/SAVPF 96\r\n')).toBe(false);
+    expect(sdpHasActiveVideo('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n')).toBe(false);
   });
 });

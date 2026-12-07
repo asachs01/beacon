@@ -74,7 +74,7 @@ describe('intercom signaling hub', () => {
       deviceId: A,
       label: 'Kitchen',
       stunUrls: [],
-      popInAllowFrom: [],
+      screen: { allowPopIn: false, cameraEnabled: false, kid: false },
     });
   });
 
@@ -160,11 +160,14 @@ describe('intercom signaling hub', () => {
     expect(ofType(hall, 'ice')).toEqual([]);
   });
 
-  it('downgrades Pop In unless the callee allow-lists the caller', () => {
-    let allowed = false;
+  it('enforces kid, camera, and Allow Pop In before any Pop In reaches the other screen', () => {
+    const state: Record<string, { allowPopIn?: boolean; cameraEnabled?: boolean; kid?: boolean }> = {
+      [A]: { cameraEnabled: true },
+      [B]: { cameraEnabled: true },
+    };
     const hub = createIntercomHub({
-      popInAllowed: (callerId: string, targetId: string) => allowed && callerId === A && targetId === B,
-      popInAllowFrom: (deviceId: string) => (deviceId === B && allowed ? [A] : []),
+      screenOf: (id: string) => state[id] || {},
+      deviceExists: (id: string) => id === A || id === B,
     });
     const kitchen = fakeSocket();
     const den = fakeSocket();
@@ -174,7 +177,6 @@ describe('intercom signaling hub', () => {
     send(kitchen, { type: 'invite', callId: 'call-popin', targetDeviceId: B, dropIn: 'true' });
     expect(ofType(den, 'invite')[0]).toMatchObject({ dropIn: false });
     expect(ofType(kitchen, 'ringing')[0]).toMatchObject({ dropIn: false, popInDowngraded: false });
-
     send(den, { type: 'hangup', callId: 'call-popin' });
 
     send(kitchen, { type: 'invite', callId: 'call-popi2', targetDeviceId: B, dropIn: true });
@@ -182,16 +184,57 @@ describe('intercom signaling hub', () => {
     expect(ofType(kitchen, 'ringing').at(-1)).toMatchObject({ dropIn: false, popInDowngraded: true });
     expect(JSON.stringify(ofType(den, 'invite').at(-1))).not.toContain('popInDowngraded');
     send(den, { type: 'decline', callId: 'call-popi2' });
-    expect(ofType(kitchen, 'decline')).toEqual([{ type: 'decline', callId: 'call-popi2', fromDeviceId: B }]);
 
-    allowed = true;
+    state[A] = { cameraEnabled: true, kid: true };
+    send(kitchen, { type: 'invite', callId: 'call-kid01', targetDeviceId: B, dropIn: true });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'kid_cannot_pop_in', callId: 'call-kid01' });
+    expect(ofType(den, 'invite').some((message) => message.callId === 'call-kid01')).toBe(false);
+    send(kitchen, { type: 'invite', callId: 'call-kid02', targetDeviceId: B, dropIn: false });
+    expect(ofType(den, 'invite').at(-1)).toMatchObject({ callId: 'call-kid02', dropIn: false });
+    send(den, { type: 'decline', callId: 'call-kid02' });
+
+    state[A] = { cameraEnabled: false, kid: false };
+    send(kitchen, { type: 'invite', callId: 'call-cam01', targetDeviceId: B, dropIn: true });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'camera_off', callId: 'call-cam01' });
+    expect(ofType(den, 'invite').some((message) => message.callId === 'call-cam01')).toBe(false);
+
+    state[A] = { cameraEnabled: true };
+    state[B] = { cameraEnabled: false, allowPopIn: true };
+    send(kitchen, { type: 'invite', callId: 'call-cam02', targetDeviceId: B, dropIn: true });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'camera_off', callId: 'call-cam02' });
+    expect(ofType(den, 'invite').some((message) => message.callId === 'call-cam02')).toBe(false);
+
+    state[B] = { cameraEnabled: true, allowPopIn: true, kid: true };
     const again = fakeSocket();
     hub.attach(again, device(B, 'Den'));
-    expect(again.sent[0]).toMatchObject({ type: 'hello', popInAllowFrom: [A] });
+    expect(again.sent[0]).toMatchObject({
+      type: 'hello',
+      screen: { allowPopIn: true, cameraEnabled: true, kid: true },
+    });
     send(kitchen, { type: 'invite', callId: 'call-popi3', targetDeviceId: B, dropIn: true });
     expect(ofType(again, 'invite')[0]).toMatchObject({ dropIn: true, fromDeviceId: A });
     expect(ofType(kitchen, 'accept')[0]).toMatchObject({ type: 'accept', callId: 'call-popi3', dropIn: true });
-    expect(hub.callCount()).toBe(1);
+
+    const video = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n';
+    send(kitchen, { type: 'offer', callId: 'call-popi3', sdp: video });
+    expect(ofType(again, 'offer')[0]).toMatchObject({ sdp: video });
+    state[A] = { cameraEnabled: false };
+    send(kitchen, { type: 'offer', callId: 'call-popi3', sdp: video });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'camera_off', callId: 'call-popi3' });
+    expect(ofType(again, 'offer')).toHaveLength(1);
+
+    send(kitchen, {
+      type: 'ice',
+      callId: 'call-popi3',
+      candidate: { candidate: 'candidate:1 1 UDP 1 10.0.0.8 9 typ relay', sdpMid: '0', sdpMLineIndex: 0 },
+    });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'relay_forbidden' });
+    expect(JSON.stringify(again.sent)).not.toContain('typ relay');
+
+    send(kitchen, { type: 'hangup', callId: 'call-popi3' });
+    send(kitchen, { type: 'invite', callId: 'call-unknown', targetDeviceId: C, dropIn: false });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'unknown_device', callId: 'call-unknown' });
+    expect(hub.callCount()).toBe(0);
   });
 
   it('rate limits per device across reconnects and drops oversized messages', () => {

@@ -56,7 +56,7 @@ describe('route classification', () => {
     '/beacon-ws/ha',
     '/beacon-ws/intercom',
     '/beacon-api/intercom/config',
-    '/beacon-api/intercom/pop-in',
+    '/beacon-api/intercom/settings',
     '/beacon-data/beacon_settings',
     '/beacon-data/beacon_family_members',
     '/beacon-data/beacon_chores',

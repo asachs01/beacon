@@ -9,6 +9,7 @@ import { createPopInPolicy } from '../../lib/intercom-policy.cjs';
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
 const TOKEN = 'd'.repeat(32);
+const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false };
 
 function response() {
   return {
@@ -46,8 +47,8 @@ function ctx(store: Awaited<ReturnType<typeof policy>>, auth: { ok: boolean; via
   };
 }
 
-describe('intercom config HTTP', () => {
-  it('requires a device session to read or write a Pop In allow-list', async () => {
+describe('intercom screen settings HTTP', () => {
+  it('requires a device session and does not let an access token read or write a screen', async () => {
     const store = await policy();
     const anon = response();
     await handleIntercomApi(
@@ -60,13 +61,13 @@ describe('intercom config HTTP', () => {
 
     const token = response();
     await handleIntercomApi(
-      request('PUT', '/beacon-api/intercom/pop-in', JSON.stringify({ allowFrom: [A] })),
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ allowPopIn: true })),
       token,
-      ctx(store, { ok: true, via: 'session', session: { id: TOKEN, kind: 'token' } }, '/beacon-api/intercom/pop-in'),
+      ctx(store, { ok: true, via: 'session', session: { id: TOKEN, kind: 'token' } }, '/beacon-api/intercom/settings'),
     );
     expect(token.status).toBe(403);
     expect(token.body).toEqual({ error: 'device_session_required' });
-    expect(store.allowFrom(B)).toEqual([]);
+    expect(store.screen(B)).toEqual(CLOSED);
 
     const probe = response();
     await handleIntercomApi(
@@ -77,79 +78,113 @@ describe('intercom config HTTP', () => {
     expect(probe.status).toBe(403);
   });
 
-  it('lets a device edit only its own list and strips TURN URLs from the config', async () => {
+  it('lets a screen change its own Pop In and camera, and not its own kid role', async () => {
     const store = await policy();
     const device = { ok: true, via: 'session', session: { id: B, kind: 'device' } };
-    const own = response();
+    const read = response();
     await handleIntercomApi(
       request('GET', '/beacon-api/intercom/config'),
-      own,
+      read,
       ctx(store, device, '/beacon-api/intercom/config'),
     );
-    expect(own.status).toBe(200);
-    expect(own.body).toEqual({
-      stunUrls: ['stun:stun.example:19302'],
+    expect(read.status).toBe(200);
+    expect(read.body).toMatchObject({
       deviceId: B,
-      popInAllowFrom: [],
+      stunUrls: ['stun:stun.example:19302'],
+      screen: CLOSED,
+      canEditOthers: true,
     });
+    expect(JSON.stringify(read.body)).not.toContain('turn:');
 
     const other = response();
     await handleIntercomApi(
-      request('PUT', '/beacon-api/intercom/pop-in', JSON.stringify({ deviceId: A, allowFrom: [B] })),
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, allowPopIn: true })),
       other,
-      ctx(store, device, '/beacon-api/intercom/pop-in'),
+      ctx(store, device, '/beacon-api/intercom/settings'),
     );
-    expect(other.status).toBe(403);
-    expect(other.body).toEqual({ error: 'forbidden' });
-    expect(store.allows(B, A)).toBe(false);
+    expect(other.status).toBe(200);
+
+    const selfKid = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ kid: false })),
+      selfKid,
+      ctx(store, device, '/beacon-api/intercom/settings'),
+    );
+    expect(selfKid.status).toBe(403);
+    expect(store.screen(B).kid).toBe(false);
 
     const saved = response();
     await handleIntercomApi(
-      request('PUT', '/beacon-api/intercom/pop-in', JSON.stringify({ allowFrom: [A] })),
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ allowPopIn: true, cameraEnabled: true })),
       saved,
-      ctx(store, device, '/beacon-api/intercom/pop-in'),
+      ctx(store, device, '/beacon-api/intercom/settings'),
     );
     expect(saved.status).toBe(200);
-    expect(saved.body).toEqual({ ok: true, deviceId: B, allowFrom: [A] });
-    expect(store.allows(A, B)).toBe(true);
-    expect(store.allows(B, B)).toBe(false);
-
-    const cleared = response();
-    await handleIntercomApi(
-      request('PUT', '/beacon-api/intercom/pop-in', JSON.stringify({ allowFrom: [] })),
-      cleared,
-      ctx(store, device, '/beacon-api/intercom/pop-in'),
-    );
-    expect(cleared.status).toBe(200);
-    expect(store.allows(A, B)).toBe(false);
+    expect(saved.body).toEqual({
+      ok: true,
+      deviceId: B,
+      screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+    });
   });
 
-  it('lets ingress edit a paired device and refuses an unknown target', async () => {
+  it('lets ingress mark a kid screen and refuses a kid screen from editing anyone else', async () => {
     const store = await policy();
+    await store.update(B, { kid: true, allowPopIn: true, cameraEnabled: true });
+    const kid = { ok: true, via: 'session', session: { id: B, kind: 'device' } };
+    const blocked = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, allowPopIn: true })),
+      blocked,
+      ctx(store, kid, '/beacon-api/intercom/settings'),
+    );
+    expect(blocked.status).toBe(403);
+    expect(store.screen(A).allowPopIn).toBe(false);
+
+    const peek = response();
+    await handleIntercomApi(
+      request('GET', `/beacon-api/intercom/config?deviceId=${A}`),
+      peek,
+      ctx(store, kid, `/beacon-api/intercom/config?deviceId=${A}`),
+    );
+    expect(peek.status).toBe(403);
+
+    const clearOwn = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ kid: false })),
+      clearOwn,
+      ctx(store, kid, '/beacon-api/intercom/settings'),
+    );
+    expect(clearOwn.status).toBe(403);
+    expect(store.screen(B).kid).toBe(true);
+
     const ingress = { ok: true, via: 'ingress', session: null };
     const missing = response();
     await handleIntercomApi(
-      request('PUT', '/beacon-api/intercom/pop-in', JSON.stringify({ deviceId: 'c'.repeat(32), allowFrom: [A] })),
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: 'c'.repeat(32), kid: true })),
       missing,
-      ctx(store, ingress, '/beacon-api/intercom/pop-in'),
+      ctx(store, ingress, '/beacon-api/intercom/settings'),
     );
     expect(missing.status).toBe(404);
 
-    const saved = response();
+    const marked = response();
     await handleIntercomApi(
-      request('PUT', '/beacon-api/intercom/pop-in', JSON.stringify({ deviceId: B, allowFrom: [A] })),
-      saved,
-      ctx(store, ingress, '/beacon-api/intercom/pop-in'),
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: A, kid: true })),
+      marked,
+      ctx(store, ingress, '/beacon-api/intercom/settings'),
     );
-    expect(saved.status).toBe(200);
-    expect(store.allows(A, B)).toBe(true);
+    expect(marked.status).toBe(200);
+    expect(store.screen(A).kid).toBe(true);
 
     const read = response();
     await handleIntercomApi(
-      request('GET', `/beacon-api/intercom/config?deviceId=${B}`),
+      request('GET', `/beacon-api/intercom/config?deviceId=${A}`),
       read,
-      ctx(store, ingress, `/beacon-api/intercom/config?deviceId=${B}`),
+      ctx(store, ingress, `/beacon-api/intercom/config?deviceId=${A}`),
     );
-    expect(read.body).toMatchObject({ deviceId: B, popInAllowFrom: [A] });
+    expect(read.body).toMatchObject({
+      deviceId: A,
+      canEditOthers: true,
+      screen: { kid: true, allowPopIn: false, cameraEnabled: false },
+    });
   });
 });

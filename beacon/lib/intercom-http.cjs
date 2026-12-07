@@ -1,24 +1,29 @@
 'use strict';
 
 /**
- * Pop In allow-list and STUN config HTTP API.
+ * Per-screen Pop In and Call settings, served by the Beacon add-on.
  *
  * GET  /beacon-api/intercom/config
- * PUT  /beacon-api/intercom/pop-in   { allowFrom: string[], deviceId?: string }
+ * PUT  /beacon-api/intercom/settings
+ *      { deviceId?: string, allowPopIn?: boolean, cameraEnabled?: boolean, kid?: boolean }
  *
- * A paired device reads and writes only its own allow-list. Ingress (the
- * add-on panel) may read or write any paired device. Access tokens get the
- * STUN list and nothing about who may Pop In. The default list is empty.
+ * A paired device reads its own screen. A kid screen cannot read or write
+ * another screen, and cannot change its own kid flag. Any other paired
+ * device, and Home Assistant ingress, can edit a paired screen, including
+ * marking it as a kid screen. Access tokens cannot read or write a screen.
+ *
+ * Defaults are Allow Pop In off, camera off, and not a kid screen.
  */
 
 const { sanitizeStunUrls } = require('./intercom-ice.cjs');
-const { DEVICE_ID_RE, MAX_ALLOW } = require('./intercom-policy.cjs');
+const { DEVICE_ID_RE, SCREEN_KEYS } = require('./intercom-policy.cjs');
 
-const MAX_BODY_BYTES = 8 * 1024;
+const MAX_BODY_BYTES = 4 * 1024;
+const BODY_KEYS = new Set(['deviceId', ...SCREEN_KEYS]);
 
 async function handleIntercomApi(req, res, ctx) {
   const pathname = ctx.pathname;
-  if (pathname !== '/beacon-api/intercom/config' && pathname !== '/beacon-api/intercom/pop-in') {
+  if (pathname !== '/beacon-api/intercom/config' && pathname !== '/beacon-api/intercom/settings') {
     return false;
   }
   if (pathname === '/beacon-api/intercom/config') {
@@ -49,32 +54,40 @@ async function handleGet(req, res, ctx) {
       sendJson(res, 403, { error: 'device_session_required' });
       return;
     }
-    sendJson(res, 200, configBody(ctx, null, null));
+    sendJson(res, 200, configBody(ctx, null, null, false));
+    return;
+  }
+  if (requested && !requestedOk(requested)) {
+    sendJson(res, 400, { error: 'invalid_device' });
     return;
   }
   if (actor.kind === 'device') {
-    if (requested && requested !== actor.id) {
-      sendJson(res, requestedOk(requested) ? 403 : 400, {
-        error: requestedOk(requested) ? 'forbidden' : 'invalid_device',
-      });
+    const targetId = requested || actor.id;
+    if (targetId !== actor.id && ctx.policy.screen(actor.id).kid) {
+      sendJson(res, 403, { error: 'forbidden' });
       return;
     }
-    sendJson(res, 200, configBody(ctx, actor.id, ctx.policy.allowFrom(actor.id)));
+    if (targetId !== actor.id && !ctx.deviceExists(targetId)) {
+      sendJson(res, 404, { error: 'device_not_found' });
+      return;
+    }
+    sendJson(res, 200, configBody(
+      ctx,
+      targetId,
+      ctx.policy.screen(targetId),
+      ctx.policy.screen(actor.id).kid !== true,
+    ));
     return;
   }
   if (!requested) {
-    sendJson(res, 200, configBody(ctx, null, null));
-    return;
-  }
-  if (!requestedOk(requested)) {
-    sendJson(res, 400, { error: 'invalid_device' });
+    sendJson(res, 200, configBody(ctx, null, null, true));
     return;
   }
   if (!ctx.deviceExists(requested)) {
     sendJson(res, 404, { error: 'device_not_found' });
     return;
   }
-  sendJson(res, 200, configBody(ctx, requested, ctx.policy.allowFrom(requested)));
+  sendJson(res, 200, configBody(ctx, requested, ctx.policy.screen(requested), true));
 }
 
 async function handlePut(req, res, ctx) {
@@ -95,11 +108,26 @@ async function handlePut(req, res, ctx) {
     sendJson(res, err && err.code === 'too_large' ? 413 : 400, { error: 'invalid_message' });
     return;
   }
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !Array.isArray(payload.allowFrom)) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     sendJson(res, 400, { error: 'invalid_message' });
     return;
   }
-  if (payload.allowFrom.length > MAX_ALLOW) {
+  for (const key of Object.keys(payload)) {
+    if (!BODY_KEYS.has(key)) {
+      sendJson(res, 400, { error: 'invalid_message' });
+      return;
+    }
+  }
+  const patch = {};
+  for (const key of SCREEN_KEYS) {
+    if (payload[key] === undefined) continue;
+    if (typeof payload[key] !== 'boolean') {
+      sendJson(res, 400, { error: 'invalid_message' });
+      return;
+    }
+    patch[key] = payload[key];
+  }
+  if (Object.keys(patch).length === 0) {
     sendJson(res, 400, { error: 'invalid_message' });
     return;
   }
@@ -107,7 +135,17 @@ async function handlePut(req, res, ctx) {
   let targetId = '';
   if (actor.kind === 'device') {
     targetId = requested || actor.id;
+    if (!requestedOk(targetId)) {
+      sendJson(res, 400, { error: 'invalid_device' });
+      return;
+    }
+    const selfKid = ctx.policy.screen(actor.id).kid === true;
     if (targetId !== actor.id) {
+      if (selfKid) {
+        sendJson(res, 403, { error: 'forbidden' });
+        return;
+      }
+    } else if (Object.prototype.hasOwnProperty.call(patch, 'kid')) {
       sendJson(res, 403, { error: 'forbidden' });
       return;
     }
@@ -118,24 +156,16 @@ async function handlePut(req, res, ctx) {
       return;
     }
   }
-  if (!requestedOk(targetId) || !ctx.deviceExists(targetId)) {
-    sendJson(res, requestedOk(targetId) ? 404 : 400, {
-      error: requestedOk(targetId) ? 'device_not_found' : 'invalid_device',
-    });
+  if (!ctx.deviceExists(targetId)) {
+    sendJson(res, 404, { error: 'device_not_found' });
     return;
   }
-  for (const id of payload.allowFrom) {
-    if (typeof id !== 'string' || !DEVICE_ID_RE.test(id) || id === targetId || !ctx.deviceExists(id)) {
-      sendJson(res, 400, { error: 'invalid_device' });
-      return;
-    }
-  }
-  const saved = await ctx.policy.setAllowFrom(targetId, payload.allowFrom);
+  const saved = await ctx.policy.update(targetId, patch);
   if (!saved.ok) {
     sendJson(res, 400, { error: saved.error || 'invalid_message' });
     return;
   }
-  sendJson(res, 200, { ok: true, deviceId: targetId, allowFrom: saved.allowFrom });
+  sendJson(res, 200, { ok: true, deviceId: targetId, screen: saved.screen });
 }
 
 function classify(auth) {
@@ -146,11 +176,18 @@ function classify(auth) {
   return { kind: 'device', id: auth.session.id };
 }
 
-function configBody(ctx, deviceId, popInAllowFrom) {
+function configBody(ctx, deviceId, screen, canEditOthers) {
   return {
     stunUrls: sanitizeStunUrls(ctx.stunUrls),
     deviceId,
-    popInAllowFrom,
+    screen: screen
+      ? {
+        allowPopIn: screen.allowPopIn === true,
+        cameraEnabled: screen.cameraEnabled === true,
+        kid: screen.kid === true,
+      }
+      : null,
+    canEditOthers: canEditOthers === true,
   };
 }
 

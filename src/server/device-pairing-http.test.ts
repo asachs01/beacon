@@ -204,7 +204,7 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
       '/beacon-auth/access-tokens',
       '/beacon-ws/intercom',
       '/beacon-api/intercom/config',
-      '/beacon-api/intercom/pop-in',
+      '/beacon-api/intercom/settings',
       '/v1/admin',
       '/beacon-export',
       '/.env',

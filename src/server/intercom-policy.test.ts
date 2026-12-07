@@ -6,58 +6,67 @@ import { createPopInPolicy, POLICY_FILE } from '../../lib/intercom-policy.cjs';
 
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
-const C = 'c'.repeat(32);
 
-describe('intercom pop-in allow-list', () => {
-  it('is empty by default, so Pop In is denied', async () => {
+const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false };
+
+describe('intercom per-screen settings', () => {
+  it('defaults to Pop In off, camera off, and not a kid screen', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'beacon-popin-'));
     const policy = createPopInPolicy({ dataDir: dir });
     await policy.load();
-    expect(policy.allows(A, B)).toBe(false);
-    expect(policy.allowFrom(B)).toEqual([]);
+    expect(policy.screen(B)).toEqual(CLOSED);
+    expect(policy.screen('not-a-device')).toEqual(CLOSED);
   });
 
-  it('saves only device ids and forgets a revoked device everywhere', async () => {
+  it('saves only the booleans that differ from the default and forgets a revoked device', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'beacon-popin-'));
     const policy = createPopInPolicy({ dataDir: dir });
     await policy.load();
-    expect(await policy.setAllowFrom(B, [A, A, C])).toEqual({ ok: true, allowFrom: [A, C] });
-    expect(policy.allows(A, B)).toBe(true);
-    expect(policy.allows(C, B)).toBe(true);
-    expect(policy.allows(B, A)).toBe(false);
+    expect(await policy.update(B, { allowPopIn: true, cameraEnabled: true, kid: true })).toEqual({
+      ok: true,
+      screen: { allowPopIn: true, cameraEnabled: true, kid: true },
+    });
+    expect(policy.screen(A)).toEqual(CLOSED);
 
     const raw = await readFile(join(dir, POLICY_FILE), 'utf8');
-    expect(raw).toContain(A);
+    expect(raw).toContain(B);
     expect(raw).not.toContain('sdp');
     expect(raw).not.toContain('candidate');
+    expect(raw).not.toContain(A);
 
     const again = createPopInPolicy({ dataDir: dir });
     await again.load();
-    expect(again.allowFrom(B)).toEqual([A, C]);
+    expect(again.screen(B)).toEqual({ allowPopIn: true, cameraEnabled: true, kid: true });
 
-    await again.forget(A);
-    expect(again.allows(A, B)).toBe(false);
-    expect(again.allowFrom(B)).toEqual([C]);
     await again.forget(B);
-    expect(again.allowFrom(B)).toEqual([]);
+    expect(again.screen(B)).toEqual(CLOSED);
   });
 
-  it('rejects a list that names the device itself or an id that is not a device id', async () => {
+  it('ignores an old allow-list and a damaged file', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'beacon-popin-'));
+    await writeFile(join(dir, POLICY_FILE), JSON.stringify({
+      devices: { [B]: [A], [A]: { allowPopIn: 'yes', cameraEnabled: 1, kid: true } },
+    }));
     const policy = createPopInPolicy({ dataDir: dir });
     await policy.load();
-    expect((await policy.setAllowFrom(B, [B])).ok).toBe(false);
-    expect((await policy.setAllowFrom(B, ['kitchen'])).ok).toBe(false);
-    expect((await policy.setAllowFrom('nope', [A])).ok).toBe(false);
-    expect(policy.allows(A, B)).toBe(false);
-  });
+    expect(policy.screen(B)).toEqual(CLOSED);
+    expect(policy.screen(A).allowPopIn).toBe(false);
+    expect(policy.screen(A).cameraEnabled).toBe(false);
+    expect(policy.screen(A).kid).toBe(true);
 
-  it('fails closed when the file is unreadable', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'beacon-popin-'));
     await writeFile(join(dir, POLICY_FILE), '{');
+    const broken = createPopInPolicy({ dataDir: dir });
+    await broken.load();
+    expect(broken.screen(A)).toEqual(CLOSED);
+  });
+
+  it('rejects a patch that is not booleans for a device id', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'beacon-popin-'));
     const policy = createPopInPolicy({ dataDir: dir });
     await policy.load();
-    expect(policy.allows(A, B)).toBe(false);
-    expect(policy.allowFrom(B)).toEqual([]);
+    expect((await policy.update('kitchen', { allowPopIn: true })).ok).toBe(false);
+    expect((await policy.update(B, { allowPopIn: 'true' })).ok).toBe(false);
+    expect((await policy.update(B, {})).ok).toBe(false);
+    expect(policy.screen(B)).toEqual(CLOSED);
   });
 });

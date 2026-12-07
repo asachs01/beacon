@@ -3,8 +3,8 @@
  *
  * idle → ringing → connecting → in-call → ended
  *
- * A Pop In the callee has allow-listed skips ringing on that device and
- * goes straight to connecting. This module does not touch the camera or
+ * A Pop In the add-on has already authorized skips ringing on that device
+ * and goes straight to connecting. This module does not touch the camera or
  * the microphone. The screen that renders ring, answer, and decline is a
  * later change; nothing in the UI dispatches these events yet.
  *
@@ -152,10 +152,18 @@ export function signalToEvent(message: IntercomServerMessage, localDeviceId: str
     case 'error':
       if (!message.callId) return null;
       if (message.code === 'busy') return { type: 'fail', callId: message.callId, reason: 'busy' };
-      if (message.code === 'target_offline' || message.code === 'invalid_target') {
+      if (message.code === 'target_offline' || message.code === 'invalid_target' || message.code === 'unknown_device') {
         return { type: 'fail', callId: message.callId, reason: 'unavailable' };
       }
-      if (message.code === 'call_id_taken') return { type: 'fail', callId: message.callId, reason: 'rejected' };
+      if (
+        message.code === 'call_id_taken'
+        || message.code === 'kid_cannot_pop_in'
+        || message.code === 'camera_off'
+        || message.code === 'relay_forbidden'
+        || message.code === 'lan_only'
+      ) {
+        return { type: 'fail', callId: message.callId, reason: 'rejected' };
+      }
       return null;
     default:
       return null;

@@ -1,24 +1,45 @@
 'use strict';
 
 /**
- * Per-device Pop In allow-list.
+ * Per-screen Pop In and Call settings, stored on the Beacon add-on.
  *
- * Pop In (auto-connect, like Alexa Drop In) is off until the target device
- * has explicitly listed the caller. An empty list is the default. The list
- * is the camera owner's opt-in: a paired device may edit only its own list.
- * Home Assistant ingress may edit any paired device's list. Access tokens
- * may not edit or read lists.
+ * The add-on is the source of truth. A screen cannot invent these values
+ * in the client. Defaults, until someone saves a change:
+ *   allowPopIn    false  — Pop In is off
+ *   cameraEnabled false  — the privacy switch is closed
+ *   kid           false  — a normal screen, not a kid screen
  *
- * The file stores device ids only. SDP and ICE never belong here.
+ * Camera off blocks Pop In and video even when Allow Pop In is on.
+ * A kid screen may receive a Pop In and may place a Call. It cannot start
+ * a Pop In. That rule is enforced by the signaling hub, not by this file.
+ *
+ * The file stores booleans and device ids only. SDP and ICE never belong here.
  */
 
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 
-const POLICY_FILE = 'intercom-pop-in.json';
+const POLICY_FILE = 'intercom-screens.json';
 const DEVICE_ID_RE = /^[a-f0-9]{32}$/;
-const MAX_ALLOW = 32;
+const SCREEN_KEYS = ['allowPopIn', 'cameraEnabled', 'kid'];
+
+function defaultScreen() {
+  return { allowPopIn: false, cameraEnabled: false, kid: false };
+}
+
+function normalizeScreen(value) {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return {
+    allowPopIn: source.allowPopIn === true,
+    cameraEnabled: source.cameraEnabled === true,
+    kid: source.kid === true,
+  };
+}
+
+function isDefaultScreen(screen) {
+  return screen.allowPopIn === false && screen.cameraEnabled === false && screen.kid === false;
+}
 
 function createPopInPolicy(options = {}) {
   const dataDir = options.dataDir;
@@ -33,80 +54,72 @@ function createPopInPolicy(options = {}) {
         ? parsed.devices
         : {};
       const next = new Map();
-      for (const [id, list] of Object.entries(source)) {
-        const cleaned = cleanList(id, list);
-        if (cleaned.length > 0) next.set(id, cleaned);
+      for (const [id, value] of Object.entries(source)) {
+        if (!DEVICE_ID_RE.test(id)) continue;
+        const screen = readStored(value);
+        if (screen) next.set(id, screen);
       }
       devices = next;
     } catch (err) {
       if (err.code !== 'ENOENT') {
-        console.warn(`[beacon] intercom pop-in list could not be read: ${err.message}`);
+        console.warn(`[beacon] intercom screen settings could not be read: ${err.message}`);
       }
       devices = new Map();
     }
   }
 
-  function allows(callerId, targetId) {
-    const list = devices.get(targetId);
-    return Array.isArray(list) && list.includes(callerId);
+  function screen(deviceId) {
+    if (!DEVICE_ID_RE.test(deviceId || '')) return defaultScreen();
+    const stored = devices.get(deviceId);
+    return stored ? { ...stored } : defaultScreen();
   }
 
-  function allowFrom(targetId) {
-    const list = devices.get(targetId);
-    return list ? list.slice() : [];
-  }
-
-  async function setAllowFrom(targetId, requested) {
-    const cleaned = cleanList(targetId, requested);
-    if (!DEVICE_ID_RE.test(targetId)) return { ok: false, error: 'invalid_device' };
-    if (!Array.isArray(requested)) return { ok: false, error: 'invalid_message' };
-    if (requested.length > MAX_ALLOW) return { ok: false, error: 'invalid_message' };
-    for (const id of requested) {
-      if (typeof id !== 'string' || !DEVICE_ID_RE.test(id) || id === targetId) {
-        return { ok: false, error: 'invalid_device' };
-      }
+  async function update(deviceId, patch) {
+    if (!DEVICE_ID_RE.test(deviceId || '')) return { ok: false, error: 'invalid_device' };
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+      return { ok: false, error: 'invalid_message' };
     }
-    if (cleaned.length === 0) devices.delete(targetId);
-    else devices.set(targetId, cleaned);
+    const next = screen(deviceId);
+    let changed = false;
+    for (const key of SCREEN_KEYS) {
+      if (patch[key] === undefined) continue;
+      if (typeof patch[key] !== 'boolean') return { ok: false, error: 'invalid_message' };
+      next[key] = patch[key];
+      changed = true;
+    }
+    if (!changed) return { ok: false, error: 'invalid_message' };
+    if (isDefaultScreen(next)) devices.delete(deviceId);
+    else devices.set(deviceId, next);
     await save();
-    return { ok: true, allowFrom: cleaned.slice() };
+    return { ok: true, screen: { ...next } };
   }
 
   async function forget(deviceId) {
-    let changed = false;
-    if (devices.delete(deviceId)) changed = true;
-    for (const id of [...devices.keys()]) {
-      const list = devices.get(id) || [];
-      const filtered = list.filter((item) => item !== deviceId);
-      if (filtered.length === list.length) continue;
-      changed = true;
-      if (filtered.length === 0) devices.delete(id);
-      else devices.set(id, filtered);
-    }
-    if (changed) await save();
-  }
-
-  function cleanList(targetId, requested) {
-    if (!DEVICE_ID_RE.test(targetId) || !Array.isArray(requested)) return [];
-    const next = [];
-    for (const id of requested) {
-      if (typeof id !== 'string' || !DEVICE_ID_RE.test(id) || id === targetId || next.includes(id)) continue;
-      next.push(id);
-      if (next.length >= MAX_ALLOW) break;
-    }
-    return next;
+    if (!devices.delete(deviceId)) return;
+    await save();
   }
 
   async function save() {
     const body = { devices: {} };
-    for (const [id, list] of devices) {
-      if (!DEVICE_ID_RE.test(id)) continue;
-      body.devices[id] = list.filter((item) => DEVICE_ID_RE.test(item) && item !== id);
+    for (const [id, value] of devices) {
+      if (!DEVICE_ID_RE.test(id) || isDefaultScreen(value)) continue;
+      body.devices[id] = {
+        allowPopIn: value.allowPopIn === true,
+        cameraEnabled: value.cameraEnabled === true,
+        kid: value.kid === true,
+      };
     }
     await atomicWriteJson(filePath, body);
   }
 
-  return { load, allows, allowFrom, setAllowFrom, forget, filePath };
+  return { load, screen, update, forget, filePath };
+}
+
+function readStored(value) {
+  // An array is the old allow-list shape. It is not a screen record.
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const screen = normalizeScreen(value);
+  return isDefaultScreen(screen) ? null : screen;
 }
 
 async function atomicWriteJson(filePath, value) {
@@ -119,7 +132,9 @@ async function atomicWriteJson(filePath, value) {
 
 module.exports = {
   DEVICE_ID_RE,
-  MAX_ALLOW,
   POLICY_FILE,
+  SCREEN_KEYS,
   createPopInPolicy,
+  defaultScreen,
+  normalizeScreen,
 };
