@@ -15,8 +15,9 @@ Pairing tells Beacon, once, that a screen is one of yours. After that, the scree
 Pair a device if it opens Beacon directly on Beacon's own address and port:
 
 - A **Docker or standalone** install, for example `http://YOUR_DOCKER_HOST:3000`
-- The **native iOS and Android apps**, only when you point them at a Beacon server URL (the built-in dashboard talks to Home Assistant directly and never asks to pair)
 - A Home Assistant add-on where you **mapped the dashboard port** (`3000/tcp`), see [below](#open-the-add-on-without-a-home-assistant-login)
+
+The **Android app** doesn't pair. It connects to Home Assistant directly and doesn't show the add-on's data. Connecting the app to the add-on, with pairing, is coming in [#241](https://github.com/asachs01/beacon/issues/241).
 
 You don't need to pair if you open Beacon from the **Home Assistant sidebar** (ingress). It sits behind your Home Assistant login, so Beacon trusts it. The add-on doesn't publish a port by default, so most add-on setups never see the pairing screen. A wall tablet that loads Beacon through your Home Assistant address, including a Fully Kiosk Browser pointed at the ingress URL, doesn't pair either.
 
@@ -77,7 +78,7 @@ Versions 1.54.0 to 1.54.2 also put Beacon's Home Assistant address (standalone a
 
 ## Each device pairs once
 
-A browser stays paired until you revoke it. The native iOS and Android apps stay paired after you force-quit and reopen them.
+A browser stays paired until you revoke it.
 
 ## See paired devices and revoke one
 
