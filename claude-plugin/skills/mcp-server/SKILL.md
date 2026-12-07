@@ -1,4 +1,5 @@
 ---
+name: mcp-server
 description: >
   Use this skill when connecting to or configuring the Beacon MCP server,
   troubleshooting connection issues, or understanding what tools are available.

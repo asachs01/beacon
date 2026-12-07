@@ -1,4 +1,5 @@
 ---
+name: music
 description: >
   Use this skill when listing Home Assistant media players or controlling
   playback (play, pause, skip, volume) through Beacon.

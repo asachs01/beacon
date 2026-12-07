@@ -1,4 +1,5 @@
 ---
+name: calendar
 description: >
   Use this skill when working with Beacon calendar events — viewing schedules,
   creating events, or understanding how calendars map to family members.

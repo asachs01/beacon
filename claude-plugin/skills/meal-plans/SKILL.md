@@ -1,4 +1,5 @@
 ---
+name: meal-plans
 description: >
   Use this skill when working with meal plans in Beacon — viewing today's menu,
   syncing from AnyList, or managing meal plan data via MCP tools.

@@ -1,4 +1,5 @@
 ---
+name: dashboard
 description: >
   Use this skill when helping users configure or understand the Beacon dashboard
   layout, widgets, and display settings.
