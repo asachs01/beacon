@@ -44,3 +44,9 @@ export const DOCS_REDIRECTS = {
   // a meta-refresh page here; this makes it a real 301.
   '/docs/appearance/fonts/': '/docs/customization/fonts/',
 };
+
+// Top-level folders under src/content/docs/. The old Netlify docs site's
+// catch-all sends /<path> to https://beaconfamily.app/<path> without /docs,
+// so functions/_middleware.js 301s /<section>/... to /docs/<section>/...
+// Keep this in step with the folders in src/content/docs/.
+export const DOCS_SECTIONS = ['getting-started', 'features', 'customization', 'guides', 'reference'];
