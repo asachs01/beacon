@@ -773,6 +773,9 @@ export const nl: Record<TranslationKey, string> = {
   'onboarding.connectionFailed': 'Verbinding mislukt (HTTP {status}). Controleer de URL en probeer opnieuw.',
   'onboarding.notReachable': 'Kan Home Assistant niet bereiken. Controleer de URL en zorg ervoor dat het toegankelijk is.',
   'onboarding.corsBlocked': 'Home Assistant antwoordde maar blokkeerde deze app. Voeg {origin} toe aan cors_allowed_origins onder http: in configuration.yaml en herstart Home Assistant.',
+  'onboarding.corsOrProxy': 'Home Assistant antwoordde, maar de browser kon het antwoord niet lezen. Voeg {origin} toe aan cors_allowed_origins, of stel trusted_proxies in als een proxy het verzoek weigert.',
+  'onboarding.proxyRejected': 'Home Assistant heeft het verzoek geweigerd (HTTP 400). Dit komt meestal door een reverse proxy of Tailscale Serve. Zet use_x_forwarded_for: true en trusted_proxies onder http: in configuration.yaml en herstart Home Assistant.',
+  'onboarding.forbidden': 'Home Assistant weigerde het verzoek (HTTP 403). Dit adres is mogelijk geblokkeerd. Controleer ip_bans.yaml.',
   'onboarding.tokenRequired': 'Voer je toegangstoken in.',
 
   // ---- meals ----

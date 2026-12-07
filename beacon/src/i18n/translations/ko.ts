@@ -773,6 +773,9 @@ export const ko: Record<TranslationKey, string> = {
   'onboarding.connectionFailed': '연결 실패 (HTTP {status}). URL을 확인하고 다시 시도하세요.',
   'onboarding.notReachable': 'Home Assistant에 연결할 수 없습니다. URL을 확인하고 접근 가능한지 확인하세요.',
   'onboarding.corsBlocked': 'Home Assistant가 응답했지만 이 앱을 차단했습니다. configuration.yaml의 http: 아래 cors_allowed_origins에 {origin}을(를) 추가한 뒤 Home Assistant를 다시 시작하세요.',
+  'onboarding.corsOrProxy': 'Home Assistant가 응답했지만 브라우저가 응답을 읽지 못했습니다. cors_allowed_origins에 {origin}을(를) 추가하거나, 프록시가 요청을 거부하면 trusted_proxies를 설정하세요.',
+  'onboarding.proxyRejected': 'Home Assistant가 요청을 거부했습니다(HTTP 400). 보통 리버스 프록시나 Tailscale Serve가 원인입니다. configuration.yaml의 http:에 use_x_forwarded_for: true와 trusted_proxies를 설정한 뒤 Home Assistant를 다시 시작하세요.',
+  'onboarding.forbidden': 'Home Assistant가 요청을 거부했습니다(HTTP 403). 이 주소가 차단되었을 수 있습니다. ip_bans.yaml을 확인하세요.',
   'onboarding.tokenRequired': '액세스 토큰을 입력하세요.',
 
   // ---- meals ----

@@ -773,6 +773,9 @@ export const de: Record<TranslationKey, string> = {
   'onboarding.connectionFailed': 'Verbindung fehlgeschlagen (HTTP {status}). Überprüfe die URL und versuche es erneut.',
   'onboarding.notReachable': 'Home Assistant konnte nicht erreicht werden. Überprüfe die URL und stelle sicher, dass sie erreichbar ist.',
   'onboarding.corsBlocked': 'Home Assistant hat geantwortet, aber diese App blockiert. Füge {origin} unter http: bei cors_allowed_origins in der configuration.yaml hinzu und starte Home Assistant neu.',
+  'onboarding.corsOrProxy': 'Home Assistant hat geantwortet, aber der Browser konnte die Antwort nicht lesen. Füge {origin} zu cors_allowed_origins hinzu oder setze trusted_proxies, wenn ein Proxy die Anfrage ablehnt.',
+  'onboarding.proxyRejected': 'Home Assistant hat die Anfrage abgelehnt (HTTP 400). Das kommt meist von einem Reverse-Proxy oder Tailscale Serve. Setze use_x_forwarded_for: true und trusted_proxies unter http: in der configuration.yaml und starte Home Assistant neu.',
+  'onboarding.forbidden': 'Home Assistant hat die Anfrage abgelehnt (HTTP 403). Diese Adresse ist möglicherweise gesperrt. Prüfe ip_bans.yaml.',
   'onboarding.tokenRequired': 'Bitte gib dein Zugriffstoken ein.',
 
   // ---- meals ----

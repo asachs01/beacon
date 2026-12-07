@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { ArrowRight, Check, ExternalLink, Key, LogIn } from 'lucide-react';
 import beaconLogo from '../assets/beacon-app-icon.svg';
-import { useTranslation } from '../i18n';
+import { useTranslation, type TranslationKey } from '../i18n';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -193,6 +194,32 @@ const styles = {
   } as React.CSSProperties,
 } as const;
 
+type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
+
+// CapacitorHttp uses the native HTTP stack and returns a real status. It does
+// not require plugins.CapacitorHttp.enabled, which would patch window.fetch
+// for the whole app. Leave that flag off.
+async function nativeApiStatus(url: string): Promise<number | null> {
+  try {
+    const response = await CapacitorHttp.get({ url: `${url}/api/` });
+    return typeof response.status === 'number' ? response.status : null;
+  } catch {
+    return null;
+  }
+}
+
+function messageForHttpStatus(status: number, t: Translate): string {
+  // 200/401 only reach here after the WebView fetch threw. The server is up
+  // and the failure is CORS. A status the WebView could read never takes this
+  // branch for those codes: that path treats them as a successful connection.
+  if (status === 200 || status === 401) {
+    return t('onboarding.corsBlocked', { origin: window.location.origin });
+  }
+  if (status === 400) return t('onboarding.proxyRejected');
+  if (status === 403) return t('onboarding.forbidden');
+  return t('onboarding.connectionFailed', { status });
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -230,24 +257,32 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
         setHaUrl(trimmed);
         setStep(3);
       } else {
-        setUrlError(t('onboarding.connectionFailed', { status: response.status }));
+        setUrlError(messageForHttpStatus(response.status, t));
       }
     } catch {
-      // A CORS block and an unreachable host both throw here. An opaque
-      // no-cors request still resolves when the server answered, so we can
-      // tell the user which one it is.
-      let answered = false;
-      try {
-        await fetch(`${trimmed}/api/`, { method: 'HEAD', mode: 'no-cors' });
-        answered = true;
-      } catch {
-        answered = false;
+      // A CORS block and an unreachable host both throw here. So do HTTP
+      // errors that omit CORS headers (proxy 400, IP ban 403, proxy 404/5xx):
+      // the WebView cannot tell them apart.
+      if (Capacitor.isNativePlatform()) {
+        const status = await nativeApiStatus(trimmed);
+        setUrlError(status === null ? t('onboarding.notReachable') : messageForHttpStatus(status, t));
+      } else {
+        // The browser still cannot read the status. An opaque no-cors request
+        // resolves whenever something answered, which is usually CORS or a
+        // proxy rejection.
+        let answered = false;
+        try {
+          await fetch(`${trimmed}/api/`, { method: 'HEAD', mode: 'no-cors' });
+          answered = true;
+        } catch {
+          answered = false;
+        }
+        setUrlError(
+          answered
+            ? t('onboarding.corsOrProxy', { origin: window.location.origin })
+            : t('onboarding.notReachable'),
+        );
       }
-      setUrlError(
-        answered
-          ? t('onboarding.corsBlocked', { origin: window.location.origin })
-          : t('onboarding.notReachable'),
-      );
     } finally {
       setConnecting(false);
     }

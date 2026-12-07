@@ -773,6 +773,9 @@ export const ja: Record<TranslationKey, string> = {
   'onboarding.connectionFailed': '接続に失敗しました（HTTP {status}）。URLを確認して再試行してください。',
   'onboarding.notReachable': 'Home Assistantに到達できませんでした。URLを確認し、アクセス可能であることを確認してください。',
   'onboarding.corsBlocked': 'Home Assistantは応答しましたが、このアプリをブロックしました。configuration.yamlのhttp:にあるcors_allowed_originsに{origin}を追加し、Home Assistantを再起動してください。',
+  'onboarding.corsOrProxy': 'Home Assistantは応答しましたが、ブラウザは応答を読めませんでした。cors_allowed_originsに{origin}を追加するか、プロキシが拒否している場合はtrusted_proxiesを設定してください。',
+  'onboarding.proxyRejected': 'Home Assistantがリクエストを拒否しました（HTTP 400）。多くはリバースプロキシまたはTailscale Serveが原因です。configuration.yamlのhttp:でuse_x_forwarded_for: trueとtrusted_proxiesを設定し、Home Assistantを再起動してください。',
+  'onboarding.forbidden': 'Home Assistantがリクエストを拒否しました（HTTP 403）。このアドレスが禁止されている可能性があります。ip_bans.yamlを確認してください。',
   'onboarding.tokenRequired': 'アクセストークンを入力してください。',
 
   // ---- meals ----

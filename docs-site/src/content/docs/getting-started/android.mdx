@@ -84,7 +84,30 @@ http:
     - https://localhost
 ```
 
-If Home Assistant answers but blocks the app, the setup screen says so and names `cors_allowed_origins`. **Could not reach Home Assistant** means the request got no answer at all. Check the URL, and try the host's IP instead of `homeassistant.local`.
+### When Connect fails
+
+The setup screen names the failure. On the Android app it reads the real HTTP status, so these are separate cases:
+
+- **blocked this app** — Home Assistant answered 200 or 401, and the app could not read that reply. Add the origin the message shows (the Android app uses `https://localhost`) to `cors_allowed_origins`, then restart Home Assistant.
+- **rejected the request (HTTP 400)** — Home Assistant refused the request. This is usually a reverse proxy or Tailscale Serve sending `X-Forwarded-For`. In the `http:` section set `use_x_forwarded_for: true` and list the proxy under `trusted_proxies`, then restart Home Assistant. For Tailscale Serve on the Home Assistant machine, trust loopback and Tailscale's range:
+
+  ```yaml
+  http:
+    use_x_forwarded_for: true
+    trusted_proxies:
+      - 127.0.0.1
+      - 100.64.0.0/10
+    cors_allowed_origins:
+      - https://localhost
+  ```
+
+  `100.64.0.0/10` is Tailscale's address range. A quick check: open the same Home Assistant URL with `/api/` on the end in the phone's browser. HTTP 400 is this proxy rejection, not a missing CORS origin.
+
+- **HTTP 403** — Home Assistant refused the device. It may have banned the address after failed logins. Check `ip_bans.yaml` in the Home Assistant config directory, and the HTTP integration log.
+- **Connection failed (HTTP …)** — Home Assistant answered with another status, such as a 404 or a proxy error page. Check the URL and anything in front of Home Assistant.
+- **Could not reach Home Assistant** — nothing answered. Check the URL, and try the host's IP instead of `homeassistant.local`.
+
+In a browser, Beacon cannot read the status of a blocked reply. That message names both usual causes: add the shown origin to `cors_allowed_origins`, or set `trusted_proxies` when a proxy is rejecting the request.
 
 Older versions of the Android app block plain `http://` Home Assistant URLs, including `http://homeassistant.local:8123` and IP addresses. They show **Could not reach Home Assistant** even when the URL works in the phone's browser. Install the latest APK from the [releases](https://github.com/asachs01/beacon/releases) page. On an older APK, use an `https://` URL such as your Nabu Casa address.
 
