@@ -1,3 +1,10 @@
+## [1.58.1](https://github.com/asachs01/beacon/compare/v1.58.0...v1.58.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **onboarding:** point CORS and proxy help at the HA 2026.8 HTTP settings page ([#229](https://github.com/asachs01/beacon/issues/229)) ([846d25c](https://github.com/asachs01/beacon/commit/846d25c3d9c247826b1d9991884e7f4e972e7603))
+
 # [1.58.0](https://github.com/asachs01/beacon/compare/v1.57.1...v1.58.0) (2026-12-07)
 
 
