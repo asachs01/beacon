@@ -39,6 +39,47 @@ jobs:
       - name: Settings reference is up to date
         run: node scripts/generate-settings-reference.mjs --check
 
+  # Compiles the Capacitor shell, including the WebView camera/mic client.
+  # The signed release APK job only runs after a release and skips when the
+  # keystore secrets are absent, so pull requests would not otherwise compile
+  # Android. Debug signing uses the automatic debug keystore.
+  android-debug:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Capacitor 8 generates JavaVersion.VERSION_21. JDK 17 cannot compile it.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-36 build-tools;35.0.0 build-tools;36.1.0
+
+      - run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Unit-test and assemble debug APK
+        working-directory: android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
+          test -f app/build/outputs/apk/debug/app-debug.apk
+
   docs:
     runs-on: ubuntu-latest
     env:
