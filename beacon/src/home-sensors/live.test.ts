@@ -90,5 +90,9 @@ describe('home sensor live subscription', () => {
     expect(pickHomeSensorSource({ direct: null, proxyMode: false, proxy })).toBeNull();
     expect(proxiedHaSocketUrl({ protocol: 'https:', host: 'ha.local' }, '/api/hassio_ingress/token'))
       .toBe('wss://ha.local/api/hassio_ingress/token/beacon-ws/ha');
+    expect(proxiedHaSocketUrl({ protocol: 'https:', host: 'localhost' }, 'http://homeassistant.local:3000'))
+      .toBe('ws://homeassistant.local:3000/beacon-ws/ha');
+    expect(proxiedHaSocketUrl({ protocol: 'http:', host: 'localhost' }, 'https://beacon.example'))
+      .toBe('wss://beacon.example/beacon-ws/ha');
   });
 });

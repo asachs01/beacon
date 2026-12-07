@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from 'react';
+import { getAddonBaseUrl } from '../api/addon-connection';
 import { getIngressBasePath } from '../utils/ha-env';
 import { saveDeviceSession } from '../api/device-session';
 import { useTranslation } from '../i18n';
 
 interface PairDeviceScreenProps {
   onPaired: () => void;
+  /** Native add-on mode: leave pairing and choose a connection again. */
+  onSwitchMode?: () => void;
 }
 
 /**
  * Shown when Beacon returns 401 {error:'pairing_required'}. The family PIN
  * or the 6-digit pairing code from the add-on log pairs this browser once.
  */
-export function PairDeviceScreen({ onPaired }: PairDeviceScreenProps) {
+export function PairDeviceScreen({ onPaired, onSwitchMode }: PairDeviceScreenProps) {
   const { t } = useTranslation();
   const [secret, setSecret] = useState('');
   const [label, setLabel] = useState('');
@@ -24,7 +27,10 @@ export function PairDeviceScreen({ onPaired }: PairDeviceScreenProps) {
     setBusy(true);
     setError('');
     try {
-      const base = getIngressBasePath();
+      // Native add-on mode stores an absolute base. The browser and ingress
+      // keep the relative ingress path (often empty).
+      const addon = getAddonBaseUrl();
+      const base = addon ? addon.replace(/\/$/, '') : getIngressBasePath();
       const res = await fetch(`${base}/beacon-auth/pair`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -79,6 +85,17 @@ export function PairDeviceScreen({ onPaired }: PairDeviceScreenProps) {
         <button type="submit" className="settings-btn pair-device-submit" disabled={busy || secret.trim() === ''}>
           {busy ? t('pairing.working') : t('pairing.submit')}
         </button>
+        {onSwitchMode && (
+          <button
+            type="button"
+            className="settings-btn"
+            onClick={() => {
+              if (window.confirm(t('settings.about.disconnectConfirm'))) onSwitchMode();
+            }}
+          >
+            {t('settings.about.disconnect')}
+          </button>
+        )}
       </form>
     </div>
   );

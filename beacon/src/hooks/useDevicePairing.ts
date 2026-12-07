@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getAddonBaseUrl } from '../api/addon-connection';
 import { getIngressBasePath } from '../utils/ha-env';
 import { PAIRING_REQUIRED_EVENT } from '../api/device-session';
 
@@ -29,11 +30,13 @@ export function useDevicePairing(enabled: boolean): {
         if (data && typeof data.paired === 'boolean') {
           setStatus(data.paired ? 'ready' : 'required');
         } else {
-          setStatus('ready');
+          // Vite and direct-to-HA have no pairing endpoint. Add-on mode
+          // must not fall through to on-device data when the URL is wrong.
+          setStatus(getAddonBaseUrl() ? 'required' : 'ready');
         }
       })
       .catch(() => {
-        if (!cancelled) setStatus('ready');
+        if (!cancelled) setStatus(getAddonBaseUrl() ? 'required' : 'ready');
       });
 
     function onRequired() {

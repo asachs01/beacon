@@ -65,6 +65,9 @@ import { demoInitialView } from './demo/location';
 import { normalizeNavigateView } from './voice/assist';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
 import { useDevicePairing } from './hooks/useDevicePairing';
+import { clearAddonConnection, getAddonBaseUrl, saveAddonConnection } from './api/addon-connection';
+import { clearDeviceSession } from './api/device-session';
+import { removeSecureItem, StorageKeys } from './api/secure-storage';
 
 function bootLocale(): string {
   try {
@@ -75,6 +78,19 @@ function bootLocale(): string {
   } catch {
     return 'en-US';
   }
+}
+
+/** Drop the stored connection and return to the onboarding choice. */
+async function switchConnectionMode(): Promise<void> {
+  await clearAddonConnection();
+  await clearDeviceSession();
+  await Promise.all([
+    removeSecureItem(StorageKeys.ONBOARDED),
+    removeSecureItem(StorageKeys.HA_URL),
+    removeSecureItem(StorageKeys.HA_TOKEN),
+    removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
+  ]);
+  window.location.reload();
 }
 
 function BootScreen() {
@@ -118,7 +134,10 @@ export function App() {
   if (pairing.status === 'required') {
     return (
       <I18nContext.Provider value={createI18n(bootLocale())}>
-        <PairDeviceScreen onPaired={pairing.markReady} />
+        <PairDeviceScreen
+          onPaired={pairing.markReady}
+          onSwitchMode={getAddonBaseUrl() ? switchConnectionMode : undefined}
+        />
       </I18nContext.Provider>
     );
   }
@@ -721,6 +740,11 @@ function BeaconApp() {
     window.location.reload();
   }, [auth]);
 
+  const handleAddonConnect = useCallback(async (addonUrl: string) => {
+    await saveAddonConnection(addonUrl);
+    window.location.reload();
+  }, []);
+
   const handleOAuthStart = useCallback((haUrl: string) => {
     auth.startOAuth(haUrl);
   }, [auth]);
@@ -792,6 +816,7 @@ function BeaconApp() {
       <OnboardingView
         onComplete={handleOnboardingComplete}
         onOAuthStart={handleOAuthStart}
+        onAddonConnect={handleAddonConnect}
       />
     );
   }
@@ -966,6 +991,8 @@ function BeaconApp() {
             onRemoveMember={removeMember}
             connected={connected}
             haUrl={getConfig().ha_url}
+            addonUrl={getAddonBaseUrl() ?? ''}
+            onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
             calendars={calendars}
             onEnterFocusMode={handleEnterFocusMode}
           />
