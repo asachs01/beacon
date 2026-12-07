@@ -78,11 +78,16 @@ describe('OnboardingView connection test', () => {
   it('names a proxy when the browser can read HTTP 400', async () => {
     stubFetch(async () => new Response(null, { status: 400 }));
     goToUrlStep(HA_URL);
-    await waitFor(() => expect(screen.getByText(/trusted proxies/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/rejected the request \(HTTP 400\)/)).toBeTruthy());
+    expect(screen.getByText(/Tailscale Serve/)).toBeTruthy();
+    expect(screen.getByText(/Trust X-Forwarded-For/)).toBeTruthy();
+    expect(screen.getByText(/use_x_forwarded_for/)).toBeTruthy();
+    expect(screen.getByText(/trusted proxies/)).toBeTruthy();
     expect(screen.getByText(/100\.64\.0\.0\/10/)).toBeTruthy();
     expect(screen.getByText(/Settings > System > Network > HTTP server/)).toBeTruthy();
     expect(nativeGet).not.toHaveBeenCalled();
     expect(screen.queryByText(/CORS allowed origins/)).toBeNull();
+    expect(screen.queryByText(/blocked this app/)).toBeNull();
   });
 
   it('names an IP ban when the browser can read HTTP 403', async () => {
@@ -95,10 +100,13 @@ describe('OnboardingView connection test', () => {
   it('names both CORS and a proxy when the browser cannot read the reply', async () => {
     const fetchMock = opaqueWhenNoCors();
     goToUrlStep(HA_URL);
-    await waitFor(() => expect(screen.getByText(/CORS allowed origins/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/could not read the reply/)).toBeTruthy());
+    expect(screen.getByText(/CORS allowed origins/)).toBeTruthy();
     expect(screen.getByText(/trusted proxies/)).toBeTruthy();
     expect(screen.getByText(/100\.64\.0\.0\/10/)).toBeTruthy();
     expect(screen.getByText(new RegExp(window.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
+    expect(screen.queryByText(/blocked this app/)).toBeNull();
+    expect(screen.queryByText(/use_x_forwarded_for/)).toBeNull();
     expect(fetchMock).toHaveBeenNthCalledWith(1, API_URL, { method: 'GET' });
     expect(fetchMock).toHaveBeenNthCalledWith(2, API_URL, { method: 'GET', mode: 'no-cors' });
     expect(nativeGet).not.toHaveBeenCalled();
@@ -117,10 +125,12 @@ describe('OnboardingView connection test', () => {
   it.each([200, 401])('treats a native %s as a real CORS block', async (status) => {
     const fetchMock = probeReturns(status);
     goToUrlStep(HA_URL);
-    await waitFor(() => expect(screen.getByText(/CORS allowed origins/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/blocked this app/)).toBeTruthy());
+    expect(screen.getByText(/CORS allowed origins/)).toBeTruthy();
     expect(screen.getByText(new RegExp(window.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
     expect(screen.queryByText(/trusted proxies/)).toBeNull();
-    expect(screen.queryByText(/100\.64\.0\.0\/10/)).toBeNull();
+    expect(screen.queryByText(/use_x_forwarded_for/)).toBeNull();
+    expect(screen.queryByText(/could not read the reply/)).toBeNull();
     expect(nativeGet).toHaveBeenCalledWith({ url: API_URL });
     expect(fetchMock).toHaveBeenCalledWith(API_URL, { method: 'GET' });
     expect(fetchMock).not.toHaveBeenCalledWith(API_URL, expect.objectContaining({ mode: 'no-cors' }));
@@ -130,8 +140,10 @@ describe('OnboardingView connection test', () => {
   it('names trusted proxies when the native probe gets HTTP 400', async () => {
     probeReturns(400);
     goToUrlStep(`${HA_URL}/`);
-    await waitFor(() => expect(screen.getByText(/trusted proxies/)).toBeTruthy());
-    expect(screen.getByText(/Tailscale/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/use_x_forwarded_for/)).toBeTruthy());
+    expect(screen.getByText(/Tailscale Serve/)).toBeTruthy();
+    expect(screen.getByText(/Trust X-Forwarded-For/)).toBeTruthy();
+    expect(screen.getByText(/trusted proxies/)).toBeTruthy();
     expect(screen.getByText(/100\.64\.0\.0\/10/)).toBeTruthy();
     expect(screen.getByText(/Settings > System > Network > HTTP server/)).toBeTruthy();
     expect(screen.queryByText(/CORS allowed origins/)).toBeNull();
@@ -152,6 +164,7 @@ describe('OnboardingView connection test', () => {
     await waitFor(() => expect(screen.getByText(/Connection failed \(HTTP 502\)/)).toBeTruthy());
     expect(screen.queryByText(/CORS allowed origins/)).toBeNull();
     expect(screen.queryByText(/trusted proxies/)).toBeNull();
+    expect(screen.queryByText(/use_x_forwarded_for/)).toBeNull();
   });
 
   it('says not reachable when the native probe cannot connect', async () => {

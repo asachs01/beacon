@@ -774,9 +774,9 @@ export const nl: Record<TranslationKey, string> = {
   'onboarding.urlError': 'URL moet beginnen met http:// of https://',
   'onboarding.connectionFailed': 'Verbinding mislukt (HTTP {status}). Controleer de URL en probeer opnieuw.',
   'onboarding.notReachable': 'Kan Home Assistant niet bereiken. Controleer de URL en zorg ervoor dat het toegankelijk is.',
-  'onboarding.corsBlocked': 'In Home Assistant 2026.8 of nieuwer: ga naar Instellingen > Systeem > Netwerk > HTTP-server en voeg {origin} toe aan Toegestane CORS-origins. In oudere versies: voeg het toe onder http: in configuration.yaml.',
-  'onboarding.corsOrProxy': 'In Home Assistant 2026.8 of nieuwer: ga naar Instellingen > Systeem > Netwerk > HTTP-server en voeg {origin} toe aan Toegestane CORS-origins, of het adres van de proxy (100.64.0.0/10 voor Tailscale) aan Vertrouwde proxy’s. In oudere versies: voeg het toe onder http: in configuration.yaml.',
-  'onboarding.proxyRejected': 'In Home Assistant 2026.8 of nieuwer: ga naar Instellingen > Systeem > Netwerk > HTTP-server en voeg het adres van de proxy (100.64.0.0/10 voor Tailscale) toe aan Vertrouwde proxy’s. In oudere versies: voeg het toe onder http: in configuration.yaml.',
+  'onboarding.corsBlocked': 'Home Assistant antwoordde maar blokkeerde deze app. In Home Assistant 2026.8 of nieuwer: ga naar Instellingen > Systeem > Netwerk > HTTP-server en voeg {origin} toe aan Toegestane CORS-origins. In oudere versies: voeg het toe onder http: in configuration.yaml.',
+  'onboarding.corsOrProxy': 'Home Assistant antwoordde, maar de app kon het antwoord niet lezen. In Home Assistant 2026.8 of nieuwer: ga naar Instellingen > Systeem > Netwerk > HTTP-server en voeg {origin} toe aan Toegestane CORS-origins, of het adres van de proxy (100.64.0.0/10 voor Tailscale) aan Vertrouwde proxy’s. In oudere versies: voeg het toe onder http: in configuration.yaml.',
+  'onboarding.proxyRejected': 'Home Assistant heeft het verzoek geweigerd (HTTP 400). Dit komt meestal door een reverse proxy of Tailscale Serve. In Home Assistant 2026.8 of nieuwer: ga naar Instellingen > Systeem > Netwerk > HTTP-server, zet X-Forwarded-For vertrouwen aan en voeg het adres van de proxy (100.64.0.0/10 voor Tailscale) toe aan Vertrouwde proxy’s. In oudere versies: zet use_x_forwarded_for: true en trusted_proxies onder http: in configuration.yaml.',
   'onboarding.forbidden': 'Home Assistant weigerde het verzoek (HTTP 403). Dit adres is mogelijk geblokkeerd. Controleer ip_bans.yaml.',
   'onboarding.tokenRequired': 'Voer je toegangstoken in.',
 
