@@ -24,7 +24,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: '100vh',
+    minHeight: '100dvh',
     background: 'var(--bg-primary)',
     fontFamily: 'var(--font-family-body)',
     padding: 20,
