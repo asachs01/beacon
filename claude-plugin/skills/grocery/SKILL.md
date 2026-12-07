@@ -1,4 +1,5 @@
 ---
+name: grocery
 description: >
   Use this skill when adding to, reading, or checking off Beacon grocery and
   shopping lists through Home Assistant to-do lists, including AnyList lists.

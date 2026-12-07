@@ -1,4 +1,5 @@
 ---
+name: weather
 description: >
   Use this skill when reading current weather through Beacon, or helping with
   the weather widget and the weather_entity setting.

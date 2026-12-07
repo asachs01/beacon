@@ -1,4 +1,5 @@
 ---
+name: chores
 description: >
   Use this skill when creating, managing, or querying family chores in Beacon.
   Covers chore creation with assignments, frequencies, completion limits,
