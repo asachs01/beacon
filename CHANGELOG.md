@@ -1,3 +1,10 @@
+# [1.56.0](https://github.com/asachs01/beacon/compare/v1.55.3...v1.56.0) (2026-12-07)
+
+
+### Features
+
+* **sidebar:** hide unused tabs from Settings > Appearance ([#218](https://github.com/asachs01/beacon/issues/218)) ([9ee71fd](https://github.com/asachs01/beacon/commit/9ee71fd38d0052dc17cce26d2502cb25dae4db73))
+
 ## [1.55.3](https://github.com/asachs01/beacon/compare/v1.55.2...v1.55.3) (2026-12-07)
 
 
