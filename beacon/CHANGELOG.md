@@ -1,3 +1,10 @@
+# [1.57.0](https://github.com/asachs01/beacon/compare/v1.56.1...v1.57.0) (2026-12-07)
+
+
+### Features
+
+* **android:** camera and mic permissions for Pop In and Call ([#201](https://github.com/asachs01/beacon/issues/201)) ([#208](https://github.com/asachs01/beacon/issues/208)) ([c190b0f](https://github.com/asachs01/beacon/commit/c190b0f0c67dfd64fdd2eebf5d81c8cf77e52083))
+
 ## [1.56.1](https://github.com/asachs01/beacon/compare/v1.56.0...v1.56.1) (2026-12-07)
 
 
