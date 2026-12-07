@@ -19,16 +19,16 @@ Beacon supports four approaches for voice and AI control. Choose the one that fi
 
 ## Use Beacon with AI assistants
 
-There are two ways to let an AI assistant work with Beacon: the MCP server, which works with any MCP client, and the Claude Code plugin.
+There are two ways to let an AI assistant work with Beacon: the MCP server, for MCP clients that can send an API key header, such as Claude Code and Cursor, and the Claude Code plugin.
 
 | Route | Works with | What you get |
 |-------|-----------|--------------|
-| [MCP server](#route-1-the-mcp-server-any-mcp-client) | Any MCP client that can reach the server, such as Claude, Cursor, or Home Assistant's Model Context Protocol Client | Beacon's tools for lists, calendar, media, weather, chores and payouts, family members, and meal plans |
+| [MCP server](#route-1-the-mcp-server) | MCP clients that can send an API key header, such as Claude Code and Cursor | Beacon's tools for lists, calendar, media, weather, chores and payouts, family members, and meal plans |
 | [Claude Code plugin](#route-2-the-claude-code-plugin) | Claude Code | The same MCP server, plus slash commands and skills (domain knowledge) |
 
-### Route 1: the MCP server (any MCP client)
+### Route 1: the MCP server
 
-This is the main route. The [MCP server](#mcp-server-for-llm-agents) is a standard [Model Context Protocol](https://modelcontextprotocol.io/) server, so a client you already use can call Beacon's tools without a plugin. Your assistant decides which tools to call, for example "add milk to the grocery list" or "what's for dinner tonight".
+This is the main route. The [MCP server](#mcp-server-for-llm-agents) is a standard [Model Context Protocol](https://modelcontextprotocol.io/) server, so a client you already use can call Beacon's tools without a plugin, as long as it can send Beacon's API key header. Your assistant decides which tools to call, for example "add milk to the grocery list" or "what's for dinner tonight".
 
 1. **Pick a transport.**
    - **Beacon runs as the Home Assistant add-on:** turn on `mcp_enabled`, set a `mcp_api_key` of at least 32 characters, map port 3001/tcp, and restart. See [Option 1](#option-1-home-assistant-add-on-http). MCP is off until you do.
