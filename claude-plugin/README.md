@@ -4,7 +4,7 @@ Control your [Beacon](https://github.com/asachs01/beacon) family dashboard from 
 
 ## What you get
 
-**Skills** — Domain knowledge for chores, calendars, meal plans, dashboard layout, and the MCP server.
+**Skills** — Domain knowledge for chores, calendars, meal plans, grocery lists, music, weather, dashboard layout, and the MCP server.
 
 **Commands:**
 - `/create-chore` — Create a family chore with assignments and payouts
@@ -12,13 +12,14 @@ Control your [Beacon](https://github.com/asachs01/beacon) family dashboard from 
 - `/whats-for-dinner` — Today's meal plan
 - `/chore-status` — Chore completion status and earnings
 
-**17 MCP tools** for lists, calendar, media, weather, chores, family members, and meal plans.
+**MCP tools** for lists, calendar, media, weather, chores and payouts, family members, and meal plans. Ask the server for `tools/list` for the current set.
 
 ## Setup
 
 1. Install the plugin:
    ```
    /plugin marketplace add asachs01/beacon
+   /plugin install beacon@beacon
    ```
 
 2. Set environment variables (or create `.env` from `.env.example`):
@@ -35,4 +36,5 @@ Control your [Beacon](https://github.com/asachs01/beacon) family dashboard from 
 - [Dashboard](https://beaconfamily.app/docs/features/dashboard/)
 - [Chores](https://beaconfamily.app/docs/features/chores/)
 - [Calendar](https://beaconfamily.app/docs/features/calendar/)
+- [Use Beacon with AI assistants](https://beaconfamily.app/docs/reference/ai-integration/#use-beacon-with-ai-assistants) (MCP route and plugin route)
 - [AI Integration](https://beaconfamily.app/docs/reference/ai-integration/)
