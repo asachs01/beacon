@@ -8,10 +8,10 @@ order: 4.7
 
 Pop In and Calls let two paired Beacon screens in your home talk to each other with audio and video. A **Call** rings on the other screen. A **Pop In** connects to a screen that has allowed it.
 
-The settings need Beacon **1.60.0** or later, and Calls need **1.61.0** or later.
+The settings need Beacon **1.60.0** or later, Calls need **1.61.0** or later, and Pop In needs **1.62.0** or later.
 
-:::note[Calls now, Pop In later]
-From Beacon **1.61.0**, you can place a Call from one paired screen to another. It rings on the other screen with **Answer** and **Decline**. Pop In (a chime and a short blurred start) is coming in a later release. Beacon 1.60.0 added only the settings below.
+:::note[Pop In requires Beacon 1.62.0]
+Pop In needs Beacon **1.62.0** or later. Calls work from **1.61.0**, and Beacon 1.60.0 added only the settings below.
 :::
 
 ## Set up a screen
@@ -38,6 +38,19 @@ If a screen's **Camera** setting is off, its calls are audio only, and the call 
 
 Kid screens can place and answer Calls too. They still can't start a Pop In.
 
+## Pop In
+
+A Pop In connects to another paired screen without anyone tapping **Answer**. The screen being popped into plays a short chime, and for about the first 3 seconds it appears blurred to the caller. After that, the video comes through clearly.
+
+- **The blur happens on the screen.** The screen being popped into blurs its own camera before any video leaves it. If a device can't blur, its camera stays off for those first 3 seconds instead.
+- **Anyone there can hang up.** Anyone at the screen being popped into can hang up the whole time. If they hang up during the blurred first few seconds, no clear video is ever sent.
+- **Off by default.** Each screen has to turn on **Allow Pop In** itself. A Pop In to a screen that has it off just rings as a normal Call with **Answer** and **Decline**.
+- **Kid screens** can receive a Pop In but can't start one.
+- **The camera switch wins.** When a screen's **Camera** setting is off, it can't Pop In and won't send video, so a Pop In to it is audio only. A closed physical camera slider or cover always wins too.
+- A red **Camera is live** indicator shows whenever a screen is sending video.
+
+Like Calls, a Pop In stays on your home network between the two paired screens. The add-on only connects them and never relays audio or video.
+
 ## Who can change what
 
 Only the screen itself can turn on its **Allow Pop In** or its **Camera**. Another paired screen, or the Beacon panel in the Home Assistant sidebar, can turn them off, but can't turn them on. On another screen's row, Beacon shows **Only that screen can turn this on. You can turn it off from here.**
@@ -46,7 +59,7 @@ Only paired devices can use Beacon's call signaling. The add-on only connects th
 
 ## Calls stay on your home network
 
-By default, a Call stays on your home network, and the two screens need to reach each other directly. Audio and video go straight between the two paired screens, not through the Beacon server, and Beacon doesn't record calls. There's no new port to open: signaling uses Beacon's existing port, and audio and video use short-lived UDP connections between the two devices.
+By default, a Call or Pop In stays on your home network, and the two screens need to reach each other directly. Audio and video go straight between the two paired screens, not through the Beacon server, and Beacon doesn't record calls. There's no new port to open: signaling uses Beacon's existing port, and audio and video use short-lived UDP connections between the two devices.
 
 ### The `intercom_stun` add-on option
 
