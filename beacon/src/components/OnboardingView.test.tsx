@@ -18,7 +18,7 @@ const API_URL = `${HA_URL}/api/`;
 function goToUrlStep(url: string) {
   render(<OnboardingView onComplete={vi.fn()} />);
   fireEvent.click(screen.getByText('Get Started'));
-  fireEvent.change(screen.getByPlaceholderText('https://homeassistant.local:8123'), {
+  fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:8123'), {
     target: { value: url },
   });
   fireEvent.click(screen.getByText('Connect'));
@@ -84,9 +84,11 @@ describe('OnboardingView connection test', () => {
     expect(screen.getByText(/use_x_forwarded_for/)).toBeTruthy();
     expect(screen.getByText(/trusted proxies/)).toBeTruthy();
     expect(screen.getByText(/100\.64\.0\.0\/10/)).toBeTruthy();
+    expect(screen.getByText(/127\.0\.0\.1/)).toBeTruthy();
     expect(screen.getByText(/Settings > System > Network > HTTP server/)).toBeTruthy();
     expect(nativeGet).not.toHaveBeenCalled();
     expect(screen.queryByText(/CORS allowed origins/)).toBeNull();
+    expect(screen.queryByText(/cors_allowed_origins/)).toBeNull();
     expect(screen.queryByText(/blocked this app/)).toBeNull();
   });
 
@@ -104,9 +106,12 @@ describe('OnboardingView connection test', () => {
     expect(screen.getByText(/CORS allowed origins/)).toBeTruthy();
     expect(screen.getByText(/trusted proxies/)).toBeTruthy();
     expect(screen.getByText(/100\.64\.0\.0\/10/)).toBeTruthy();
+    expect(screen.getByText(/127\.0\.0\.1/)).toBeTruthy();
+    expect(screen.getByText(/Trust X-Forwarded-For/)).toBeTruthy();
+    expect(screen.getByText(/cors_allowed_origins/)).toBeTruthy();
+    expect(screen.getByText(/use_x_forwarded_for/)).toBeTruthy();
     expect(screen.getByText(new RegExp(window.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
     expect(screen.queryByText(/blocked this app/)).toBeNull();
-    expect(screen.queryByText(/use_x_forwarded_for/)).toBeNull();
     expect(fetchMock).toHaveBeenNthCalledWith(1, API_URL, { method: 'GET' });
     expect(fetchMock).toHaveBeenNthCalledWith(2, API_URL, { method: 'GET', mode: 'no-cors' });
     expect(nativeGet).not.toHaveBeenCalled();
@@ -117,6 +122,8 @@ describe('OnboardingView connection test', () => {
     const url = 'http://192.168.1.20:8123';
     goToUrlStep(url);
     await waitFor(() => expect(screen.getByText(/Could not reach Home Assistant/)).toBeTruthy());
+    expect(screen.getByText(/port 80/)).toBeTruthy();
+    expect(screen.getByText(/without :8123/)).toBeTruthy();
     expect(fetchMock).toHaveBeenNthCalledWith(1, `${url}/api/`, { method: 'GET' });
     expect(fetchMock).toHaveBeenNthCalledWith(2, `${url}/api/`, { method: 'GET', mode: 'no-cors' });
     expect(nativeGet).not.toHaveBeenCalled();
@@ -145,8 +152,10 @@ describe('OnboardingView connection test', () => {
     expect(screen.getByText(/Trust X-Forwarded-For/)).toBeTruthy();
     expect(screen.getByText(/trusted proxies/)).toBeTruthy();
     expect(screen.getByText(/100\.64\.0\.0\/10/)).toBeTruthy();
+    expect(screen.getByText(/127\.0\.0\.1/)).toBeTruthy();
     expect(screen.getByText(/Settings > System > Network > HTTP server/)).toBeTruthy();
     expect(screen.queryByText(/CORS allowed origins/)).toBeNull();
+    expect(screen.queryByText(/cors_allowed_origins/)).toBeNull();
     expect(nativeGet).toHaveBeenCalledWith({ url: API_URL });
   });
 
@@ -173,6 +182,8 @@ describe('OnboardingView connection test', () => {
     const fetchMock = browserFetchThrows();
     goToUrlStep(HA_URL);
     await waitFor(() => expect(screen.getByText(/Could not reach Home Assistant/)).toBeTruthy());
+    expect(screen.getByText(/port 80/)).toBeTruthy();
+    expect(screen.getByText(/without :8123/)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(API_URL, { method: 'GET' });
     expect(fetchMock).not.toHaveBeenCalledWith(API_URL, expect.objectContaining({ mode: 'no-cors' }));
     expect(screen.queryByText(/CORS allowed origins/)).toBeNull();
