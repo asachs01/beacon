@@ -1,47 +1,9 @@
 ---
-import { getCollection } from 'astro:content';
+import { getDocsSections } from '@/lib/docs-sections';
 
 const currentPath = Astro.url.pathname;
 
-const docs = await getCollection('docs');
-
-// Section display order and labels
-const SECTION_CONFIG: Record<string, { label: string; order: number }> = {
-  'getting-started': { label: 'Getting Started', order: 1 },
-  'guides': { label: 'Guides', order: 2 },
-  'features': { label: 'Features', order: 3 },
-  'customization': { label: 'Customization', order: 4 },
-  'reference': { label: 'Reference', order: 5 },
-};
-
-// Group docs by their section (first path segment)
-const sections = new Map<string, { label: string; href: string; order: number }[]>();
-for (const doc of docs) {
-  const parts = doc.id.split('/');
-  const sectionKey = parts.length > 1 ? parts[0] : 'general';
-
-  if (!sections.has(sectionKey)) sections.set(sectionKey, []);
-  sections.get(sectionKey)!.push({
-    label: doc.data.title,
-    href: `/docs/${doc.id}/`,
-    order: doc.data.order ?? 0,
-  });
-}
-
-// Sort entries within each section by order field
-for (const [, items] of sections) {
-  items.sort((a, b) => a.order - b.order);
-}
-
-// Build ordered sidebar with section metadata
-const sidebarSections = Array.from(sections.entries())
-  .map(([key, children]) => ({
-    key,
-    label: SECTION_CONFIG[key]?.label ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/-/g, ' '),
-    order: SECTION_CONFIG[key]?.order ?? 99,
-    children,
-  }))
-  .sort((a, b) => a.order - b.order);
+const sidebarSections = await getDocsSections();
 
 function isActive(href?: string): boolean {
   if (!href) return false;

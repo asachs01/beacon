@@ -1,0 +1,39 @@
+---
+import DocsLayout from '@/layouts/DocsLayout.astro';
+import { getDocsSections } from '@/lib/docs-sections';
+
+// Built from the docs content collection, so a new page shows up here as
+// soon as it is added. The section folders (/docs/features/ and so on) 301
+// here; see docs-site/redirects.config.mjs.
+const sections = await getDocsSections();
+---
+
+<DocsLayout
+  title="Beacon documentation"
+  description="Every Beacon docs page in one place: getting started, guides, features, customization and reference."
+  editPath="docs-site/src/pages/docs/index.astro"
+>
+  <h1>Beacon documentation</h1>
+  <p>
+    Beacon is a free, open-source family command center you host yourself, as a Home Assistant
+    add-on, in Docker, or as an iOS or Android app. It can stand in for a Skylight Calendar on a
+    wall tablet. New here? Start with
+    <a href="/docs/getting-started/welcome/">Welcome</a>, then
+    <a href="/docs/getting-started/installation/">Installation</a>.
+  </p>
+
+  {sections.map((section) => (
+    <section id={section.key} class="docs-hub-section">
+      <h2>{section.label}</h2>
+      {section.blurb && <p>{section.blurb}</p>}
+      <ul>
+        {section.children.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+            {item.description && <> — {item.description}</>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</DocsLayout>
