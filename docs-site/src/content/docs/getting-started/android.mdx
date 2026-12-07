@@ -76,10 +76,43 @@ The APK already contains the Beacon UI. On first launch it asks where your data 
 3. Tap **Connect**.
 4. Create a long-lived access token in Home Assistant: open your profile, scroll to **Long-lived access tokens**, and choose **Create Token**. Paste that token into Beacon.
 
-The app page runs from `https://localhost` inside the app, so Home Assistant has to allow that origin. Add it under `http:` in `configuration.yaml`, then restart Home Assistant:
+The app page runs from `https://localhost` inside the app, so Home Assistant has to allow that origin.
+
+**Home Assistant 2026.8 and newer:**
+
+1. Go to **Settings > System > Network**, then find the **HTTP server** section.
+2. Add `https://localhost` to **CORS allowed origins**. Include the scheme.
+3. Save. Saving restarts Home Assistant.
+4. After the restart, confirm the new settings when Home Assistant asks. If you do not confirm them within 5 minutes, Home Assistant goes back to the previous settings.
+
+From 2026.8, Home Assistant imports any `http:` block from `configuration.yaml` once, then ignores it. If you still have one, **Settings > System > Repairs** shows **HTTP YAML configuration is ignored after migration**, and edits to that block do nothing. Check that the imported values are right under **HTTP server**, remove the `http:` block from `configuration.yaml`, and restart Home Assistant.
+
+**Home Assistant 2026.7 and earlier:**
+
+Add the origin under `http:` in `configuration.yaml`, then restart Home Assistant:
 
 ```yaml
 http:
+  cors_allowed_origins:
+    - https://localhost
+```
+
+### Tailscale or a reverse proxy
+
+If Home Assistant sits behind a reverse proxy or Tailscale Serve, it rejects the proxy's requests until it trusts that proxy.
+
+**Home Assistant 2026.8 and newer:** in **Settings > System > Network > HTTP server**, turn on **Trust X-Forwarded-For** and add the proxy to **Trusted proxies**. For Tailscale Serve on the Home Assistant machine, add `127.0.0.1` and `100.64.0.0/10`, Tailscale's address range. Keep `https://localhost` in **CORS allowed origins**. Save, then confirm the settings within 5 minutes after the restart.
+
+When you enter a network range, use the network address (for example `192.168.1.0/24`), not a host address such as `192.168.1.50/24`.
+
+**Home Assistant 2026.7 and earlier:** set the same options under `http:` in `configuration.yaml`, then restart Home Assistant:
+
+```yaml
+http:
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 127.0.0.1
+    - 100.64.0.0/10
   cors_allowed_origins:
     - https://localhost
 ```
@@ -88,26 +121,15 @@ http:
 
 The setup screen names the failure. On the Android app it reads the real HTTP status, so these are separate cases:
 
-- **blocked this app** — Home Assistant answered 200 or 401, and the app could not read that reply. Add the origin the message shows (the Android app uses `https://localhost`) to `cors_allowed_origins`, then restart Home Assistant.
-- **rejected the request (HTTP 400)** — Home Assistant refused the request. This is usually a reverse proxy or Tailscale Serve sending `X-Forwarded-For`. In the `http:` section set `use_x_forwarded_for: true` and list the proxy under `trusted_proxies`, then restart Home Assistant. For Tailscale Serve on the Home Assistant machine, trust loopback and Tailscale's range:
-
-  ```yaml
-  http:
-    use_x_forwarded_for: true
-    trusted_proxies:
-      - 127.0.0.1
-      - 100.64.0.0/10
-    cors_allowed_origins:
-      - https://localhost
-  ```
-
-  `100.64.0.0/10` is Tailscale's address range. A quick check: open the same Home Assistant URL with `/api/` on the end in the phone's browser. HTTP 400 is this proxy rejection, not a missing CORS origin.
-
+- **Add `https://localhost` to the CORS allowed origins** (older builds say **blocked this app**) — Home Assistant answered 200 or 401, and the app could not read that reply. Add the origin the message shows to **CORS allowed origins**, as described above.
+- **Add the proxy's address to trusted proxies** (older builds say **rejected the request (HTTP 400)**) — Home Assistant refused the request. This is usually a reverse proxy or Tailscale Serve sending `X-Forwarded-For`. Turn on **Trust X-Forwarded-For** and add the proxy to **Trusted proxies**, as described in [Tailscale or a reverse proxy](#tailscale-or-a-reverse-proxy). A quick check: open the same Home Assistant URL with `/api/` on the end in the phone's browser. HTTP 400 is this proxy rejection, not a missing CORS origin.
 - **HTTP 403** — Home Assistant refused the device. It may have banned the address after failed logins. Check `ip_bans.yaml` in the Home Assistant config directory, and the HTTP integration log.
 - **Connection failed (HTTP …)** — Home Assistant answered with another status, such as a 404 or a proxy error page. Check the URL and anything in front of Home Assistant.
 - **Could not reach Home Assistant** — nothing answered. Check the URL, and try the host's IP instead of `homeassistant.local`.
 
-In a browser, Beacon cannot read the status of a blocked reply. That message names both usual causes: add the shown origin to `cors_allowed_origins`, or set `trusted_proxies` when a proxy is rejecting the request.
+In a browser, Beacon cannot read the status of a blocked reply. That message names both usual causes: add the shown origin to **CORS allowed origins**, or add the proxy to **Trusted proxies** when a proxy is rejecting the request.
+
+If Home Assistant changes made no difference, open **Settings > System > Repairs**. **HTTP YAML configuration is ignored after migration** means you edited `configuration.yaml` on 2026.8 or newer. Make the change under **Settings > System > Network > HTTP server** instead.
 
 Older versions of the Android app block plain `http://` Home Assistant URLs, including `http://homeassistant.local:8123` and IP addresses. They show **Could not reach Home Assistant** even when the URL works in the phone's browser. Install the latest APK from the [releases](https://github.com/asachs01/beacon/releases) page. On an older APK, use an `https://` URL such as your Nabu Casa address.
 
