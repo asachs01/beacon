@@ -1,3 +1,10 @@
+# [1.62.0](https://github.com/asachs01/beacon/compare/v1.61.0...v1.62.0) (2026-12-07)
+
+
+### Features
+
+* **intercom:** chime and blur Pop In before it connects ([#201](https://github.com/asachs01/beacon/issues/201)) ([#251](https://github.com/asachs01/beacon/issues/251)) ([988a2bc](https://github.com/asachs01/beacon/commit/988a2bc32ecd12c4f7c10cade653aa7cce062539))
+
 # [1.61.0](https://github.com/asachs01/beacon/compare/v1.60.0...v1.61.0) (2026-12-07)
 
 
