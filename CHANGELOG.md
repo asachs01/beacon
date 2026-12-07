@@ -1,3 +1,10 @@
+## [1.58.2](https://github.com/asachs01/beacon/compare/v1.58.1...v1.58.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **android:** stop the WebView collapsing when the keyboard opens ([#238](https://github.com/asachs01/beacon/issues/238)) ([6f23ee1](https://github.com/asachs01/beacon/commit/6f23ee193882e9bace44d104568004a843231b0b))
+
 ## [1.58.1](https://github.com/asachs01/beacon/compare/v1.58.0...v1.58.1) (2026-12-07)
 
 
