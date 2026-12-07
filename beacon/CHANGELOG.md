@@ -1,3 +1,10 @@
+# [1.59.0](https://github.com/asachs01/beacon/compare/v1.58.2...v1.59.0) (2026-12-07)
+
+
+### Features
+
+* **android:** connect the app to the Beacon add-on with device pairing ([#244](https://github.com/asachs01/beacon/issues/244)) ([656586c](https://github.com/asachs01/beacon/commit/656586c6737061496256f9b7e322fe430bb8afec)), closes [#241](https://github.com/asachs01/beacon/issues/241)
+
 ## [1.58.2](https://github.com/asachs01/beacon/compare/v1.58.1...v1.58.2) (2026-12-07)
 
 
