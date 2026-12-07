@@ -8,7 +8,7 @@
  */
 
 import { reduceCall, signalToEvent, initialCallState, type CallState } from './call-state';
-import { callMediaConstraints, outboundIceAllowed } from './ice';
+import { callMediaConstraints, outboundIceAllowed, sanitizeStunUrls } from './ice';
 import type { IceCandidateSignal, IntercomServerMessage } from './messages';
 
 export interface CallPeer {
@@ -196,8 +196,8 @@ export function createCallController(options: {
   function onSignal(message: IntercomServerMessage) {
     if (message.type === 'hello') {
       localDeviceId = message.deviceId;
-      stunUrls = message.stunUrls;
-      allowReflexive = message.stunUrls.length > 0;
+      stunUrls = sanitizeStunUrls(message.stunUrls);
+      allowReflexive = stunUrls.length > 0;
       cameraEnabled = message.screen?.cameraEnabled === true;
       if (!cameraEnabled && localStream) {
         localStream.getVideoTracks().forEach((track) => {

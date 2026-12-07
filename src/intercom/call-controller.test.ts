@@ -257,4 +257,24 @@ describe('LAN call controller', () => {
     open.emitIce(relay);
     expect(open.sent.ice).toEqual([srflx]);
   });
+
+  it('does not treat a TURN URL in hello as permission to send a reflexive candidate', async () => {
+    const srflx: IceCandidateSignal = {
+      candidate: 'candidate:1 1 UDP 1 203.0.113.8 20000 typ srflx',
+      sdpMid: '0',
+      sdpMLineIndex: 0,
+    };
+    const harness = setup(false, ['turn:evil.example:3478', 'turns:evil.example:5349']);
+    harness.controller.onSignal({
+      type: 'invite',
+      callId: 'call-answer1',
+      fromDeviceId: B,
+      fromLabel: 'Den',
+      dropIn: false,
+    });
+    harness.controller.answer();
+    await vi.waitFor(() => expect(harness.createPeer).toHaveBeenCalledWith([]));
+    harness.emitIce(srflx);
+    expect(harness.sent.ice).toEqual([]);
+  });
 });
