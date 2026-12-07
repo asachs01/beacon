@@ -1,0 +1,60 @@
+---
+title: "Pop In and Calls"
+description: "Call between paired Beacon screens on your home network, and set which screens allow Pop In and turn on their camera."
+order: 4.7
+---
+
+# Pop In and Calls
+
+Pop In and Calls let two paired Beacon screens in your home talk to each other with audio and video. A **Call** rings on the other screen. A **Pop In** connects to a screen that has allowed it.
+
+The settings need Beacon **1.60.0** or later, and Calls need **1.61.0** or later.
+
+:::note[Calls now, Pop In later]
+From Beacon **1.61.0**, you can place a Call from one paired screen to another. It rings on the other screen with **Answer** and **Decline**. Pop In (a chime and a short blurred start) is coming in a later release. Beacon 1.60.0 added only the settings below.
+:::
+
+## Set up a screen
+
+Open **Settings → Devices** and find **Pop In and Call**. Each paired screen is listed, and the screen you're using is marked **This screen**. The Beacon add-on stores these settings for each screen.
+
+If you see **Pair this screen with the Beacon add-on to change these settings.**, pair it first. See [Pairing a device](/docs/getting-started/pairing/).
+
+- **Allow Pop In** is off on every screen until that screen turns it on.
+- **Camera** is off by default. While it's off, that screen can't Pop In and can't send video, even if **Allow Pop In** is on. On a Portal, a closed physical camera slider still blocks the camera.
+- **Kid screen** marks a screen as a kid screen. A kid screen can receive a Pop In and can place a Call, but it can't start a Pop In, and it can't change this setting itself. Another paired screen, or the Beacon panel in the Home Assistant sidebar, sets it.
+
+## Make a call
+
+Both screens need to be paired with the Beacon add-on.
+
+1. Tap **Call** in the bottom-right corner of the screen.
+2. Under **Call a screen**, choose the screen you want. If no other screen is paired, Beacon says **No other paired screens.** Choose **Cancel** to go back.
+3. The other screen rings and shows who's calling, with **Answer** and **Decline**. While it rings, your screen shows **Hang up** in case you want to stop.
+
+On both screens, the camera and microphone stay off until someone taps **Answer**. If the other side taps **Decline**, they never turn on. During the call, use **Mute** (or **Unmute**) and **Hang up**. Either side can hang up at any time.
+
+If a screen's **Camera** setting is off, its calls are audio only, and the call shows **Camera is off. This call is audio only.** A closed physical camera slider always wins over the setting.
+
+Kid screens can place and answer Calls too. They still can't start a Pop In.
+
+## Who can change what
+
+Only the screen itself can turn on its **Allow Pop In** or its **Camera**. Another paired screen, or the Beacon panel in the Home Assistant sidebar, can turn them off, but can't turn them on. On another screen's row, Beacon shows **Only that screen can turn this on. You can turn it off from here.**
+
+Only paired devices can use Beacon's call signaling. The add-on only connects the two screens. It never relays audio or video. The add-on itself checks that a kid screen doesn't start a Pop In.
+
+## Calls stay on your home network
+
+By default, a Call stays on your home network, and the two screens need to reach each other directly. Audio and video go straight between the two paired screens, not through the Beacon server, and Beacon doesn't record calls. There's no new port to open: signaling uses Beacon's existing port, and audio and video use short-lived UDP connections between the two devices.
+
+### The `intercom_stun` add-on option
+
+The add-on has an optional `intercom_stun` setting, empty by default. Leave it empty unless calls fail across VLANs, or because the browser hides local addresses (mDNS `.local` candidates). In that case, enter one or more STUN URLs, separated by commas, each starting with `stun:`.
+
+Beacon never uses a TURN relay. A public STUN server can see the public address of each screen. See the [settings reference](/docs/reference/settings/).
+
+## Related
+
+- [Pairing a device](/docs/getting-started/pairing/)
+- [Kid Display](/docs/features/kid-display/)
