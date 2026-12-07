@@ -50,4 +50,37 @@ describe('LAN peer connection', () => {
     expect(offer).toBe('v=0');
     peer.close();
   });
+
+  it('swaps the outgoing video track with replaceTrack', async () => {
+    class FakeStream {
+      private tracks: unknown[] = [];
+      addTrack(track: unknown) { this.tracks.push(track); }
+      getTracks() { return this.tracks; }
+    }
+    vi.stubGlobal('MediaStream', FakeStream);
+    const replaced: unknown[] = [];
+    const sender = {
+      replaceTrack: async (track: unknown) => {
+        replaced.push(track);
+      },
+    };
+    class FakePeer {
+      onicecandidate: ((event: { candidate: RTCIceCandidate | null }) => void) | null = null;
+      ontrack: ((event: RTCTrackEvent) => void) | null = null;
+      addTrack() { return sender; }
+      close() {}
+      async createOffer() { return { type: 'offer', sdp: 'v=0' }; }
+      async setLocalDescription() {}
+      async createAnswer() { return { type: 'answer', sdp: 'v=0' }; }
+      async setRemoteDescription() {}
+      async addIceCandidate() {}
+    }
+    const peer = createLanPeer([], FakePeer as unknown as typeof RTCPeerConnection);
+    const canvas = { kind: 'video' } as MediaStreamTrack;
+    const camera = { kind: 'video' } as MediaStreamTrack;
+    peer.addTrack(canvas, new FakeStream() as unknown as MediaStream);
+    await peer.replaceTrack(camera);
+    expect(replaced).toEqual([camera]);
+    peer.close();
+  });
 });

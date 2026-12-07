@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { IntercomCall, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
@@ -32,7 +32,12 @@ function services(options: {
   invite?: SignalingClient['invite'];
   accept?: SignalingClient['accept'];
   decline?: SignalingClient['decline'];
+  hangup?: SignalingClient['hangup'];
   rooms?: Array<{ id: string; label: string }>;
+  createPeer?: IntercomServices['createPeer'];
+  schedule?: IntercomServices['schedule'];
+  playChime?: IntercomServices['playChime'];
+  openOutgoingPreview?: IntercomServices['openOutgoingPreview'];
 }): IntercomServices {
   return {
     connect(onMessage) {
@@ -41,10 +46,13 @@ function services(options: {
         invite: options.invite,
         accept: options.accept,
         decline: options.decline,
+        hangup: options.hangup,
       }));
     },
-    createPeer: () => ({
+    createPeer: options.createPeer ?? (() => ({
       addStream() {},
+      addTrack() {},
+      async replaceTrack() {},
       async createOffer() { return 'offer'; },
       async createAnswer() { return 'answer'; },
       async setRemoteDescription() {},
@@ -52,7 +60,10 @@ function services(options: {
       onIceCandidate() {},
       onRemoteStream() {},
       close() {},
-    }),
+    })),
+    schedule: options.schedule,
+    playChime: options.playChime,
+    openOutgoingPreview: options.openOutgoingPreview,
     getUserMedia: options.getUserMedia ?? vi.fn(async () => {
       throw new Error('camera should stay closed');
     }),
@@ -157,6 +168,195 @@ describe('Call screen', () => {
     expect(invite).toHaveBeenCalledWith(expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/), B, false);
     expect(await screen.findByRole('heading', { name: 'Calling Den' })).toBeInTheDocument();
     expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it('shows an incoming Pop In and swaps to the camera only after the preview', async () => {
+    const user = userEvent.setup();
+    const playChime = vi.fn();
+    const hangup = vi.fn(() => true);
+    const scheduled: Array<{ fn: () => void | Promise<void>; ms: number }> = [];
+    const added: MediaStreamTrack[] = [];
+    const replaced: MediaStreamTrack[] = [];
+    const camera = { kind: 'video', enabled: true, readyState: 'live', stop: vi.fn() } as unknown as MediaStreamTrack;
+    const canvas = { kind: 'video', enabled: true, readyState: 'live', stop: vi.fn() } as unknown as MediaStreamTrack;
+    const mic = { kind: 'audio', enabled: true, readyState: 'live', stop: vi.fn() } as unknown as MediaStreamTrack;
+    const local = {
+      getTracks: () => [camera, mic],
+      getAudioTracks: () => [mic],
+      getVideoTracks: () => [camera],
+    } as unknown as MediaStream;
+    const remote = { id: 'remote' } as MediaStream;
+    render(<IntercomCall services={services({
+      playChime,
+      hangup,
+      schedule(fn, ms) { scheduled.push({ fn, ms }); },
+      openOutgoingPreview(track) {
+        return {
+          track: canvas,
+          camera: track,
+          mode: 'canvas',
+          releasePreview() {},
+          stop() { track.stop(); },
+        };
+      },
+      getUserMedia: vi.fn(async () => local),
+      createPeer: () => ({
+        addStream() {},
+        addTrack(track: MediaStreamTrack) { added.push(track); },
+        async replaceTrack(track: MediaStreamTrack) { replaced.push(track); },
+        async createOffer() { return 'offer'; },
+        async createAnswer() { return 'answer'; },
+        async setRemoteDescription() {},
+        async addIceCandidate() {},
+        onIceCandidate() {},
+        onRemoteStream(handler) { handler(remote); },
+        close() {},
+      }),
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+        });
+        onMessage({
+          type: 'invite',
+          callId: 'call-popin1',
+          fromDeviceId: B,
+          fromLabel: 'Den',
+          dropIn: true,
+        });
+      },
+    })} />);
+
+    expect(await screen.findByRole('heading', { name: 'Den is popping in' })).toBeInTheDocument();
+    expect(playChime).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Answer' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Camera is live');
+    await vi.waitFor(() => expect(added.filter((track) => track.kind === 'video')).toEqual([canvas]));
+    expect(added).not.toContain(camera);
+    expect(replaced).toEqual([]);
+    const shown = await vi.waitFor(() => {
+      const node = document.querySelector('.intercom-stage video:not(.intercom-local)') as HTMLVideoElement | null;
+      expect(node?.srcObject).toBe(remote);
+      return node as HTMLVideoElement;
+    });
+    expect(shown.style.filter).toBe('');
+    expect(scheduled[0]?.ms).toBe(3000);
+
+    await act(async () => {
+      await scheduled[0].fn();
+    });
+    expect(replaced).toEqual([camera]);
+    expect(await screen.findByRole('heading', { name: 'In call with Den' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Camera is live');
+
+    await user.click(screen.getByRole('button', { name: 'Hang up' }));
+    expect(hangup).toHaveBeenCalledWith('call-popin1');
+  });
+
+  it('ends a Pop In during the blurred preview', async () => {
+    const user = userEvent.setup();
+    const hangup = vi.fn(() => true);
+    const scheduled: Array<() => void> = [];
+    render(<IntercomCall services={services({
+      hangup,
+      schedule(fn) { scheduled.push(fn); },
+      getUserMedia: vi.fn(async () => ({
+        getTracks: () => [{ kind: 'audio', enabled: true, readyState: 'live', stop: vi.fn() }],
+        getAudioTracks: () => [{ kind: 'audio', enabled: true, readyState: 'live', stop: vi.fn() }],
+        getVideoTracks: () => [],
+      }) as unknown as MediaStream),
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: true, cameraEnabled: false, kid: false },
+        });
+        onMessage({
+          type: 'invite',
+          callId: 'call-popin1',
+          fromDeviceId: B,
+          fromLabel: 'Den',
+          dropIn: true,
+        });
+      },
+    })} />);
+
+    expect(await screen.findByRole('heading', { name: 'Den is popping in' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hang up' }));
+    expect(hangup).toHaveBeenCalledWith('call-popin1');
+    expect(await screen.findByRole('heading', { name: 'Call ended' })).toBeInTheDocument();
+    scheduled.forEach((fn) => fn());
+    expect(screen.queryByRole('heading', { name: 'In call with Den' })).not.toBeInTheDocument();
+  });
+
+  it('hides Pop In for a kid screen and when the camera is off', async () => {
+    const user = userEvent.setup();
+    const invite = vi.fn(() => true);
+    const { unmount } = render(<IntercomCall services={services({
+      invite,
+      rooms: [{ id: B, label: 'Den' }],
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: true, cameraEnabled: true, kid: true },
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Call' }));
+    expect(await screen.findByRole('button', { name: 'Den' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Pop In/ })).not.toBeInTheDocument();
+    unmount();
+
+    render(<IntercomCall services={services({
+      invite,
+      rooms: [{ id: B, label: 'Den' }],
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: true, cameraEnabled: false, kid: false },
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Call' }));
+    expect(await screen.findByRole('button', { name: 'Den' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Pop In/ })).not.toBeInTheDocument();
+  });
+
+  it('starts a Pop In only from the Pop In button', async () => {
+    const user = userEvent.setup();
+    const invite = vi.fn(() => true);
+    const getUserMedia = vi.fn();
+    render(<IntercomCall services={services({
+      invite,
+      getUserMedia,
+      rooms: [{ id: B, label: 'Den' }],
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Call' }));
+    await user.click(await screen.findByRole('button', { name: 'Pop In Den' }));
+    expect(invite).toHaveBeenCalledWith(expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/), B, true);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(await screen.findByRole('heading', { name: 'Calling Den' })).toBeInTheDocument();
   });
 
   it('lists other paired screens and skips tokens and this screen', () => {
