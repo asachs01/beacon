@@ -3,7 +3,15 @@
 ARG BUILD_FROM=ghcr.io/hassio-addons/base:16.3.2
 
 # ---------- Build stage ----------
-FROM node:20-alpine AS builder
+# dist/ is static files and the only node_modules copied out is ws, which is
+# pure JavaScript (bufferutil and utf-8-validate are optional peers and are
+# not installed; npm ci --ignore-scripts does not compile native addons).
+# Pin this stage to the machine running the build so multi-arch release
+# builds do not run npm under QEMU — that npm ci step hangs. The runtime
+# stage below stays on the target architecture.
+# BUILDPLATFORM is a predefined BuildKit global ARG. Do not redeclare it
+# before this FROM; an empty redeclaration clears the automatic value.
+FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
 
 WORKDIR /app
 COPY package.json package-lock.json* ./

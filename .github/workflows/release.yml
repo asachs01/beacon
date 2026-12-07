@@ -55,6 +55,9 @@ jobs:
     needs: gate
     if: needs.gate.outputs.current == 'true'
     runs-on: ubuntu-latest
+    # Bound the multi-arch image push. A QEMU npm hang used to sit here until
+    # someone cancelled it, and cancel-in-progress is false on release-main.
+    timeout-minutes: 30
     outputs:
       released: ${{ steps.semantic.outputs.released }}
       tag: ${{ steps.semantic.outputs.tag }}
@@ -91,6 +94,7 @@ jobs:
 
       - name: Release
         id: semantic
+        timeout-minutes: 25
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
