@@ -2,17 +2,12 @@
  * Unified read/write helper for Beacon data persistence.
  *
  * Server (/beacon-data/:key) is the source of truth when running as an
- * HA add-on.  localStorage serves as an offline cache and as the primary
- * store during local development (no add-on server).
+ * HA add-on, including the native app paired to that add-on.
+ * localStorage serves as an offline cache and as the primary store during
+ * local development (no add-on server).
  */
 
-function isAddOn(): boolean {
-  return !!window.__BEACON_CONFIG__;
-}
-
-function getIngressBasePath(): string {
-  return window.location.pathname.replace(/\/$/, '');
-}
+import { getIngressBasePath, isAddOn } from '../utils/ha-env';
 
 /**
  * Read from server first, fall back to localStorage.

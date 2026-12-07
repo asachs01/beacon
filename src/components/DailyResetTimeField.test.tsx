@@ -265,3 +265,39 @@ describe('Settings → Family → member PIN', () => {
     expect(onUpdateMember).toHaveBeenCalledWith('ada', expect.objectContaining({ pin: null }));
   });
 });
+
+describe('Settings → About → Beacon add-on', () => {
+  it('shows the connected add-on and disconnects only after confirmation', () => {
+    const onDisconnectAddon = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(
+      <SettingsView
+        settings={settings}
+        onUpdateSettings={() => {}}
+        onResetSettings={() => {}}
+        onExportSettings={() => ''}
+        onImportSettings={() => {}}
+        onClearLocalStorage={() => {}}
+        fontStatus={{ headingFellBack: false, bodyFellBack: false }}
+        members={[]}
+        onAddMember={() => {}}
+        onUpdateMember={() => {}}
+        onRemoveMember={() => {}}
+        connected
+        haUrl="http://homeassistant.local:8123"
+        addonUrl="http://homeassistant.local:3000"
+        onDisconnectAddon={onDisconnectAddon}
+        calendars={[]}
+        onEnterFocusMode={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+    expect(screen.getByText('http://homeassistant.local:3000')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect / switch mode' }));
+    expect(onDisconnectAddon).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect / switch mode' }));
+    expect(onDisconnectAddon).toHaveBeenCalledOnce();
+    confirm.mockRestore();
+  });
+});

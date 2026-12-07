@@ -55,6 +55,7 @@ const {
   readPresentedToken,
   retryAfterSeconds,
 } = require('./lib/device-auth.cjs');
+const { installNativeCors, nativeAppOrigin, nativeCorsHeaders } = require('./lib/native-cors.cjs');
 const { warnIfBrowserTokenSet, buildRuntimeConfig, renderRuntimeConfig } = require('./lib/runtime-config.cjs');
 const { haMediaUpstreamPath, isMediaSourceId, listMediaFolder, openHaWsSession } = require('./lib/ha-media-photos.cjs');
 const {
@@ -1480,6 +1481,16 @@ function handleVoiceFile(req, res, id) {
 
 const server = http.createServer((req, res) => {
   const pathname = (req.url || '/').split('?')[0];
+
+  // The Capacitor shell (https://localhost, capacitor://localhost) calls
+  // this server cross-origin. Preflight has no session token; answer it
+  // before the gate. Any other Origin gets no CORS headers and no *.
+  if (req.method === 'OPTIONS' && nativeAppOrigin(req.headers && req.headers.origin)) {
+    res.writeHead(204, nativeCorsHeaders(req.headers.origin));
+    res.end();
+    return;
+  }
+  installNativeCors(req, res);
 
   // Anything off the public allowlist needs a paired session or access
   // token. Verified ingress (socket peer, add-on mode only) skips that

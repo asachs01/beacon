@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import OnboardingView from './OnboardingView';
 
-const { isNativePlatform, nativeGet } = vi.hoisted(() => ({
+const { isNativePlatform, nativeGet, mixedContent } = vi.hoisted(() => ({
   isNativePlatform: vi.fn(() => false),
   nativeGet: vi.fn(),
+  mixedContent: vi.fn(() => false),
 }));
 
 vi.mock('@capacitor/core', () => ({
@@ -12,16 +13,26 @@ vi.mock('@capacitor/core', () => ({
   CapacitorHttp: { get: nativeGet },
 }));
 
+vi.mock('../api/addon-connection', async () => {
+  const actual = await vi.importActual<typeof import('../api/addon-connection')>('../api/addon-connection');
+  return {
+    ...actual,
+    isMixedContentUrl: (url: string, protocol?: string) => mixedContent(url, protocol),
+  };
+});
+
 const HA_URL = 'http://homeassistant.local:8123';
 const API_URL = `${HA_URL}/api/`;
 
 function goToUrlStep(url: string) {
   render(<OnboardingView onComplete={vi.fn()} />);
-  fireEvent.click(screen.getByText('Get Started'));
+  const direct = screen.queryByRole('button', { name: /Connect directly to Home Assistant/ });
+  if (direct) fireEvent.click(direct);
+  else fireEvent.click(screen.getByText('Get Started'));
   fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:8123'), {
     target: { value: url },
   });
-  fireEvent.click(screen.getByText('Connect'));
+  fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
 }
 
 function stubFetch(impl: (...args: [string, RequestInit?]) => Promise<Response>) {
@@ -54,6 +65,8 @@ describe('OnboardingView connection test', () => {
     isNativePlatform.mockReset();
     isNativePlatform.mockReturnValue(false);
     nativeGet.mockReset();
+    mixedContent.mockReset();
+    mixedContent.mockReturnValue(false);
   });
 
   it.each([401, 200])('reaches authentication when a CORS-enabled GET answers %s', async (status) => {
@@ -187,5 +200,97 @@ describe('OnboardingView connection test', () => {
     expect(fetchMock).toHaveBeenCalledWith(API_URL, { method: 'GET' });
     expect(fetchMock).not.toHaveBeenCalledWith(API_URL, expect.objectContaining({ mode: 'no-cors' }));
     expect(screen.queryByText(/CORS allowed origins/)).toBeNull();
+  });
+});
+
+describe('OnboardingView connection mode', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    isNativePlatform.mockReset();
+    isNativePlatform.mockReturnValue(false);
+    nativeGet.mockReset();
+    mixedContent.mockReset();
+    mixedContent.mockReturnValue(false);
+  });
+
+  it('asks a native install to choose the add-on or direct Home Assistant', () => {
+    isNativePlatform.mockReturnValue(true);
+    render(<OnboardingView onComplete={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /I run the Beacon add-on/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Connect directly to Home Assistant/ })).toBeTruthy();
+    expect(screen.queryByText('Get Started')).toBeNull();
+    expect(screen.queryByPlaceholderText('http://homeassistant.local:8123')).toBeNull();
+  });
+
+  it('keeps the direct Home Assistant steps after that choice', async () => {
+    isNativePlatform.mockReturnValue(true);
+    const fetchMock = stubFetch(async () => new Response(null, { status: 200 }));
+    goToUrlStep(HA_URL);
+    await waitFor(() => expect(screen.getByText('Authentication')).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledWith(API_URL, { method: 'GET' });
+    expect(fetchMock.mock.calls.some((call) => call[1]?.method === 'HEAD')).toBe(false);
+    expect(screen.queryByPlaceholderText('http://homeassistant.local:3000')).toBeNull();
+  });
+
+  it('probes the add-on with GET /health and continues without an HA token', async () => {
+    isNativePlatform.mockReturnValue(true);
+    const onAddonConnect = vi.fn();
+    const fetchMock = stubFetch(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    render(<OnboardingView onComplete={vi.fn()} onAddonConnect={onAddonConnect} />);
+    fireEvent.click(screen.getByRole('button', { name: /I run the Beacon add-on/ }));
+    const url = 'http://homeassistant.local:3000/';
+    fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:3000'), {
+      target: { value: url },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(onAddonConnect).toHaveBeenCalledWith('http://homeassistant.local:3000'));
+    expect(fetchMock).toHaveBeenCalledWith('http://homeassistant.local:3000/health', { method: 'GET' });
+    expect(fetchMock.mock.calls.some((call) => call[1]?.method === 'HEAD')).toBe(false);
+    expect(screen.queryByText('Authentication')).toBeNull();
+    expect(screen.queryByText('Long-lived Access Token')).toBeNull();
+  });
+
+  it('reuses the unreachable probe wording for a dead add-on port', async () => {
+    isNativePlatform.mockReturnValue(true);
+    nativeGet.mockRejectedValue(new Error('network'));
+    stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    render(<OnboardingView onComplete={vi.fn()} onAddonConnect={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /I run the Beacon add-on/ }));
+    fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:3000'), {
+      target: { value: 'http://homeassistant.local:3001' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(screen.getByText(/Could not reach Home Assistant/)).toBeTruthy());
+    expect(screen.getByText(/port 80/)).toBeTruthy();
+    expect(screen.getByText(/without :8123/)).toBeTruthy();
+    expect(nativeGet).toHaveBeenCalledWith({ url: 'http://homeassistant.local:3001/health' });
+  });
+
+  it('reuses the unreachable probe wording when the port answers with 404', async () => {
+    isNativePlatform.mockReturnValue(true);
+    stubFetch(async () => new Response('missing', { status: 404 }));
+    render(<OnboardingView onComplete={vi.fn()} onAddonConnect={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /I run the Beacon add-on/ }));
+    fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:3000'), {
+      target: { value: 'http://homeassistant.local:8123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(screen.getByText(/without :8123/)).toBeTruthy());
+    expect(nativeGet).not.toHaveBeenCalled();
+  });
+
+  it('explains mixed content when an HTTPS app cannot call an HTTP add-on', async () => {
+    isNativePlatform.mockReturnValue(true);
+    mixedContent.mockReturnValue(true);
+    stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    render(<OnboardingView onComplete={vi.fn()} onAddonConnect={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /I run the Beacon add-on/ }));
+    fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:3000'), {
+      target: { value: 'http://homeassistant.local:3000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(screen.getByText(/mixed content/)).toBeTruthy());
+    expect(nativeGet).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Could not reach Home Assistant/)).toBeNull();
   });
 });

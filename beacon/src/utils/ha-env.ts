@@ -1,8 +1,14 @@
 /** Shared environment detection helpers for HA add-on context */
 
-/** Is this running as an HA add-on? (runtime config injected by run.sh) */
+import { getAddonBaseUrl } from '../api/addon-connection';
+
+/**
+ * Is this talking to a Beacon server?
+ * True when the add-on injected runtime config, and when the native app
+ * has stored an add-on base URL.
+ */
 export function isAddOn(): boolean {
-  return !!window.__BEACON_CONFIG__;
+  return !!window.__BEACON_CONFIG__ || getAddonBaseUrl() !== null;
 }
 
 /** Are we running inside HA's ingress proxy? */
@@ -11,12 +17,15 @@ export function isIngress(): boolean {
 }
 
 /**
- * Get the base URL for API calls routed through the ingress proxy.
- * In add-on mode: uses the ingress base path.
- * In standalone mode: uses configured ha_url or current origin.
+ * Base for Beacon API calls.
+ * Native add-on mode: the stored absolute add-on URL.
+ * Ingress: the ingress path prefix.
+ * Otherwise: empty, so callers stay on this origin.
  */
 export function getIngressBasePath(): string {
-  if (isAddOn()) {
+  const addon = getAddonBaseUrl();
+  if (addon) return addon.replace(/\/$/, '');
+  if (window.__BEACON_CONFIG__) {
     return window.location.pathname.replace(/\/$/, '');
   }
   return '';

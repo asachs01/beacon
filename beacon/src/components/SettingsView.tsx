@@ -79,6 +79,9 @@ interface SettingsViewProps {
   // HA connection
   connected: boolean;
   haUrl: string;
+  /** Set when this device is paired to a Beacon add-on. Empty otherwise. */
+  addonUrl?: string;
+  onDisconnectAddon?: () => void;
   // Calendars
   calendars: Array<{ id: string; name: string; color?: string }>;
   // Kid Display
@@ -235,6 +238,8 @@ export function SettingsView({
   onRemoveMember,
   connected,
   haUrl,
+  addonUrl = '',
+  onDisconnectAddon,
   calendars,
   onEnterFocusMode,
 }: SettingsViewProps) {
@@ -2194,6 +2199,25 @@ export function SettingsView({
           <span className="settings-about-label">{t('settings.about.haUrl')}</span>
           <span className="settings-about-value">{haUrl}</span>
         </div>
+        {addonUrl && (
+          <div className="settings-about-row">
+            <span className="settings-about-label">{t('settings.about.addonUrl')}</span>
+            <span className="settings-about-value">{addonUrl}</span>
+          </div>
+        )}
+        {addonUrl && onDisconnectAddon && (
+          <div style={{ padding: '4px 20px 16px' }}>
+            <button
+              type="button"
+              className="settings-btn settings-btn--danger"
+              onClick={() => {
+                if (window.confirm(t('settings.about.disconnectConfirm'))) onDisconnectAddon();
+              }}
+            >
+              {t('settings.about.disconnect')}
+            </button>
+          </div>
+        )}
         <div className="settings-about-row">
           <span className="settings-about-label">{t('settings.about.sourceCode')}</span>
           <span className="settings-about-value">

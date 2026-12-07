@@ -22,6 +22,7 @@ import { initNativeBridge } from './native';
 import { applyStoredTheme } from './hooks/useTheme';
 import { bootstrapStoredFonts } from './fonts/apply';
 import { installDemo } from './demo/install';
+import { loadAddonConnection } from './api/addon-connection';
 import { installDeviceSessionFetch, loadDeviceSession } from './api/device-session';
 
 // Demo builds seed fixtures before the first paint so screenshots are stable.
@@ -37,7 +38,7 @@ bootstrapStoredFonts();
 initNativeBridge();
 installDeviceSessionFetch();
 
-void loadDeviceSession().finally(() => {
+void Promise.all([loadDeviceSession(), loadAddonConnection()]).finally(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

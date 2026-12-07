@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
-import { ArrowRight, Check, ExternalLink, Key, LogIn } from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, Key, LogIn, Server } from 'lucide-react';
 import beaconLogo from '../assets/beacon-app-icon.svg';
+import { isMixedContentUrl } from '../api/addon-connection';
 import { useTranslation, type TranslationKey } from '../i18n';
 
 // ---------------------------------------------------------------------------
@@ -11,9 +12,11 @@ import { useTranslation, type TranslationKey } from '../i18n';
 interface OnboardingViewProps {
   onComplete: (haUrl: string, haToken: string) => void;
   onOAuthStart?: (haUrl: string) => void;
+  /** Native add-on path. The URL has already answered GET /health. */
+  onAddonConnect?: (addonUrl: string) => void;
 }
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2 | 3 | 'addon';
 
 // ---------------------------------------------------------------------------
 // Styles (inline, using CSS custom properties from the app theme)
@@ -199,9 +202,9 @@ type Translate = (key: TranslationKey, vars?: Record<string, string | number>) =
 // CapacitorHttp uses the native HTTP stack and returns a real status. It does
 // not require plugins.CapacitorHttp.enabled, which would patch window.fetch
 // for the whole app. Leave that flag off.
-async function nativeApiStatus(url: string): Promise<number | null> {
+async function nativeApiStatus(url: string, path = '/api/'): Promise<number | null> {
   try {
-    const response = await CapacitorHttp.get({ url: `${url}/api/` });
+    const response = await CapacitorHttp.get({ url: `${url}${path}` });
     return typeof response.status === 'number' ? response.status : null;
   } catch {
     return null;
@@ -224,10 +227,11 @@ function messageForHttpStatus(status: number, t: Translate): string {
 // Component
 // ---------------------------------------------------------------------------
 
-export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingViewProps) {
+export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnect }: OnboardingViewProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>(1);
   const [haUrl, setHaUrl] = useState('');
+  const [addonUrl, setAddonUrl] = useState('');
   const [urlError, setUrlError] = useState('');
   const [connecting, setConnecting] = useState(false);
 
@@ -292,6 +296,55 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
     }
   }, [haUrl, isValidUrl, t]);
 
+  // GET /health, not HEAD. A readable 200 means this URL is Beacon.
+  // Failures reuse the Home Assistant probe messages: unreachable (including
+  // a wrong port), CORS, proxy, and forbidden. Mixed content is the HTTPS
+  // page / HTTP URL case the WebView blocks.
+  const probeAddon = useCallback(async () => {
+    const trimmed = addonUrl.trim().replace(/\/+$/, '');
+    if (!isValidUrl(trimmed)) {
+      setUrlError(t('onboarding.urlError'));
+      return;
+    }
+    setUrlError('');
+    setConnecting(true);
+    const target = `${trimmed}/health`;
+    try {
+      const response = await fetch(target, { method: 'GET' });
+      if (response.ok) {
+        setAddonUrl(trimmed);
+        onAddonConnect?.(trimmed);
+        return;
+      }
+      setUrlError(response.status === 404 ? t('onboarding.notReachable') : messageForHttpStatus(response.status, t));
+    } catch {
+      if (isMixedContentUrl(trimmed)) {
+        setUrlError(t('onboarding.mixedContent'));
+        return;
+      }
+      if (Capacitor.isNativePlatform()) {
+        const status = await nativeApiStatus(trimmed, '/health');
+        if (status === null || status === 404) setUrlError(t('onboarding.notReachable'));
+        else setUrlError(messageForHttpStatus(status, t));
+      } else {
+        let answered = false;
+        try {
+          await fetch(target, { method: 'GET', mode: 'no-cors' });
+          answered = true;
+        } catch {
+          answered = false;
+        }
+        setUrlError(
+          answered
+            ? t('onboarding.corsOrProxy', { origin: window.location.origin })
+            : t('onboarding.notReachable'),
+        );
+      }
+    } finally {
+      setConnecting(false);
+    }
+  }, [addonUrl, isValidUrl, onAddonConnect, t]);
+
   // ---- Complete setup ----
   const handleComplete = useCallback(() => {
     if (!token.trim()) {
@@ -304,18 +357,112 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
 
   // ---- Render steps ----
 
-  const renderStepIndicator = () => (
-    <div style={styles.stepIndicator}>
-      {[1, 2, 3].map((s) => (
-        <div
-          key={s}
-          style={styles.stepDot(s === step, s < step)}
+  const renderStepIndicator = () => {
+    if (step === 'addon') return null;
+    const current = step;
+    return (
+      <div style={styles.stepIndicator}>
+        {[1, 2, 3].map((s) => (
+          <div
+            key={s}
+            style={styles.stepDot(s === current, s < current)}
+          />
+        ))}
+      </div>
+    );
+  };
+
+  const renderModeChoice = () => (
+    <div>
+      <div style={{ textAlign: 'center' }}>
+        <img src={beaconLogo} alt="Beacon" style={styles.logo} />
+        <h1 style={styles.heading}>{t('onboarding.welcome')}</h1>
+        <p style={styles.subtext}>{t('onboarding.chooseDesc')}</p>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <button
+          type="button"
+          style={{ ...styles.card(false), width: '100%', textAlign: 'left', font: 'inherit', color: 'inherit' }}
+          onClick={() => {
+            setUrlError('');
+            setStep('addon');
+          }}
+        >
+          <h2 style={styles.cardTitle}>
+            <Server size={18} color="var(--color-brand-text, var(--accent))" />
+            {t('onboarding.addonChoice')}
+          </h2>
+          <p style={styles.cardDesc}>{t('onboarding.addonChoiceDesc')}</p>
+        </button>
+        <button
+          type="button"
+          style={{ ...styles.card(false), width: '100%', textAlign: 'left', font: 'inherit', color: 'inherit' }}
+          onClick={() => {
+            setUrlError('');
+            setStep(2);
+          }}
+        >
+          <h2 style={styles.cardTitle}>
+            <LogIn size={18} color="var(--color-brand-text, var(--accent))" />
+            {t('onboarding.directChoice')}
+          </h2>
+          <p style={styles.cardDesc}>{t('onboarding.directChoiceDesc')}</p>
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderAddonStep = () => (
+    <div>
+      <h1 style={{ ...styles.heading, textAlign: 'center' }}>{t('onboarding.addonTitle')}</h1>
+      <p style={{ ...styles.subtext, textAlign: 'center' }}>{t('onboarding.addonDesc')}</p>
+      <div style={{ marginBottom: 24 }}>
+        <label style={styles.label}>{t('onboarding.addonUrl')}</label>
+        <input
+          type="url"
+          placeholder={t('onboarding.addonUrlPlaceholder')}
+          value={addonUrl}
+          onChange={(e) => {
+            setAddonUrl(e.target.value);
+            if (urlError) setUrlError('');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void probeAddon();
+          }}
+          style={{
+            ...styles.input,
+            ...(urlError ? styles.inputError : {}),
+          }}
         />
-      ))}
+        {urlError && <p style={styles.errorText}>{urlError}</p>}
+      </div>
+      <button
+        type="button"
+        style={{
+          ...styles.primaryButton,
+          ...(connecting || !addonUrl.trim() ? styles.primaryButtonDisabled : {}),
+        }}
+        disabled={connecting || !addonUrl.trim()}
+        onClick={() => void probeAddon()}
+      >
+        {connecting ? t('onboarding.connecting') : t('onboarding.connect')}
+        {!connecting && <ArrowRight size={18} />}
+      </button>
+      <button
+        type="button"
+        style={{ ...styles.secondaryButton, marginTop: 12 }}
+        onClick={() => {
+          setUrlError('');
+          setStep(1);
+        }}
+      >
+        {t('onboarding.back')}
+      </button>
     </div>
   );
 
   const renderStep1 = () => (
+    Capacitor.isNativePlatform() ? renderModeChoice() : (
     <div style={{ textAlign: 'center' }}>
       <img src={beaconLogo} alt="Beacon" style={styles.logo} />
       <h1 style={styles.heading}>{t('onboarding.welcome')}</h1>
@@ -328,6 +475,7 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
         <ArrowRight size={18} />
       </button>
     </div>
+    )
   );
 
   const renderStep2 = () => (
@@ -468,10 +616,11 @@ export default function OnboardingView({ onComplete, onOAuthStart }: OnboardingV
   return (
     <div style={styles.wrapper}>
       <div style={styles.container}>
-        {renderStepIndicator()}
+        {step !== 'addon' && renderStepIndicator()}
         {step === 1 && renderStep1()}
         {step === 2 && renderStep2()}
         {step === 3 && renderStep3()}
+        {step === 'addon' && renderAddonStep()}
       </div>
     </div>
   );

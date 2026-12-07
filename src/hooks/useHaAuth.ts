@@ -1,6 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
+  ADDON_BASE_URL_KEY,
+  clearAddonConnection,
+  CONNECTION_MODE_KEY,
+  setAddonBaseUrl,
+} from '../api/addon-connection';
+import { clearDeviceSession } from '../api/device-session';
+import {
   getSecureItem,
   setSecureItem,
   removeSecureItem,
@@ -60,15 +67,21 @@ export function useHaAuth() {
 
     async function loadCredentials() {
       try {
-        const [onboarded, haUrl, haToken] = await Promise.all([
+        const [onboarded, haUrl, haToken, mode, addonUrl] = await Promise.all([
           getSecureItem(StorageKeys.ONBOARDED),
           getSecureItem(StorageKeys.HA_URL),
           getSecureItem(StorageKeys.HA_TOKEN),
+          getSecureItem(CONNECTION_MODE_KEY),
+          getSecureItem(ADDON_BASE_URL_KEY),
         ]);
 
         if (cancelled) return;
 
-        const isOnboarded = onboarded === 'true' && !!haToken;
+        const addonMode = mode === 'addon' && !!addonUrl;
+        if (addonMode) setAddonBaseUrl(addonUrl);
+        else setAddonBaseUrl(null);
+
+        const isOnboarded = onboarded === 'true' && (addonMode || !!haToken);
 
         setState({
           isOnboarded,
@@ -96,10 +109,13 @@ export function useHaAuth() {
   const saveManualToken = useCallback(async (haUrl: string, token: string) => {
     const url = normalizeUrl(haUrl);
 
+    await clearAddonConnection();
+    await clearDeviceSession();
     await Promise.all([
       setSecureItem(StorageKeys.HA_URL, url),
       setSecureItem(StorageKeys.HA_TOKEN, token),
       setSecureItem(StorageKeys.ONBOARDED, 'true'),
+      setSecureItem(CONNECTION_MODE_KEY, 'direct'),
       // Clear any stale refresh token from a prior OAuth session
       removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
     ]);
@@ -236,6 +252,8 @@ export function useHaAuth() {
    * Clear all stored credentials and reset state.
    */
   const logout = useCallback(async () => {
+    await clearAddonConnection();
+    await clearDeviceSession();
     await Promise.all([
       removeSecureItem(StorageKeys.HA_URL),
       removeSecureItem(StorageKeys.HA_TOKEN),
