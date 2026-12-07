@@ -318,6 +318,8 @@ export const de: Record<TranslationKey, string> = {
   'settings.appearance.left': 'Links',
   'settings.appearance.right': 'Rechts',
   'settings.appearance.bottom': 'Unten',
+  'settings.appearance.sidebarTabsTitle': 'Tabs der Seitenleiste',
+  'settings.appearance.sidebarTabsDesc': 'Schalte Tabs aus, die du nicht nutzt. Sie werden auf jedem Bildschirm in der Seitenleiste und in der Tab-Leiste des Handys ausgeblendet.',
   'settings.appearance.advancedDashboardLabel': 'Erweiterte Übersicht',
   'settings.appearance.advancedDashboardSublabel': 'Anpassbare Übersichts-Widgets und -Layouts aktivieren',
 

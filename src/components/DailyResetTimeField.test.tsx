@@ -64,6 +64,7 @@ const settings = {
   headingFont: DEFAULT_HEADING_FONT,
   bodyFont: DEFAULT_BODY_FONT,
   sidebarPosition: 'left',
+  hiddenTabs: [],
   defaultCalendarView: 'week',
   defaultCalendar: '',
   permanentlyHiddenCalendars: [],

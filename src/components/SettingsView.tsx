@@ -44,6 +44,7 @@ import { guestPinProblem } from '../display/guest-mode';
 import { familyPinConfigured, normalizePin } from '../display/hidden-gesture';
 import { verifyFamilyPin } from '../api/verify-pin';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
+import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
 import { VoiceSetupSettings } from './VoiceSetupSettings';
 
 // ---------------------------------------------------------------------------
@@ -699,6 +700,32 @@ export function SettingsView({
             onChange={(v) => onUpdateSettings({ sidebarPosition: v })}
           />
         </div>
+      </div>
+
+      <div className="settings-group">
+        <div className="settings-group-title">{t('settings.appearance.sidebarTabsTitle')}</div>
+        <p className="settings-tabs-desc">{t('settings.appearance.sidebarTabsDesc')}</p>
+        {SIDEBAR_TABS.map((item) => {
+          const shown = !settings.hiddenTabs.includes(item.id);
+          const lastShown = shown && settings.hiddenTabs.length >= SIDEBAR_TABS.length - 1;
+          return (
+            <div key={item.id} className="settings-row">
+              <div className="settings-row-label settings-tab-label">
+                {item.icon}
+                <span>{t(item.labelKey)}</span>
+              </div>
+              <Toggle
+                checked={shown}
+                disabled={lastShown}
+                onChange={(show) => {
+                  const next = settings.hiddenTabs.filter((id) => id !== item.id);
+                  if (!show) next.push(item.id);
+                  onUpdateSettings({ hiddenTabs: next });
+                }}
+              />
+            </div>
+          );
+        })}
       </div>
 
       <FontSettings

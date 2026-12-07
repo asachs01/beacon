@@ -318,6 +318,8 @@ export const pt: Record<TranslationKey, string> = {
   'settings.appearance.left': 'Esquerda',
   'settings.appearance.right': 'Direita',
   'settings.appearance.bottom': 'Baixo',
+  'settings.appearance.sidebarTabsTitle': 'Separadores da barra lateral',
+  'settings.appearance.sidebarTabsDesc': 'Desative os separadores que não usa. Ficam ocultos na barra lateral e na barra de separadores do telemóvel, em todos os ecrãs.',
   'settings.appearance.advancedDashboardLabel': 'Painel avançado',
   'settings.appearance.advancedDashboardSublabel': 'Ativa widgets e esquemas de painel personalizáveis',
 

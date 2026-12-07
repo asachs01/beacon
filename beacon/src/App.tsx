@@ -875,6 +875,7 @@ function BeaconApp() {
           onChangeView={handleChangeView}
           position={sidebarPos}
           showSettings={guest.canSee('settings')}
+          hiddenTabs={settings.hiddenTabs}
         />
       )}
 
