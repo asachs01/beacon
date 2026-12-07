@@ -28,6 +28,7 @@ options:
   screen_saver_timeout: 5
   mcp_enabled: false
   mcp_api_key: ""
+  intercom_stun: ""
 schema:
   family_name: str
   ha_token: password
@@ -40,6 +41,7 @@ schema:
   screen_saver_timeout: int
   mcp_enabled: bool
   mcp_api_key: password?
+  intercom_stun: str
 ports:
   3000/tcp: null
   3001/tcp: null

@@ -5,7 +5,8 @@
  * Capacitor webviews do not always keep that cookie, so the pair response
  * also returns the token. Native code stores it with Capacitor Preferences
  * (`beacon_device_session`) and sends it as `Authorization: Bearer` on fetch
- * and as the `session` query on Beacon websockets and same-origin media URLs
+ * and as the `session` query on Beacon websockets (`/beacon-ws/ha`,
+ * `/beacon-ws/intercom`) and same-origin media URLs
  * (image tags cannot set a header). The web app does not put the token in
  * localStorage.
  *
