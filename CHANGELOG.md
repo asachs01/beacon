@@ -1,3 +1,10 @@
+## [1.62.1](https://github.com/asachs01/beacon/compare/v1.62.0...v1.62.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **intercom:** hide the Call button unless a screen can place a call ([#258](https://github.com/asachs01/beacon/issues/258)) ([021fe07](https://github.com/asachs01/beacon/commit/021fe07d7ed2531be28e37052ff8788e0e2ffcfe)), closes [#255](https://github.com/asachs01/beacon/issues/255)
+
 # [1.62.0](https://github.com/asachs01/beacon/compare/v1.61.0...v1.62.0) (2026-12-07)
 
 
