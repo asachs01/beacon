@@ -70,6 +70,8 @@
 
 .focus-body {
   flex: 1;
+  /* Stay the scrollport of the fixed-height column. */
+  min-height: 0;
   overflow-y: auto;
   padding: 24px 32px 40px;
   display: flex;
@@ -85,6 +87,10 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
+  /* overflow: hidden makes the automatic minimum height 0, so this flex
+     item would shrink to the body and clip the list. Keep the card at its
+     content height and let .focus-body scroll. */
+  flex-shrink: 0;
 }
 
 .focus-card--preview {
