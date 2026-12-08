@@ -24,7 +24,8 @@ import { Leaderboard } from './components/Leaderboard';
 import { Sidebar, SidebarView } from './components/Sidebar';
 import { MusicView } from './components/MusicView';
 import { PhotoFrame } from './components/PhotoFrame';
-import { NowPlayingBar } from './components/NowPlayingBar';
+import { PersistentNowPlaying } from './components/NowPlayingBar';
+import { musicFeatureEnabled } from './display/now-playing';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
 import { ScreenSaver } from './components/ScreenSaver';
@@ -262,6 +263,7 @@ function BeaconApp() {
 
   const { weather } = useWeather(client);
   const music = useMusic(client, connected, settings.musicDefaultPlayer);
+  const musicOn = musicFeatureEnabled(settings.hiddenTabs);
   const {
     chores,
     completionsToday,
@@ -1023,7 +1025,7 @@ function BeaconApp() {
           <PhotoFrame
             intervalSeconds={settings.photoInterval}
             photoDirectory={settings.photoDirectory}
-            musicPlayer={music.activePlayer}
+            musicPlayer={musicOn ? music.activePlayer : null}
             onMusicPlay={() => music.activePlayer && music.play(music.activePlayer.entity_id)}
             onMusicPause={() => music.activePlayer && music.pause(music.activePlayer.entity_id)}
             onMusicNext={() => music.activePlayer && music.next(music.activePlayer.entity_id)}
@@ -1177,18 +1179,19 @@ function BeaconApp() {
 
       {/* GroceryView is now rendered as a full view above */}
 
-      {/* Now Playing Bar — shows when music is playing, hidden in photo/music views */}
-      {activeView !== 'music' && activeView !== 'photos' && music.activePlayer?.state === 'playing' && (
-        <NowPlayingBar
-          player={music.activePlayer}
-          onPlay={() => music.play(music.activePlayer!.entity_id)}
-          onPause={() => music.pause(music.activePlayer!.entity_id)}
-          onNext={() => music.next(music.activePlayer!.entity_id)}
-          onPrevious={() => music.previous(music.activePlayer!.entity_id)}
-          onSetVolume={(v) => music.setVolume(v, music.activePlayer!.entity_id)}
-          onExpand={() => setActiveView('music')}
-        />
-      )}
+      {/* Now Playing bar — Music tab on, and a player actually playing.
+          Hidden on the Music and Photos views (Photos has its own overlay). */}
+      <PersistentNowPlaying
+        hiddenTabs={settings.hiddenTabs}
+        activeView={activeView}
+        player={music.activePlayer}
+        onPlay={() => music.play(music.activePlayer!.entity_id)}
+        onPause={() => music.pause(music.activePlayer!.entity_id)}
+        onNext={() => music.next(music.activePlayer!.entity_id)}
+        onPrevious={() => music.previous(music.activePlayer!.entity_id)}
+        onSetVolume={(v) => music.setVolume(v, music.activePlayer!.entity_id)}
+        onExpand={() => setActiveView('music')}
+      />
 
       <IntercomCall />
       {/* Screen saver / dim mode */}

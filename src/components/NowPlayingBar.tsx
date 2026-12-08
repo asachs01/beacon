@@ -10,6 +10,7 @@ import {
 import { MediaPlayer } from '../types/music';
 import { getConfig } from '../config';
 import { useTranslation } from '../i18n';
+import { showNowPlayingBar } from '../display/now-playing';
 
 interface NowPlayingBarProps {
   player: MediaPlayer | null;
@@ -19,6 +20,37 @@ interface NowPlayingBarProps {
   onPrevious: () => void;
   onSetVolume: (level: number) => void;
   onExpand?: () => void;
+}
+
+/** The bar App mounts on every view except Music and Photos. */
+export function PersistentNowPlaying({
+  hiddenTabs,
+  activeView,
+  player,
+  onPlay,
+  onPause,
+  onNext,
+  onPrevious,
+  onSetVolume,
+  onExpand,
+}: NowPlayingBarProps & {
+  hiddenTabs: readonly string[];
+  activeView: string;
+}) {
+  if (!showNowPlayingBar({ hiddenTabs, activeView, playerState: player?.state })) {
+    return null;
+  }
+  return (
+    <NowPlayingBar
+      player={player}
+      onPlay={onPlay}
+      onPause={onPause}
+      onNext={onNext}
+      onPrevious={onPrevious}
+      onSetVolume={onSetVolume}
+      onExpand={onExpand}
+    />
+  );
 }
 
 export function NowPlayingBar({
