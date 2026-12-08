@@ -93,7 +93,7 @@ A volume section at the bottom:
 
 ## Now Playing bar
 
-When music is playing on any media player, a persistent "Now Playing" bar appears at the bottom of the screen. This bar is visible on the Dashboard, Calendar, Chores, and other views — but not on the Music or Photos views.
+When the Music tab is switched on and a media player is playing, a persistent "Now Playing" bar appears at the bottom of the screen. This bar is visible on the Dashboard, Calendar, Chores, and other views — but not on the Music or Photos views. Switch Music off under **Settings → Appearance → Sidebar Tabs** and the bar stays hidden, even if a Home Assistant media player is playing.
 
 The Now Playing bar shows:
 
@@ -106,7 +106,7 @@ The Now Playing bar shows:
 Click on the album art or track info area of the Now Playing bar to open the full Music view.
 
 ### When does the bar appear?
-The bar appears whenever any `media_player.*` entity has a state of `playing`. It disappears when all players are paused, idle, or off.
+The bar appears when the Music tab is on and a `media_player.*` entity has a state of `playing`. It stays hidden when Music is switched off, and it disappears when all players are paused, idle, or off.
 
 ---
 
