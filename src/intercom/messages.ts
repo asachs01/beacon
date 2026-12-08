@@ -11,6 +11,8 @@ export interface IntercomScreen {
   allowPopIn: boolean;
   cameraEnabled: boolean;
   kid: boolean;
+  /** Omitted means on. Only an explicit false hides the Call button. */
+  showCallButton?: boolean;
 }
 
 export interface IceCandidateSignal {

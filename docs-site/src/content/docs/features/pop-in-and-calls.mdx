@@ -22,14 +22,15 @@ If you see **Pair this screen with the Beacon add-on to change these settings.**
 
 - **Allow Pop In** is off on every screen until that screen turns it on.
 - **Camera** is off by default. While it's off, that screen can't Pop In and can't send video, even if **Allow Pop In** is on. On a Portal, a closed physical camera slider still blocks the camera.
+- **Show Call button** is on by default. Turn it off to hide the **Call** button on that screen only. Incoming calls and Pop In still arrive. This screen or another paired screen can turn it either way.
 - **Kid screen** marks a screen as a kid screen. A kid screen can receive a Pop In and can place a Call, but it can't start a Pop In, and it can't change this setting itself. Another paired screen, or the Beacon panel in the Home Assistant sidebar, sets it.
 
 ## Make a call
 
-Both screens need to be paired with the Beacon add-on.
+Both screens need to be paired with the Beacon add-on. The **Call** button shows only on a paired screen that has at least one other paired screen to call, and only while **Show Call button** is on.
 
-1. Tap **Call** in the bottom-right corner of the screen.
-2. Under **Call a screen**, choose the screen you want. If no other screen is paired, Beacon says **No other paired screens.** Choose **Cancel** to go back.
+1. Tap **Call**. On a phone, or whenever the bottom navigation is showing, the button sits just above that bar so it does not cover Settings. On a wider layout with the side navigation, it stays in the bottom-right corner.
+2. Under **Call a screen**, choose the screen you want. Choose **Cancel** to go back.
 3. The other screen rings and shows who's calling, with **Answer** and **Decline**. While it rings, your screen shows **Hang up** in case you want to stop.
 
 On both screens, the camera and microphone stay off until someone taps **Answer**. If the other side taps **Decline**, they never turn on. During the call, use **Mute** (or **Unmute**) and **Hang up**. Either side can hang up at any time.

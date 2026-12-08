@@ -6,7 +6,11 @@ interface ScreenSettings {
   allowPopIn: boolean;
   cameraEnabled: boolean;
   kid: boolean;
+  showCallButton: boolean;
 }
+
+/** Fired after a screen's Pop In and Call settings are saved on the add-on. */
+export const INTERCOM_SCREEN_EVENT = 'beacon-intercom-screen';
 
 interface DeviceRow {
   id: string;
@@ -28,6 +32,7 @@ function asScreen(value: unknown): ScreenSettings {
     allowPopIn: source.allowPopIn === true,
     cameraEnabled: source.cameraEnabled === true,
     kid: source.kid === true,
+    showCallButton: source.showCallButton !== false,
   };
 }
 
@@ -120,6 +125,7 @@ export function IntercomSettings() {
     const screen = asScreen(data.screen);
     setRows((current) => (current || []).map((row) => (row.id === deviceId ? { ...row, screen } : row)));
     setNotice(t('settings.intercom.saved'));
+    window.dispatchEvent(new CustomEvent(INTERCOM_SCREEN_EVENT, { detail: { deviceId, screen } }));
   }
 
   return (
@@ -159,6 +165,12 @@ export function IntercomSettings() {
                 checked={row.screen.cameraEnabled}
                 disabled={!row.current && !row.screen.cameraEnabled}
                 onChange={(cameraEnabled) => { void save(row.id, { cameraEnabled }); }}
+              />
+              <SettingToggle
+                label={t('settings.intercom.showCallButton')}
+                hint={t('settings.intercom.showCallButtonHint')}
+                checked={row.screen.showCallButton}
+                onChange={(showCallButton) => { void save(row.id, { showCallButton }); }}
               />
               {row.current && row.screen.kid && (
                 <p className="settings-section-desc">{t('settings.intercom.kidHint')}</p>

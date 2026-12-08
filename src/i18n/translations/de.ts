@@ -860,6 +860,8 @@ export const de: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': 'Ein gekoppelter Bildschirm verbindet sich nach einem Ton und einer kurzen unscharfen Vorschau. Aus bedeutet, dass der Versuch als normaler Anruf klingelt.',
   'settings.intercom.camera': 'Kamera',
   'settings.intercom.cameraHint': 'Aus blockiert Pop In und Video, auch wenn Pop In zulassen an ist. Ein geschlossener Portal-Kameraschieber blockiert die Kamera weiterhin.',
+  'settings.intercom.showCallButton': 'Anruftaste anzeigen',
+  'settings.intercom.showCallButtonHint': 'Standardmäßig an. Blendet die Anruftaste nur auf diesem Bildschirm aus. Eingehende Anrufe und Pop In funktionieren weiter, wenn dies aus ist.',
   'settings.intercom.remoteOffOnly': 'Nur dieser Bildschirm kann das einschalten. Von hier aus kannst du es ausschalten.',
   'settings.intercom.kid': 'Kinderbildschirm',
   'settings.intercom.kidHint': 'Dieser Bildschirm kann ein Pop In empfangen und einen Anruf starten. Er kann kein Pop In starten und das hier nicht selbst ändern.',

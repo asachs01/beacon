@@ -5,6 +5,16 @@
   bottom: 24px;
 }
 
+/* Inside the dock the button participates in that strip instead of covering the nav. */
+.intercom-dock .intercom-launch,
+.intercom-launch--docked {
+  position: static;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  pointer-events: auto;
+}
+
 .intercom-overlay {
   position: fixed;
   inset: 0;

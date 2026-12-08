@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { IntercomCall, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
+import { IntercomCall, bottomNavInUse, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
 import type { IntercomServerMessage } from '../intercom/messages';
 import type { SignalingClient } from '../intercom/signaling-client';
 
@@ -24,6 +24,13 @@ function client(partial: Partial<SignalingClient> = {}): SignalingClient {
     ice: () => true,
     ...partial,
   };
+}
+
+async function flushIntercom() {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 }
 
 function services(options: {
@@ -357,6 +364,121 @@ describe('Call screen', () => {
     expect(invite).toHaveBeenCalledWith(expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/), B, true);
     expect(getUserMedia).not.toHaveBeenCalled();
     expect(await screen.findByRole('heading', { name: 'Calling Den' })).toBeInTheDocument();
+  });
+
+  function hello(screen: { allowPopIn: boolean; cameraEnabled: boolean; kid: boolean; showCallButton?: boolean } = {
+    allowPopIn: false,
+    cameraEnabled: false,
+    kid: false,
+  }) {
+    return {
+      type: 'hello' as const,
+      deviceId: A,
+      label: 'Kitchen',
+      stunUrls: [] as string[],
+      screen,
+    };
+  }
+
+  it('hides the Call button when this screen is unpaired or has no other paired screen', async () => {
+    const { unmount } = render(<IntercomCall services={services({
+      rooms: [{ id: B, label: 'Den' }],
+    })} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByRole('button', { name: 'Call' })).not.toBeInTheDocument();
+    unmount();
+
+    const loadRooms = vi.fn(async () => [] as Array<{ id: string; label: string }>);
+    render(<IntercomCall services={{
+      ...services({ onConnect(onMessage) { onMessage(hello()); } }),
+      loadRooms,
+    }} />);
+    await flushIntercom();
+    await vi.waitFor(() => expect(loadRooms).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Call' })).not.toBeInTheDocument();
+  });
+
+  it('hides the Call button when Show Call button is off and still accepts a call', async () => {
+    const user = userEvent.setup();
+    const decline = vi.fn(() => true);
+    const loadRooms = vi.fn(async () => [{ id: B, label: 'Den' }]);
+    let incoming: ((message: IntercomServerMessage) => void) | null = null;
+    render(<IntercomCall services={{
+      ...services({
+        decline,
+        onConnect(onMessage) {
+          incoming = onMessage;
+          onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: false }));
+        },
+      }),
+      loadRooms,
+    }} />);
+    await flushIntercom();
+    await vi.waitFor(() => expect(loadRooms).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Call' })).not.toBeInTheDocument();
+    await act(async () => {
+      incoming?.({
+        type: 'invite',
+        callId: 'call-ring01',
+        fromDeviceId: B,
+        fromLabel: 'Den',
+        dropIn: false,
+      });
+    });
+    expect(await screen.findByRole('button', { name: 'Answer' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    expect(decline).toHaveBeenCalledWith('call-ring01');
+  });
+
+  it('shows the Call button when this screen is paired with another screen', async () => {
+    render(<IntercomCall services={services({
+      rooms: [{ id: B, label: 'Den' }],
+      onConnect(onMessage) { onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true })); },
+    })} />);
+    expect(await screen.findByRole('button', { name: 'Call' })).toBeInTheDocument();
+  });
+
+  it('docks the Call button above the bottom nav so it does not cover Settings', async () => {
+    render(
+      <div className="beacon beacon--sidebar-bottom">
+        <div className="intercom-dock" data-intercom-dock="" />
+        <nav className="mobile-tab-bar" aria-label="Main">
+          <button type="button">Settings</button>
+        </nav>
+        <IntercomCall services={services({
+          rooms: [{ id: B, label: 'Den' }],
+          onConnect(onMessage) { onMessage(hello()); },
+        })} />
+      </div>,
+    );
+    await flushIntercom();
+    const nav = document.querySelector('.mobile-tab-bar') as HTMLElement;
+    const dock = document.querySelector('.intercom-dock') as HTMLElement;
+    await vi.waitFor(() => {
+      expect(dock.contains(screen.getByRole('button', { name: 'Call' }))).toBe(true);
+    });
+    const call = screen.getByRole('button', { name: 'Call' });
+    expect(nav.contains(call)).toBe(false);
+    expect(call.className).toContain('intercom-launch--docked');
+    expect(dock.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+  });
+
+  it('does not treat a hidden bottom nav as the layout in use', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<div class="beacon beacon--sidebar-left"><nav class="mobile-tab-bar" style="display:none"></nav></div>';
+    document.body.append(host);
+    expect(bottomNavInUse(document)).toBe(false);
+    host.querySelector('.mobile-tab-bar')!.setAttribute('style', 'display:flex');
+    expect(bottomNavInUse(document)).toBe(true);
+    host.querySelector('.mobile-tab-bar')!.setAttribute('style', 'display:none');
+    host.querySelector('.beacon')!.className = 'beacon beacon--sidebar-bottom';
+    expect(bottomNavInUse(document)).toBe(true);
+    host.querySelector('.beacon')!.className = 'beacon beacon--compact';
+    expect(bottomNavInUse(document)).toBe(true);
+    host.querySelector('.beacon')!.className = 'beacon beacon--kiosk';
+    expect(bottomNavInUse(document)).toBe(false);
+    host.remove();
   });
 
   it('lists other paired screens and skips tokens and this screen', () => {

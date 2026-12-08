@@ -860,6 +860,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': '페어링된 화면은 차임과 짧은 흐린 미리보기 뒤에 연결됩니다. 꺼져 있으면 그 시도는 일반 통화로 울립니다.',
   'settings.intercom.camera': '카메라',
   'settings.intercom.cameraHint': '꺼지면 Pop In 허용이 켜져 있어도 Pop In과 영상이 차단됩니다. Portal의 카메라 가리개도 카메라를 막습니다.',
+  'settings.intercom.showCallButton': '통화 버튼 표시',
+  'settings.intercom.showCallButtonHint': '기본값은 켜짐입니다. 이 화면의 통화 버튼만 숨깁니다. 꺼도 수신 통화와 Pop In은 그대로 동작합니다.',
   'settings.intercom.remoteOffOnly': '켜는 것은 그 화면에서만 할 수 있습니다. 여기서는 끌 수 있습니다.',
   'settings.intercom.kid': '아이 화면',
   'settings.intercom.kidHint': '이 화면은 Pop In을 받을 수 있고 통화를 걸 수 있습니다. Pop In을 시작할 수 없고, 여기서 직접 바꿀 수도 없습니다.',

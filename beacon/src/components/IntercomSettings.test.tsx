@@ -60,6 +60,14 @@ describe('Pop In and Call settings', () => {
     await user.click(kidToggles[0]);
     expect(saved[1]).toEqual({ deviceId: B, kid: true });
     expect(saved[1]).not.toHaveProperty('allowPopIn');
+
+    const showCall = screen.getAllByRole('checkbox', { name: 'Show Call button' });
+    expect(showCall).toHaveLength(2);
+    expect(showCall[0]).toBeChecked();
+    expect(showCall[1]).toBeChecked();
+    expect(showCall[1]).toBeEnabled();
+    await user.click(showCall[0]);
+    expect(saved[2]).toEqual({ deviceId: A, showCallButton: false });
   });
 
   it('does not offer another screen to a kid screen', async () => {
