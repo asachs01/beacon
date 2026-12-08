@@ -43,7 +43,7 @@ Latest release: https://github.com/asachs01/beacon/releases
 - [Kid Display Mode](__SITE_URL__/docs/features/kid-display/): A simplified view for children.
 - [Dashboard](__SITE_URL__/docs/features/dashboard/): The home screen layout.
 - [Family Members](__SITE_URL__/docs/features/family/): People, colors, and calendars.
-- [Music](__SITE_URL__/docs/features/music/): Home Assistant media player controls.
+- [Music](__SITE_URL__/docs/features/music/): Home Assistant media player controls. From [v1.62.3](https://github.com/asachs01/beacon/releases/tag/v1.62.3), the now-playing bar and the photo-frame music overlay appear only when the Music tab is on (Settings → Appearance → Sidebar Tabs) and something is actually playing.
 - [Timer](__SITE_URL__/docs/features/timer/): Named timers.
 - [Notifications](__SITE_URL__/docs/features/notifications/): Notification settings.
 

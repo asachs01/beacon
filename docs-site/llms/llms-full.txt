@@ -149,7 +149,7 @@ A simplified view aimed at children. The docs also cover how to exit it.
 
 - [Dashboard](__SITE_URL__/docs/features/dashboard/): The home screen.
 - [Family Members](__SITE_URL__/docs/features/family/): People, colors, and which calendars belong to whom.
-- [Music](__SITE_URL__/docs/features/music/): Controls for Home Assistant media players.
+- [Music](__SITE_URL__/docs/features/music/): Controls for Home Assistant media players. From [v1.62.3](https://github.com/asachs01/beacon/releases/tag/v1.62.3), the now-playing bar and the photo-frame music overlay appear only when the Music tab is on (Settings → Appearance → Sidebar Tabs) and something is actually playing.
 - [Timer](__SITE_URL__/docs/features/timer/): Named, simultaneous timers.
 - [Notifications](__SITE_URL__/docs/features/notifications/): Notification options.
 
