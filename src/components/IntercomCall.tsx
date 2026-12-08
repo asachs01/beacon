@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getIngressBasePath } from '../utils/ha-env';
 import { useTranslation } from '../i18n';
+import { INTERCOM_SCREEN_EVENT } from './IntercomSettings';
 import { createCallController, type CallController, type CallPeer, type CallSnapshot } from '../intercom/call-controller';
 import { initialCallState } from '../intercom/call-state';
 import { createLanPeer } from '../intercom/lan-peer';
@@ -28,6 +30,39 @@ export function roomsFromDeviceList(devices: unknown): Room[] {
       id: device.id,
       label: device.label || device.id,
     }));
+}
+
+/**
+ * The bottom nav is in use when it is actually shown: Sidebar position
+ * Bottom, compact layout, or the bar's used display (phones). A bar that
+ * is only in the DOM, or a width guess, does not count. Kiosk renders no bar.
+ */
+export function bottomNavInUse(doc: Document = document): boolean {
+  const beacon = doc.querySelector('.beacon');
+  if (!beacon || beacon.classList.contains('beacon--kiosk')) return false;
+  const bar = beacon.querySelector('.mobile-tab-bar');
+  if (!(bar instanceof HTMLElement)) return false;
+  if (beacon.classList.contains('beacon--sidebar-bottom') || beacon.classList.contains('beacon--compact')) {
+    return true;
+  }
+  const display = doc.defaultView?.getComputedStyle(bar).display ?? '';
+  return display !== 'none' && display !== '';
+}
+
+/** Dock above the bottom nav, reusing the slot the sidebar rendered. */
+export function callButtonDock(doc: Document = document): HTMLElement | null {
+  if (!bottomNavInUse(doc)) return null;
+  const beacon = doc.querySelector('.beacon');
+  if (!beacon) return null;
+  const existing = beacon.querySelector('.intercom-dock');
+  if (existing instanceof HTMLElement) return existing;
+  const bar = beacon.querySelector('.mobile-tab-bar');
+  if (!(bar instanceof HTMLElement) || !bar.parentElement) return null;
+  const dock = doc.createElement('div');
+  dock.className = 'intercom-dock';
+  dock.setAttribute('data-intercom-dock', '');
+  bar.parentElement.insertBefore(dock, bar);
+  return dock;
 }
 
 export interface IntercomServices {
@@ -99,6 +134,10 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   const [picker, setPicker] = useState(false);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomsNote, setRoomsNote] = useState('');
+  const [paired, setPaired] = useState(false);
+  const [showCallButton, setShowCallButton] = useState(true);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  const deviceIdRef = useRef('');
 
   useEffect(() => {
     let socket: SignalingClient | null = null;
@@ -131,7 +170,17 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
       },
     });
     setController(call);
-    services.connect((message) => call.onSignal(message)).then((connected) => {
+    services.connect((message) => {
+      if (message.type === 'hello') {
+        const id = typeof message.deviceId === 'string' ? message.deviceId : '';
+        deviceIdRef.current = DEVICE_ID_RE.test(id) ? id : '';
+        if (!stopped) {
+          setPaired(deviceIdRef.current !== '');
+          setShowCallButton(message.screen?.showCallButton !== false);
+        }
+      }
+      call.onSignal(message);
+    }).then((connected) => {
       if (stopped) {
         connected.close();
         return;
@@ -151,6 +200,27 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
     };
   }, [services]);
 
+  useEffect(() => {
+    if (!paired) return undefined;
+    let cancelled = false;
+    services.loadRooms().then((next) => {
+      if (!cancelled) setRooms(next);
+    }).catch(() => {
+      if (!cancelled) setRooms([]);
+    });
+    return () => { cancelled = true; };
+  }, [paired, services]);
+
+  useEffect(() => {
+    function onScreen(event: Event) {
+      const detail = (event as CustomEvent<{ deviceId?: string; screen?: { showCallButton?: boolean } }>).detail;
+      if (!detail || detail.deviceId !== deviceIdRef.current) return;
+      setShowCallButton(detail.screen?.showCallButton !== false);
+    }
+    window.addEventListener(INTERCOM_SCREEN_EVENT, onScreen);
+    return () => window.removeEventListener(INTERCOM_SCREEN_EVENT, onScreen);
+  }, []);
+
   const phase = snapshot.state.phase;
   const incoming = phase === 'ringing' && snapshot.state.role === 'callee';
   const calling = phase === 'ringing' && snapshot.state.role === 'caller';
@@ -158,6 +228,24 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   const live = !snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
   const showOverlay = incoming || calling || preview || live || phase === 'ended';
   const canPopIn = snapshot.cameraEnabled && !snapshot.kid;
+  const showLaunch = paired && showCallButton && rooms.length > 0 && !showOverlay && !picker;
+
+  useLayoutEffect(() => {
+    if (!showLaunch) {
+      setDock(null);
+      return undefined;
+    }
+    const place = () => setDock(callButtonDock(document));
+    place();
+    window.addEventListener('resize', place);
+    const beacon = document.querySelector('.beacon');
+    const observer = beacon ? new MutationObserver(place) : null;
+    if (beacon && observer) observer.observe(beacon, { attributes: true, attributeFilter: ['class'] });
+    return () => {
+      window.removeEventListener('resize', place);
+      observer?.disconnect();
+    };
+  }, [showLaunch]);
 
   async function openPicker() {
     setPicker(true);
@@ -212,13 +300,19 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
     </>
   );
 
+  const launchButton = showLaunch ? (
+    <button
+      type="button"
+      className={`settings-btn settings-btn--primary intercom-launch${dock ? ' intercom-launch--docked' : ''}`}
+      onClick={() => { void openPicker(); }}
+    >
+      {t('intercom.call')}
+    </button>
+  ) : null;
+
   return (
     <>
-      {!showOverlay && !picker && (
-        <button type="button" className="settings-btn settings-btn--primary intercom-launch" onClick={() => { void openPicker(); }}>
-          {t('intercom.call')}
-        </button>
-      )}
+      {launchButton && dock ? createPortal(launchButton, dock) : launchButton}
       {(showOverlay || picker) && (
         <div className="intercom-overlay" role="dialog" aria-modal="true">
           <div className="intercom-card">

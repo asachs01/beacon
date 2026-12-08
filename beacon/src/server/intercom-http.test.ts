@@ -9,7 +9,7 @@ import { createPopInPolicy } from '../../lib/intercom-policy.cjs';
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
 const TOKEN = 'd'.repeat(32);
-const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false };
+const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true };
 
 function response() {
   return {
@@ -125,7 +125,7 @@ describe('intercom screen settings HTTP', () => {
     expect(saved.body).toEqual({
       ok: true,
       deviceId: B,
-      screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+      screen: { allowPopIn: true, cameraEnabled: true, kid: false, showCallButton: true },
     });
   });
 
@@ -264,5 +264,31 @@ describe('intercom screen settings HTTP', () => {
       deviceId: A,
       screen: { allowPopIn: true, cameraEnabled: true, kid: true },
     });
+  });
+
+  it('lets this screen or another screen hide and show the Call button', async () => {
+    const store = await policy();
+    const self = { ok: true, via: 'session', session: { id: B, kind: 'device' } };
+    const hidden = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ showCallButton: false })),
+      hidden,
+      ctx(store, self, '/beacon-api/intercom/settings'),
+    );
+    expect(hidden.status).toBe(200);
+    expect(hidden.body).toMatchObject({
+      deviceId: B,
+      screen: { showCallButton: false, allowPopIn: false, cameraEnabled: false, kid: false },
+    });
+
+    const other = { ok: true, via: 'session', session: { id: A, kind: 'device' } };
+    const shown = response();
+    await handleIntercomApi(
+      request('PUT', '/beacon-api/intercom/settings', JSON.stringify({ deviceId: B, showCallButton: true })),
+      shown,
+      ctx(store, other, '/beacon-api/intercom/settings'),
+    );
+    expect(shown.status).toBe(200);
+    expect(store.screen(B)).toEqual(CLOSED);
   });
 });

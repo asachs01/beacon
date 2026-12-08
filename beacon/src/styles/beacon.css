@@ -207,7 +207,8 @@ a:focus:not(:focus-visible) {
   grid-column: 1;
 }
 
-.beacon--sidebar-bottom .mobile-tab-bar {
+.beacon--sidebar-bottom .mobile-tab-bar,
+.beacon--sidebar-bottom .intercom-dock {
   display: flex;
 }
 
@@ -1810,6 +1811,16 @@ a:focus:not(:focus-visible) {
   padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
 }
 
+/* Empty until a Call button is docked here. Shown with the bottom nav, above it. */
+.intercom-dock {
+  display: none;
+  position: fixed;
+  z-index: 89;
+  right: 16px;
+  bottom: calc(var(--mobile-tab-bar-height, 72px) + 12px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
 .mobile-tab {
   display: flex;
   flex-direction: column;
@@ -1973,7 +1984,8 @@ a:focus:not(:focus-visible) {
   }
 
   /* --- Bottom tab bar: shown here; styles live above so sidebar-bottom works at every width --- */
-  .mobile-tab-bar {
+  .beacon:not(.beacon--kiosk) .mobile-tab-bar,
+  .beacon:not(.beacon--kiosk) .intercom-dock {
     display: flex;
   }
 
@@ -2312,7 +2324,8 @@ a:focus:not(:focus-visible) {
   padding-bottom: var(--mobile-tab-bar-height, 72px);
 }
 
-.beacon--compact .mobile-tab-bar {
+.beacon--compact .mobile-tab-bar,
+.beacon--compact .intercom-dock {
   display: flex;
 }
 

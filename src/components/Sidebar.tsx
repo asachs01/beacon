@@ -123,6 +123,9 @@ export function Sidebar({
         )}
       </nav>
 
+      {/* Slot above the bottom nav. The Call button docks here when this bar is the layout in use. */}
+      <div className="intercom-dock" data-intercom-dock="" />
+
       {/* Mobile bottom tab bar (hidden on desktop via CSS) */}
       <nav className="mobile-tab-bar" aria-label={t('nav.mainNavigation')}>
         {mobileTabItems.map((item) => (

@@ -860,6 +860,8 @@ export const it: Record<TranslationKey, string> = {
   'settings.intercom.allowPopInHint': 'Uno schermo associato si collega dopo un avviso e una breve anteprima sfocata. Se è spento, il tentativo squilla come una chiamata normale.',
   'settings.intercom.camera': 'Fotocamera',
   'settings.intercom.cameraHint': 'Spenta blocca Pop In e il video, anche se Consenti Pop In è attivo. La levetta fisica del Portal blocca comunque la fotocamera.',
+  'settings.intercom.showCallButton': 'Mostra pulsante Chiama',
+  'settings.intercom.showCallButtonHint': 'Attivo per impostazione predefinita. Nasconde il pulsante Chiama solo su questo schermo. Le chiamate in arrivo e Pop In funzionano ancora quando è spento.',
   'settings.intercom.remoteOffOnly': 'Solo quello schermo può attivarlo. Da qui puoi disattivarlo.',
   'settings.intercom.kid': 'Schermo bambino',
   'settings.intercom.kidHint': 'Questo schermo può ricevere un Pop In e fare una chiamata. Non può avviare un Pop In e non può cambiare questa impostazione da solo.',
