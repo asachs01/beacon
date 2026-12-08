@@ -1,3 +1,10 @@
+## [1.62.2](https://github.com/asachs01/beacon/compare/v1.62.1...v1.62.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **focus:** let Kid Display scroll when the list is taller than the phone ([#259](https://github.com/asachs01/beacon/issues/259)) ([47f0793](https://github.com/asachs01/beacon/commit/47f0793ac164729926c4f61d52162383ed1e477b))
+
 ## [1.62.1](https://github.com/asachs01/beacon/compare/v1.62.0...v1.62.1) (2026-12-08)
 
 
