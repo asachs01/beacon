@@ -1,3 +1,10 @@
+## [1.62.3](https://github.com/asachs01/beacon/compare/v1.62.2...v1.62.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **music:** hide the now-playing bar when Music is off ([#262](https://github.com/asachs01/beacon/issues/262)) ([a5a1aa9](https://github.com/asachs01/beacon/commit/a5a1aa9a52369bbdec6a80f3b988f1a9762467e8))
+
 ## [1.62.2](https://github.com/asachs01/beacon/compare/v1.62.1...v1.62.2) (2026-12-08)
 
 
