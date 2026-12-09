@@ -1,3 +1,10 @@
+## [1.62.4](https://github.com/asachs01/beacon/compare/v1.62.3...v1.62.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* wait for Home Assistant grocery list discovery ([#264](https://github.com/asachs01/beacon/issues/264)) ([3e9d333](https://github.com/asachs01/beacon/commit/3e9d3339ac05b29656cc47608a0afa7dd02455cf))
+
 ## [1.62.3](https://github.com/asachs01/beacon/compare/v1.62.2...v1.62.3) (2026-12-08)
 
 
