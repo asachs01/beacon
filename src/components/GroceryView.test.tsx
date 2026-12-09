@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GroceryView } from './GroceryView';
 import { ToastHost } from './ToastHost';
@@ -47,7 +47,15 @@ function renderGrocery(grocyEnabled: boolean) {
   );
 }
 
-describe('Grocery screen Grocy list', () => {
+function deferHaDiscovery() {
+  let resolveDiscovery!: (lists: typeof HA_LISTS) => void;
+  mockHaFetch.mockReturnValueOnce(new Promise<typeof HA_LISTS>((resolve) => {
+    resolveDiscovery = resolve;
+  }));
+  return resolveDiscovery;
+}
+
+describe('GroceryView', () => {
   beforeEach(() => {
     mockHasToken.mockReset();
     mockGetEntityState.mockReset();
@@ -70,6 +78,81 @@ describe('Grocery screen Grocy list', () => {
       }
       return {};
     });
+  });
+
+  it('selects the configured grocery list after delayed Home Assistant discovery', async () => {
+    const resolveDiscovery = deferHaDiscovery();
+
+    render(<GroceryView defaultListId="todo.groceries" groceryListIds={['todo.groceries']} />);
+    expect(screen.queryByRole('option', { name: 'Groceries (HA)' })).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveDiscovery(HA_LISTS);
+    });
+    expect(screen.getByRole('option', { name: 'Groceries (HA)' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('todo.groceries');
+    await screen.findByRole('button', { name: 'Eggs' });
+  });
+
+  it('keeps a manual selection made while discovery is pending', async () => {
+    const user = userEvent.setup();
+    const resolveDiscovery = deferHaDiscovery();
+    render(<GroceryView defaultListId="todo.groceries" />);
+
+    const selector = screen.getByRole('combobox');
+    await user.selectOptions(selector, 'beacon-shopping');
+    expect(selector).toHaveValue('beacon-shopping');
+    expect(screen.getByPlaceholderText('Add an item...')).toBeEnabled();
+
+    resolveDiscovery(HA_LISTS);
+    await screen.findByRole('option', { name: 'Groceries (HA)' });
+    expect(selector).toHaveValue('beacon-shopping');
+  });
+
+  it('falls back when the configured list is unavailable', async () => {
+    const resolveDiscovery = deferHaDiscovery();
+    render(<GroceryView defaultListId="todo.groceries" />);
+
+    const selector = screen.getByRole('combobox');
+    expect(selector).toHaveValue('');
+    await act(async () => {
+      resolveDiscovery(HA_LISTS.map(list => ({ ...list, state: 'unavailable' })));
+    });
+
+    expect(selector).toHaveValue('beacon-shopping');
+    expect(mockCallHaService).not.toHaveBeenCalled();
+  });
+
+  it('uses the local fallback when Home Assistant has no token', () => {
+    mockHasToken.mockReturnValue(false);
+    render(<GroceryView defaultListId="todo.groceries" />);
+
+    expect(screen.getByRole('combobox')).toHaveValue('beacon-shopping');
+    expect(mockHaFetch).not.toHaveBeenCalled();
+    expect(mockCallHaService).not.toHaveBeenCalled();
+  });
+
+  it('selects the appropriate list when switching between Tasks and Grocery', async () => {
+    const resolveDiscovery = deferHaDiscovery();
+    const tasks = <GroceryView mode="tasks" />;
+    const grocery = <GroceryView mode="grocery" defaultListId="todo.groceries" />;
+    const { rerender } = render(tasks);
+    const selector = screen.getByRole('combobox');
+    expect(selector).toHaveValue('beacon-todo');
+
+    rerender(grocery);
+    expect(selector).toHaveValue('');
+    resolveDiscovery(HA_LISTS);
+    await screen.findByRole('button', { name: 'Eggs' });
+    expect(selector).toHaveValue('todo.groceries');
+
+    rerender(tasks);
+    expect(selector).toHaveValue('beacon-todo');
+    expect(screen.queryByRole('option', { name: 'Groceries (HA)' })).not.toBeInTheDocument();
+
+    rerender(grocery);
+    await screen.findByRole('button', { name: 'Eggs' });
+    expect(selector).toHaveValue('todo.groceries');
   });
 
   it('checks a Grocy item with update_generic and does not call the HA todo service', async () => {
