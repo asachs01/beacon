@@ -56,7 +56,8 @@ export function GroceryView({
 }: GroceryViewProps) {
   const { t } = useTranslation();
   const [haLists, setHaLists] = useState<GroceryList[]>([]);
-  const [selectedListId, setSelectedListId] = useState<string>(defaultListId || '');
+  const [haDiscoveryComplete, setHaDiscoveryComplete] = useState(false);
+  const [selectedListId, setSelectedListId] = useState('');
   const [haItems, setHaItems] = useState<TodoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [inputValue, setInputValue] = useState('');
@@ -101,6 +102,8 @@ export function GroceryView({
   }, [haLists, localTasks.lists, mode, defaultListId, groceryListIds, grocyActive]);
 
   const selectedList = allLists.find(l => l.id === selectedListId);
+  const waitingForDefault = !selectedList && !!defaultListId && !haDiscoveryComplete;
+  const isHa = selectedList?.source === 'ha';
   const isLocal = selectedList?.source === 'local';
   const isGrocy = selectedList?.source === 'grocy';
 
@@ -120,8 +123,8 @@ export function GroceryView({
         status: t.status,
       }));
     }
-    return haItems;
-  }, [isGrocy, grocy.list, isLocal, selectedListId, localTasks, haItems]);
+    return isHa ? haItems : [];
+  }, [isGrocy, grocy.list, isLocal, selectedListId, localTasks, isHa, haItems]);
 
   // Discover HA todo lists (only if HA token is available)
   useEffect(() => {
@@ -129,7 +132,7 @@ export function GroceryView({
 
     async function discover() {
       if (!hasToken()) {
-        setLoading(false);
+        setHaDiscoveryComplete(true);
         return;
       }
 
@@ -140,7 +143,7 @@ export function GroceryView({
       } catch (err) {
         console.warn('GroceryView: Failed to discover HA lists', err);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setHaDiscoveryComplete(true);
       }
     }
 
@@ -148,15 +151,15 @@ export function GroceryView({
     return () => { cancelled = true; };
   }, []);
 
-  // Auto-select first list when lists are available
+  // Preserve valid selections and wait for discovery before falling back from a default.
   useEffect(() => {
-    if (selectedListId && allLists.some(l => l.id === selectedListId)) return;
+    if (selectedList) return;
     if (defaultListId && allLists.some(l => l.id === defaultListId)) {
       setSelectedListId(defaultListId);
-    } else if (allLists.length > 0) {
+    } else if (!waitingForDefault && allLists.length > 0) {
       setSelectedListId(allLists[0].id);
     }
-  }, [allLists, selectedListId, defaultListId]);
+  }, [allLists, selectedList, defaultListId, waitingForDefault]);
 
   // Load HA items via todo.get_items
   const loadHaItems = useCallback(async (entityId: string) => {
@@ -182,19 +185,19 @@ export function GroceryView({
 
   // Reload when selected list changes (HA lists only)
   useEffect(() => {
-    if (!selectedListId || isLocal || isGrocy) {
+    if (!isHa) {
       setLoading(false);
       return;
     }
     loadHaItems(selectedListId);
-  }, [selectedListId, isLocal, isGrocy, loadHaItems]);
+  }, [selectedListId, isHa, loadHaItems]);
 
   // Refresh HA lists every 30 seconds
   useEffect(() => {
-    if (!selectedListId || isLocal || isGrocy) return;
+    if (!isHa) return;
     const interval = setInterval(() => loadHaItems(selectedListId), 30_000);
     return () => clearInterval(interval);
-  }, [selectedListId, isLocal, isGrocy, loadHaItems]);
+  }, [selectedListId, isHa, loadHaItems]);
 
   // Split items
   const uncheckedItems = useMemo(
@@ -210,7 +213,7 @@ export function GroceryView({
   const handleAdd = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = inputValue.trim();
-    if (!trimmed || submitting || !selectedListId) return;
+    if (!trimmed || submitting || !selectedList) return;
 
     setSubmitting(true);
     try {
@@ -230,7 +233,7 @@ export function GroceryView({
       setSubmitting(false);
       inputRef.current?.focus();
     }
-  }, [inputValue, submitting, selectedListId, isGrocy, grocy, isLocal, localTasks, loadHaItems]);
+  }, [inputValue, submitting, selectedListId, selectedList, isGrocy, grocy, isLocal, localTasks, loadHaItems]);
 
   // Toggle item
   const handleToggle = useCallback(async (item: TodoItem) => {
@@ -280,10 +283,12 @@ export function GroceryView({
         <div className="grocery-view-selector">
           <select
             className="grocery-view-select"
-            value={selectedListId}
+            value={selectedList?.id ?? ''}
             onChange={(e) => setSelectedListId(e.target.value)}
           >
-            {allLists.length === 0 && (
+            {waitingForDefault ? (
+              <option value="" disabled>{t('grocery.loadingItems')}</option>
+            ) : allLists.length === 0 && (
               <option value="">{t('grocery.noListsAvailable')}</option>
             )}
             {allLists.map(list => (
@@ -305,12 +310,12 @@ export function GroceryView({
           placeholder={t('grocery.addItemPlaceholder')}
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
-          disabled={submitting || !selectedListId}
+          disabled={submitting || !selectedList}
         />
         <button
           type="submit"
           className="grocery-view-add-btn"
-          disabled={!inputValue.trim() || submitting}
+          disabled={!inputValue.trim() || submitting || !selectedList}
           aria-label={t('grocery.addItem')}
         >
           <Plus size={20} />
