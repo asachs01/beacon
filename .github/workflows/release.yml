@@ -343,6 +343,248 @@ jobs:
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
             --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
 
+  # Signed AAB for Google Play. This job is separate so a bundle or Play
+  # failure is only a red check here. android-apk is unchanged and has
+  # already uploaded the APK. docs-screenshots needs release only, and
+  # nothing needs android-aab.
+  #
+  # Same keystore skip as the APK job: missing signing secrets succeed
+  # with a notice. PLAY_SERVICE_ACCOUNT_JSON is optional and is never
+  # printed. When it is unset, the AAB stays on the GitHub release and
+  # the Play internal-track upload is skipped.
+  android-aab:
+    name: Signed Android AAB
+    needs: [release, android-apk]
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check Android signing secrets
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -z "${ANDROID_KEYSTORE_BASE64//[[:space:]]/}" ] && missing+=(ANDROID_KEYSTORE_BASE64)
+          [ -z "${ANDROID_KEYSTORE_PASSWORD//[[:space:]]/}" ] && missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -z "${ANDROID_KEY_ALIAS//[[:space:]]/}" ] && missing+=(ANDROID_KEY_ALIAS)
+          [ -z "${ANDROID_KEY_PASSWORD//[[:space:]]/}" ] && missing+=(ANDROID_KEY_PASSWORD)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Signed Android AAB skipped::Android signing secrets are not configured (${missing[*]}). The AAB was not built or uploaded. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD to enable signed release AABs. Forks without these secrets skip this job."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout release tag
+        if: steps.signing.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+
+      - name: Setup Node
+        if: steps.signing.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Capacitor 8 generates JavaVersion.VERSION_21 and AGP finalizes
+      # options.release at 21. JDK 17 cannot compile that language level.
+      - name: Setup JDK 21
+        if: steps.signing.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        if: steps.signing.outputs.skip != 'true'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-36 build-tools;35.0.0 build-tools;36.1.0
+
+      - name: Install npm dependencies
+        if: steps.signing.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Build web assets
+        if: steps.signing.outputs.skip != 'true'
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        if: steps.signing.outputs.skip != 'true'
+        run: npx cap sync android
+
+      - name: Version from release tag
+        id: version
+        if: steps.signing.outputs.skip != 'true'
+        env:
+          RELEASE_VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_VERSION#v}"
+          if [ -z "$version" ]; then
+            echo "Release version is empty"
+            exit 1
+          fi
+          base="${version%%-*}"
+          IFS=. read -r major minor patch <<< "$base"
+          major="${major:-0}"
+          minor="${minor:-0}"
+          patch="${patch:-0}"
+          patch="${patch%%[^0-9]*}"
+          patch="${patch:-0}"
+          code=$((10#$major * 1000000 + 10#$minor * 1000 + 10#$patch))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "versionName=$version versionCode=$code"
+
+      - name: Decode release keystore
+        if: steps.signing.outputs.skip != 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/release.p12"
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$keystore"
+          if [ ! -s "$keystore" ]; then
+            echo "Decoded keystore is empty"
+            exit 1
+          fi
+          # PKCS#12 DER is an ASN.1 SEQUENCE (0x30).
+          sig="$(od -An -t x1 -N 1 "$keystore" | tr -d '[:space:]')"
+          if [ "$sig" != "30" ]; then
+            echo "Decoded ANDROID_KEYSTORE_BASE64 is not a PKCS#12 file"
+            exit 1
+          fi
+          keytool -list \
+            -keystore "$keystore" \
+            -storetype PKCS12 \
+            -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD
+          fingerprint="$(
+            keytool -list \
+              -keystore "$keystore" \
+              -storetype PKCS12 \
+              -alias "$ANDROID_KEY_ALIAS" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD \
+              | awk 'BEGIN{IGNORECASE=1} /SHA-?256/ {print $NF; exit}' \
+              | tr -d '[:space:]:' \
+              | tr '[:lower:]' '[:upper:]'
+          )"
+          echo "Keystore certificate SHA-256: $fingerprint"
+          case "$fingerprint" in
+            897969D7*3FB1AE)
+              echo "Keystore matches the Beacon release certificate."
+              ;;
+            *)
+              echo "::error::Keystore certificate SHA-256 does not match the Beacon release key."
+              exit 1
+              ;;
+          esac
+
+      - name: Bundle signed release AAB
+        if: steps.signing.outputs.skip != 'true'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BEACON_VERSION_NAME: ${{ steps.version.outputs.version }}
+          BEACON_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Verify signature, checksum, and upload
+        if: steps.signing.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          src="android/app/build/outputs/bundle/release/app-release.aab"
+          if [ ! -f "$src" ]; then
+            echo "Signed AAB not found at $src"
+            ls -la android/app/build/outputs/bundle/release || true
+            exit 1
+          fi
+          out="$RUNNER_TEMP/aab-out"
+          mkdir -p "$out"
+          aab_name="beacon-${tag}.aab"
+          cp "$src" "$out/$aab_name"
+          (
+            cd "$out"
+            sha256sum "$aab_name" > "${aab_name}.sha256"
+          )
+          # App bundles are JAR-signed. apksigner is for APKs only.
+          jarsigner -verify "$out/$aab_name"
+          digest="$(
+            keytool -printcert -jarfile "$out/$aab_name" \
+              | awk 'BEGIN{IGNORECASE=1} /SHA-?256:/ {print $NF; exit}' \
+              | tr -d '[:space:]:' \
+              | tr '[:lower:]' '[:upper:]'
+          )"
+          echo "AAB certificate SHA-256: $digest"
+          case "$digest" in
+            897969D7*3FB1AE)
+              echo "AAB is signed with the Beacon release certificate."
+              ;;
+            *)
+              echo "::error::AAB certificate SHA-256 does not match the Beacon release key."
+              exit 1
+              ;;
+          esac
+          rm -f "$RUNNER_TEMP/release.p12"
+          gh release upload "$tag" \
+            "$out/$aab_name" \
+            "$out/${aab_name}.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+            --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
+
+      # Presence check only. The JSON is passed straight to the action and is
+      # never written to the log. An empty secret skips the upload and this
+      # job still succeeds; a present secret that Play rejects fails this job.
+      - name: Check Google Play service account
+        id: play
+        if: steps.signing.outputs.skip != 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLAY_SERVICE_ACCOUNT_JSON//[[:space:]]/}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Google Play upload skipped::PLAY_SERVICE_ACCOUNT_JSON is not set. The signed AAB is on the GitHub release and was not uploaded to the Play internal track."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "PLAY_SERVICE_ACCOUNT_JSON is set. Uploading the AAB to the Play internal track."
+          fi
+
+      - name: Upload AAB to Google Play internal track
+        if: steps.signing.outputs.skip != 'true' && steps.play.outputs.skip == 'false'
+        # master @ 2026-11-15: v1.1.5 plus dependency updates that rebuilt lib/.
+        uses: r0adkll/upload-google-play@a13fb0ea2a7709e4834ad769971ef3df3479ca41
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.sachshaus.beacon
+          releaseFiles: ${{ runner.temp }}/aab-out/beacon-${{ needs.release.outputs.tag }}.aab
+          tracks: internal
+          status: completed
+
   # Same GITHUB_TOKEN loop-prevention note as build-addon: a release created
   # by semantic-release does not emit a downstream `release` event, so call
   # the screenshot refresh directly when a version was published.
