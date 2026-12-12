@@ -1,3 +1,10 @@
+# [1.65.0](https://github.com/asachs01/beacon/compare/v1.64.4...v1.65.0) (2026-12-12)
+
+
+### Features
+
+* **kid-display:** picture-first younger and older displays ([#283](https://github.com/asachs01/beacon/issues/283)) ([e9d7036](https://github.com/asachs01/beacon/commit/e9d7036dc37cc9ea2799509d60e070232663b1c8))
+
 ## [1.64.4](https://github.com/asachs01/beacon/compare/v1.64.3...v1.64.4) (2026-12-12)
 
 
