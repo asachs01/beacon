@@ -595,6 +595,8 @@ export const pt: Record<TranslationKey, string> = {
   'settings.about.disconnectConfirm': 'Desligar deste add-on do Beacon e escolher a ligação outra vez?',
   'settings.about.sourceCode': 'Código-fonte',
   'settings.about.github': 'GitHub',
+  'settings.about.privacyPolicy': 'Política de privacidade',
+  'settings.about.termsOfUse': 'Termos de utilização',
   'settings.about.license': 'Licença',
   'settings.about.debugTitle': 'Depuração',
   'settings.about.exportSettings': 'Exportar definições',

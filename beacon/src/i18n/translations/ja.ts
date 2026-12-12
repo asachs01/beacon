@@ -595,6 +595,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.about.disconnectConfirm': 'このBeaconアドオンから切断して、接続方法を選び直しますか？',
   'settings.about.sourceCode': 'ソースコード',
   'settings.about.github': 'GitHub',
+  'settings.about.privacyPolicy': 'プライバシーポリシー',
+  'settings.about.termsOfUse': '利用規約',
   'settings.about.license': 'ライセンス',
   'settings.about.debugTitle': 'デバッグ',
   'settings.about.exportSettings': '設定をエクスポート',

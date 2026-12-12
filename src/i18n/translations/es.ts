@@ -595,6 +595,8 @@ export const es: Record<TranslationKey, string> = {
   'settings.about.disconnectConfirm': '¿Desconectar de este complemento de Beacon y elegir la conexión de nuevo?',
   'settings.about.sourceCode': 'Código fuente',
   'settings.about.github': 'GitHub',
+  'settings.about.privacyPolicy': 'Política de privacidad',
+  'settings.about.termsOfUse': 'Condiciones de uso',
   'settings.about.license': 'Licencia',
   'settings.about.debugTitle': 'Depuración',
   'settings.about.exportSettings': 'Exportar ajustes',
