@@ -3,8 +3,8 @@
  * No real names, photos, or addresses — the Rivera family is invented.
  *
  * The clock is frozen to DEMO_INSTANT (Wednesday 17 June 2026, 10:30
- * America/New_York). Keep scripts/capture-docs-screenshots.mjs in sync
- * with DEMO_INSTANT and DEMO_TIME_ZONE.
+ * America/New_York) by Playwright in scripts/capture-docs-screenshots.mjs.
+ * Keep that script in sync with DEMO_INSTANT and DEMO_TIME_ZONE.
  */
 import type { BeaconSettings } from '../hooks/useSettings';
 import type { CalendarEvent, CalendarInfo, ForecastDay, WeatherData } from '../types';
