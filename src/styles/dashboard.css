@@ -714,6 +714,23 @@
   .dash-family-grid {
     grid-template-columns: 1fr;
     gap: 12px;
+    /* Stacked rows used to share a fixed-height slice of the viewport.
+       .dash-member-events is a flex item (flex: 1 → basis 0%, shrink 1)
+       with min-height: 0 and overflow-y: auto, so each slice collapsed
+       the list to a few pixels and clipped the cards to colored strips.
+       Size every column to its cards and let .dashboard scroll. */
+    height: auto;
+  }
+
+  .dash-main,
+  .dash-member-col {
+    min-height: auto;
+  }
+
+  .dash-member-events {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
   }
 
   .dash-member-header {
@@ -725,6 +742,18 @@
     border-top: 1px solid var(--border-subtle);
     padding-left: 0;
     padding-top: 16px;
+    /* Same squeeze as the event list: min-height 0 plus overflow-y auto
+       lets this grid item shrink to a strip once the stacked cards take
+       the viewport. Keep the menu and tasks at content height. */
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .dash-sidebar .task-checklist,
+  .dash-sidebar .task-groups {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
   }
 
   .dashboard-events-scroll {
