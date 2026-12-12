@@ -24,6 +24,9 @@ bashio::config() {
     mcp_api_key) printf '%s\n' "${MOCK_MCP_API_KEY:-}" ;;
     mealie_url) printf '%s\n' "${MOCK_MEALIE_URL:-}" ;;
     mealie_token) printf '%s\n' "${MOCK_MEALIE_TOKEN:-}" ;;
+    ssl) printf '%s\n' "${MOCK_SSL:-false}" ;;
+    certfile) printf '%s\n' "${MOCK_CERTFILE:-fullchain.pem}" ;;
+    keyfile) printf '%s\n' "${MOCK_KEYFILE:-privkey.pem}" ;;
     *) printf '%s\n' '' ;;
   esac
 }

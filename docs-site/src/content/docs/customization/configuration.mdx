@@ -25,6 +25,9 @@ These options are set in **Settings > Add-ons > Beacon > Configuration** when ru
 | `photo_interval` | integer | `30` | Seconds between automatic photo transitions in the Photo Frame slideshow and in photo screen saver modes. | `15` |
 | `screen_saver_timeout` | integer | `5` | Minutes of inactivity before the screensaver starts. This is the in-app **Screen Saver After** setting (`screenSaverTimeout`). The default is 5. It does not set the dim delay. **Dim After** (`dimTimeout`) is a separate in-app setting and also defaults to 5 minutes. | `15` |
 | `screen_saver_mode` | list | `clock` | What the screensaver shows: `clock` (default), `photos`, or `photos_clock`. Photo modes use `photo_directory`, `photo_interval`, and the in-app transition. If no photos load, the clock is shown. | `photos_clock` |
+| `ssl` | boolean | `false` | Also listen with HTTPS on container port 3443, using the certificate in `/ssl`. Port 3000 stays plain HTTP so the Home Assistant sidebar (ingress) keeps working. | `true` |
+| `certfile` | string | `fullchain.pem` | Certificate chain file name inside `/ssl`. | `fullchain.pem` |
+| `keyfile` | string | `privkey.pem` | Unencrypted private key file name inside `/ssl`. | `privkey.pem` |
 
 ### Example add-on configuration
 
@@ -38,7 +41,58 @@ photo_directory: "/media/beacon/photos"
 photo_interval: 30
 screen_saver_timeout: 5
 screen_saver_mode: clock
+ssl: false
+certfile: fullchain.pem
+keyfile: privkey.pem
 ```
+
+---
+
+## HTTPS
+
+Port 3000 stays plain HTTP. Home Assistant's ingress proxy opens `http://<add-on>:<ingress_port>` for the sidebar panel, including its websockets, and Beacon's container health check uses the same port. Turning on TLS does not move that listener. When `ssl` is on, Beacon adds a second listener on container port **3443** and reads the certificate and key from `/ssl`.
+
+If `ssl` is on and either file is missing, unreadable, empty, or not a PEM, Beacon logs the path and exits. It does not keep serving HTTP only.
+
+### Let's Encrypt or a wildcard certificate in `/ssl`
+
+The Let's Encrypt add-on and the Duck DNS add-on write `/ssl/fullchain.pem` and `/ssl/privkey.pem`. A wildcard certificate you already have goes in the same folder (the Samba share or the File editor). The file names can differ. `certfile` and `keyfile` are names inside `/ssl`, not full paths. Beacon mounts that folder read-only.
+
+1. Confirm the PEM files are in `/ssl`. A wildcard for `*.example.com` is still those two files.
+2. In **Settings → Add-ons → Beacon → Configuration**, set:
+
+```yaml
+ssl: true
+certfile: fullchain.pem
+keyfile: privkey.pem
+```
+
+3. Open **Network**. Next to `3443/tcp`, set a host port such as `3443`. Leave `3000/tcp` empty unless you also want plain HTTP from the LAN. Save and restart Beacon.
+4. In the Beacon mobile app, choose **I run the Beacon add-on** and enter an `https://` URL whose hostname is on the certificate, including the host port you mapped. Examples:
+   - Wildcard `*.example.com`: `https://beacon.example.com:3443`
+   - Certificate for `ha.example.com`: `https://ha.example.com:3443`
+
+   The phone must resolve that name to this Home Assistant host. A public Let's Encrypt certificate does not cover `homeassistant.local` or a bare IP address, so those URLs fail the certificate check. The phone also has to trust the certificate. A Let's Encrypt certificate is already trusted. A private certificate is not, unless you install its CA on the phone.
+
+The sidebar panel does not use port 3443. Open Beacon from the Home Assistant sidebar the same way as before. Browsers that already use a mapped `3000/tcp` stay on `http://`.
+
+### Docker and other standalone installs
+
+Set both PEM paths. Beacon then listens with HTTPS on `BEACON_SSL_PORT` (3443) and still serves plain HTTP on port 3000.
+
+```bash
+docker run -d --name beacon \
+  -p 3000:3000 \
+  -p 3443:3443 \
+  -v /path/to/certs:/certs:ro \
+  -e BEACON_SSL_CERT=/certs/fullchain.pem \
+  -e BEACON_SSL_KEY=/certs/privkey.pem \
+  -e HA_URL=http://192.168.1.10:8123 \
+  -e HA_TOKEN=your-long-lived-token \
+  ghcr.io/asachs01/beacon:latest
+```
+
+The mobile app and a browser use `https://<hostname>:3443`. Set `BEACON_SSL=false` to ignore the paths and stay on HTTP. Set `BEACON_SSL=true` only when both paths are set; if a file cannot be read, the process exits.
 
 ---
 
@@ -76,6 +130,10 @@ When running Beacon as a standalone Docker container or in development mode, con
 | `MEALIE_URL` | `mealie_url` | (empty) |
 | `MEALIE_TOKEN` | `mealie_token` | (empty) |
 | `SCREEN_SAVER_MODE` | `screen_saver_mode` | `clock` |
+| `BEACON_SSL_CERT` | PEM certificate path. With `BEACON_SSL_KEY`, Beacon also listens with HTTPS on `BEACON_SSL_PORT`. Port 3000 stays HTTP. | (empty) |
+| `BEACON_SSL_KEY` | PEM private key path. | (empty) |
+| `BEACON_SSL` | `true` requires both PEM paths. `false` keeps HTTP only, even if the paths are set. When unset, both paths turn HTTPS on. | (empty) |
+| `BEACON_SSL_PORT` | Container port for the HTTPS listener. | `3443` |
 
 ### Vite environment variables (development)
 

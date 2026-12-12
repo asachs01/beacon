@@ -16,6 +16,8 @@ panel_icon: mdi:calendar-clock
 panel_title: Beacon
 homeassistant_api: true
 auth_api: true
+map:
+  - ssl:ro
 options:
   family_name: "My Family"
   ha_token: ""
@@ -32,6 +34,9 @@ options:
   intercom_stun: ""
   mealie_url: ""
   mealie_token: ""
+  ssl: false
+  certfile: fullchain.pem
+  keyfile: privkey.pem
 schema:
   family_name: str
   ha_token: password
@@ -48,9 +53,14 @@ schema:
   intercom_stun: str
   mealie_url: str?
   mealie_token: password?
+  ssl: bool
+  certfile: str
+  keyfile: str
 ports:
   3000/tcp: null
   3001/tcp: null
+  3443/tcp: null
 ports_description:
-  3000/tcp: "Beacon dashboard for phones and browsers outside Home Assistant. Not published until you map a host port. Each device must pair with a family PIN or the pairing code. Keep it on your home network."
+  3000/tcp: "Beacon dashboard for phones and browsers outside Home Assistant. Not published until you map a host port. This port stays plain HTTP so Home Assistant ingress can reach it. Each device must pair with a family PIN or the pairing code. Keep it on your home network. For HTTPS, turn on ssl and map 3443/tcp."
   3001/tcp: "MCP HTTP server. Not published until you map a host port. Requires mcp_enabled and an mcp_api_key of at least 32 characters. Whoever holds that key can control Home Assistant through Beacon."
+  3443/tcp: "Beacon dashboard over HTTPS. Not published until you map a host port. Listens only when ssl is on, using certfile and keyfile from /ssl. In the mobile app, open https://<hostname>:<the host port you set>. The hostname must be on the certificate. The sidebar panel still uses port 3000."

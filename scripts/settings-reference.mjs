@@ -145,6 +145,18 @@ const ADDON_TO_SETTING = {
     label: 'Mealie API token',
     description: 'Optional Mealie API token for the Beacon server, stored as a password. Create one in Mealie under your user menu, then API tokens. It is never written to runtime-config.js, never sent to the browser, and never logged. Settings shows only whether Mealie is connected.',
   },
+  ssl: {
+    label: 'HTTPS',
+    description: 'Off by default. When on, Beacon also listens on port 3443 with the certificate and key in /ssl. Port 3000 stays plain HTTP so Home Assistant ingress keeps working. Map a host port on 3443/tcp and open https://<name on the certificate>:<that port> in the mobile app.',
+  },
+  certfile: {
+    label: 'Certificate file',
+    description: 'File name inside /ssl for the certificate chain. The Let\'s Encrypt add-on, and a wildcard certificate copied into /ssl, use fullchain.pem unless you renamed the file.',
+  },
+  keyfile: {
+    label: 'Private key file',
+    description: 'File name inside /ssl for the unencrypted private key, usually privkey.pem. Beacon reads it on the server only.',
+  },
 };
 
 const SCHEMA_TYPES = {

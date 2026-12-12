@@ -37,6 +37,33 @@ if [ "${ADDON_MODE}" -eq 1 ]; then
   BEACON_INTERCOM_STUN="$(bashio::config 'intercom_stun' 2>/dev/null || echo '')"
   MEALIE_URL="$(bashio::config 'mealie_url' 2>/dev/null || echo '')"
   MEALIE_TOKEN="$(bashio::config 'mealie_token' 2>/dev/null || echo '')"
+  SSL="$(bashio::config 'ssl' 2>/dev/null || echo 'false')"
+  if [ "${SSL}" = "true" ]; then
+    CERTFILE="$(bashio::config 'certfile' 2>/dev/null || echo 'fullchain.pem')"
+    KEYFILE="$(bashio::config 'keyfile' 2>/dev/null || echo 'privkey.pem')"
+    # Same mapping as tlsEnvFromAddonOptions in lib/tls-listen.cjs.
+    TLS_OUT="$(node -e '
+      const { tlsEnvFromAddonOptions } = require(process.argv[1]);
+      const result = tlsEnvFromAddonOptions({
+        ssl: process.argv[2],
+        certfile: process.argv[3],
+        keyfile: process.argv[4],
+      });
+      if (result.error) {
+        console.error(result.error);
+        process.exit(1);
+      }
+      process.stdout.write(result.BEACON_SSL + "\n" + result.BEACON_SSL_CERT + "\n" + result.BEACON_SSL_KEY);
+    ' "${APP_DIR}/lib/tls-listen.cjs" "${SSL}" "${CERTFILE}" "${KEYFILE}")" || exit $?
+    BEACON_SSL="${TLS_OUT%%$'\n'*}"
+    TLS_REST="${TLS_OUT#*$'\n'}"
+    BEACON_SSL_CERT="${TLS_REST%%$'\n'*}"
+    BEACON_SSL_KEY="${TLS_REST#*$'\n'}"
+  else
+    BEACON_SSL=false
+    BEACON_SSL_CERT=
+    BEACON_SSL_KEY=
+  fi
 
   # Log token status
   if [ -n "${HA_TOKEN}" ]; then
@@ -67,6 +94,12 @@ else
   BEACON_INTERCOM_STUN="${BEACON_INTERCOM_STUN:-}"
   MEALIE_URL="${MEALIE_URL:-}"
   MEALIE_TOKEN="${MEALIE_TOKEN:-}"
+  # Standalone TLS: set BEACON_SSL_CERT and BEACON_SSL_KEY to PEM paths.
+  # BEACON_SSL=false forces plain HTTP. Unset BEACON_SSL with both paths
+  # turns HTTPS on. Port 3000 stays HTTP either way.
+  BEACON_SSL="${BEACON_SSL:-}"
+  BEACON_SSL_CERT="${BEACON_SSL_CERT:-}"
+  BEACON_SSL_KEY="${BEACON_SSL_KEY:-}"
   # Keep a provided HA_URL. Bind an empty value when it was never set: the
   # Supervisor shell runs with nounset, and an unbound HA_URL aborts startup
   # before the UI can be served.
@@ -77,7 +110,8 @@ fi
 # values this script just resolved so they see the add-on options.
 export HA_URL FAMILY_NAME SAVE_CONFIG_IN_BROWSER THEME AUTO_DARK_MODE \
   WEATHER_ENTITY PHOTO_DIRECTORY PHOTO_INTERVAL SCREEN_SAVER_TIMEOUT SCREEN_SAVER_MODE HA_TOKEN \
-  BEACON_INTERCOM_STUN MEALIE_URL MEALIE_TOKEN
+  BEACON_INTERCOM_STUN MEALIE_URL MEALIE_TOKEN \
+  BEACON_SSL BEACON_SSL_CERT BEACON_SSL_KEY
 
 # Generate runtime-config.js. lib/runtime-config.cjs never writes a token,
 # the Home Assistant URL, or house settings. The script is family name,
@@ -138,6 +172,10 @@ if [ -n "${MEALIE_URL}" ] && [ -n "${MEALIE_TOKEN}" ]; then
   log_info "Mealie meal plan sync is configured."
 elif [ -n "${MEALIE_URL}" ] || [ -n "${MEALIE_TOKEN}" ]; then
   log_info "Mealie meal plan sync needs both a URL and a token. It is off."
+fi
+
+if [ "${BEACON_SSL}" = "true" ]; then
+  log_info "HTTPS is on (${BEACON_SSL_CERT}). TLS listens on port ${BEACON_SSL_PORT:-3443}. Port 3000 stays plain HTTP for Home Assistant ingress."
 fi
 
 # Start MCP only when the option is on and the key is long enough.
