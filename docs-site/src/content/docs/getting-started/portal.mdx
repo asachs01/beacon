@@ -145,7 +145,7 @@ The Beacon team hasn't tested this. Some people use a launcher app called [Immor
 
 ### Beacon can't connect to the add-on
 
-If Beacon shows an error connecting to the add-on, which older versions of the Android app show as a mixed content error, check these first:
+From [v1.64.4](https://github.com/asachs01/beacon/releases/tag/v1.64.4), the Android app says **Could not reach Home Assistant** when it can't reach the add-on, and the message ends with "For the Beacon add-on, check the port mapped in the add-on Network settings." Older versions of the app showed a misleading mixed content error instead. Either way, check these first:
 
 - The add-on's port is mapped under **Network** in the add-on's configuration. See [Map the add-on's port](#2-map-the-add-ons-port-port-route-only).
 - The add-on is running. If the host port you picked is already in use, the add-on won't start. Pick a free port such as `3030`, save, and restart the add-on.
