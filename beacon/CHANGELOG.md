@@ -1,3 +1,10 @@
+# [1.64.0](https://github.com/asachs01/beacon/compare/v1.63.0...v1.64.0) (2026-12-12)
+
+
+### Features
+
+* **meals:** read-only Mealie meal plan sync ([#272](https://github.com/asachs01/beacon/issues/272)) ([e241432](https://github.com/asachs01/beacon/commit/e24143202da4fc0c0bf3c43363875e6f93b5f815))
+
 # [1.63.0](https://github.com/asachs01/beacon/compare/v1.62.6...v1.63.0) (2026-12-12)
 
 
