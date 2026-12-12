@@ -113,7 +113,7 @@ export function FocusAgenda({
               aria-label={label}
             >
               <span className="focus-day-dow">{format(day, 'EEE', { locale: dateLocale })}</span>
-              <span className="focus-day-num">{format(day, 'd')}</span>
+              <span className="focus-day-num">{format(day, 'd', { locale: dateLocale })}</span>
               <span className="focus-day-count" aria-hidden="true">
                 {dayEvents.length > 0 ? '●'.repeat(Math.min(dayEvents.length, 4)) : ''}
               </span>

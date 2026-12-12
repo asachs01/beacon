@@ -69,7 +69,7 @@ export function FocusView({
   onEnterGuest,
   onExitGuest,
 }: FocusViewProps) {
-  const { t } = useTranslation();
+  const { t, dateLocale } = useTranslation();
   const { members, updateMember } = useFamily();
   const routinesApi = useRoutines(memberId);
   const choresApi = useChores();
@@ -261,9 +261,9 @@ export function FocusView({
           )}
           <button type="button" className="focus-clock" onClick={handleClockTap} aria-label={t('focus.clock')}>
             <div className="focus-time">
-              {format(now, timeFormat === '24h' ? 'HH:mm' : 'h:mm a')}
+              {format(now, timeFormat === '24h' ? 'HH:mm' : 'h:mm a', { locale: dateLocale })}
             </div>
-            <div className="focus-date">{format(now, 'EEEE, MMMM d')}</div>
+            <div className="focus-date">{format(now, 'EEEE, MMMM d', { locale: dateLocale })}</div>
           </button>
         </header>
       </div>
