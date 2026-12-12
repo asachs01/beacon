@@ -27,6 +27,11 @@ export const SECTION_CONFIG: Record<string, { label: string; order: number; blur
     order: 5,
     blurb: 'Settings, API, AI and voice integration, FAQ and contributing.',
   },
+  general: {
+    label: 'About',
+    order: 6,
+    blurb: 'Privacy policy for the Beacon Android app.',
+  },
 };
 
 export interface DocsSectionItem {

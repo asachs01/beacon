@@ -1,0 +1,106 @@
+---
+title: "Privacy policy"
+description: "What the Beacon Android app handles, where that data goes, which device permissions it asks for and why, and how to reach the Beacon project."
+order: 1
+---
+
+# Privacy policy
+
+**Effective date:** December 12, 2026
+
+This policy covers the Beacon app for Android, published on Google Play by the Beacon project. Beacon is open-source software. The app is a screen for a Beacon server or a Home Assistant server that you run yourself. It does not work on its own.
+
+In this policy, "your server" means the Beacon add-on, the Beacon Docker container, or the Home Assistant instance whose address you enter in the app.
+
+## The short version
+
+- The app sends your family's data only to your server, at the address you enter.
+- The Beacon project does not run a server for the app, and it receives no data from it. There is no Beacon account, and no analytics, crash reporting, advertising or tracking code in the app.
+- Calls and Pop Ins go directly between two of your paired screens on your home network. They are not relayed or recorded.
+- A few features reach outside your home only when you set them up, such as a Google font or a Google Photos album. They're listed under [Features that use other services](#features-that-use-other-services).
+
+## What the app handles
+
+The app shows and edits data that lives on your server:
+
+- **Calendars:** events from the calendars you connect through Home Assistant, and events you add or change in Beacon.
+- **Family members:** the names, emoji avatars, colors, roles and optional PINs you set up for each family member. PINs are checked on your Beacon server.
+- **Chores, routines and lists:** chores, completions, streaks, routines, grocery and to-do lists.
+- **Meals:** meal plans you enter in Beacon, or read-only meal plans from Mealie if you connect it on your server.
+- **Photos:** photos from your Home Assistant media folders, or from link-shared Google Photos albums that your server has already downloaded.
+- **Camera and microphone:** live audio and video during a Call or Pop In, and a photo you take for [Magic Import](/docs/features/magic-import/).
+- **Pairing and sign-in details:** your server's address, plus either a device session token from pairing with the family PIN or a 6-digit code, or a Home Assistant access token if you connect straight to Home Assistant.
+
+## Where data is stored
+
+**On your server.** Calendars, chores, lists, meals, family members, photos and settings are stored by your Beacon server or your Home Assistant instance. You control that data, how long it's kept and who can reach it.
+
+**On the device.** The app keeps your server's address and its device session token or Home Assistant tokens in its private app storage, so it can reconnect after a restart. Some display settings and recent data may also be cached there. **Settings → About → Disconnect / switch mode** clears the server address, the device session and any stored Home Assistant credentials. Uninstalling the app removes its storage.
+
+The app allows Android's backup feature. If you've turned on backup for your device, Android may include the app's stored data, including those tokens, in your device backup. That backup is handled by Google under your Google account. The Beacon project can't see it.
+
+## Where data goes
+
+The app connects to your server at the address you enter, and nowhere else for your family's data. Your server may in turn connect to services you've set up there, such as Google Calendar or CalDAV through Home Assistant, or Mealie. Those connections are made by your server under your settings, not by the app.
+
+The Beacon project receives none of this data. Beacon has no account system, no telemetry and no developer server for the app to report to.
+
+### Features that use other services
+
+These reach outside your home only when you turn them on:
+
+- **Google Fonts, only if you add one.** Beacon's built-in fonts ship inside the app and make no network request. If you type a Google font name under **Settings → Appearance → Fonts**, the app loads that font from Google Fonts (`fonts.googleapis.com` and `fonts.gstatic.com`). Google receives the font request and the device's IP address. See the [Google Fonts privacy FAQ](https://developers.google.com/fonts/faq/privacy) and [Google's privacy policy](https://policies.google.com/privacy).
+- **Google Photos, only if you add one.** If you add a link-shared Google Photos album, your Beacon server downloads the album's photos from Google's servers and keeps a copy. The app then shows them from your server, so the app itself doesn't contact Google for them. Google sees your server's IP address and the album link when the server downloads it. See [Google's privacy policy](https://policies.google.com/privacy).
+- **STUN servers for calls.** The add-on's `intercom_stun` option is empty by default. If you enter a STUN server, the screens contact it during a call to find their network addresses, and a public STUN server can see each screen's public address. Audio and video still go directly between the screens.
+- **Magic Import.** Pasted text is processed by your Home Assistant conversation agent, or by a local parser in Beacon. Photos and scanned PDFs are processed by your Home Assistant AI Task entity. Beacon itself sends them nowhere else. If the agent or AI Task entity you've chosen in Home Assistant is a cloud service, Home Assistant sends the content to that provider under its terms. Beacon labels each agent as local, cloud or may be cloud before you run an import.
+- **Hold-to-talk.** Where the hold-to-talk microphone is available, speech recognition is done by the speech service built into the device's browser engine, not by Beacon. That service may send the audio to its provider, for example Google. The recognized text goes to your Home Assistant. If the microphone isn't available, Beacon shows a text box instead.
+- **Media from other hosts.** If a photo, album art or other media in Home Assistant points to an outside address, the app loads it from that address, the same way a browser would.
+- **Links.** Links in the app, such as the link to Beacon's GitHub page, open only when you tap them.
+
+## Calls and Pop In
+
+Calls and Pop Ins work only between screens paired with your Beacon server. Your server connects the two screens, then the audio and video go directly between them on your home network. Beacon never uses a relay (TURN) server, and the server never receives the audio or video. Beacon doesn't record calls. The connection between the two screens is encrypted by the WebRTC standard the browser engine uses.
+
+A screen can receive a Pop In only when **Allow Pop In** is on for it. See [Pop In and Calls](/docs/features/pop-in-and-calls/).
+
+## Device permissions
+
+The app asks for:
+
+| Permission | Why |
+| --- | --- |
+| Internet | To reach your server on your network, or over the internet if you set it up that way. |
+| Camera | For video in Calls and Pop In, and for taking a photo in Magic Import. Android asks the first time a feature needs it. |
+| Microphone (record audio) | For audio in Calls and Pop In, and for hold-to-talk. Android asks the first time a feature needs it. |
+| Modify audio settings | Lets the in-app browser route call audio. It has no prompt and doesn't give access to recordings. |
+
+The app grants the camera and microphone only to its own Beacon pages, never to other web content. Camera and microphone are optional. The app installs and works on devices without them, and you can deny either permission and still use the dashboard.
+
+## Connection security
+
+The app connects using the address you enter. If that address starts with `https://`, traffic between the app and your server is encrypted. Many home setups use a plain `http://` address on the local network, such as `http://homeassistant.local:3000`, and the app allows that. Traffic to a plain `http://` address is not encrypted, so use HTTPS if your server is reachable from outside your home.
+
+## Children
+
+Beacon can mark a screen as a kid screen, and it has a [Kid Display](/docs/features/kid-display/) mode that shows one family member's routine and chores. A kid screen can receive a Pop In and can place or answer a Call, but it can't start a Pop In or change its own kid screen setting. Leaving Kid Display asks for a family PIN when one is set.
+
+The app is set up and managed by a parent or other adult on the family's own server. It doesn't ask children for personal information, and it sends nothing about them to the Beacon project. Family member names and avatars are stored only on your server.
+
+## Deleting your data
+
+Your data is on your server and on your devices, so you can delete it at any time:
+
+- Remove family members, events, chores, lists, meals or photos in Beacon or Home Assistant.
+- Revoke a paired screen in **Settings → Devices**.
+- Use **Settings → About → Disconnect / switch mode**, or uninstall the app, to clear what's stored on a device.
+- Uninstall the Beacon add-on, or delete the container and its data volume, to remove the server's data.
+
+The Beacon project holds no copy of your data, so there's nothing for it to delete.
+
+## Changes to this policy
+
+If what the app does with data changes, this page will be updated and the effective date changed. The page's history is public in the [Beacon repository](https://github.com/asachs01/beacon).
+
+## Contact
+
+Questions about this policy or the app's privacy go to [GitHub Issues](https://github.com/asachs01/beacon/issues). Please don't include tokens, PINs or other private details in an issue.
