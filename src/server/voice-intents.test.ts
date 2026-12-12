@@ -316,6 +316,264 @@ describe('Assist sentences match the wall parser', () => {
   });
 });
 
+/**
+ * Home Assistant renders intent_script speech with the sentence slots plus
+ * `action_response` when the script stops and names a response_variable.
+ * A `response_variable` on a service call stays inside the script. Reading
+ * that name in speech raises UndefinedError (`'result' is undefined` for
+ * BeaconCalendarToday). See intent_script helpers.async_handle.
+ */
+const JINJA_KEYWORDS = new Set([
+  'if', 'elif', 'else', 'endif', 'for', 'endfor', 'set', 'endset',
+  'in', 'and', 'or', 'not', 'is', 'true', 'false', 'none', 'as',
+]);
+
+function readVoiceRelative(relative: string): string {
+  const direct = join(packageRoot, relative);
+  const nested = join(packageRoot, 'beacon', relative);
+  const parent = join(packageRoot, '..', relative);
+  for (const candidate of [direct, nested, parent]) {
+    if (existsSync(candidate)) return readFileSync(candidate, 'utf8');
+  }
+  throw new Error(`Could not find ${relative}`);
+}
+
+function sentenceSlots(yaml: string): Record<string, Set<string>> {
+  const slots: Record<string, Set<string>> = {};
+  let current: string | null = null;
+  for (const line of yaml.split('\n')) {
+    const intent = line.match(/^ {2}([A-Za-z][A-Za-z0-9_]*):\s*$/);
+    if (intent) {
+      current = intent[1];
+      slots[current] = new Set();
+      continue;
+    }
+    if (!current) continue;
+    for (const match of line.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)) {
+      slots[current].add(match[1]);
+    }
+  }
+  return slots;
+}
+
+function splitIntent(block: string): { action: string; speech: string } {
+  const match = /\n  speech:\n/.exec(block);
+  if (!match || match.index === undefined) return { action: block, speech: '' };
+  return {
+    action: block.slice(0, match.index),
+    speech: block.slice(match.index + match[0].length),
+  };
+}
+
+function definedScriptVariables(action: string): Set<string> {
+  const names = new Set<string>();
+  let previous = '';
+  for (const line of action.split('\n')) {
+    if (!line.trim()) continue;
+    const response = line.match(/^\s*response_variable:\s*([A-Za-z_][A-Za-z0-9_]*)\s*$/);
+    if (response && !/^\s*- stop:/.test(previous)) names.add(response[1]);
+    if (/^\s*- variables:\s*$/.test(previous)) {
+      const key = line.match(/^\s+([A-Za-z_][A-Za-z0-9_]*):/);
+      if (key) names.add(key[1]);
+    }
+    previous = line;
+  }
+  return names;
+}
+
+function returnedVariable(action: string): string | null {
+  const matches = [...action.matchAll(/- stop:.*\n\s+response_variable:\s*([A-Za-z_][A-Za-z0-9_]*)/g)];
+  return matches.length > 0 ? matches[matches.length - 1][1] : null;
+}
+
+function expressionReferences(expr: string): string[] {
+  const source = expr.replace(/'[^']*'/g, ' ').replace(/"[^"]*"/g, ' ');
+  const refs: string[] = [];
+  let skipNextIdent = false;
+  let index = 0;
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '|') {
+      skipNextIdent = true;
+      index += 1;
+      continue;
+    }
+    if (char === '.') {
+      index += 1;
+      const attribute = /^[A-Za-z_][A-Za-z0-9_]*/.exec(source.slice(index));
+      if (attribute) index += attribute[0].length;
+      continue;
+    }
+    const ident = /^[A-Za-z_][A-Za-z0-9_]*/.exec(source.slice(index));
+    if (!ident) {
+      index += 1;
+      continue;
+    }
+    const name = ident[0];
+    index += name.length;
+    if (name === 'is') {
+      const test = /^\s+(?:not\s+)?([A-Za-z_][A-Za-z0-9_]*)/.exec(source.slice(index));
+      if (test) index += test[0].length;
+      continue;
+    }
+    if (JINJA_KEYWORDS.has(name)) continue;
+    if (skipNextIdent) {
+      skipNextIdent = false;
+      continue;
+    }
+    if (/^\s*\(/.test(source.slice(index)) || /^\s*=/.test(source.slice(index))) continue;
+    refs.push(name);
+  }
+  return refs;
+}
+
+function speechScopeProblems(input: {
+  action: string;
+  speech: string;
+  slots: Iterable<string>;
+}): string[] {
+  const problems: string[] = [];
+  const scriptVariables = definedScriptVariables(input.action);
+  const returned = returnedVariable(input.action);
+  const slots = new Set(input.slots);
+  if (returned && !scriptVariables.has(returned)) {
+    problems.push(`stop returns '${returned}', which the script never sets`);
+  }
+  const assigned = new Set<string>();
+  const tagRe = /\{\{-?\s*([\s\S]*?)\s*-?\}\}|\{%-?\s*([\s\S]*?)\s*-?%\}/g;
+  for (const match of input.speech.matchAll(tagRe)) {
+    const output = match[1];
+    const statement = match[2];
+    let expr = output;
+    const bindAfter: string[] = [];
+    if (statement !== undefined) {
+      const setMatch = statement.match(/^set\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\s\S]*)$/);
+      const forMatch = statement.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)\s+in\s+([\s\S]*)$/);
+      const ifMatch = statement.match(/^(?:if|elif)\s+([\s\S]*)$/);
+      if (setMatch) {
+        expr = setMatch[2];
+        bindAfter.push(setMatch[1]);
+      } else if (forMatch) {
+        expr = forMatch[2];
+        for (const name of forMatch[1].split(',')) bindAfter.push(name.trim());
+      } else if (ifMatch) {
+        expr = ifMatch[1];
+      } else {
+        continue;
+      }
+    }
+    for (const name of expressionReferences(expr ?? '')) {
+      if (assigned.has(name) || name === 'loop') continue;
+      if (scriptVariables.has(name)) {
+        problems.push(`speech reads '${name}', which exists only inside the script`);
+        continue;
+      }
+      if (name === 'action_response') {
+        if (!returned) {
+          problems.push('speech reads action_response, but the script never stops with a response_variable');
+        }
+        continue;
+      }
+      if (!slots.has(name)) {
+        problems.push(`speech reads '${name}', which is not a slot or action_response`);
+      }
+    }
+    for (const name of bindAfter) assigned.add(name);
+  }
+  return problems;
+}
+
+const SPOKEN_SERVICE_RESPONSE: Record<string, { stop: string; reads: string }> = {
+  BeaconCalendarToday: {
+    stop: 'result',
+    reads: "action_response['calendar.family']['events']",
+  },
+  BeaconCalendarTomorrow: {
+    stop: 'result',
+    reads: "action_response['calendar.family']['events']",
+  },
+  BeaconGroceryList: {
+    stop: 'result',
+    reads: "action_response['todo.grocery']['items']",
+  },
+  BeaconCompleteChore: {
+    stop: 'beacon_chore',
+    reads: 'action_response.content',
+  },
+  BeaconCompleteChoreByPerson: {
+    stop: 'beacon_chore',
+    reads: 'action_response.content',
+  },
+  BeaconChoreStatus: {
+    stop: 'beacon_chores',
+    reads: 'action_response.content',
+  },
+  BeaconChoreStatusByPerson: {
+    stop: 'beacon_chores',
+    reads: 'action_response.content',
+  },
+};
+
+describe('Assist speech scope', () => {
+  it('reproduces UndefinedError when speech reads a script response variable', () => {
+    const problems = speechScopeProblems({
+      action: [
+        '- service: calendar.get_events',
+        '  target:',
+        '    entity_id: "calendar.family"',
+        '  response_variable: result',
+      ].join('\n'),
+      speech: "{% set events = result['calendar.family']['events'] %}",
+      slots: [],
+    });
+    expect(problems).toEqual([
+      "speech reads 'result', which exists only inside the script",
+    ]);
+  });
+
+  it('accepts the stop plus action_response pattern Assist actually renders', () => {
+    const problems = speechScopeProblems({
+      action: [
+        '- service: calendar.get_events',
+        '  response_variable: result',
+        '- stop: ""',
+        '  response_variable: result',
+      ].join('\n'),
+      speech: "{% set events = action_response['calendar.family']['events'] %}",
+      slots: [],
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('keeps every intent speech name inside the slots Assist passes in', () => {
+    const intentFiles = voiceYaml('intents');
+    const blocks = intentBlocks(intentFiles.primary);
+    const englishSlots = sentenceSlots(readVoiceRelative('custom_sentences/en/beacon.yaml'));
+    const germanSlots = sentenceSlots(readVoiceRelative('custom_sentences/de/beacon.yaml'));
+    const failures: string[] = [];
+    for (const [name, block] of Object.entries(blocks)) {
+      const { action, speech } = splitIntent(block);
+      const slots = new Set<string>([
+        ...(englishSlots[name] ?? []),
+        ...(germanSlots[name] ?? []),
+      ]);
+      for (const problem of speechScopeProblems({ action, speech, slots })) {
+        failures.push(`${name}: ${problem}`);
+      }
+      const expected = SPOKEN_SERVICE_RESPONSE[name];
+      if (!expected) continue;
+      const returned = returnedVariable(action);
+      if (returned !== expected.stop) {
+        failures.push(`${name}: stop returns '${returned ?? ''}', expected '${expected.stop}'`);
+      }
+      if (!speech.includes(expected.reads)) {
+        failures.push(`${name}: speech does not read ${expected.reads}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+});
+
 describe('resolveTodoEntity', () => {
   const entities = [
     { entity_id: 'todo.grocery', attributes: { friendly_name: 'Grocery' } },

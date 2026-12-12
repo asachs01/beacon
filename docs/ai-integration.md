@@ -381,6 +381,8 @@ The add-on does not mount or edit Home Assistant's config. In Beacon, open Setti
 
 Paste the secrets line from that same screen into `secrets.yaml`. Restart Home Assistant, or reload conversation, after the sentence files are in place. A new `rest_command` still needs a full restart.
 
+Replace `custom_intents/beacon.yaml` when that file is already in the config folder. Calendar, grocery, and chore replies speak from `action_response`, which Home Assistant sets when the script stops and returns the service response. Reload **Intent Script** under **Developer Tools → YAML** after replacing it. The sentence files and `beacon_rest_command.yaml` can stay.
+
 You can also run the included install script on your HA machine. The script copies these files into your HA config:
 - `custom_sentences/en/beacon.yaml` and `custom_sentences/de/beacon.yaml` -- sentence patterns that HA Assist will recognize
 - `custom_intents/beacon.yaml` -- intent handlers that call HA services in response
@@ -419,6 +421,22 @@ To add your own phrasings, edit `custom_sentences/en/beacon.yaml` (or `custom_se
 
 ### How intent handlers work
 
-Each intent in `custom_intents/beacon.yaml` maps to a Home Assistant service call. For example, `BeaconAddItem` calls `todo.add_item` with the captured `item` and `list_name` slots. Calendar intents use `calendar.get_events` and return a Jinja-templated spoken response summarizing the events.
+Each intent in `custom_intents/beacon.yaml` maps to a Home Assistant service call. `BeaconAddItem` calls `todo.add_item` with the captured `item` and `list_name` slots. `BeaconShowView` fires a `beacon_navigate` event that the Beacon SPA listens for on the Home Assistant websocket.
 
-The `BeaconShowView` intent fires a `beacon_navigate` custom event that the Beacon SPA listens for via the HA WebSocket, allowing voice-driven UI navigation.
+Calendar intents call `calendar.get_events`, the grocery intent calls `todo.get_items`, and the chore intents call Beacon's rest commands. Each of those scripts stores the service reply and ends with `stop` plus that `response_variable`. The spoken text reads `action_response`:
+
+```yaml
+BeaconCalendarToday:
+  action:
+    - service: calendar.get_events
+      target:
+        entity_id: calendar.family
+      response_variable: result
+    - stop: ""
+      response_variable: result
+  speech:
+    text: >-
+      {% set events = action_response['calendar.family']['events'] %}
+```
+
+The service call in `custom_intents/beacon.yaml` still sets that day's start and end. Grocery speech reads `action_response['todo.grocery']['items']`. Chore speech reads `action_response.content`. Home Assistant renders intent speech with the sentence slots and `action_response`.
