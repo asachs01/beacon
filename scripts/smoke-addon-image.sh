@@ -26,7 +26,8 @@ cat > "${datadir}/options.json" << 'EOF'
   "weather_entity": "weather.home",
   "photo_directory": "/media/beacon/photos",
   "photo_interval": 30,
-  "screen_saver_timeout": 5
+  "screen_saver_timeout": 5,
+  "screen_saver_mode": "clock"
 }
 EOF
 

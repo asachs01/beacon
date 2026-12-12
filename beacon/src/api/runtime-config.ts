@@ -5,6 +5,7 @@
  * the public script and the built-in defaults in place. Callers still render.
  */
 import { mergeRuntimeConfig, type BeaconConfig } from '../config';
+import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
 import { getIngressBasePath } from '../utils/ha-env';
 
 export const PROTECTED_RUNTIME_CONFIG_PATH = '/beacon-api/runtime-config';
@@ -33,6 +34,9 @@ function pickRuntimeConfig(value: unknown): Partial<BeaconConfig> | null {
   }
   for (const key of NUMBER_FIELDS) {
     if (typeof source[key] === 'number' && Number.isFinite(source[key])) patch[key] = source[key];
+  }
+  if ('screen_saver_mode' in source) {
+    patch.screen_saver_mode = normalizeScreenSaverMode(source.screen_saver_mode);
   }
   return patch;
 }

@@ -79,6 +79,6 @@ EOF
 
 - **Touch is optional** — Beacon works great as a view-only display too
 - **Landscape orientation** — Best for the calendar week view
-- **Screen burn-in** — Beacon's screen saver prevents this on OLED/AMOLED
+- **Screen burn-in** — Beacon's screen saver moves its clock every 30 seconds on OLED/AMOLED. `screenSaverTimeout` defaults to 5 minutes. The screensaver can be that clock, a photo slideshow, or photos with the clock on top.
 - **Power** — Most monitors can be powered via a single outlet; the Pi can share a USB-C hub
 - **Wi-Fi** — Pi 5 has built-in Wi-Fi; no ethernet needed (but wired is more reliable)

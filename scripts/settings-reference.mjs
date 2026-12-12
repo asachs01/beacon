@@ -74,6 +74,7 @@ const COPY = {
   dashboardLayout: { labelKey: 'settings.general.layoutLabel', descriptionKey: 'settings.general.layoutSublabel' },
   advancedDashboard: { labelKey: 'settings.appearance.advancedDashboardLabel', descriptionKey: 'settings.appearance.advancedDashboardSublabel' },
   screenSaverEnabled: { labelKey: 'settings.display.screenSaverLabel', descriptionKey: 'settings.display.screenSaverSublabel' },
+  screenSaverMode: { labelKey: 'settings.display.screenSaverModeLabel', descriptionKey: 'settings.display.screenSaverModeSublabel' },
   dimTimeout: { labelKey: 'settings.display.dimAfterLabel', descriptionKey: 'settings.display.dimAfterSublabel', unit: 'minutes' },
   screenSaverTimeout: { labelKey: 'settings.display.screenSaverAfterLabel', descriptionKey: 'settings.display.screenSaverAfterSublabel', unit: 'minutes' },
   alwaysOnDisplay: { labelKey: 'settings.display.alwaysOnLabel', descriptionKey: 'settings.display.alwaysOnSublabel' },
@@ -123,6 +124,7 @@ const ADDON_TO_SETTING = {
   photo_directory: 'photoDirectory',
   photo_interval: 'photoInterval',
   screen_saver_timeout: 'screenSaverTimeout',
+  screen_saver_mode: 'screenSaverMode',
   mcp_enabled: {
     label: 'MCP server',
     description: 'Off by default. When on, the add-on starts the MCP HTTP server on port 3001 inside the container. Map a host port before anything outside Home Assistant can connect. Whoever holds the API key can control Home Assistant through Beacon.',

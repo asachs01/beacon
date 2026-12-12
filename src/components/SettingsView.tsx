@@ -38,6 +38,7 @@ import { useTranslation, type TranslationKey } from '../i18n';
 import { demoSettingsSection } from '../demo/location';
 import { DailyResetTimeField } from './DailyResetTimeField';
 import { PhotoSourceSettings } from './PhotoSourceSettings';
+import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
 import { EntityPicker } from './cards/EntityPicker';
 import { PRIVILEGE_DOMAINS } from '../api/chore-privileges';
 import { guestPinProblem } from '../display/guest-mode';
@@ -1792,6 +1793,22 @@ export function SettingsView({
         </div>
         {settings.screenSaverEnabled && (
           <>
+            <div className="settings-row">
+              <div>
+                <label className="settings-row-label" htmlFor="screen-saver-mode">{t('settings.display.screenSaverModeLabel')}</label>
+                <div className="settings-row-sublabel">{t('settings.display.screenSaverModeSublabel')}</div>
+              </div>
+              <select
+                id="screen-saver-mode"
+                className="settings-select"
+                value={normalizeScreenSaverMode(settings.screenSaverMode)}
+                onChange={(e) => onUpdateSettings({ screenSaverMode: normalizeScreenSaverMode(e.target.value) })}
+              >
+                <option value="clock">{t('settings.display.screenSaverModeClock')}</option>
+                <option value="photos">{t('settings.display.screenSaverModePhotos')}</option>
+                <option value="photos_clock">{t('settings.display.screenSaverModePhotosClock')}</option>
+              </select>
+            </div>
             <div className="settings-row">
               <div>
                 <div className="settings-row-label">{t('settings.display.dimAfterLabel')}</div>

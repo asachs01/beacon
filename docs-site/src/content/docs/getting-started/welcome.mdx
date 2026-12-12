@@ -42,7 +42,7 @@ A slide-out panel with countdown timer (1, 5, 10, 15, 30 minute presets) and sto
 Browser push notifications and Home Assistant mobile app notifications fire 10 minutes before calendar events by default (you can change this to 5, 10, 15, or 30 minutes in **Settings > Calendar**). No configuration needed beyond granting browser permission.
 
 ### Screen saver and burn-in protection
-After 5 minutes of inactivity (the default) a clock screensaver appears with the time and date, repositioning every 30 seconds to prevent burn-in. Any touch or movement wakes the display.
+After 5 minutes of inactivity the screensaver appears. That delay is `screenSaverTimeout` (Screen Saver After), and the default is 5 minutes. The default mode is a clock with the time and date, repositioning every 30 seconds to prevent burn-in. Settings can switch it to a photo slideshow, or a photo slideshow with that clock on top. Photo modes use the Photos source, interval, and transition. Any touch or movement wakes the display and returns to the view that was open.
 
 ### Self-hosted and private
 Beacon is self-hosted: it runs on your Home Assistant or your own server, with no Beacon account, no Beacon cloud, and no telemetry. Calendar data flows from Google/CalDAV through Home Assistant to Beacon, and Beacon doesn't send it anywhere else. Features you connect to outside services, such as a cloud Assist agent, an AI Task for photo import, or Google Photos shared albums, send data to those services. Keep Beacon on your trusted home network; see [Is it safe to expose Beacon to the internet?](/docs/reference/faq/#is-it-safe-to-expose-beacon-to-the-internet).
@@ -81,7 +81,7 @@ Ready to set up Beacon? Head to the [Getting Started guide](/docs/getting-starte
 | [Themes](/docs/customization/themes/) | All 8 themes, auto dark mode, custom themes |
 | [Timer](/docs/features/timer/) | Countdown and stopwatch modes |
 | [Notifications](/docs/features/notifications/) | Browser and mobile push notifications |
-| [Screen Saver](/docs/features/screensaver/) | Dim mode, clock screensaver, anti-burn-in |
+| [Screen Saver](/docs/features/screensaver/) | Dim mode, clock or photo screensaver, anti-burn-in |
 | [Configuration](/docs/customization/configuration/) | Complete options reference |
 | [Deployment](/docs/getting-started/deployment/) | Docker, reverse proxy, kiosk mode, hardware |
 | [Android app](/docs/getting-started/android/) | Sideload the signed APK and point it at Home Assistant |

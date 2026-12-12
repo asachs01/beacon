@@ -80,7 +80,8 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 
 | Setting | Label | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `screenSaverEnabled` | Screen Saver | `boolean` | true | Shows a floating clock after idle |
+| `screenSaverEnabled` | Screen Saver | `boolean` | true | After idle, dims the screen and then shows a clock or your photos |
+| `screenSaverMode` | Screen Saver Mode | `'clock' / 'photos' / 'photos_clock'` | clock | Photo modes use the Photos source, slideshow interval, and transition. If no photos load, the clock is shown. Uses add-on option `screen_saver_mode` when Home Assistant provides it. |
 | `dimTimeout` | Dim After | `number` | 5 minutes | Minutes of inactivity before dimming |
 | `screenSaverTimeout` | Screen Saver After | `number` | 5 minutes | Minutes before screen saver activates. Uses add-on option `screen_saver_timeout` when Home Assistant provides it. |
 | `alwaysOnDisplay` | Always-On Display | `boolean` | false | Prevent screen from sleeping |
@@ -133,6 +134,7 @@ These are the options in `beacon/config.yaml`, which Home Assistant uses for the
 | `photo_directory` | Source Directory | string | /media/beacon/photos | A /media path, or any Home Assistant media-source id. Browse to pick a folder. Uses add-on option `photo_directory` when Home Assistant provides it. |
 | `photo_interval` | Slideshow Interval | integer | 30 | Seconds between photo changes. Uses add-on option `photo_interval` when Home Assistant provides it. |
 | `screen_saver_timeout` | Screen Saver After | integer | 5 | Minutes before screen saver activates. Uses add-on option `screen_saver_timeout` when Home Assistant provides it. |
+| `screen_saver_mode` | Screen Saver Mode | list(clock\|photos\|photos_clock) | clock | Photo modes use the Photos source, slideshow interval, and transition. If no photos load, the clock is shown. Uses add-on option `screen_saver_mode` when Home Assistant provides it. |
 | `mcp_enabled` | MCP server | boolean | false | Off by default. When on, the add-on starts the MCP HTTP server on port 3001 inside the container. Map a host port before anything outside Home Assistant can connect. Whoever holds the API key can control Home Assistant through Beacon. |
 | `mcp_api_key` | MCP API key | password (optional) | (empty) | Required when the MCP server is on. At least 32 characters. Clients send it as Authorization: Bearer or X-API-Key. The server does not listen without a key that long. |
 | `intercom_stun` | Pop In and Call STUN | string | (empty) | Optional STUN URLs for Pop In and Call, separated by commas. Each URL must start with stun:. Empty, the default, uses host candidates only, so two screens have to reach each other on the home network. Beacon never uses TURN and does not relay audio or video. A public STUN server learns the devices' public addresses. |

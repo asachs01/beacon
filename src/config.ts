@@ -1,3 +1,5 @@
+import { normalizeScreenSaverMode, type ScreenSaverMode } from './display/screen-saver-mode';
+
 /**
  * Beacon runtime configuration.
  *
@@ -5,7 +7,7 @@
  * only sets family_name, theme, and auto_dark_mode. After pairing, ingress,
  * or an already-paired boot, the shell merges GET /beacon-api/runtime-config
  * before anything reads the Home Assistant URL, weather entity, photo
- * settings, screen saver timeout, or browser-storage flag.
+ * settings, screen saver timeout, screen saver mode, or browser-storage flag.
  *
  * During local development the values fall back to VITE_* environment
  * variables when the protected endpoint is missing.
@@ -22,6 +24,8 @@ export interface BeaconConfig {
   photo_directory: string;
   photo_interval: number;
   screen_saver_timeout: number;
+  /** Clock, photos, or photos with a clock. Missing and unknown values are clock. */
+  screen_saver_mode: ScreenSaverMode;
 }
 
 declare global {
@@ -48,6 +52,9 @@ export function getConfig(): BeaconConfig {
     photo_directory: runtime.photo_directory || import.meta.env.VITE_PHOTO_DIRECTORY || '/media/beacon/photos',
     photo_interval: runtime.photo_interval ?? (Number(import.meta.env.VITE_PHOTO_INTERVAL) || 30),
     screen_saver_timeout: runtime.screen_saver_timeout ?? (Number(import.meta.env.VITE_SCREEN_SAVER_TIMEOUT) || 5),
+    screen_saver_mode: normalizeScreenSaverMode(
+      runtime.screen_saver_mode ?? import.meta.env.VITE_SCREEN_SAVER_MODE,
+    ),
   };
 
   return cached;

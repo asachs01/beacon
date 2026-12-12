@@ -31,11 +31,41 @@
   background: var(--bg-primary, #0a0a0a);
 }
 
+/* Photo slideshow. The image fills the overlay; clicks pass through to wake. */
+.screensaver-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.screensaver-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.screensaver-photo--fade {
+  animation: screensaver-fade-in 1s ease;
+}
+
+.screensaver-photo--slide {
+  animation: screensaver-slide-in 0.7s ease;
+}
+
+@keyframes screensaver-slide-in {
+  from { transform: translateX(6%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
 /* Clock element — absolutely positioned, moves around */
 .screensaver-clock {
   position: absolute;
+  z-index: 1;
   transform: translate(-50%, -50%);
   text-align: center;
+  pointer-events: none;
   transition: left 4s cubic-bezier(0.4, 0, 0.2, 1), top 4s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
 }

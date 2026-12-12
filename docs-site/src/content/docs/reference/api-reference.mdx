@@ -440,7 +440,8 @@ interface BeaconConfig {
   weather_entity: string;
   photo_directory: string;
   photo_interval: number;
-  screen_saver_timeout: number;
+  screen_saver_timeout: number; // minutes before the screensaver; default 5
+  screen_saver_mode: 'clock' | 'photos' | 'photos_clock'; // default clock
 }
 ```
 

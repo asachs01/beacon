@@ -52,7 +52,7 @@ Skylight Calendar is a polished wall calendar that charges for hardware **and** 
 - **Music Controls** -- Control Music Assistant, Home Assistant media players, and browse playlists from the display
 - **Photo Slideshow** -- Display family photos between interactions
 - **Timer / Countdown** -- On-screen timer for cooking, homework, and more
-- **Screen Saver** -- Automatic screen saver with clock overlay
+- **Screen Saver** -- After idle (`screenSaverTimeout`, default 5 minutes), shows a moving clock, a photo slideshow, or photos with that clock. The default is the clock. Photo modes use the Photos source, interval, and transition.
 - **Night mode** ([docs](https://beaconfamily.app/docs/features/night-mode/), [v1.50.0](https://github.com/asachs01/beacon/releases/tag/v1.50.0)) -- Off by default under Settings → Display → Night mode. You can set a schedule (default 9:00 PM to 6:30 AM, overnight ranges work, device local time) or turn it on or off manually. While it is on, Beacon switches to the Midnight theme, adds a dim layer (default 30%), and can show an optional clock-only screen. A tap removes the dim layer and the clock-only screen for 60 seconds, so the dashboard is back at full brightness, still in the Midnight theme. The dimming is a web overlay; it does not change the device's screen brightness. A finished countdown timer wakes the screen and holds it until the alarm is dismissed. Night mode also runs on the Kid Display and kiosk views when it is turned on.
 - **Weather** -- Real-time weather from your Home Assistant weather entity
 - **8+ Themes** -- Skylight, Midnight, Midnight Light, Nord, Dracula, Monokai, Rose, Forest, and dark mode (automatic or manual)

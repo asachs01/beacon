@@ -181,6 +181,10 @@ export function FocusView({
         enabled={settings.screenSaverEnabled}
         dimTimeoutMin={settings.dimTimeout}
         screenSaverTimeoutMin={settings.screenSaverTimeout}
+        mode={settings.screenSaverMode}
+        photoDirectory={settings.photoDirectory}
+        photoInterval={settings.photoInterval}
+        photoTransition={settings.photoTransition}
       />
     </div>
   );

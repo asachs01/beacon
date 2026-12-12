@@ -22,8 +22,9 @@ These options are set in **Settings > Add-ons > Beacon > Configuration** when ru
 | `auto_dark_mode` | boolean | `true` | When true and theme is set to `auto`, Beacon switches between Skylight (day) and Beacon Dark (night) based on time of day. | `true` |
 | `weather_entity` | string | `"weather.home"` | The Home Assistant weather entity ID to use for temperature and forecast data. Leave empty to disable weather. | `"weather.forecast_home"` |
 | `photo_directory` | string | `"/media/beacon/photos"` | The path to the photo directory on the Home Assistant server. Photos in this directory are displayed in the Photo Frame view. | `"/media/family-photos"` |
-| `photo_interval` | integer | `30` | Seconds between automatic photo transitions in the Photo Frame slideshow. | `15` |
-| `screen_saver_timeout` | integer | `5` | Minutes of inactivity before the screen dimming phase activates. The clock screensaver activates at 2x this value. | `10` |
+| `photo_interval` | integer | `30` | Seconds between automatic photo transitions in the Photo Frame slideshow and in photo screen saver modes. | `15` |
+| `screen_saver_timeout` | integer | `5` | Minutes of inactivity before the screensaver starts. This is the in-app **Screen Saver After** setting (`screenSaverTimeout`). The default is 5. It does not set the dim delay. **Dim After** (`dimTimeout`) is a separate in-app setting and also defaults to 5 minutes. | `15` |
+| `screen_saver_mode` | list | `clock` | What the screensaver shows: `clock` (default), `photos`, or `photos_clock`. Photo modes use `photo_directory`, `photo_interval`, and the in-app transition. If no photos load, the clock is shown. | `photos_clock` |
 
 ### Example add-on configuration
 
@@ -36,6 +37,7 @@ weather_entity: "weather.home"
 photo_directory: "/media/beacon/photos"
 photo_interval: 30
 screen_saver_timeout: 5
+screen_saver_mode: clock
 ```
 
 ---
@@ -62,6 +64,7 @@ When running Beacon as a standalone Docker container or in development mode, con
 | `PHOTO_DIRECTORY` | `photo_directory` | `/media/beacon/photos` |
 | `PHOTO_INTERVAL` | `photo_interval` | `30` |
 | `SCREEN_SAVER_TIMEOUT` | `screen_saver_timeout` | `5` |
+| `SCREEN_SAVER_MODE` | `screen_saver_mode` | `clock` |
 
 ### Vite environment variables (development)
 
@@ -78,6 +81,7 @@ Create a `.env` file in the project root:
 | `VITE_PHOTO_DIRECTORY` | `photo_directory` | `/media/beacon/photos` |
 | `VITE_PHOTO_INTERVAL` | `photo_interval` | `30` |
 | `VITE_SCREEN_SAVER_TIMEOUT` | `screen_saver_timeout` | `5` |
+| `VITE_SCREEN_SAVER_MODE` | `screen_saver_mode` | `clock` |
 
 ### Example `.env` file
 
@@ -91,6 +95,7 @@ VITE_HA_WEATHER_ENTITY=weather.home
 VITE_PHOTO_DIRECTORY=/media/beacon/photos
 VITE_PHOTO_INTERVAL=30
 VITE_SCREEN_SAVER_TIMEOUT=5
+VITE_SCREEN_SAVER_MODE=clock
 ```
 
 ---
@@ -124,7 +129,8 @@ const config = getConfig();
 // config.weather_entity - Weather entity ID
 // config.photo_directory - Photo directory path
 // config.photo_interval  - Photo interval in seconds
-// config.screen_saver_timeout - Screen saver timeout in minutes
+// config.screen_saver_timeout - Minutes before the screensaver (screenSaverTimeout, default 5)
+// config.screen_saver_mode    - clock, photos, or photos_clock (default clock)
 ```
 
 The config is cached after the first call — subsequent calls return the same object.
