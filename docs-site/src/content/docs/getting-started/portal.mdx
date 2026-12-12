@@ -99,13 +99,7 @@ Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabl
 
 Replace `X.Y.Z` with the version you downloaded. To update later, download the newer APK, check it the same way, and run the same `adb install -r` command.
 
-:::note[Installed, but no Beacon icon?]
-If Beacon installs but its icon doesn't show up on the Meta Portal home screen, a fix is on the way. Until then, start the app from your computer:
-
-```bash
-adb shell am start -n com.sachshaus.beacon/.MainActivity
-```
-:::
+Beacon's icon shows on the Meta Portal home screen starting with [v1.64.1](https://github.com/asachs01/beacon/releases/tag/v1.64.1).
 
 ### 4. Pair it
 
