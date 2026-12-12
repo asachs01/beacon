@@ -82,7 +82,13 @@ export function isBeaconOwnOrigin(origin: string): boolean {
   return origin === window.location.origin;
 }
 
-/** HTTPS page calling an HTTP Beacon. The WebView treats that as mixed content. */
+/**
+ * HTTPS page calling an HTTP URL. Browsers block that fetch as mixed content.
+ * Native shells do not: Capacitor Android sets allowMixedContent and the
+ * manifest sets usesCleartextTraffic, and CapacitorHttp uses the platform
+ * HTTP stack. On Capacitor.isNativePlatform(), do not treat a true result as
+ * the reason a request failed.
+ */
 export function isMixedContentUrl(targetUrl: string, pageProtocol?: string): boolean {
   const protocol = pageProtocol ?? (typeof window !== 'undefined' ? window.location.protocol : 'http:');
   return protocol === 'https:' && /^http:\/\//i.test(targetUrl.trim());
