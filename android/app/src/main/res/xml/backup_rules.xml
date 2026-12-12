@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and older. Cloud backup and the device transfer of that
+  era both read this file. Android 12+ uses data_extraction_rules.xml.
+  SharedPreferences is one file per name, and WebView cookies and
+  localStorage share app_webview, so these whole locations are excluded.
+-->
+<full-backup-content>
+    <!-- @capacitor/preferences default group. Holds the HA URL, tokens, and pairing session. -->
+    <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+    <!-- Previous copy SharedPreferences leaves beside that file during a write. -->
+    <exclude domain="sharedpref" path="CapacitorStorage.xml.bak" />
+    <!-- System WebView data directory: cookies, localStorage, IndexedDB. -->
+    <exclude domain="root" path="app_webview" />
+</full-backup-content>
