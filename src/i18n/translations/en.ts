@@ -114,7 +114,7 @@ export const en = {
   'import.saveError': 'Some items could not be saved. They are still in the list.',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': 'Kid display member not found — showing the full app.',
+  'app.kidDisplayNotFound': 'Kid display member not found.',
   'app.dismiss': 'Dismiss',
   'app.connecting': 'Connecting...',
   'app.choresDisabled': 'Chores are disabled. Enable them in Settings → Chores to use this screen.',

@@ -108,7 +108,7 @@ export const it: Record<TranslationKey, string> = {
   'import.mediaLeft': 'Home Assistant ha ancora questo file nella cartella media ({name}). Rimuovilo lì se non vuoi conservarlo.',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': 'Membro per lo schermo bambini non trovato — viene mostrata l\'app completa.',
+  'app.kidDisplayNotFound': 'Membro per lo schermo bambini non trovato.',
   'app.dismiss': 'Ignora',
   'app.connecting': 'Connessione in corso...',
   'app.choresDisabled': 'Le faccende sono disattivate. Attivale in Impostazioni → Faccende per usare questa schermata.',

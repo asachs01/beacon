@@ -108,7 +108,7 @@ export const ja: Record<TranslationKey, string> = {
   'import.mediaLeft': 'Home Assistant のメディアフォルダにこのファイルが残っています ({name})。残したくない場合はそこから削除してください。',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': '子供用ディスプレイのメンバーが見つかりません — 通常のアプリを表示します。',
+  'app.kidDisplayNotFound': '子ども画面のメンバーが見つかりません。',
   'app.dismiss': '閉じる',
   'app.connecting': '接続中...',
   'app.choresDisabled': '家事機能は無効です。この画面を使うには設定 → 家事で有効にしてください。',

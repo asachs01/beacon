@@ -280,10 +280,18 @@ export function pictureGlyph(icon: string | undefined, name: string): string {
   return first || '★';
 }
 
+const KID_PHOTO_ID = /^[a-f0-9]{16}$/;
+const KID_PHOTO_DATA = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+/** A stored photo is a server id or a same-origin image data URL. Anything else is dropped. */
 export function kidPhotoSrc(photo: string | undefined): string | undefined {
   if (!photo) return undefined;
-  if (photo.startsWith('data:') || photo.startsWith('http') || photo.startsWith('/')) return photo;
-  return `/beacon-data/kid-photo/${photo}`;
+  const value = photo.trim();
+  if (KID_PHOTO_ID.test(value)) return `/beacon-data/kid-photo/${value}`;
+  if (KID_PHOTO_DATA.test(value)) return value;
+  const local = /^\/beacon-data\/kid-photo\/([a-f0-9]{16})$/.exec(value);
+  if (local) return `/beacon-data/kid-photo/${local[1]}`;
+  return undefined;
 }
 
 export function prefersReducedMotion(): boolean {

@@ -108,7 +108,7 @@ export const ko: Record<TranslationKey, string> = {
   'import.mediaLeft': 'Home Assistant 미디어 폴더에 이 파일이 남아 있습니다 ({name}). 남기고 싶지 않으면 거기서 지우세요.',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': '어린이 화면 구성원을 찾을 수 없습니다 — 전체 앱을 표시합니다.',
+  'app.kidDisplayNotFound': '아이 화면 구성원을 찾을 수 없습니다.',
   'app.dismiss': '닫기',
   'app.connecting': '연결 중...',
   'app.choresDisabled': '집안일 기능이 꺼져 있습니다. 이 화면을 사용하려면 설정 → 집안일에서 켜세요.',

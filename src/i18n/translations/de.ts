@@ -108,7 +108,7 @@ export const de: Record<TranslationKey, string> = {
   'import.mediaLeft': 'Home Assistant hat diese Datei noch im Medienordner ({name}). Entferne sie dort, wenn du sie nicht behalten willst.',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': 'Mitglied für Kinderanzeige nicht gefunden — die vollständige App wird angezeigt.',
+  'app.kidDisplayNotFound': 'Mitglied für die Kinderanzeige nicht gefunden.',
   'app.dismiss': 'Verwerfen',
   'app.connecting': 'Verbindung wird hergestellt...',
   'app.choresDisabled': 'Aufgaben sind deaktiviert. Aktiviere sie unter Einstellungen → Aufgaben, um diesen Bildschirm zu nutzen.',

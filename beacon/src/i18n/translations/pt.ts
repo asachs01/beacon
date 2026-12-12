@@ -108,7 +108,7 @@ export const pt: Record<TranslationKey, string> = {
   'import.mediaLeft': 'O Home Assistant ainda tem este arquivo na pasta de mídia ({name}). Remova-o lá se não quiser mantê-lo.',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': 'Membro do ecrã infantil não encontrado — a mostrar a aplicação completa.',
+  'app.kidDisplayNotFound': 'Membro do ecrã infantil não encontrado.',
   'app.dismiss': 'Dispensar',
   'app.connecting': 'A ligar...',
   'app.choresDisabled': 'As tarefas estão desativadas. Ative-as em Definições → Tarefas para usar este ecrã.',

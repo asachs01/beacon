@@ -822,7 +822,11 @@ async function handleKidPhoto(req, res) {
         res.end(JSON.stringify({ error: 'Not found' }));
         return;
       }
-      res.writeHead(200, { 'Content-Type': file.contentType, 'Cache-Control': 'private, max-age=86400' });
+      res.writeHead(200, {
+        'Content-Type': file.contentType,
+        'Cache-Control': 'private, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+      });
       res.end(file.body);
       return;
     }

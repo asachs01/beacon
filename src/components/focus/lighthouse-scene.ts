@@ -53,6 +53,9 @@ const EDGE = 0x9a5b00;
 const RAD = 24;
 const FRAME_MS = 1000 / 30;
 const LAMP_Y = 0.78;
+/** Header canvases are ~124px tall. Look above the tower middle so the roof clears the top. */
+const HEADER_CANVAS_PX = 160;
+const HEADER_LOOK_Y = 0.62;
 
 const beamVertex = `
   out vec2 vUv;
@@ -344,7 +347,8 @@ export function mountLighthouse(canvas: HTMLCanvasElement, options: MountOptions
     const fov = (28 * Math.PI) / 180;
     const halfW = camera.position.z * Math.tan(fov / 2) * Math.max(camera.aspect, 0.01);
     const lookX = variant === 'header' ? -halfW * 0.58 : 0;
-    camera.lookAt(lookX, 0.02, 0);
+    const shortHeader = canvas.clientHeight > 0 && canvas.clientHeight <= HEADER_CANVAS_PX;
+    camera.lookAt(lookX, shortHeader ? HEADER_LOOK_Y : 0.02, 0);
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);

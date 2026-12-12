@@ -108,7 +108,7 @@ export const fr: Record<TranslationKey, string> = {
   'import.mediaLeft': 'Home Assistant a encore ce fichier dans son dossier média ({name}). Retirez-le là si vous ne voulez pas le garder.',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': "Membre de l'écran enfant introuvable — affichage de l'application complète.",
+  'app.kidDisplayNotFound': "Membre de l'écran enfant introuvable.",
   'app.dismiss': 'Ignorer',
   'app.connecting': 'Connexion...',
   'app.choresDisabled': 'Les corvées sont désactivées. Activez-les dans Paramètres → Corvées pour utiliser cet écran.',

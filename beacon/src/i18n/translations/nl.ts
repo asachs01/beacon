@@ -108,7 +108,7 @@ export const nl: Record<TranslationKey, string> = {
   'import.mediaLeft': 'Home Assistant heeft dit bestand nog in de mediamap ({name}). Verwijder het daar als je het niet wilt bewaren.',
 
   // ---- app chrome ----
-  'app.kidDisplayNotFound': 'Lid voor kinderscherm niet gevonden — de volledige app wordt getoond.',
+  'app.kidDisplayNotFound': 'Lid voor het kinderscherm niet gevonden.',
   'app.dismiss': 'Negeren',
   'app.connecting': 'Verbinden...',
   'app.choresDisabled': 'Klusjes zijn uitgeschakeld. Schakel ze in bij Instellingen → Klusjes om dit scherm te gebruiken.',

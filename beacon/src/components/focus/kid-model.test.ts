@@ -8,6 +8,7 @@ import {
   inkOn,
   kidCalendarScope,
   kidNowNextEnabled,
+  kidPhotoSrc,
   kidReadAloudEnabled,
   kidSeesEvent,
   memberFillsMeetContrast,
@@ -81,6 +82,18 @@ describe('kid display model', () => {
     for (const color of MEMBER_COLORS) {
       expect(contrastRatio(inkOn(color), color)).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it('only allows a photo id or an image data URL', () => {
+    expect(kidPhotoSrc(undefined)).toBeUndefined();
+    expect(kidPhotoSrc('  abcdabcdabcdabcd  ')).toBe('/beacon-data/kid-photo/abcdabcdabcdabcd');
+    expect(kidPhotoSrc('/beacon-data/kid-photo/abcdabcdabcdabcd')).toBe('/beacon-data/kid-photo/abcdabcdabcdabcd');
+    expect(kidPhotoSrc('data:image/jpeg;base64,aaaa')).toBe('data:image/jpeg;base64,aaaa');
+    expect(kidPhotoSrc('https://example.test/pixel.png')).toBeUndefined();
+    expect(kidPhotoSrc('//example.test/pixel.png')).toBeUndefined();
+    expect(kidPhotoSrc('javascript:alert(1)')).toBeUndefined();
+    expect(kidPhotoSrc('data:text/html;base64,aaaa')).toBeUndefined();
+    expect(kidPhotoSrc('../beacon-data/kid-photo/abcdabcdabcdabcd')).toBeUndefined();
   });
 
   it('prefills routine templates with icons', () => {

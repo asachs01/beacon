@@ -462,17 +462,24 @@
   margin-top: 16px;
 }
 
-/* Invalid-member banner (rendered by App in the normal shell) */
-.focus-invalid-banner {
+/* Unknown ?display= id. The parent shell stays unmounted until the exit PIN. */
+.focus-invalid-lock {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
   justify-content: center;
-  padding: 8px 16px;
-  background: color-mix(in srgb, var(--color-error, #ef4444) 13%, transparent);
+  gap: 16px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 0.9rem;
-  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.focus-invalid-lock p {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1.25rem;
 }
 
 .focus-view { position: relative; }
