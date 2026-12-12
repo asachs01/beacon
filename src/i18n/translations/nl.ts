@@ -1031,6 +1031,7 @@ export const nl: Record<TranslationKey, string> = {
   'focus.showCompleted': 'Klaar tonen',
   'focus.coins': '{count} sterren',
   'focus.windDown': 'Tijd om te rusten',
+  'focus.allDoneToday': 'Alles klaar voor vandaag',
   'chores.photo': 'Foto',
   'chores.dueBy': 'Klaar om',
   'chores.photoHint': 'Optioneel. Een klein plaatje voor deze klus. JPEG, PNG, WebP of GIF, tot 700 KB.',

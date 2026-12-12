@@ -2,6 +2,7 @@ import { useEffect, type CSSProperties } from 'react';
 import { useTranslation } from '../../i18n';
 import { FocusBuddy } from './FocusBuddy';
 import { FocusBeacon } from './FocusScene';
+import { KidLighthouse3D } from './KidLighthouse3D';
 import type { BuddyMood } from './buddy-mood';
 import { prefersReducedMotion, type KidBuddyId, type KidCelebrationIntensity } from './kid-model';
 
@@ -28,7 +29,7 @@ export function FocusCelebration({
   const { t } = useTranslation();
   const reduced = prefersReducedMotion();
   useEffect(() => {
-    const timer = window.setTimeout(onDismiss, 3000);
+    const timer = window.setTimeout(onDismiss, 4500);
     return () => window.clearTimeout(timer);
   }, [onDismiss]);
 
@@ -45,7 +46,6 @@ export function FocusCelebration({
       ].filter(Boolean).join(' ')}
       onClick={onDismiss}
     >
-      {intensity !== 'calm' && !reduced ? <span className="focus-party-beam" aria-hidden="true" /> : null}
       {count > 0 ? (
         <span className="focus-confetti" aria-hidden="true">
           {Array.from({ length: count }, (_, index) => (
@@ -62,8 +62,12 @@ export function FocusCelebration({
         </span>
       ) : null}
       <span className="focus-party-stack">
-        <FocusBeacon glow={1} />
-        <FocusBuddy buddy={buddy} mood={mood} size={120} decorative />
+        {intensity === 'calm' ? (
+          <FocusBeacon glow={1} />
+        ) : (
+          <KidLighthouse3D progress={1} variant="celebration" />
+        )}
+        <FocusBuddy buddy={buddy} mood={mood} size={96} decorative />
         <span className="focus-party-avatar" style={{ boxShadow: `0 0 0 3px ${color}` }} aria-hidden="true">{avatar}</span>
         <span className="focus-party-title">{title}</span>
         <span className="focus-party-stars">{t('focus.starsEarned', { count: String(stars) })}</span>

@@ -1,12 +1,9 @@
 import { useTranslation } from '../../i18n';
-import { FocusBeacon } from './FocusScene';
-import type { KidBuddyId } from './kid-model';
 
 interface FocusProgressProps {
   done: number;
   total: number;
   variant: 'path' | 'bar';
-  buddy?: KidBuddyId;
 }
 
 /** Younger lights a row of beacons. Older fills a labeled bar. No loss state. */
@@ -20,7 +17,6 @@ export function FocusProgress({ done, total, variant }: FocusProgressProps) {
     return (
       <div className="focus-meter focus-meter--today">
         <div className="focus-meter-head">
-          <FocusBeacon glow={ratio} />
           <span className="focus-meter-name">{t('focus.todayLabel')}</span>
           <span className="focus-meter-count">{t('focus.progressCount', { done: String(done), total: String(total) })}</span>
         </div>
@@ -45,7 +41,6 @@ export function FocusProgress({ done, total, variant }: FocusProgressProps) {
           <span key={index} className={`focus-light${index < done ? ' focus-light--on' : ''}`} aria-hidden="true" />
         ))}
       </div>
-      <FocusBeacon glow={ratio} />
     </div>
   );
 }

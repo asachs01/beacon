@@ -13,7 +13,7 @@ interface FocusBuddyProps {
 }
 
 /**
- * A Beacon companion in the same geometric language as the mark.
+ * A Beacon companion: warm-white body, gold eyes, and the child's color as an accent.
  * Poses swap with opacity. Cheer is a short transform.
  */
 export function FocusBuddy({ buddy, mood, size = 96, decorative = false }: FocusBuddyProps) {
@@ -39,18 +39,20 @@ export function FocusBuddy({ buddy, mood, size = 96, decorative = false }: Focus
   );
 }
 
-function Eyes({ y, r = 3.2, spread = 20 }: { y: number; r?: number; spread?: number }) {
+function Eyes({ y, r = 5, spread = 18 }: { y: number; r?: number; spread?: number }) {
   const left = 60 - spread / 2;
   const right = 60 + spread / 2;
   return (
     <>
       <g className="buddy-eye-open">
-        <circle className="buddy-cut" cx={left} cy={y} r={r} />
-        <circle className="buddy-cut" cx={right} cy={y} r={r} />
+        <circle className="buddy-gold" cx={left} cy={y} r={r} />
+        <circle className="buddy-gold" cx={right} cy={y} r={r} />
+        <circle className="buddy-ink-fill" cx={left} cy={y} r={r * 0.38} />
+        <circle className="buddy-ink-fill" cx={right} cy={y} r={r * 0.38} />
       </g>
       <g className="buddy-eye-shut">
-        <path d={`M${left - 5} ${y} H${left + 5}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-        <path d={`M${right - 5} ${y} H${right + 5}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        <path d={`M${left - 6} ${y} H${left + 6}`} />
+        <path d={`M${right - 6} ${y} H${right + 6}`} />
       </g>
     </>
   );
@@ -59,11 +61,11 @@ function Eyes({ y, r = 3.2, spread = 20 }: { y: number; r?: number; spread?: num
 function Arms({ y = 78 }: { y?: number }) {
   return (
     <>
-      <rect className="buddy-arm" x="16" y={y} width="18" height="6" rx="3" fill="currentColor" />
-      <rect className="buddy-arm" x="86" y={y} width="18" height="6" rx="3" fill="currentColor" />
+      <rect className="buddy-body buddy-arm" x="14" y={y} width="20" height="8" rx="4" />
+      <rect className="buddy-body buddy-arm" x="86" y={y} width="20" height="8" rx="4" />
       <g className="buddy-cheer-arms">
-        <rect x="22" y="40" width="18" height="6" rx="3" fill="currentColor" transform="rotate(-46 31 43)" />
-        <rect x="80" y="40" width="18" height="6" rx="3" fill="currentColor" transform="rotate(46 89 43)" />
+        <rect className="buddy-body" x="18" y="36" width="20" height="8" rx="4" transform="rotate(-48 28 40)" />
+        <rect className="buddy-body" x="82" y="36" width="20" height="8" rx="4" transform="rotate(48 92 40)" />
       </g>
     </>
   );
@@ -72,15 +74,15 @@ function Arms({ y = 78 }: { y?: number }) {
 function Beam() {
   return (
     <>
-      <Arms y={90} />
-      <path className="focus-glow focus-glow-3" d="M22 40 A38 38 0 0 1 98 40" />
-      <path className="focus-glow focus-glow-2" d="M34 40 A26 26 0 0 1 86 40" />
-      <path className="focus-glow focus-glow-1" d="M44 40 A16 16 0 0 1 76 40" />
-      <rect x="38" y="36" width="44" height="32" rx="8" fill="currentColor" />
-      <Eyes y={48} r={4.5} spread={18} />
-      <path className="buddy-eye-open buddy-smile" d="M48 58 Q60 66 72 58" />
-      <path d="M52 68 L46 90 H74 L68 68 Z" fill="currentColor" />
-      <path d="M34 90 H86 L90 108 H30 Z" fill="currentColor" />
+      <Arms y={88} />
+      <path className="buddy-glow buddy-glow-3" d="M18 42 A42 42 0 0 1 102 42" />
+      <path className="buddy-glow buddy-glow-2" d="M30 42 A30 30 0 0 1 90 42" />
+      <path className="buddy-glow buddy-glow-1" d="M42 42 A18 18 0 0 1 78 42" />
+      <rect className="buddy-body" x="34" y="36" width="52" height="34" rx="10" />
+      <Eyes y={50} r={5.5} spread={20} />
+      <path className="buddy-eye-open buddy-smile" d="M46 60 Q60 70 74 60" />
+      <path className="buddy-body" d="M50 70 L44 96 H76 L70 70 Z" />
+      <path className="buddy-accent" d="M36 96 H84 L88 110 H32 Z" />
     </>
   );
 }
@@ -89,12 +91,14 @@ function Owl() {
   return (
     <>
       <Arms />
-      <path d="M38 28 L48 44 H28 Z" fill="currentColor" />
-      <path d="M82 28 L92 44 H72 Z" fill="currentColor" />
-      <circle cx="60" cy="78" r="26" fill="currentColor" />
-      <circle cx="60" cy="46" r="22" fill="currentColor" />
-      <Eyes y={46} />
-      <path className="buddy-cut" d="M56 56 H64 L60 62 Z" />
+      <path className="buddy-accent" d="M36 30 L46 48 H26 Z" />
+      <path className="buddy-accent" d="M84 30 L94 48 H74 Z" />
+      <path className="buddy-body" d="M40 26 L50 44 H30 Z" />
+      <path className="buddy-body" d="M80 26 L90 44 H70 Z" />
+      <circle className="buddy-body" cx="60" cy="80" r="26" />
+      <circle className="buddy-body" cx="60" cy="48" r="24" />
+      <Eyes y={46} r={5} spread={18} />
+      <path className="buddy-accent" d="M54 56 H66 L60 66 Z" />
     </>
   );
 }
@@ -103,12 +107,14 @@ function Fox() {
   return (
     <>
       <Arms />
-      <path d="M34 40 L22 16 L48 32 Z" fill="currentColor" />
-      <path d="M86 40 L98 16 L72 32 Z" fill="currentColor" />
-      <circle cx="60" cy="82" r="24" fill="currentColor" />
-      <circle cx="60" cy="48" r="22" fill="currentColor" />
-      <path className="buddy-cut" d="M60 54 L54 62 H66 Z" />
-      <Eyes y={46} />
+      <path className="buddy-accent" d="M30 38 L16 12 L46 30 Z" />
+      <path className="buddy-accent" d="M90 38 L104 12 L74 30 Z" />
+      <path className="buddy-body" d="M34 42 L24 18 L50 34 Z" />
+      <path className="buddy-body" d="M86 42 L96 18 L70 34 Z" />
+      <circle className="buddy-body" cx="60" cy="84" r="24" />
+      <circle className="buddy-body" cx="60" cy="50" r="24" />
+      <Eyes y={46} r={5} spread={18} />
+      <path className="buddy-accent" d="M60 54 L52 66 H68 Z" />
     </>
   );
 }
@@ -116,12 +122,13 @@ function Fox() {
 function Star() {
   return (
     <>
-      <Arms y={92} />
+      <Arms y={96} />
       <path
-        d="M60 14 L70 42 H100 L76 58 L84 88 L60 72 L36 88 L44 58 L20 42 H50 Z"
-        fill="currentColor"
+        className="buddy-body"
+        d="M60 8 L72 40 H106 L78 60 L90 96 L60 76 L30 96 L42 60 L14 40 H48 Z"
       />
-      <Eyes y={50} />
+      <circle className="buddy-accent" cx="60" cy="58" r="8" />
+      <Eyes y={48} r={4.2} spread={16} />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { Check, PiggyBank } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import type { Chore, Routine } from '../../types/family';
 import { formatChoreValue } from '../../types/family';
+import { FocusBuddy } from './FocusBuddy';
 import { FocusChores } from './FocusChores';
 import { FocusProgress } from './FocusProgress';
 import { FocusTask } from './FocusTask';
@@ -35,6 +36,10 @@ interface FocusBoardProps {
   goalCents?: number;
   goalImage?: string;
   buddy?: KidBuddyId;
+  /** Evening wind-down hides daytime chores and shows the sleeping companion. */
+  windDown?: boolean;
+  /** Evening routine finished: no open tasks, just the companion and a calm line. */
+  calm?: boolean;
 }
 
 interface UndoChip {
@@ -66,6 +71,8 @@ export function FocusBoard({
   goalCents,
   goalImage,
   buddy = 'beam',
+  windDown = false,
+  calm = false,
 }: FocusBoardProps) {
   const { t } = useTranslation();
   const [undo, setUndo] = useState<UndoChip | null>(null);
@@ -82,10 +89,11 @@ export function FocusBoard({
   const tasks = routine ? [...routine.tasks].sort((a, b) => a.order - b.order) : [];
   const openTasks = tasks.filter((task) => !isTaskCompleted(task.id));
   const doneTasks = tasks.filter((task) => isTaskCompleted(task.id));
-  const openChores = chores.filter((chore) => !completedChoreIds.has(chore.id));
-  const doneChores = chores.filter((chore) => completedChoreIds.has(chore.id));
+  const listedChores = windDown ? [] : chores;
+  const openChores = listedChores.filter((chore) => !completedChoreIds.has(chore.id));
+  const doneChores = listedChores.filter((chore) => completedChoreIds.has(chore.id));
   const doneCount = doneTasks.length + doneChores.length;
-  const total = tasks.length + chores.length;
+  const total = tasks.length + listedChores.length;
   const showNow = younger && nowNext && openTasks.length > 0;
   const speak = speechReady ? onSpeak : undefined;
 
@@ -123,9 +131,26 @@ export function FocusBoard({
     setUndo(null);
   };
 
+  if (calm) {
+    return (
+      <div className="focus-board">
+        <div className="focus-wind-buddy">
+          <FocusBuddy buddy={buddy} mood="sleep" size={128} />
+          <p className="focus-all-done-title">{t('focus.allDoneToday')}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="focus-board">
-      <FocusProgress done={doneCount} total={total} variant={younger ? 'path' : 'bar'} buddy={buddy} />
+      {windDown ? (
+        <div className="focus-wind-buddy">
+          <FocusBuddy buddy={buddy} mood="sleep" size={96} />
+        </div>
+      ) : null}
+      <div className="focus-board-main">
+      <FocusProgress done={doneCount} total={total} variant={younger ? 'path' : 'bar'} />
       {goalName && goalCents && goalCents > 0 ? (
         <div className="focus-meter focus-meter--goal">
           <div className="focus-meter-head">
@@ -266,6 +291,7 @@ export function FocusBoard({
           {hideDone ? t('focus.showCompleted') : t('focus.hideCompleted')}
         </button>
       ) : null}
+      </div>
 
       {!hideDone && (doneTasks.length > 0 || doneChores.length > 0) ? (
         <section className="focus-done-tray" aria-label={t('focus.doneTray')}>

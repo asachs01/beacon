@@ -1031,6 +1031,7 @@ export const ko: Record<TranslationKey, string> = {
   'focus.showCompleted': '완료 보기',
   'focus.coins': '별 {count}개',
   'focus.windDown': '쉴 시간',
+  'focus.allDoneToday': '오늘은 다 했어요',
   'chores.photo': '사진',
   'chores.dueBy': '까지',
   'chores.photoHint': '선택 사항. 이 심부름의 작은 사진. JPEG, PNG, WebP, GIF, 최대 700 KB.',

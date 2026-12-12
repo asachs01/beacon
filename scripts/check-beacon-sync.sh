@@ -80,6 +80,7 @@ const rootOnlyDependencies = new Set([
 const buildDevDependencies = [
   '@types/react',
   '@types/react-dom',
+  '@types/three',
   '@vitejs/plugin-react',
   'typescript',
   'vite',

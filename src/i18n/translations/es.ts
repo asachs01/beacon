@@ -1031,6 +1031,7 @@ export const es: Record<TranslationKey, string> = {
   'focus.showCompleted': 'Mostrar hechas',
   'focus.coins': '{count} estrellas',
   'focus.windDown': 'Hora de descansar',
+  'focus.allDoneToday': 'Todo listo por hoy',
   'chores.photo': 'Foto',
   'chores.dueBy': 'Para las',
   'chores.photoHint': 'Opcional. Una foto pequeña para esta tarea. JPEG, PNG, WebP o GIF, hasta 700 KB.',

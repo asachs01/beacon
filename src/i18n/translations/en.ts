@@ -657,6 +657,7 @@ export const en = {
   'focus.showCompleted': 'Show completed',
   'focus.coins': '{count} stars',
   'focus.windDown': 'Time to rest',
+  'focus.allDoneToday': 'All done for today',
 
   'gesture.hotZone': 'Hidden controls',
   'gesture.hotZoneHint': 'Long-press for 2 seconds, or tap 3 times quickly. Hold Escape for 2 seconds.',

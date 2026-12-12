@@ -10,7 +10,7 @@ import { FocusBoard } from './FocusBoard';
 import { FocusBuddy, type BuddyMood } from './FocusBuddy';
 import { FocusCelebration } from './FocusCelebration';
 import { FocusMakeItMine } from './FocusMakeItMine';
-import { FocusBeacon } from './FocusScene';
+import { KidLighthouse3D } from './KidLighthouse3D';
 import { getTimeOfDay, type TimeOfDay } from './period';
 import { HiddenCornerGesture, type HiddenCornerGestureHandle } from '../HiddenCornerGesture';
 import { kioskHotCorner } from '../../display/hidden-gesture';
@@ -246,10 +246,14 @@ export function FocusView({
               <div className="focus-greeting">{greeting}</div>
               <div className="focus-name">{member.name}</div>
             </div>
+            {!windDown ? <FocusBuddy buddy={buddy} mood={buddyMood} size={96} /> : null}
           </div>
           <div className="focus-sky-mark">
-            <FocusBuddy buddy={buddy} mood={buddyMood} size={96} />
-            <FocusBeacon glow={glow} />
+            <KidLighthouse3D
+              progress={glow}
+              variant={windDown ? 'winddown' : 'header'}
+              paused={showParty !== null}
+            />
           </div>
           <button type="button" className="focus-clock" onClick={handleClockTap} aria-label={t('focus.clock')}>
             <div className="focus-time">
@@ -263,8 +267,9 @@ export function FocusView({
       <main className="focus-body">
         <div className="focus-primary">
           {hint && period !== 'evening' ? <WeatherCard hint={hint} /> : null}
-          {windDown ? <p className="focus-wind-note">{t('focus.goodnight', { name: member.name })}</p> : null}
           <FocusBoard
+            windDown={windDown}
+            calm={windDown && eveningDone}
             younger={younger}
             nowNext={kidNowNextEnabled(member)}
             routine={current}
