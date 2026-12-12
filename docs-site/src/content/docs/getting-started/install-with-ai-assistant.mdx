@@ -1,0 +1,159 @@
+---
+title: "Install Beacon with an AI assistant"
+description: "Copy-paste steps an AI assistant can walk a parent through to install Beacon as a Home Assistant add-on, as a Docker container, or as an Android app sideloaded from GitHub releases."
+order: 3.2
+---
+
+# Install Beacon with an AI assistant
+
+This page is written so you can hand it to an AI assistant, or so an assistant can read it and walk you through setup one step at a time. Each route lists exact steps and links to the full page for details.
+
+To use it, give your assistant this page's address and say which route you want. Type any token or code into Home Assistant, the terminal or the Beacon screen yourself. Don't paste them into the chat.
+
+## Rules for the assistant
+
+- Ask which route the family wants before giving steps. Don't mix steps from different routes.
+- Give one step at a time and wait for the person to say what they see.
+- Keep Beacon's port (`3000/tcp`) on the home network. Never tell anyone to forward it to the internet. For remote access, point to [Deployment](/docs/getting-started/deployment/#reverse-proxy-setup).
+- If a step fails, use the page linked under that step. Don't guess at settings that aren't written there.
+- The Android app is installed from a file on GitHub. It is not on the Play Store, and there is no iOS app.
+
+## Pick a route
+
+| If the family has... | Use |
+|---|---|
+| Home Assistant with add-ons (Home Assistant OS or Supervised) | [Route 1: Home Assistant add-on](#route-1-home-assistant-add-on) |
+| A computer or server that runs Docker | [Route 2: Docker](#route-2-docker) |
+| An Android tablet or phone that should show Beacon as an app | [Route 3: Android app](#route-3-android-app-sideloaded) |
+
+Route 3 needs Route 1 running first, unless you use **Connect directly to Home Assistant** (see the Android route).
+
+---
+
+## Route 1: Home Assistant add-on
+
+Full page: [Getting Started, Method 1](/docs/getting-started/installation/#installation-method-1-home-assistant-add-on-recommended).
+
+1. In Home Assistant, open **Settings → Add-ons → Add-on Store**.
+2. Open the three-dot menu (top right), choose **Repositories**, paste this address, choose **Add**, then **Close**:
+
+   ```text
+   https://github.com/asachs01/beacon
+   ```
+
+3. Find **Beacon** in the store, choose **Install**, and wait for it to finish.
+4. Open the **Configuration** tab. At minimum set `family_name`, and `weather_entity` to your weather entity ID (find it under **Settings → Devices & Services → Entities**, search for "weather"). Choose **Save**. The options are listed in [Configuration](/docs/customization/configuration/).
+5. Open the **Info** tab and choose **Start**.
+6. Choose **Open Web UI**, or use the **Beacon** panel in the Home Assistant sidebar. You should see the dashboard with a clock, the date and a greeting. The calendar stays empty until you connect calendars.
+
+The sidebar panel sits behind your Home Assistant login, so it needs no pairing.
+
+### Open Beacon on other screens (map the add-on port)
+
+A tablet, phone or the Android app that opens Beacon directly needs the add-on's port. The port stays closed until you map it.
+
+1. Open **Settings → Add-ons → Beacon → Configuration** and find **Network**.
+2. Next to `3000/tcp`, enter host port `3000`. If that port is already in use on the Home Assistant host, enter a free one such as `3030`. If the add-on won't start after you save, a port clash is the likely cause, so pick another free port.
+3. Choose **Save**, then restart the add-on.
+4. On the other screen, open `http://homeassistant.local:3000` (or `http://YOUR_HA_IP:3000`), using the host port you chose.
+5. The **Pair this device** screen appears. Enter the family PIN, or the 6-digit code from **Settings → Add-ons → Beacon → Log** (the line starts with `Beacon pairing code:`). You can also read the code under **Settings → Devices** on a screen that's already paired.
+
+Keep this port on the home network. See [Pairing a device](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login).
+
+---
+
+## Route 2: Docker
+
+Full pages: [Getting Started, Method 2](/docs/getting-started/installation/#installation-method-2-docker-standalone) and [Deployment](/docs/getting-started/deployment/).
+
+1. In Home Assistant, open your profile (bottom left), scroll to **Long-Lived Access Tokens**, choose **Create Token**, name it "Beacon", and copy the token. Home Assistant shows it only once. This is only needed if Beacon should read your Home Assistant calendars, lists and weather.
+2. On the Docker host, put the values in a file called `.env` (don't commit it). Use your Home Assistant address with no `/api` on the end:
+
+   ```text
+   HA_URL=http://YOUR_HA_IP:8123
+   HA_TOKEN=YOUR_LONG_LIVED_TOKEN
+   ```
+
+   If `:8123` doesn't connect, try the address without it. New Home Assistant OS installs from 2026.8 use port 80.
+3. Start the container:
+
+   ```bash
+   docker run -d \
+     --name beacon \
+     --restart unless-stopped \
+     -p 3000:3000 \
+     -v beacon-data:/data \
+     --env-file .env \
+     ghcr.io/asachs01/beacon:latest
+   ```
+
+   To run without Home Assistant, leave out the `--env-file .env` line. Beacon then keeps its own local calendars, lists and tasks. The `beacon-data` volume keeps family members, chores, settings and meal plans when the container is recreated. Don't set `SUPERVISOR_TOKEN`. That variable is only for the add-on.
+4. On a device on the home network, open `http://YOUR_DOCKER_HOST:3000`.
+5. On the **Pair this device** screen, enter a family PIN or the 6-digit code from `docker logs beacon` (the line starts with `Beacon pairing code:`).
+
+To update later, see [Updating](/docs/getting-started/updating/). For a Compose file, see [Deployment](/docs/getting-started/deployment/#docker-compose).
+
+---
+
+## Route 3: Android app (sideloaded)
+
+Full page: [Android app](/docs/getting-started/android/). The APK comes from [GitHub releases](https://github.com/asachs01/beacon/releases). It is not on the Play Store.
+
+1. Choose how the app will get its data:
+   - **I run the Beacon add-on.** Do Route 1 first and map the add-on port, as shown above. This needs Beacon 1.59.0 or later on both the app and the add-on.
+   - **Connect directly to Home Assistant.** The app talks to Home Assistant with its address and a long-lived access token. No pairing, and Beacon's own data stays on that device. Home Assistant has to allow the app's origin, so follow [Point Beacon at your Home Assistant URL](/docs/getting-started/android/#point-beacon-at-your-home-assistant-url) on the Android page.
+2. On the release you want, download both files into the same folder:
+   - `beacon-vX.Y.Z.apk`
+   - `beacon-vX.Y.Z.apk.sha256`
+3. Check the download. Replace `X.Y.Z` with the version you downloaded. On Linux:
+
+   ```bash
+   sha256sum -c beacon-vX.Y.Z.apk.sha256
+   ```
+
+   On macOS:
+
+   ```bash
+   shasum -a 256 -c beacon-vX.Y.Z.apk.sha256
+   ```
+
+   You want `beacon-vX.Y.Z.apk: OK`. If it doesn't say that, delete the APK and download it again.
+4. On the Android device, allow installs from the app you will open the file with: **Settings → Apps → Special app access → Install unknown apps**, pick that app, turn on **Allow from this source**.
+5. Open `beacon-vX.Y.Z.apk` on the device and tap **Install**.
+6. Open Beacon. On the first screen, choose **I run the Beacon add-on** (or **Connect directly to Home Assistant**).
+7. For the add-on route, under **Beacon add-on URL** enter the address with the host port you mapped, for example `http://homeassistant.local:3000` (or `http://homeassistant.local:3030`), and tap **Connect**.
+8. On **Pair this device**, enter the family PIN or the 6-digit pairing code, then choose **Pair this device**. No Home Assistant token is needed in this mode.
+
+If the app says it could not reach Home Assistant, check that the add-on is running, that the port is mapped under **Network**, and that the address uses the same host port. To switch modes later, use **Settings → About → Disconnect / switch mode**.
+
+### Meta Portal
+
+A Meta Portal runs Android apps installed over ADB. It uses the same APK, the same add-on port mapping and the same pairing as above.
+
+1. On the Portal, open **Settings → Debug** and turn on **ADB Enabled**. Meta is rolling this setting out gradually.
+2. Connect the Portal's USB-C port to a computer with a data cable, and run `adb devices`. Tap **Always allow** on the Portal.
+3. Download and check the APK as in steps 2 and 3 above, then run:
+
+   ```bash
+   adb install -r beacon-vX.Y.Z.apk
+   ```
+
+4. Map the add-on port, then open Beacon on the Portal and pair it, as in steps 6 to 8 above.
+
+Don't uninstall or disable anything that came with the Portal. Portal support is newly tested.
+
+---
+
+## Check that it worked
+
+- The dashboard shows the family name, a clock and the date.
+- The device shows as paired under **Settings → Devices** (for port, Docker and Android setups).
+- Next, connect calendars and add family members. See [Getting Started](/docs/getting-started/installation/#first-time-setup).
+
+## Related
+
+- [Getting Started](/docs/getting-started/installation/)
+- [Deployment](/docs/getting-started/deployment/)
+- [Android app](/docs/getting-started/android/)
+- [Pairing a device](/docs/getting-started/pairing/)
+- [FAQ](/docs/reference/faq/)
