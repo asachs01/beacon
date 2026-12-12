@@ -1,3 +1,10 @@
+# [1.63.0](https://github.com/asachs01/beacon/compare/v1.62.6...v1.63.0) (2026-12-12)
+
+
+### Features
+
+* **screensaver:** photo slideshow modes ([#270](https://github.com/asachs01/beacon/issues/270)) ([4fb9c68](https://github.com/asachs01/beacon/commit/4fb9c686818c76fc540148bb548611ead23e7e64))
+
 ## [1.62.6](https://github.com/asachs01/beacon/compare/v1.62.5...v1.62.6) (2026-12-12)
 
 
