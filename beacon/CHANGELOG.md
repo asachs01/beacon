@@ -1,3 +1,10 @@
+## [1.62.5](https://github.com/asachs01/beacon/compare/v1.62.4...v1.62.5) (2026-12-12)
+
+
+### Bug Fixes
+
+* **dashboard:** keep event cards readable in portrait ([#265](https://github.com/asachs01/beacon/issues/265)) ([8383759](https://github.com/asachs01/beacon/commit/83837594c867c65f03a2522ecb3d087a2945e393)), closes [#222](https://github.com/asachs01/beacon/issues/222)
+
 ## [1.62.4](https://github.com/asachs01/beacon/compare/v1.62.3...v1.62.4) (2026-12-09)
 
 
