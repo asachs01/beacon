@@ -128,14 +128,18 @@ jobs:
   # publish the tag a second time. Manual tags still use build-addon.yml.
 
   # semantic-release publishes with the default GITHUB_TOKEN, which does not
-  # trigger a separate release workflow. Build the signed APK in this same
-  # run and attach it to the release that job just created.
+  # trigger a separate release workflow. Build the signed APK and AAB in this
+  # same run and attach them to the release that job just created.
   #
   # Forks (and any repo that has not configured signing) do not have the
-  # four secrets. This job then emits a notice and succeeds without building,
-  # so a release is not failed by a missing keystore.
+  # four keystore secrets. This job then emits a notice and succeeds without
+  # building, so a release is not failed by a missing keystore.
+  #
+  # PLAY_SERVICE_ACCOUNT_JSON is optional. When it is unset, the AAB stays on
+  # the GitHub release and the Play internal-track upload is skipped. The
+  # service account JSON is never printed.
   android-apk:
-    name: Signed Android APK
+    name: Signed Android APK and AAB
     needs: release
     if: needs.release.outputs.released == 'true'
     runs-on: ubuntu-latest
@@ -158,7 +162,7 @@ jobs:
           [ -z "${ANDROID_KEY_PASSWORD//[[:space:]]/}" ] && missing+=(ANDROID_KEY_PASSWORD)
           if [ "${#missing[@]}" -gt 0 ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Signed Android APK skipped::Android signing secrets are not configured (${missing[*]}). The APK was not built or uploaded. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD to enable signed release APKs. Forks without these secrets skip this job."
+            echo "::notice title=Signed Android release skipped::Android signing secrets are not configured (${missing[*]}). The APK and AAB were not built or uploaded. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD to enable signed release builds. Forks without these secrets skip this job."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
@@ -274,7 +278,7 @@ jobs:
               ;;
           esac
 
-      - name: Assemble signed release APK
+      - name: Assemble signed release APK and AAB
         if: steps.signing.outputs.skip != 'true'
         working-directory: android
         env:
@@ -287,9 +291,10 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          # Same release signingConfig for both outputs (android/app/build.gradle).
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
 
-      - name: Verify signature, checksum, and upload
+      - name: Verify signatures, checksums, and upload
         if: steps.signing.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -298,18 +303,27 @@ jobs:
           set -euo pipefail
           tag="$RELEASE_TAG"
           src="android/app/build/outputs/apk/release/app-release.apk"
+          aab_src="android/app/build/outputs/bundle/release/app-release.aab"
           if [ ! -f "$src" ]; then
             echo "Signed APK not found at $src"
             ls -la android/app/build/outputs/apk/release || true
             exit 1
           fi
+          if [ ! -f "$aab_src" ]; then
+            echo "Signed AAB not found at $aab_src"
+            ls -la android/app/build/outputs/bundle/release || true
+            exit 1
+          fi
           out="$RUNNER_TEMP/apk-out"
           mkdir -p "$out"
           apk_name="beacon-${tag}.apk"
+          aab_name="beacon-${tag}.aab"
           cp "$src" "$out/$apk_name"
+          cp "$aab_src" "$out/$aab_name"
           (
             cd "$out"
             sha256sum "$apk_name" > "${apk_name}.sha256"
+            sha256sum "$aab_name" > "${aab_name}.sha256"
           )
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           apksigner="$(find "$sdk/build-tools" -type f -name apksigner | sort | tail -1)"
@@ -334,14 +348,63 @@ jobs:
               exit 1
               ;;
           esac
+          # App bundles are JAR-signed. apksigner is for APKs only.
+          jarsigner -verify "$out/$aab_name"
+          aab_digest="$(
+            keytool -printcert -jarfile "$out/$aab_name" \
+              | awk 'BEGIN{IGNORECASE=1} /SHA-?256:/ {print $NF; exit}' \
+              | tr -d '[:space:]:' \
+              | tr '[:lower:]' '[:upper:]'
+          )"
+          echo "AAB certificate SHA-256: $aab_digest"
+          case "$aab_digest" in
+            897969D7*3FB1AE)
+              echo "AAB is signed with the Beacon release certificate."
+              ;;
+            *)
+              echo "::error::AAB certificate SHA-256 does not match the Beacon release key."
+              exit 1
+              ;;
+          esac
           rm -f "$RUNNER_TEMP/release.p12"
           gh release upload "$tag" \
             "$out/$apk_name" \
             "$out/${apk_name}.sha256" \
+            "$out/$aab_name" \
+            "$out/${aab_name}.sha256" \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
             --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
+
+      # Presence check only. The JSON is passed straight to the action and is
+      # never written to the log. An empty secret skips the upload and the
+      # job still succeeds; a present secret that Play rejects fails the job.
+      - name: Check Google Play service account
+        id: play
+        if: steps.signing.outputs.skip != 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLAY_SERVICE_ACCOUNT_JSON//[[:space:]]/}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Google Play upload skipped::PLAY_SERVICE_ACCOUNT_JSON is not set. The signed AAB is on the GitHub release and was not uploaded to the Play internal track."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "PLAY_SERVICE_ACCOUNT_JSON is set. Uploading the AAB to the Play internal track."
+          fi
+
+      - name: Upload AAB to Google Play internal track
+        if: steps.signing.outputs.skip != 'true' && steps.play.outputs.skip == 'false'
+        # master @ 2026-11-15: v1.1.5 plus dependency updates that rebuilt lib/.
+        uses: r0adkll/upload-google-play@a13fb0ea2a7709e4834ad769971ef3df3479ca41
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.sachshaus.beacon
+          releaseFiles: ${{ runner.temp }}/apk-out/beacon-${{ needs.release.outputs.tag }}.aab
+          tracks: internal
+          status: completed
 
   # Same GITHUB_TOKEN loop-prevention note as build-addon: a release created
   # by semantic-release does not emit a downstream `release` event, so call
