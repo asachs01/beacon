@@ -646,6 +646,7 @@ a.settings-btn {
 .settings-fm-card {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 10px 0;
 }
@@ -684,7 +685,23 @@ a.settings-btn {
 
 .settings-fm-actions {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.settings-fm-style {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+}
+
+.settings-fm-style-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .settings-fm-btn {

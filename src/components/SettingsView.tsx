@@ -24,7 +24,13 @@ import {
   MEMBER_COLORS,
   AVATAR_CATEGORIES,
   Routine,
+  normalizeKidDisplayStyle,
+  type KidDisplayStyle,
 } from '../types/family';
+import { FocusBuddy } from './focus/FocusBuddy';
+import { BUDDY_LABEL, KID_BUDDIES, normalizeKidBuddy, ROUTINE_TEMPLATES, type KidBuddyId } from './focus/kid-model';
+import { KidTaskFields } from './focus/KidTaskFields';
+import { downscaleKidPhoto, storeKidPhoto } from './focus/kid-photo';
 import type { BeaconSettings } from '../hooks/useSettings';
 import type { FontApplyStatus } from '../hooks/useAppliedFonts';
 import { FontSettings } from './FontSettings';
@@ -136,6 +142,41 @@ function Toggle({
   );
 }
 
+function KidDisplayStyleControl({
+  value,
+  name,
+  onChange,
+}: {
+  value: KidDisplayStyle;
+  name: string;
+  onChange: (style: KidDisplayStyle) => void;
+}) {
+  const { t } = useTranslation();
+  const options: Array<{ value: KidDisplayStyle; label: string }> = [
+    { value: 'younger', label: t('settings.family.kidDisplayYounger') },
+    { value: 'older', label: t('settings.family.kidDisplayOlder') },
+  ];
+  return (
+    <div
+      className="settings-segment"
+      role="group"
+      aria-label={t('settings.family.kidDisplayStyleFor', { name })}
+    >
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          className={`settings-segment-btn ${value === opt.value ? 'settings-segment-btn--active' : ''}`}
+          aria-pressed={value === opt.value}
+          onClick={() => onChange(opt.value)}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Segment<T extends string>({
   value,
   options,
@@ -210,6 +251,15 @@ interface MemberForm {
   privilegeEntityId: string;
   calendar_entity: string;
   additional_calendar_entities: string[];
+  kidDisplayStyle: KidDisplayStyle;
+  kidNowNext: boolean;
+  kidReadAloud: boolean;
+  kidMakeItMine: boolean;
+  kidCalendarScope: 'mine' | 'all';
+  kidBuddy: KidBuddyId;
+  kidSavingsName: string;
+  kidSavingsAmount: string;
+  kidSavingsImage: string;
 }
 
 const EMPTY_FORM: MemberForm = {
@@ -222,6 +272,15 @@ const EMPTY_FORM: MemberForm = {
   privilegeEntityId: '',
   calendar_entity: '',
   additional_calendar_entities: [],
+  kidDisplayStyle: 'younger',
+  kidNowNext: true,
+  kidReadAloud: false,
+  kidMakeItMine: true,
+  kidCalendarScope: 'mine',
+  kidBuddy: 'beam',
+  kidSavingsName: '',
+  kidSavingsAmount: '',
+  kidSavingsImage: '',
 };
 
 // ---------------------------------------------------------------------------
@@ -273,7 +332,7 @@ export function SettingsView({
     id: string | null;
     name: string;
     time_of_day: Routine['time_of_day'];
-    tasks: { id: string | null; name: string }[];
+    tasks: { id: string | null; name: string; icon: string; photo: string; dueBy: string }[];
   } | null>(null);
   const [confirmDeleteRoutine, setConfirmDeleteRoutine] = useState<string | null>(null);
 
@@ -285,7 +344,14 @@ export function SettingsView({
     const tasks = routineForm.tasks
       .map((t) => ({ ...t, name: t.name.trim() }))
       .filter((t) => t.name.length > 0)
-      .map((t, i) => ({ id: t.id ?? genTaskId(), name: t.name, order: i }));
+      .map((task, i) => ({
+        id: task.id ?? genTaskId(),
+        name: task.name,
+        order: i,
+        icon: task.icon || undefined,
+        photo: task.photo || undefined,
+        dueBy: task.dueBy || undefined,
+      }));
     if (!name || tasks.length === 0) return;
     if (routineForm.id) {
       await routinesApi.updateRoutine(routineForm.id, {
@@ -331,6 +397,15 @@ export function SettingsView({
       privilegeEntityId: member.privilegeEntityId ?? '',
       calendar_entity: member.calendar_entity ?? '',
       additional_calendar_entities: member.additional_calendar_entities ?? [],
+      kidDisplayStyle: normalizeKidDisplayStyle(member.kidDisplayStyle),
+      kidNowNext: member.kidNowNext !== false,
+      kidReadAloud: member.kidReadAloud === true,
+      kidMakeItMine: member.kidMakeItMine !== false,
+      kidCalendarScope: member.kidCalendarScope === 'all' ? 'all' : 'mine',
+      kidBuddy: normalizeKidBuddy(member.kidBuddy),
+      kidSavingsName: member.kidSavingsGoal?.name ?? '',
+      kidSavingsAmount: member.kidSavingsGoal ? (member.kidSavingsGoal.amount_cents / 100).toFixed(2) : '',
+      kidSavingsImage: member.kidSavingsGoal?.image ?? '',
     });
     setEditingMember(member.id);
     setMemberFormMode('edit');
@@ -360,6 +435,19 @@ export function SettingsView({
       calendar_entity: memberForm.calendar_entity || undefined,
       additional_calendar_entities: memberForm.additional_calendar_entities.length > 0
         ? memberForm.additional_calendar_entities
+        : undefined,
+      kidDisplayStyle: memberForm.kidDisplayStyle,
+      kidNowNext: memberForm.kidNowNext,
+      kidReadAloud: memberForm.kidReadAloud,
+      kidMakeItMine: memberForm.kidMakeItMine,
+      kidCalendarScope: memberForm.kidCalendarScope,
+      kidBuddy: memberForm.kidBuddy,
+      kidSavingsGoal: memberForm.kidSavingsName.trim() && Number(memberForm.kidSavingsAmount) > 0
+        ? {
+          name: memberForm.kidSavingsName.trim(),
+          amount_cents: Math.round(Number(memberForm.kidSavingsAmount) * 100),
+          image: memberForm.kidSavingsImage || undefined,
+        }
         : undefined,
     };
     if (pinUpdate !== undefined) data.pin = pinUpdate;
@@ -822,7 +910,13 @@ export function SettingsView({
                               time_of_day: routine.time_of_day,
                               tasks: [...routine.tasks]
                                 .sort((a, b) => a.order - b.order)
-                                .map((t) => ({ id: t.id, name: t.name })),
+                                .map((task) => ({
+                                  id: task.id,
+                                  name: task.name,
+                                  icon: task.icon ?? '',
+                                  photo: task.photo ?? '',
+                                  dueBy: task.dueBy ?? '',
+                                })),
                             })
                           }
                           aria-label={t('settings.family.editRoutine', { name: routine.name })}
@@ -862,7 +956,7 @@ export function SettingsView({
                         id: null,
                         name: '',
                         time_of_day: 'morning',
-                        tasks: [{ id: null, name: '' }],
+                        tasks: [{ id: null, name: '', icon: '', photo: '', dueBy: '' }],
                       })
                     }
                   >
@@ -872,6 +966,34 @@ export function SettingsView({
               </>
             ) : (
               <>
+                {routineForm.id === null && (
+                  <div className="settings-row" style={{ alignItems: 'flex-start' }}>
+                    <div className="settings-row-label">{t('settings.family.routineTemplates')}</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {ROUTINE_TEMPLATES.map((template) => (
+                        <button
+                          key={template.id}
+                          type="button"
+                          className="settings-btn"
+                          onClick={() => setRoutineForm({
+                            id: null,
+                            name: t(template.nameKey),
+                            time_of_day: template.time_of_day,
+                            tasks: template.tasks.map((task) => ({
+                              id: null,
+                              name: t(task.nameKey),
+                              icon: task.icon,
+                              photo: '',
+                              dueBy: '',
+                            })),
+                          })}
+                        >
+                          {t(template.nameKey)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="settings-row">
                   <div className="settings-row-label">{t('settings.family.routineNameLabel')}</div>
                   <input
@@ -900,6 +1022,7 @@ export function SettingsView({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, maxWidth: 340 }}>
                     {routineForm.tasks.map((task, i) => (
                       <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <input
                           type="text"
                           className="settings-input"
@@ -914,6 +1037,18 @@ export function SettingsView({
                             })
                           }
                         />
+                        <KidTaskFields
+                          icon={task.icon}
+                          photo={task.photo}
+                          dueBy={task.dueBy}
+                          onChange={(patch) => setRoutineForm((current) => {
+                            if (!current) return current;
+                            const tasks = [...current.tasks];
+                            tasks[i] = { ...tasks[i], ...patch, icon: patch.icon ?? tasks[i].icon, photo: patch.photo ?? tasks[i].photo, dueBy: patch.dueBy ?? tasks[i].dueBy };
+                            return { ...current, tasks };
+                          })}
+                        />
+                        </div>
                         <button
                           type="button"
                           className="settings-fm-btn"
@@ -966,7 +1101,7 @@ export function SettingsView({
                       className="settings-btn"
                       style={{ alignSelf: 'flex-start' }}
                       onClick={() =>
-                        setRoutineForm((f) => f && { ...f, tasks: [...f.tasks, { id: null, name: '' }] })
+                        setRoutineForm((f) => f && { ...f, tasks: [...f.tasks, { id: null, name: '', icon: '', photo: '', dueBy: '' }] })
                       }
                     >
                       {t('settings.family.addTask')}
@@ -1017,6 +1152,17 @@ export function SettingsView({
                   <div className="settings-fm-role">{member.role === 'parent' ? t('settings.family.parent') : t('settings.family.child')}</div>
                 </div>
                 <div className="settings-fm-actions">
+                  <div className="settings-fm-style">
+                    <span className="settings-fm-style-label">{t('settings.family.kidDisplayStyleLabel')}</span>
+                    <KidDisplayStyleControl
+                      value={normalizeKidDisplayStyle(member.kidDisplayStyle)}
+                      name={member.name}
+                      onChange={(style) => {
+                        if (style === normalizeKidDisplayStyle(member.kidDisplayStyle)) return;
+                        onUpdateMember(member.id, { kidDisplayStyle: style });
+                      }}
+                    />
+                  </div>
                   <button
                     type="button"
                     className="settings-fm-btn"
@@ -1094,6 +1240,117 @@ export function SettingsView({
               ]}
               onChange={(v) => setMemberForm((f) => ({ ...f, role: v }))}
             />
+          </div>
+          <div className="settings-row" style={{ alignItems: 'flex-start' }}>
+            <div>
+              <div className="settings-row-label">{t('settings.family.kidDisplayStyleLabel')}</div>
+              <div className="settings-row-sublabel">{t('settings.family.kidDisplayStyleSublabel')}</div>
+            </div>
+            <KidDisplayStyleControl
+              value={memberForm.kidDisplayStyle}
+              name={memberForm.name.trim() || t('settings.family.namePlaceholder')}
+              onChange={(style) => setMemberForm((f) => ({ ...f, kidDisplayStyle: style }))}
+            />
+          </div>
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.family.kidNowNext')}</div>
+              <div className="settings-row-sublabel">{t('settings.family.kidNowNextSublabel')}</div>
+            </div>
+            <Toggle checked={memberForm.kidNowNext} onChange={(value) => setMemberForm((form) => ({ ...form, kidNowNext: value }))} />
+          </div>
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.family.kidReadAloud')}</div>
+              <div className="settings-row-sublabel">{t('settings.family.kidReadAloudSublabel')}</div>
+            </div>
+            <Toggle checked={memberForm.kidReadAloud} onChange={(value) => setMemberForm((form) => ({ ...form, kidReadAloud: value }))} />
+          </div>
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.family.kidMakeItMine')}</div>
+              <div className="settings-row-sublabel">{t('settings.family.kidMakeItMineSublabel')}</div>
+            </div>
+            <Toggle checked={memberForm.kidMakeItMine} onChange={(value) => setMemberForm((form) => ({ ...form, kidMakeItMine: value }))} />
+          </div>
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.family.kidCalendarScope')}</div>
+            </div>
+            <Segment
+              value={memberForm.kidCalendarScope}
+              options={[
+                { value: 'mine', label: t('settings.family.kidCalendarMine') },
+                { value: 'all', label: t('settings.family.kidCalendarAll') },
+              ]}
+              onChange={(value) => setMemberForm((form) => ({ ...form, kidCalendarScope: value }))}
+            />
+          </div>
+          <div className="settings-row" style={{ alignItems: 'flex-start' }}>
+            <div className="settings-row-label">{t('settings.family.kidBuddy')}</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {KID_BUDDIES.map((buddy) => (
+                <button
+                  key={buddy}
+                  type="button"
+                  className="settings-btn settings-buddy-btn"
+                  aria-pressed={memberForm.kidBuddy === buddy}
+                  onClick={() => setMemberForm((form) => ({ ...form, kidBuddy: buddy }))}
+                >
+                  <FocusBuddy buddy={buddy} mood="idle" size={36} decorative />
+                  {t(BUDDY_LABEL[buddy])}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="settings-row" style={{ alignItems: 'flex-start' }}>
+            <div>
+              <div className="settings-row-label">{t('settings.family.kidSavingsTitle')}</div>
+              <div className="settings-row-sublabel">{t('settings.family.kidSavingsHint')}</div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <input
+                className="settings-input"
+                value={memberForm.kidSavingsName}
+                placeholder={t('settings.family.kidSavingsName')}
+                onChange={(event) => setMemberForm((form) => ({ ...form, kidSavingsName: event.target.value }))}
+              />
+              <input
+                className="settings-input"
+                inputMode="decimal"
+                value={memberForm.kidSavingsAmount}
+                placeholder={t('settings.family.kidSavingsAmount')}
+                onChange={(event) => setMemberForm((form) => ({ ...form, kidSavingsAmount: event.target.value }))}
+              />
+              <label className="kid-task-photo">
+                <span>{t('settings.family.taskPhoto')}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    try {
+                      const dataUrl = await downscaleKidPhoto(file);
+                      const stored = await storeKidPhoto(dataUrl);
+                      setMemberForm((form) => ({ ...form, kidSavingsImage: stored }));
+                    } catch {
+                      // The name and amount still save. A photo can be tried again.
+                    }
+                  }}
+                />
+              </label>
+              {memberForm.kidSavingsImage ? (
+                <button
+                  type="button"
+                  className="settings-btn"
+                  onClick={() => setMemberForm((form) => ({ ...form, kidSavingsImage: '' }))}
+                >
+                  {t('settings.family.removePhoto')}
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className="settings-row" style={{ alignItems: 'flex-start' }}>
             <div className="settings-row-label" style={{ paddingTop: 4 }}>{t('settings.family.avatarLabel')}</div>
@@ -2048,6 +2305,25 @@ export function SettingsView({
         {t('settings.display.kidDisplayDesc')}
       </p>
       <div className="settings-group">
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.display.kidSounds')}</div>
+            <div className="settings-row-sublabel">{t('settings.display.kidSoundsSublabel')}</div>
+          </div>
+          <Toggle checked={settings.kidSounds !== false} onChange={(value) => onUpdateSettings({ kidSounds: value })} />
+        </div>
+        <div className="settings-row">
+          <div className="settings-row-label">{t('settings.display.kidCelebration')}</div>
+          <Segment
+            value={settings.kidCelebration === 'calm' || settings.kidCelebration === 'party' ? settings.kidCelebration : 'normal'}
+            options={[
+              { value: 'calm', label: t('settings.display.kidCelebrationCalm') },
+              { value: 'normal', label: t('settings.display.kidCelebrationNormal') },
+              { value: 'party', label: t('settings.display.kidCelebrationParty') },
+            ]}
+            onChange={(value) => onUpdateSettings({ kidCelebration: value })}
+          />
+        </div>
         <div className="settings-row">
           <div>
             <div className="settings-row-label">{t('settings.display.familyMemberLabel')}</div>

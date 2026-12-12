@@ -25,6 +25,50 @@ export interface FamilyMember {
    *  too instead of falling into the "Other" bucket. `calendar_entity`
    *  remains the primary/back-compat single-calendar field. */
   additional_calendar_entities?: string[];
+  /**
+   * Kid Display layout for this person.
+   * `younger` is the original screen: avatar, greeting, clock, current
+   * routine, assigned chores, and the celebration when those are done.
+   * `older` keeps that and adds a read-only family calendar.
+   * Omitted on older stored records; readers treat that as `younger`.
+   */
+  kidDisplayStyle?: KidDisplayStyle;
+  /**
+   * Younger Kid Display shows one huge Now card and a Next preview.
+   * Omitted means on. Set false to show the picture grid instead.
+   */
+  kidNowNext?: boolean;
+  /** Speaker buttons and a spoken celebration. Omitted means off. */
+  kidReadAloud?: boolean;
+  /**
+   * The child can pick a color, avatar, and buddy on their display.
+   * Omitted means allowed. Set false to keep those choices in Settings.
+   */
+  kidMakeItMine?: boolean;
+  /** Companion on the Kid Display. Omitted means Beam. Older ids still render. */
+  kidBuddy?: 'beam' | 'owl' | 'fox' | 'star';
+  /**
+   * Older calendar. `mine` is this child's events plus Family calendars.
+   * `all` is every event the dashboard already shows. Omitted means mine.
+   */
+  kidCalendarScope?: 'mine' | 'all';
+  /** Older Kid Display savings bar. The child cannot edit it. */
+  kidSavingsGoal?: {
+    name: string;
+    amount_cents: number;
+    image?: string;
+  };
+}
+
+/** Layout of this person's Kid Display. Missing values are `younger`. */
+export type KidDisplayStyle = 'younger' | 'older';
+
+export function normalizeKidDisplayStyle(value: unknown): KidDisplayStyle {
+  return value === 'older' ? 'older' : 'younger';
+}
+
+export function kidDisplayStyleMissing(value: unknown): boolean {
+  return value !== 'younger' && value !== 'older';
 }
 
 export interface Chore {
@@ -34,6 +78,10 @@ export interface Chore {
   frequency: 'daily' | 'weekly' | 'once';
   value_cents: number;
   icon?: string; // emoji
+  /** Kid Display photo: a server id or a data URL. */
+  photo?: string;
+  /** Optional local time HH:mm. Shown as a neutral chip, not a countdown. */
+  dueBy?: string;
 }
 
 /**
@@ -92,6 +140,11 @@ export interface RoutineTask {
   id: string;
   name: string;
   order: number;
+  icon?: string;
+  /** Kid Display photo: a server id or a data URL. */
+  photo?: string;
+  /** Optional local time HH:mm. Shown as a neutral chip, not a countdown. */
+  dueBy?: string;
 }
 
 /** A member checking off one routine task on one day (mirrors ChoreCompletion) */

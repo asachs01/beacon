@@ -6,7 +6,9 @@ import {
   Routine,
   RoutineTaskCompletion,
   UNCREDITED_MEMBER_ID,
+  kidDisplayStyleMissing,
   memberCreditedForCompletion,
+  normalizeKidDisplayStyle,
 } from '../types/family';
 import { loadData, loadDataSync, saveData } from './beacon-store';
 import { advanceStreak, choreDayKey, localDayKey } from './date-keys';
@@ -30,9 +32,16 @@ function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Fill a missing or invalid Kid Display style without dropping other fields. */
+function withKidDisplayStyle(member: FamilyMember): FamilyMember {
+  const kidDisplayStyle = normalizeKidDisplayStyle(member.kidDisplayStyle);
+  if (member.kidDisplayStyle === kidDisplayStyle) return member;
+  return { ...member, kidDisplayStyle };
+}
+
 /** Drop plaintext PINs before they land in localStorage or React state. */
 function publicMember(member: FamilyMember): FamilyMember {
-  const next: FamilyMember = { ...member };
+  const next: FamilyMember = { ...withKidDisplayStyle(member) };
   if ('pin' in member) {
     const digits = String(member.pin ?? '').replace(/\D/g, '').slice(0, 6);
     next.hasPin = digits.length > 0;
@@ -47,7 +56,8 @@ function publicMembers(members: FamilyMember[]): FamilyMember[] {
 }
 
 async function saveMembers(members: FamilyMember[]): Promise<void> {
-  await saveData(STORAGE_KEYS.members, publicMembers(members), { serverData: members });
+  const normalized = members.map(withKidDisplayStyle);
+  await saveData(STORAGE_KEYS.members, publicMembers(normalized), { serverData: normalized });
 }
 
 function choreToday(resetTime?: string | null): string {
@@ -74,6 +84,14 @@ export class FamilyStore {
 
   async getMembers(): Promise<FamilyMember[]> {
     const members = await loadData<FamilyMember[]>(STORAGE_KEYS.members, []);
+    if (members.some((member) => kidDisplayStyleMissing(member.kidDisplayStyle))) {
+      // Persist the default on the same record the server already stores.
+      // Keep any plaintext pin that was still in this cache; publicMembers
+      // strips it from the value returned to React.
+      const migrated = members.map(withKidDisplayStyle);
+      await saveData(STORAGE_KEYS.members, migrated);
+      return publicMembers(migrated);
+    }
     return publicMembers(members);
   }
 
@@ -83,7 +101,7 @@ export class FamilyStore {
 
   async addMember(member: Omit<FamilyMember, 'id'>): Promise<FamilyMember> {
     const members = await this.getMembers();
-    const newMember: FamilyMember = { ...member, id: generateId() };
+    const newMember: FamilyMember = withKidDisplayStyle({ ...member, id: generateId() });
     members.push(newMember);
     await saveMembers(members);
     return publicMember(newMember);
@@ -93,7 +111,7 @@ export class FamilyStore {
     const members = await this.getMembers();
     const index = members.findIndex((m) => m.id === id);
     if (index === -1) return null;
-    members[index] = { ...members[index], ...data };
+    members[index] = withKidDisplayStyle({ ...members[index], ...data });
     await saveMembers(members);
     return publicMember(members[index]);
   }

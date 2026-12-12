@@ -104,6 +104,8 @@ const COPY = {
   streakDays: { labelKey: 'settings.chores.streakDurationLabel', descriptionKey: 'settings.chores.streakDurationSublabel', unit: 'days' },
   currencySymbol: { labelKey: 'settings.chores.currencySymbolLabel', description: 'Symbol shown beside chore rewards.' },
   payoutSchedule: { labelKey: 'settings.chores.payoutScheduleLabel', description: 'How often chore earnings are totaled.' },
+  kidSounds: { labelKey: 'settings.display.kidSounds', descriptionKey: 'settings.display.kidSoundsSublabel' },
+  kidCelebration: { labelKey: 'settings.display.kidCelebration', description: 'How big the Kid Display celebration is: calm, normal, or party. Reduced motion skips the burst.' },
 };
 
 /**
@@ -493,10 +495,17 @@ export function buildSettingsReference() {
   }
 
   lines.push('## Family member fields', '');
-  lines.push('These live on each person under **Settings → Family Members**, not in the tables above. Name, avatar, color, role, PIN, and calendars are described on [Family Members](/docs/features/family/).', '');
+  lines.push('These live on each person under **Settings → Family Members**, not in the tables above. Name, avatar, color, role, PIN, calendars, kid display style, and the kid display choices are described on [Family Members](/docs/features/family/).', '');
   lines.push('| Field | Label | Type | Default | Description |');
   lines.push('| --- | --- | --- | --- | --- |');
   lines.push('| `privilegeEntityId` | Privilege switch | `string` (optional) | (omitted) | Children only, Beacon 1.45.0 and later. A Home Assistant `switch`, `input_boolean`, `light`, or `fan` that turns on when this child finishes today\'s chores. Clearing the picker removes the field. Existing members, settings, and add-on options are left unchanged. See [Chore privileges](/docs/features/chore-privileges/). |');
+  lines.push('| `kidDisplayStyle` | Kid display | `\'younger\' / \'older\'` | younger | Younger is picture cards and one task at a time. Older adds a read-only My day calendar. Both use big tap targets. Missing or invalid values are saved as younger. Set on the member card, next to Routines, and in the edit form. |');
+  lines.push('| `kidNowNext` | Now and next | `boolean` (optional) | on | Younger displays show one big task and a peek at the next. Omitted means on. |');
+  lines.push('| `kidReadAloud` | Read aloud | `boolean` (optional) | off | Speaker on each card and a spoken celebration. Hidden when the device has no speech voices. |');
+  lines.push('| `kidMakeItMine` | Make it mine | `boolean` (optional) | on | The child can pick a color, avatar, and buddy on their display without a PIN. Set false to keep those choices in Settings. |');
+  lines.push('| `kidBuddy` | Buddy | `\'beam\' / \'owl\' / \'fox\' / \'star\'` | beam | The companion on Kid Display, drawn like the Beacon mark. It rests, cheers, or sleeps. It is never sad. Older saved ids still show a companion. |');
+  lines.push('| `kidCalendarScope` | Calendar on Kid Display | `\'mine\' / \'all\'` | mine | Older calendar. mine is this child plus Family calendars. all is every event the dashboard already shows. |');
+  lines.push('| `kidSavingsGoal` | Savings goal | `{ name, amount_cents, image? }` | (omitted) | Older Kid Display bar. Earnings come from recorded chore completions. The child cannot edit it. |');
   lines.push('');
 
   lines.push('## Add-on options', '');
