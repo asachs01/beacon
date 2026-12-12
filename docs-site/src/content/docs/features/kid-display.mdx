@@ -14,22 +14,31 @@ Kid Display Mode locks a screen or tablet to a single family member. It is built
 
 ![Kid Display (demo data)](/docs/images/screenshots/kid-display.png)
 
-**Younger** is the original screen. It shows:
+Both styles share the same idea: one clear now, big pictures, and a celebration that does not punish anyone. There is no streak-loss message, no leaderboard, and no countdown on this screen.
 
-- The family member's **avatar and name** with a greeting
-- A **live clock and date**
-- The **routine for the current time of day** — morning (before 12:00), afternoon (12:00–17:00), or evening (after 17:00)
-- The member's **assigned chores**, including their reward values
+The sky behind the header follows the time of day: sunrise in the morning, a bright afternoon, and a moon after 17:00. Motion is a small float. If the device asks for reduced motion, the sky stays still. A buddy (Pip, Luma, Moss, or Nori) waves hello, cheers when something is finished, and sleeps at bedtime. The buddy is never sad.
 
-**Older** shows that same routine and those same chores, and adds a **read-only family calendar**: today's agenda and the current week. Every family event that the dashboard would show is listed. Events on this child's own calendars (the primary calendar and any additional calendars on their family card) are highlighted and labeled **Yours**. There is no way to create, edit, or drag an event, change the week, open another Beacon view, or change settings from that calendar.
+**Younger** (about ages 3–7) fills the screen with square picture cards. On a landscape tablet around 1280×800 that is three or four cards across. **Now and next** is on by default: one huge card for the current routine step, a smaller peek at the next step, and chores in the picture grid. Turn **Now and next** off on the family member to show every current step as a card. Chore rewards are stars in a jar, not a dollar amount.
 
-On a landscape tablet about 10 inches (1280×800, such as a Portal Mini), the routine and chores stay in the left column and the calendar sits beside them. On a portrait phone, the routine and chores come first and the calendar follows underneath. Either way, the routine and chores stay the main thing on the screen.
+**Older** (about ages 8–12) uses tall rows: a picture, the words, the reward, and an optional **Due by** time. **Hide completed** tucks finished rows away. A savings goal, if a parent set one, fills from chore earnings already recorded. The child cannot change the goal.
 
-Tasks and chores are full-width pill buttons, at least 64 pixels tall, with a large label. A chore shows its reward, and an icon or emoji when the chore has one. Tapping a button fills it with the child's color, shows a check, and plays a short animation. Tapping it again undoes it. The animation is skipped when the device asks for reduced motion. The buttons stay keyboard accessible: they are real buttons, they report pressed or not, and they show a focus ring. When the list is longer than the screen, swipe it to see the rest. That works on a phone the same way it does in a desktop window.
+**Older** also adds a read-only **My day** calendar. It lists this child's events and events on a calendar whose name is Family. A parent can switch that person to the whole family, which is every event the dashboard already shows (guest-hidden and permanently hidden calendars stay hidden). The child's own events are highlighted and labeled **Yours**. A **Next up** line names the next timed event. The week is seven day tiles with a count and the first event, large enough to read. There is no way to create, edit, or drag an event, change the week, open another Beacon view, or change settings from that calendar.
 
-If no routine exists for the current time period, the next upcoming routine is shown read-only as a preview, labeled things like "Tonight" or "Tomorrow morning".
+On a landscape tablet about 10 inches (1280×800, such as a Portal Mini at CSS pixel size, not a scaled phone width), the routine and chores stay in the left column and the calendar sits beside them. On a portrait phone, the routine and chores come first and the calendar follows underneath.
 
-When every routine task and chore for the day is complete, the display shows a celebration screen: "All done — great job!"
+Targets are at least 150 pixels tall, with space between them. That is about 2 cm on a Portal Mini, which draws this page at 1280×800. A picture or emoji is large. Tapping fills the card with the child's color, draws a check, and plays a short sparkle. For a few seconds an **Oops, undo** bar can put it back. Finished items shrink into a **Done** tray, and that tray can be tapped to undo later. The animation and the chime are skipped when the device asks for reduced motion. Buttons stay keyboard accessible: they report pressed or not, and they show a focus ring.
+
+Only the routine for the current block is open (morning before 12:00, afternoon until 17:00, evening after that). Other routines fold into a **Later** chip that lists their names. It does not open another screen.
+
+Finishing the last step of the routine fills the screen with the child's avatar and a line such as "Morning done, Sam!" It goes away after about three seconds, or when the screen is tapped. **Settings → Display** chooses the celebration (calm, normal, or party) and whether the chime plays.
+
+If **Read aloud** is on for that child, each card has a speaker and the celebration is spoken. The speaker stays hidden when the device has no speech voices, including until the voices finish loading.
+
+**Make it mine**, on the kid screen, lets the child pick a color, avatar, and buddy from the sets a parent already approved. There is no PIN. Turn it off on the family member to keep those choices in Settings. The color is used for the filled cards. Text on that fill stays readable.
+
+A weather hint appears when Beacon already has weather: **Coat day!** when it is cold or wet, **Shorts day!** when it is warm and clear. Other days stay quiet. The hint stays off in the evening so bedtime stays calm.
+
+After the evening routine is done, the screen settles: the moon, a dimmer sky, and the buddy asleep. If [night mode](/docs/features/night-mode/) is already dimming the display, Kid Display does not add a second dark layer. The tasks that are still open stay tappable.
 
 ---
 
@@ -71,21 +80,26 @@ Routines are created per family member, not from the Kid Display screen itself:
 
 1. Open **Settings > Family Members**
 2. Click the **checklist icon** on the member's card
-3. Create a routine with:
+3. Start from a template (Morning, After school, Bedtime, or Weekend) or create a routine with:
    - A **name**
    - A **time of day** — morning, afternoon, or evening
    - An **ordered list of tasks** (add, remove, and reorder as needed)
+   - An optional **picture** (emoji), **photo**, and **Due by** time on each step
 
-A family member can have multiple routines, including more than one for the same time-of-day period. Only the first routine for the current period is shown on the display.
+A photo is stored on the Beacon server as an image file (JPEG, PNG, WebP, or GIF, up to 700 KB) and the step keeps only the id. The same door is used as the other Beacon data, so a paired session or trusted ingress is required. If the server cannot store it, Beacon keeps a small copy on the step instead.
+
+A family member can have multiple routines. Only the current time of day is open on the display. The others are names under **Later**.
+
+Chores pick up the same picture, photo, and due time from **Chores**.
 
 ---
 
 ## Completing tasks and chores
 
-Routine tasks and chores both use the same pill buttons:
+Routine tasks and chores both use the same big cards:
 
 - Tap an incomplete item to mark it done
-- Tap a completed item again to undo it
+- Tap **Oops, undo** in the next few seconds, or tap the item in the **Done** tray, to undo it
 
 Routine task completions **reset every day** automatically. Chore completions feed into the same streaks and leaderboard tracking used everywhere else in Beacon, recorded under that family member's ID — see [Chores](/docs/features/chores/) for how streaks and the leaderboard work. A [guest mode](/docs/features/guest-mode/) check-off is recorded the same way, including the guest label in the family app, but Kid Display does not show **Checked off by Guest**.
 
