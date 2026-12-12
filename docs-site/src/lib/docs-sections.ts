@@ -30,7 +30,7 @@ export const SECTION_CONFIG: Record<string, { label: string; order: number; blur
   general: {
     label: 'About',
     order: 6,
-    blurb: 'Privacy policy for the Beacon Android app.',
+    blurb: 'Privacy policy and terms of use for Beacon.',
   },
 };
 
