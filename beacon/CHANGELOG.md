@@ -1,3 +1,10 @@
+## [1.65.1](https://github.com/asachs01/beacon/compare/v1.65.0...v1.65.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **kid-display:** localize clock and date ([#287](https://github.com/asachs01/beacon/issues/287)) ([c23f931](https://github.com/asachs01/beacon/commit/c23f93117a5834b89697ef278dbce56aa4051e14)), closes [#242](https://github.com/asachs01/beacon/issues/242)
+
 # [1.65.0](https://github.com/asachs01/beacon/compare/v1.64.4...v1.65.0) (2026-12-12)
 
 
