@@ -1,3 +1,10 @@
+## [1.64.3](https://github.com/asachs01/beacon/compare/v1.64.2...v1.64.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **settings:** add privacy policy and terms links to About ([#280](https://github.com/asachs01/beacon/issues/280)) ([be8ee4e](https://github.com/asachs01/beacon/commit/be8ee4e1ab0fc6549012279e438834a4dbfe16ef))
+
 ## [1.64.2](https://github.com/asachs01/beacon/compare/v1.64.1...v1.64.2) (2026-12-12)
 
 
