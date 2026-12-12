@@ -10,6 +10,15 @@ The microphone only works when Beacon is opened over **HTTPS**, or on `localhost
 
 This needs Beacon **1.46.0** or later.
 
+:::caution[Upgrading to 1.62.6 or later]
+Updating the add-on alone does not fix voice replies. If you already copied Beacon's voice intents into Home Assistant:
+
+1. Replace `custom_intents/beacon.yaml` with the new version (download **Intent handlers** from **Settings → Voice**, or re-run the install script).
+2. Reload **Intent Script** under **Developer Tools → YAML**.
+
+The sentence files, `beacon_rest_command.yaml`, and `secrets.yaml` stay as they are. See [Upgrading from an earlier version](#upgrading-from-an-earlier-version).
+:::
+
 :::caution
 **Changed in 1.54.1:** Home Assistant automations need an access token. Update from 1.54.0 if chore completion or "what chores are left" is refused. See [Access tokens for automations](/docs/getting-started/pairing/#access-tokens-for-automations).
 :::
