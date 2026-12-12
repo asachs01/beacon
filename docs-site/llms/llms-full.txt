@@ -112,7 +112,7 @@ Photo sources include any Home Assistant media-source folder (top-level only, up
 ### Screen Saver
 URL: __SITE_URL__/docs/features/screensaver/
 
-The screensaver is a floating clock by default; the clock moves every 30 seconds so the screen doesn't burn in, and `screenSaverTimeout` (default 5 minutes) controls when the screensaver starts. From [v1.63.0](https://github.com/asachs01/beacon/releases/tag/v1.63.0), pick a Screen Saver Mode under Settings → Display → Screen Saver Mode, or set `screen_saver_mode` in the add-on options: Clock (still the default), Photo slideshow (full-screen photos from the same source as the Photos view), or Photo slideshow with clock. Photo modes use your existing photo folder, interval, and transition (fade or slide), and if no photos load, the screensaver falls back to the clock. A touch, click, or key press wakes the screen and leaves you on the view you were using.
+The screensaver is a floating clock by default; the clock moves every 30 seconds so the screen doesn't burn in, and `screenSaverTimeout` (default 5 minutes) controls when the screensaver starts. From [v1.63.0](https://github.com/asachs01/beacon/releases/tag/v1.63.0), pick a mode under Settings → Display → Screen Saver Mode, or set `screen_saver_mode` in the add-on options: Clock (still the default), Photo slideshow (full-screen photos from the same source as the Photos view), or Photo slideshow with clock. Photo modes use your existing photo folder, interval, and transition (fade or slide), and if no photos load, the screensaver falls back to the clock. A touch, click, or key press wakes the screen and leaves you on the view you were using.
 
 ### Night mode
 URL: __SITE_URL__/docs/features/night-mode/
