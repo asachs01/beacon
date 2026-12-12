@@ -1,3 +1,10 @@
+## [1.64.1](https://github.com/asachs01/beacon/compare/v1.64.0...v1.64.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **android:** show Beacon on the Meta Portal home screen ([#275](https://github.com/asachs01/beacon/issues/275)) ([b39318f](https://github.com/asachs01/beacon/commit/b39318ff799be38f106fd86bb713a0ddf2af206e))
+
 # [1.64.0](https://github.com/asachs01/beacon/compare/v1.63.0...v1.64.0) (2026-12-12)
 
 
