@@ -24,6 +24,8 @@ import { bootstrapStoredFonts } from './fonts/apply';
 import { installDemo } from './demo/install';
 import { loadAddonConnection } from './api/addon-connection';
 import { installDeviceSessionFetch, loadDeviceSession } from './api/device-session';
+import { hydrateFocusMember } from './focus';
+import { loadRemoteUiPreference } from './hooks/useRemoteUiGate';
 
 // Demo builds seed fixtures before the first paint so screenshots are stable.
 if (import.meta.env.VITE_DEMO === 'true') {
@@ -38,7 +40,12 @@ bootstrapStoredFonts();
 initNativeBridge();
 installDeviceSessionFetch();
 
-void Promise.all([loadDeviceSession(), loadAddonConnection()]).finally(() => {
+void Promise.all([
+  loadDeviceSession(),
+  loadAddonConnection(),
+  loadRemoteUiPreference(),
+  hydrateFocusMember(),
+]).finally(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

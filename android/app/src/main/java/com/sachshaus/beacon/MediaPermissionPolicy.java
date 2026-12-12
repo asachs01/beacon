@@ -51,6 +51,16 @@ public final class MediaPermissionPolicy {
     }
 
     /**
+     * Camera and microphone for the bundled shell or the one paired Beacon
+     * origin. A page from any other origin is denied.
+     */
+    public static boolean isTrustedPageOrigin(String localOrigin, String pairedOrigin, String requestOrigin) {
+        if (isAppOrigin(localOrigin, requestOrigin)) return true;
+        if (pairedOrigin == null || pairedOrigin.isEmpty()) return false;
+        return isAppOrigin(pairedOrigin, requestOrigin);
+    }
+
+    /**
      * Camera and microphone resources from {@code requested}, in request
      * order, with duplicates removed. Any other resource is left out so the
      * caller can deny it.

@@ -92,6 +92,12 @@ interface SettingsViewProps {
   /** Set when this device is paired to a Beacon add-on. Empty otherwise. */
   addonUrl?: string;
   onDisconnectAddon?: () => void;
+  /** Native shell paired to Beacon. Omitted in the browser and in direct Home Assistant mode. */
+  remoteUi?: {
+    enabled: boolean;
+    usingBundledThisLaunch: boolean;
+    onChange: (enabled: boolean) => void;
+  };
   // Calendars
   calendars: Array<{ id: string; name: string; color?: string }>;
   // Kid Display
@@ -123,10 +129,12 @@ function Toggle({
   checked,
   onChange,
   disabled = false,
+  ariaLabel,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
+  ariaLabel?: string;
 }) {
   return (
     <label className="settings-toggle">
@@ -134,6 +142,7 @@ function Toggle({
         type="checkbox"
         checked={checked}
         disabled={disabled}
+        aria-label={ariaLabel}
         onChange={(e) => onChange(e.target.checked)}
       />
       <span className="settings-toggle-track" />
@@ -303,6 +312,7 @@ export function SettingsView({
   haUrl,
   addonUrl = '',
   onDisconnectAddon,
+  remoteUi,
   calendars,
   onEnterFocusMode,
 }: SettingsViewProps) {
@@ -2506,6 +2516,22 @@ export function SettingsView({
           <div className="settings-about-row">
             <span className="settings-about-label">{t('settings.about.addonUrl')}</span>
             <span className="settings-about-value">{addonUrl}</span>
+          </div>
+        )}
+        {remoteUi && (
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.about.remoteUiLabel')}</div>
+              <div className="settings-row-sublabel">{t('settings.about.remoteUiSublabel')}</div>
+              {remoteUi.enabled && remoteUi.usingBundledThisLaunch && (
+                <div className="settings-row-sublabel">{t('settings.about.remoteUiBundledNote')}</div>
+              )}
+            </div>
+            <Toggle
+              checked={remoteUi.enabled}
+              ariaLabel={t('settings.about.remoteUiLabel')}
+              onChange={remoteUi.onChange}
+            />
           </div>
         )}
         {addonUrl && onDisconnectAddon && (

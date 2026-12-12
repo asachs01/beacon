@@ -7,6 +7,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Register before the bridge is created. The plugin then decides
+        // which one origin may stay in the WebView.
+        registerPlugin(RemoteShellPlugin.class);
         super.onCreate(savedInstanceState);
         // The bridge loads the page asynchronously, so replacing the client
         // here still happens before page script can call getUserMedia.
@@ -14,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         if (bridge == null || bridge.getWebView() == null) {
             return;
         }
+        bridge.setWebViewClient(new BeaconWebViewClient(bridge));
         bridge.getWebView().setWebChromeClient(new BeaconMediaWebChromeClient(bridge));
     }
 }

@@ -58,6 +58,7 @@ const {
   retryAfterSeconds,
 } = require('./lib/device-auth.cjs');
 const { installNativeCors, nativeAppOrigin, nativeCorsHeaders } = require('./lib/native-cors.cjs');
+const { nativeBridgeDocument } = require('./lib/native-bridge.cjs');
 const { warnIfBrowserTokenSet, buildRuntimeConfig, renderRuntimeConfig } = require('./lib/runtime-config.cjs');
 const { haMediaUpstreamPath, isMediaSourceId, listMediaFolder, openHaWsSession } = require('./lib/ha-media-photos.cjs');
 const {
@@ -227,6 +228,18 @@ function handleHealth(req, res) {
     return;
   }
   json(res, 200, { ok: true });
+}
+
+/**
+ * Public native-shell handshake. Version only — no tokens, URLs, or family data.
+ * Older servers do not have this route; the shell treats that as bridge 0.
+ */
+function handleNativeBridge(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    json(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  json(res, 200, nativeBridgeDocument());
 }
 
 /**
@@ -1595,6 +1608,10 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/health') {
     handleHealth(req, res);
+    return;
+  }
+  if (pathname === '/beacon-api/native-bridge') {
+    handleNativeBridge(req, res);
     return;
   }
   if (pathname === '/runtime-config.js') {

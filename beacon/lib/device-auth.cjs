@@ -33,6 +33,7 @@ const INGRESS_IP = '172.30.32.2';
  */
 const PUBLIC_PATHS = new Set([
   '/health',
+  '/beacon-api/native-bridge',
   '/beacon-auth/pair',
   '/beacon-auth/session',
   '/',

@@ -49,7 +49,11 @@ public class BeaconMediaWebChromeClient extends BridgeWebChromeClient {
             return;
         }
         String requestOrigin = originString(request.getOrigin());
-        if (!MediaPermissionPolicy.isAppOrigin(bridge.getLocalUrl(), requestOrigin)) {
+        if (!MediaPermissionPolicy.isTrustedPageOrigin(
+            bridge.getLocalUrl(),
+            RemoteShellState.getPairedOrigin(),
+            requestOrigin
+        )) {
             Log.i(TAG, "Denied WebView media permission for a non-app origin");
             denyQuietly(request);
             return;

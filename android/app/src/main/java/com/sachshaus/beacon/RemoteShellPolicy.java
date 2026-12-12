@@ -1,0 +1,127 @@
+package com.sachshaus.beacon;
+
+import java.net.URI;
+import java.util.Locale;
+
+/**
+ * Which documents the WebView may show.
+ *
+ * <p>The paired Beacon origin and the bundled shell stay in the app. Any other
+ * {@code http} URL is refused, so cleartext is not opened for an arbitrary
+ * host. Other {@code https} URLs are left to Capacitor, which opens them in
+ * the system browser instead of giving them the native bridge. Deep-link
+ * strings are not interpreted here; the shell never navigates to one.
+ *
+ * <p>Keep this in step with {@code documentNavigation} in
+ * {@code src/native/remote-ui.ts}.
+ */
+public final class RemoteShellPolicy {
+
+    public enum Navigation {
+        /** Load in the WebView. The native bridge may be injected. */
+        ALLOW,
+        /** Do not load. Do not hand the URL to the system browser. */
+        BLOCK,
+        /** Capacitor's default: https leaves the app, data and blob stay. */
+        DEFER
+    }
+
+    private RemoteShellPolicy() {}
+
+    public static Navigation navigationDecision(String url, String pairedOrigin, String localUrl) {
+        if (url == null || url.isEmpty() || url.indexOf('\\') >= 0 || url.indexOf('@') >= 0) {
+            return Navigation.BLOCK;
+        }
+        URI parsed;
+        try {
+            parsed = URI.create(url.trim());
+        } catch (IllegalArgumentException ex) {
+            return Navigation.BLOCK;
+        }
+        String scheme = parsed.getScheme();
+        if (scheme == null) return Navigation.BLOCK;
+        scheme = scheme.toLowerCase(Locale.ROOT);
+        if ("data".equals(scheme) || "blob".equals(scheme)) return Navigation.DEFER;
+        if (parsed.getUserInfo() != null) return Navigation.BLOCK;
+        String key = originKey(parsed);
+        if (key == null) return Navigation.BLOCK;
+        if (isShellOrigin(key) || (localUrl != null && key.equals(originKey(localUrl)))) {
+            return Navigation.ALLOW;
+        }
+        String paired = pairedHttpOrigin(pairedOrigin);
+        if (paired != null && paired.equals(key)) return Navigation.ALLOW;
+        if ("http".equals(scheme)) return Navigation.BLOCK;
+        if ("https".equals(scheme)) return Navigation.DEFER;
+        return Navigation.BLOCK;
+    }
+
+    /** http(s) origin the user paired, or null when the string is not one. */
+    public static String pairedHttpOrigin(String value) {
+        String key = originKey(value);
+        if (key == null) return null;
+        if (!key.startsWith("http://") && !key.startsWith("https://")) return null;
+        return key;
+    }
+
+    public static boolean isShellOrigin(String originKey) {
+        return "https://localhost".equals(originKey)
+            || "http://localhost".equals(originKey)
+            || "capacitor://localhost".equals(originKey)
+            || "beacon://localhost".equals(originKey);
+    }
+
+    /** Scheme, host, and non-default port. Null when the value is not an origin we understand. */
+    public static String originKey(String value) {
+        if (value == null || value.trim().isEmpty() || value.indexOf('\\') >= 0 || value.indexOf('@') >= 0) {
+            return null;
+        }
+        try {
+            return originKey(URI.create(value.trim()));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private static String originKey(URI uri) {
+        if (uri.getUserInfo() != null) return null;
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null || host.isEmpty()) return null;
+        scheme = scheme.toLowerCase(Locale.ROOT);
+        if (!"http".equals(scheme) && !"https".equals(scheme) && !"capacitor".equals(scheme) && !"beacon".equals(scheme)) {
+            return null;
+        }
+        host = host.toLowerCase(Locale.ROOT);
+        String hostPart = host.indexOf(':') >= 0 ? "[" + host + "]" : host;
+        int port = uri.getPort();
+        if (port == -1 || ("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443)) {
+            return scheme + "://" + hostPart;
+        }
+        return scheme + "://" + hostPart + ":" + port;
+    }
+
+    /**
+     * Insert the bridge script after {@code <head>}. Escapes {@code </} so the
+     * script cannot close the HTML tag. A second injection is a no-op.
+     */
+    public static String injectBridgeScript(String html, String script) {
+        if (html == null || script == null || script.isEmpty()) return html;
+        String escaped = script.replace("</", "<\\/");
+        String tag = "<script type=\"text/javascript\">"
+            + "if(!window.__beaconBridgeInjected){window.__beaconBridgeInjected=1;"
+            + escaped
+            + "}</script>";
+        int head = indexOfIgnoreCase(html, "<head>");
+        if (head >= 0) {
+            int at = head + "<head>".length();
+            return html.substring(0, at) + tag + html.substring(at);
+        }
+        int close = indexOfIgnoreCase(html, "</head>");
+        if (close >= 0) return html.substring(0, close) + tag + html.substring(close);
+        return tag + html;
+    }
+
+    private static int indexOfIgnoreCase(String haystack, String needle) {
+        return haystack.toLowerCase(Locale.ROOT).indexOf(needle.toLowerCase(Locale.ROOT));
+    }
+}
