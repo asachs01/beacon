@@ -1,3 +1,10 @@
+## [1.64.2](https://github.com/asachs01/beacon/compare/v1.64.1...v1.64.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **android:** keep login tokens and pairing secrets out of device backups ([#278](https://github.com/asachs01/beacon/issues/278)) ([cc0c870](https://github.com/asachs01/beacon/commit/cc0c87028a083b72d8ce12b798c7176d34f02de0))
+
 ## [1.64.1](https://github.com/asachs01/beacon/compare/v1.64.0...v1.64.1) (2026-12-12)
 
 
