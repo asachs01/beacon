@@ -381,6 +381,11 @@ export const en = {
   'settings.family.saveRoutine': 'Save Routine',
   'settings.family.privilegeLabel': 'Privilege switch',
   'settings.family.privilegeSublabel': 'Turns on when this child finishes today\'s chores. Switch, toggle, light, or fan.',
+  'settings.family.kidDisplayStyleLabel': 'Kid display',
+  'settings.family.kidDisplayStyleSublabel': 'Younger keeps the greeting, routine, and chores. Older adds a read-only calendar of the whole family.',
+  'settings.family.kidDisplayStyleFor': 'Kid display for {name}',
+  'settings.family.kidDisplayYounger': 'Younger',
+  'settings.family.kidDisplayOlder': 'Older',
 
   // ---- settings: calendar ----
   'settings.calendar.title': 'Calendar',
@@ -523,7 +528,7 @@ export const en = {
   'settings.display.magicImportAiTaskLabel': 'Magic Import: AI Task entity for photos',
   'settings.display.magicImportAiTaskSublabel': 'Empty by default. Photos and scanned PDFs are processed by this Home Assistant AI Task entity. Beacon itself sends the file nowhere else. A cloud entity sends the file to that provider. Needs Home Assistant 2025.8 or newer and an admin token so the photo can be uploaded to the local media source for the task, then removed. Text in a PDF still uses the conversation agent or the local parser.',
   'settings.display.kidDisplayTitle': 'Kid Display',
-  'settings.display.kidDisplayDesc': 'Lock a wall-mounted screen to one family member — shows only their routines and chores.',
+  'settings.display.kidDisplayDesc': 'Lock a wall-mounted screen to one family member. Shows their routines and chores. Older kid display, set on their family card, also shows a read-only family calendar.',
   'settings.display.familyMemberLabel': 'Family Member',
   'settings.display.familyMemberSublabel': 'Who this display belongs to',
   'settings.display.chooseAMember': 'Choose a member…',
@@ -552,6 +557,15 @@ export const en = {
   'nightMode.clock': 'Night clock',
 
   // ---- hidden corner gesture (kiosk nav + kid display exit) ----
+  'focus.chores': 'Chores',
+  'focus.done': 'Done!',
+  'focus.completeItem': 'Complete {name}',
+  'focus.undoItem': 'Undo {name}',
+  'focus.calendar': 'Calendar',
+  'focus.thisWeek': 'This week',
+  'focus.nothingScheduled': 'Nothing scheduled.',
+  'focus.yours': 'Yours',
+
   'gesture.hotZone': 'Hidden controls',
   'gesture.hotZoneHint': 'Long-press for 2 seconds, or tap 3 times quickly. Hold Escape for 2 seconds.',
   'gesture.pinTitle': 'Enter PIN',

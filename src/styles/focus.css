@@ -82,6 +82,38 @@
   margin: 0 auto;
 }
 
+.focus-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Older Kid Display: routine and chores stay in the first column.
+   The calendar sits beside them on a landscape tablet (~1280x800)
+   and follows them on a phone. */
+.focus-view--older .focus-body {
+  max-width: none;
+}
+
+@media (min-width: 961px) {
+  .focus-view--older .focus-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.9fr);
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .focus-view--older .focus-primary,
+  .focus-view--older .focus-calendar {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    max-height: 100%;
+  }
+}
+
 .focus-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -131,70 +163,94 @@
   padding: 8px 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
-.focus-check-row {
+.focus-pill {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
-  padding: 14px 12px;
-  border: none;
-  border-radius: 12px;
-  background: none;
+  min-height: 64px;
+  padding: 12px 20px;
+  border: 3px solid var(--focus-accent, var(--accent));
+  border-radius: 999px;
+  background: var(--bg-primary);
   color: inherit;
   font: inherit;
-  font-size: 1.2rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   text-align: left;
-  transition: background 150ms ease;
-  min-height: 56px; /* kid-sized tap target */
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
-.focus-check-row:not(:disabled):hover {
-  background: var(--bg-primary);
+.focus-pill:not(:disabled):hover {
+  background: color-mix(in srgb, var(--focus-accent, var(--accent)) 12%, var(--bg-primary));
 }
 
-.focus-check-row:disabled {
+.focus-pill:focus-visible {
+  outline: 3px solid var(--focus-accent, var(--accent));
+  outline-offset: 3px;
+}
+
+.focus-pill:disabled {
   cursor: default;
 }
 
-.focus-check-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 3px solid var(--focus-accent, var(--accent));
-  color: var(--color-on-accent, #fff);
-  transition: all 150ms ease;
+.focus-pill--done {
+  background: var(--focus-accent, var(--accent));
+  color: #fff;
 }
 
-.focus-check-row--done .focus-check-box {
+.focus-pill--done:not(:disabled):hover {
   background: var(--focus-accent, var(--accent));
 }
 
-.focus-check-row--done .focus-check-label {
-  text-decoration: line-through;
-  color: var(--text-muted);
+.focus-pill--completing {
+  animation: focus-pill-pop 320ms ease;
 }
 
-.focus-check-row--completing .focus-check-box {
-  transform: scale(1.2);
+.focus-pill-icon {
+  flex-shrink: 0;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
-.focus-check-icon {
-  margin-right: 8px;
+.focus-pill-label {
+  flex: 1;
+  min-width: 0;
 }
 
-.focus-check-value {
-  margin-left: auto;
-  font-size: 0.9rem;
+.focus-pill-reward {
+  flex-shrink: 0;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--focus-accent, var(--color-brand-text, var(--accent)));
+}
+
+.focus-pill--done .focus-pill-reward {
+  color: #fff;
+}
+
+.focus-pill-check {
+  display: flex;
+  flex-shrink: 0;
+}
+
+@keyframes focus-pill-pop {
+  0% { transform: scale(0.98); }
+  45% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-pill,
+  .focus-pill--completing {
+    animation: none;
+    transition: none;
+  }
 }
 
 .focus-celebration {
@@ -223,6 +279,158 @@
   color: var(--text-muted);
   text-align: center;
   padding: 24px;
+}
+
+/* Older Kid Display calendar. Read-only: no buttons, drag, or navigation. */
+.focus-calendar {
+  flex-shrink: 0;
+  min-width: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 16px 20px;
+}
+
+.focus-calendar-title {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.focus-calendar-sub {
+  margin: 12px 0 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.focus-calendar-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.focus-agenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.focus-agenda-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+}
+
+.focus-agenda-item--own {
+  background: color-mix(in srgb, var(--focus-accent, var(--accent)) 22%, var(--bg-primary));
+  box-shadow: inset 0 0 0 2px var(--focus-accent, var(--accent));
+}
+
+.focus-agenda-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.focus-agenda-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.focus-agenda-who {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.focus-agenda-yours,
+.focus-week-yours {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.focus-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.focus-week-day {
+  min-width: 0;
+  padding: 6px 4px 8px;
+  border-radius: 10px;
+  background: var(--bg-primary);
+}
+
+.focus-week-day--today {
+  box-shadow: inset 0 0 0 2px var(--focus-accent, var(--accent));
+}
+
+.focus-week-dow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.focus-week-num {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 2px auto 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.focus-week-day--today .focus-week-num {
+  border-radius: 999px;
+  background: var(--focus-accent, var(--accent));
+  color: #fff;
+}
+
+.focus-week-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.focus-week-event {
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.focus-week-event-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.focus-week-event--own {
+  background: color-mix(in srgb, var(--focus-accent, var(--accent)) 28%, var(--bg-primary));
+  box-shadow: inset 0 0 0 2px var(--focus-accent, var(--accent));
 }
 
 .focus-exit-backdrop {

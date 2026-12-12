@@ -6,7 +6,7 @@ order: 12
 
 # Kid Display Mode
 
-Kid Display Mode locks a screen or tablet to a single family member, showing only their routine for the current time of day and their assigned chores. It is built for wall-mounted tablets in kids' rooms, where you want a focused, distraction-free view instead of the full Beacon dashboard. The [Home sensors](/docs/features/home-sensors/) card is not shown on Kid Display.
+Kid Display Mode locks a screen or tablet to a single family member. It is built for wall-mounted tablets in kids' rooms, where you want a focused view instead of the full Beacon dashboard. Each person has a **kid display style**: **Younger** (the default) or **Older**. The [Home sensors](/docs/features/home-sensors/) card and [Magic Import](/docs/features/magic-import/) are not shown on Kid Display.
 
 ---
 
@@ -14,14 +14,18 @@ Kid Display Mode locks a screen or tablet to a single family member, showing onl
 
 ![Kid Display (demo data)](/docs/images/screenshots/kid-display.png)
 
-When a device is in Kid Display Mode, it shows:
+**Younger** is the original screen. It shows:
 
 - The family member's **avatar and name** with a greeting
 - A **live clock and date**
 - The **routine for the current time of day** — morning (before 12:00), afternoon (12:00–17:00), or evening (after 17:00)
 - The member's **assigned chores**, including their reward values
 
-Tap targets are large, designed for kids to use directly. Tapping a task or chore checks it off; tapping it again undoes it. When the list is longer than the screen, swipe it to see the rest. That works on a phone the same way it does in a desktop window.
+**Older** shows that same routine and those same chores, and adds a **read-only family calendar**: today's agenda and the current week. Every family event that the dashboard would show is listed. Events on this child's own calendars (the primary calendar and any additional calendars on their family card) are highlighted and labeled **Yours**. There is no way to create, edit, or drag an event, change the week, open another Beacon view, or change settings from that calendar.
+
+On a landscape tablet about 10 inches (1280×800, such as a Portal Mini), the routine and chores stay in the left column and the calendar sits beside them. On a portrait phone, the routine and chores come first and the calendar follows underneath. Either way, the routine and chores stay the main thing on the screen.
+
+Tasks and chores are full-width pill buttons, at least 64 pixels tall, with a large label. A chore shows its reward, and an icon or emoji when the chore has one. Tapping a button fills it with the child's color, shows a check, and plays a short animation. Tapping it again undoes it. The animation is skipped when the device asks for reduced motion. The buttons stay keyboard accessible: they are real buttons, they report pressed or not, and they show a focus ring. When the list is longer than the screen, swipe it to see the rest. That works on a phone the same way it does in a desktop window.
 
 If no routine exists for the current time period, the next upcoming routine is shown read-only as a preview, labeled things like "Tonight" or "Tomorrow morning".
 
@@ -51,6 +55,16 @@ Append `?display=<memberId>` to Beacon's URL. This is bookmarkable and is the be
 
 ---
 
+## Choosing younger or older
+
+The style is stored with the family member, on the Beacon server, the same way as their name and color. People who already exist are saved as **Younger**, so a screen that was already in Kid Display keeps the original layout until you change it.
+
+1. Open **Settings > Family Members**
+2. On the member's card, next to the routines button, choose **Younger** or **Older**
+3. Or open the member with the pencil icon and set **Kid display** on the edit form, then save
+
+The choice applies the next time that person's Kid Display loads. `?display=<memberId>` and **Use on This Device** are unchanged: they still pick who the screen is for, not which style that person uses.
+
 ## Setting up routines
 
 Routines are created per family member, not from the Kid Display screen itself:
@@ -68,9 +82,9 @@ A family member can have multiple routines, including more than one for the same
 
 ## Completing tasks and chores
 
-Routine tasks and chores both use the same big tap-to-complete interaction:
+Routine tasks and chores both use the same pill buttons:
 
-- Tap an incomplete item to check it off
+- Tap an incomplete item to mark it done
 - Tap a completed item again to undo it
 
 Routine task completions **reset every day** automatically. Chore completions feed into the same streaks and leaderboard tracking used everywhere else in Beacon, recorded under that family member's ID — see [Chores](/docs/features/chores/) for how streaks and the leaderboard work. A [guest mode](/docs/features/guest-mode/) check-off is recorded the same way, including the guest label in the family app, but Kid Display does not show **Checked off by Guest**.

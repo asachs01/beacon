@@ -25,6 +25,25 @@ export interface FamilyMember {
    *  too instead of falling into the "Other" bucket. `calendar_entity`
    *  remains the primary/back-compat single-calendar field. */
   additional_calendar_entities?: string[];
+  /**
+   * Kid Display layout for this person.
+   * `younger` is the original screen: avatar, greeting, clock, current
+   * routine, assigned chores, and the celebration when those are done.
+   * `older` keeps that and adds a read-only family calendar.
+   * Omitted on older stored records; readers treat that as `younger`.
+   */
+  kidDisplayStyle?: KidDisplayStyle;
+}
+
+/** Layout of this person's Kid Display. Missing values are `younger`. */
+export type KidDisplayStyle = 'younger' | 'older';
+
+export function normalizeKidDisplayStyle(value: unknown): KidDisplayStyle {
+  return value === 'older' ? 'older' : 'younger';
+}
+
+export function kidDisplayStyleMissing(value: unknown): boolean {
+  return value !== 'younger' && value !== 'older';
 }
 
 export interface Chore {

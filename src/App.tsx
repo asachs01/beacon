@@ -840,6 +840,7 @@ function BeaconApp() {
         <FocusView
           memberId={focusMember.id}
           settings={settings}
+          events={dashboardEvents}
           onExit={handleExitFocus}
           guestActive={guest.active}
           onEnterGuest={guest.enter}

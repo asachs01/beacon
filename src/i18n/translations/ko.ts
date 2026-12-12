@@ -375,6 +375,11 @@ export const ko: Record<TranslationKey, string> = {
   'settings.family.saveRoutine': '루틴 저장',
   'settings.family.privilegeLabel': '특권 스위치',
   'settings.family.privilegeSublabel': '이 아이가 오늘 할 일을 모두 끝내면 켜집니다. 스위치, 토글, 조명 또는 선풍기.',
+  'settings.family.kidDisplayStyleLabel': '아이 화면',
+  'settings.family.kidDisplayStyleSublabel': '어린 아이는 인사, 루틴, 할 일만 봅니다. 큰 아이는 읽기 전용 가족 달력도 봅니다.',
+  'settings.family.kidDisplayStyleFor': '{name}의 아이 화면',
+  'settings.family.kidDisplayYounger': '어린 아이',
+  'settings.family.kidDisplayOlder': '큰 아이',
 
   // ---- settings: calendar ----
   'settings.calendar.title': '캘린더',
@@ -517,7 +522,7 @@ export const ko: Record<TranslationKey, string> = {
   'settings.display.magicImportAiTaskLabel': '매직 가져오기: 사진용 AI Task 엔티티',
   'settings.display.magicImportAiTaskSublabel': '기본값은 비어 있습니다. 사진과 스캔 PDF는 이 Home Assistant AI Task 엔티티가 처리합니다. Beacon 자체는 파일을 다른 곳으로 보내지 않습니다. 클라우드 엔티티는 그 제공자에게 보냅니다. Home Assistant 2025.8 이상과 관리자 토큰이 필요합니다. 사진은 로컬 미디어 소스에 올린 뒤 작업이 끝나면 지웁니다. 글이 있는 PDF는 대화 에이전트나 로컬 파서를 계속 사용합니다.',
   'settings.display.kidDisplayTitle': '어린이 화면',
-  'settings.display.kidDisplayDesc': '벽걸이 화면을 한 명의 가족 구성원에게 고정하고, 그 사람의 루틴과 집안일만 표시합니다.',
+  'settings.display.kidDisplayDesc': '벽걸이 화면을 한 명의 가족 구성원에게 고정합니다. 루틴과 할 일을 보여 줍니다. 큰 아이 화면은 가족 카드에서 고르면 읽기 전용 가족 달력도 보여 줍니다.',
   'settings.display.familyMemberLabel': '가족 구성원',
   'settings.display.familyMemberSublabel': '이 화면이 속한 구성원',
   'settings.display.chooseAMember': '구성원 선택…',
@@ -544,6 +549,15 @@ export const ko: Record<TranslationKey, string> = {
   'settings.display.nightModeClockOnlySublabel': '큰 시계와 날짜를 보여 줍니다. 화면을 누르면 1분 동안 대시보드가 보입니다.',
   'nightMode.clock': '야간 시계',
   'settings.display.copyUrlPrompt': '이 URL을 복사하세요:',
+
+  'focus.chores': '할 일',
+  'focus.done': '완료!',
+  'focus.completeItem': '{name} 완료',
+  'focus.undoItem': '{name} 취소',
+  'focus.calendar': '달력',
+  'focus.thisWeek': '이번 주',
+  'focus.nothingScheduled': '일정이 없습니다.',
+  'focus.yours': '내 일정',
 
   'gesture.hotZone': '숨은 조작',
   'gesture.hotZoneHint': '2초간 길게 누르거나 빠르게 3번 탭하세요. Escape를 2초간 길게 눌러도 됩니다.',

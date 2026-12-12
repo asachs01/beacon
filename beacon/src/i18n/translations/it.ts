@@ -375,6 +375,11 @@ export const it: Record<TranslationKey, string> = {
   'settings.family.saveRoutine': 'Salva routine',
   'settings.family.privilegeLabel': 'Interruttore privilegio',
   'settings.family.privilegeSublabel': 'Si accende quando questo bambino finisce le faccende di oggi. Interruttore, toggle, luce o ventilatore.',
+  'settings.family.kidDisplayStyleLabel': 'Schermo bambino',
+  'settings.family.kidDisplayStyleSublabel': 'I più piccoli vedono saluto, routine e faccende. I più grandi vedono anche un calendario di famiglia in sola lettura.',
+  'settings.family.kidDisplayStyleFor': 'Schermo bambino di {name}',
+  'settings.family.kidDisplayYounger': 'Più piccoli',
+  'settings.family.kidDisplayOlder': 'Più grandi',
 
   // ---- settings: calendar ----
   'settings.calendar.title': 'Calendario',
@@ -517,7 +522,7 @@ export const it: Record<TranslationKey, string> = {
   'settings.display.magicImportAiTaskLabel': 'Import magico: entità AI Task per le foto',
   'settings.display.magicImportAiTaskSublabel': 'Vuoto per impostazione predefinita. Foto e PDF scansionati sono elaborati da questa entità AI Task di Home Assistant. Beacon stesso non invia il file da nessun’altra parte. Un’entità cloud lo invia a quel fornitore. Serve Home Assistant 2025.8 o successivo e un token amministratore per caricare la foto nella sorgente media locale e poi rimuoverla. Il testo di un PDF usa ancora l’agente di conversazione o il parser locale.',
   'settings.display.kidDisplayTitle': 'Display bambini',
-  'settings.display.kidDisplayDesc': 'Blocca uno schermo a parete su un solo membro della famiglia — mostra solo le sue routine e faccende.',
+  'settings.display.kidDisplayDesc': 'Blocca uno schermo a parete su un solo membro della famiglia. Mostra le sue routine e faccende. Lo schermo per i più grandi, sulla scheda, aggiunge un calendario di famiglia in sola lettura.',
   'settings.display.familyMemberLabel': 'Membro della famiglia',
   'settings.display.familyMemberSublabel': 'A chi appartiene questo display',
   'settings.display.chooseAMember': 'Scegli un membro…',
@@ -544,6 +549,15 @@ export const it: Record<TranslationKey, string> = {
   'settings.display.nightModeClockOnlySublabel': 'Mostra un orologio grande e la data. Tocca lo schermo per vedere la dashboard per un minuto.',
   'nightMode.clock': 'Orologio notturno',
   'settings.display.copyUrlPrompt': 'Copia questo URL:',
+
+  'focus.chores': 'Faccende',
+  'focus.done': 'Fatto!',
+  'focus.completeItem': 'Completa {name}',
+  'focus.undoItem': 'Annulla {name}',
+  'focus.calendar': 'Calendario',
+  'focus.thisWeek': 'Questa settimana',
+  'focus.nothingScheduled': 'Niente in programma.',
+  'focus.yours': 'Tuo',
 
   'gesture.hotZone': 'Controlli nascosti',
   'gesture.hotZoneHint': 'Tieni premuto per 2 secondi oppure tocca 3 volte di seguito. Puoi anche tenere premuto Esc per 2 secondi.',

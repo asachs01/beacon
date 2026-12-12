@@ -375,6 +375,11 @@ export const de: Record<TranslationKey, string> = {
   'settings.family.saveRoutine': 'Routine speichern',
   'settings.family.privilegeLabel': 'Privilegien-Schalter',
   'settings.family.privilegeSublabel': 'Schaltet sich ein, wenn dieses Kind die heutigen Aufgaben erledigt hat. Schalter, Toggle, Licht oder Lüfter.',
+  'settings.family.kidDisplayStyleLabel': 'Kinderanzeige',
+  'settings.family.kidDisplayStyleSublabel': 'Jünger zeigt Gruß, Routine und Aufgaben. Älter zeigt zusätzlich einen Familienkalender nur zum Ansehen.',
+  'settings.family.kidDisplayStyleFor': 'Kinderanzeige für {name}',
+  'settings.family.kidDisplayYounger': 'Jünger',
+  'settings.family.kidDisplayOlder': 'Älter',
 
   // ---- settings: calendar ----
   'settings.calendar.title': 'Kalender',
@@ -517,7 +522,7 @@ export const de: Record<TranslationKey, string> = {
   'settings.display.magicImportAiTaskLabel': 'Magischer Import: AI-Task-Entität für Fotos',
   'settings.display.magicImportAiTaskSublabel': 'Standardmäßig leer. Fotos und gescannte PDFs werden von dieser Home-Assistant-AI-Task-Entität verarbeitet. Beacon selbst sendet die Datei nirgendwo anders hin. Eine Cloud-Entität sendet sie an diesen Anbieter. Home Assistant 2025.8 oder neuer und ein Admin-Token sind nötig, damit das Foto in die lokale Medienquelle geladen und danach gelöscht werden kann. Text in einem PDF nutzt weiter den Konversationsagenten oder den lokalen Parser.',
   'settings.display.kidDisplayTitle': 'Kinderanzeige',
-  'settings.display.kidDisplayDesc': 'Sperrt einen Wandbildschirm auf ein Familienmitglied — zeigt nur dessen Routinen und Aufgaben.',
+  'settings.display.kidDisplayDesc': 'Sperrt einen Wandbildschirm auf ein Familienmitglied. Zeigt dessen Routinen und Aufgaben. Die Anzeige für Ältere, auf der Personenkarte, zeigt zusätzlich einen Familienkalender nur zum Ansehen.',
   'settings.display.familyMemberLabel': 'Familienmitglied',
   'settings.display.familyMemberSublabel': 'Wem diese Anzeige gehört',
   'settings.display.chooseAMember': 'Mitglied auswählen…',
@@ -544,6 +549,15 @@ export const de: Record<TranslationKey, string> = {
   'settings.display.nightModeClockOnlySublabel': 'Zeigt eine große Uhr und das Datum. Tippen Sie auf den Bildschirm, um die Übersicht eine Minute lang zu sehen.',
   'nightMode.clock': 'Nachtuhr',
   'settings.display.copyUrlPrompt': 'Diese URL kopieren:',
+
+  'focus.chores': 'Aufgaben',
+  'focus.done': 'Fertig!',
+  'focus.completeItem': '{name} erledigen',
+  'focus.undoItem': '{name} rückgängig',
+  'focus.calendar': 'Kalender',
+  'focus.thisWeek': 'Diese Woche',
+  'focus.nothingScheduled': 'Nichts geplant.',
+  'focus.yours': 'Deins',
 
   'gesture.hotZone': 'Verborgene Steuerung',
   'gesture.hotZoneHint': '2 Sekunden gedrückt halten oder 3-mal schnell tippen. Escape 2 Sekunden gedrückt halten geht auch.',

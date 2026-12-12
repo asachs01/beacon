@@ -375,6 +375,11 @@ export const nl: Record<TranslationKey, string> = {
   'settings.family.saveRoutine': 'Routine opslaan',
   'settings.family.privilegeLabel': 'Privilege-schakelaar',
   'settings.family.privilegeSublabel': 'Gaat aan wanneer dit kind de klusjes van vandaag af heeft. Schakelaar, toggle, lamp of ventilator.',
+  'settings.family.kidDisplayStyleLabel': 'Kinderscherm',
+  'settings.family.kidDisplayStyleSublabel': 'Jongere toont begroeting, routine en klusjes. Oudere voegt een alleen-lezen familiekalender toe.',
+  'settings.family.kidDisplayStyleFor': 'Kinderscherm van {name}',
+  'settings.family.kidDisplayYounger': 'Jongere',
+  'settings.family.kidDisplayOlder': 'Oudere',
 
   // ---- settings: calendar ----
   'settings.calendar.title': 'Agenda',
@@ -517,7 +522,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.display.magicImportAiTaskLabel': 'Magische import: AI Task-entiteit voor foto’s',
   'settings.display.magicImportAiTaskSublabel': 'Standaard leeg. Foto’s en gescande pdf’s worden verwerkt door deze Home Assistant AI Task-entiteit. Beacon zelf stuurt het bestand nergens anders heen. Een cloudentiteit stuurt het naar die aanbieder. Home Assistant 2025.8 of nieuwer en een beheerderstoken zijn nodig om de foto naar de lokale mediabron te sturen en daarna te verwijderen. Tekst in een pdf gebruikt nog steeds de gespreksagent of de lokale parser.',
   'settings.display.kidDisplayTitle': 'Kinderscherm',
-  'settings.display.kidDisplayDesc': 'Vergrendel een wandscherm voor één gezinslid — toont alleen diens routines en klusjes.',
+  'settings.display.kidDisplayDesc': 'Vergrendel een wandscherm voor één gezinslid. Toont diens routines en klusjes. Het scherm voor oudere kinderen, op de gezinskaart, toont ook een alleen-lezen familiekalender.',
   'settings.display.familyMemberLabel': 'Gezinslid',
   'settings.display.familyMemberSublabel': 'Van wie dit scherm is',
   'settings.display.chooseAMember': 'Kies een lid…',
@@ -544,6 +549,15 @@ export const nl: Record<TranslationKey, string> = {
   'settings.display.nightModeClockOnlySublabel': 'Toont een grote klok en de datum. Tik op het scherm om het dashboard een minuut te zien.',
   'nightMode.clock': 'Nachtklok',
   'settings.display.copyUrlPrompt': 'Kopieer deze URL:',
+
+  'focus.chores': 'Klusjes',
+  'focus.done': 'Klaar!',
+  'focus.completeItem': '{name} afvinken',
+  'focus.undoItem': '{name} ongedaan maken',
+  'focus.calendar': 'Kalender',
+  'focus.thisWeek': 'Deze week',
+  'focus.nothingScheduled': 'Niets gepland.',
+  'focus.yours': 'Van jou',
 
   'gesture.hotZone': 'Verborgen bediening',
   'gesture.hotZoneHint': 'Houd 2 seconden ingedrukt of tik 3 keer snel. U kunt ook 2 seconden op Escape drukken.',

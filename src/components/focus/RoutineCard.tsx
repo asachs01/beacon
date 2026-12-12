@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Routine } from '../../types/family';
 import { hapticMedium, hapticSuccess } from '../../hooks/useHaptics';
+import { useTranslation } from '../../i18n';
+import { FocusPill, focusPillMayAnimate } from './FocusPill';
 
 interface RoutineCardProps {
   routine: Routine;
@@ -13,6 +15,7 @@ interface RoutineCardProps {
 }
 
 export function RoutineCard({ routine, label, interactive, isTaskCompleted, onToggleTask }: RoutineCardProps) {
+  const { t } = useTranslation();
   const [animatingId, setAnimatingId] = useState<string | null>(null);
   const tasks = [...routine.tasks].sort((a, b) => a.order - b.order);
   const doneCount = tasks.filter((t) => isTaskCompleted(t.id)).length;
@@ -20,8 +23,10 @@ export function RoutineCard({ routine, label, interactive, isTaskCompleted, onTo
   const handleToggle = (taskId: string) => {
     if (!interactive) return;
     if (!isTaskCompleted(taskId)) {
-      setAnimatingId(taskId);
-      setTimeout(() => setAnimatingId(null), 400);
+      if (focusPillMayAnimate()) {
+        setAnimatingId(taskId);
+        setTimeout(() => setAnimatingId(null), 400);
+      }
       hapticMedium();
       if (doneCount === tasks.length - 1) hapticSuccess();
     }
@@ -36,7 +41,7 @@ export function RoutineCard({ routine, label, interactive, isTaskCompleted, onTo
           <span className="focus-card-badge">{label}</span>
         ) : (
           <span className="focus-card-count">
-            {doneCount === tasks.length && tasks.length > 0 ? 'Done!' : `${doneCount}/${tasks.length}`}
+            {doneCount === tasks.length && tasks.length > 0 ? t('focus.done') : `${doneCount}/${tasks.length}`}
           </span>
         )}
       </header>
@@ -45,22 +50,13 @@ export function RoutineCard({ routine, label, interactive, isTaskCompleted, onTo
           const done = isTaskCompleted(task.id);
           return (
             <li key={task.id}>
-              <button
-                type="button"
-                className={`focus-check-row ${done ? 'focus-check-row--done' : ''} ${animatingId === task.id ? 'focus-check-row--completing' : ''}`}
-                onClick={() => handleToggle(task.id)}
+              <FocusPill
+                label={task.name}
+                done={done}
                 disabled={!interactive}
-                aria-label={done ? `Undo ${task.name}` : `Complete ${task.name}`}
-              >
-                <span className="focus-check-box">
-                  {done && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  )}
-                </span>
-                <span className="focus-check-label">{task.name}</span>
-              </button>
+                completing={animatingId === task.id}
+                onClick={() => handleToggle(task.id)}
+              />
             </li>
           );
         })}

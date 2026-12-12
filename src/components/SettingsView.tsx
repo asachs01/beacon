@@ -24,6 +24,8 @@ import {
   MEMBER_COLORS,
   AVATAR_CATEGORIES,
   Routine,
+  normalizeKidDisplayStyle,
+  type KidDisplayStyle,
 } from '../types/family';
 import type { BeaconSettings } from '../hooks/useSettings';
 import type { FontApplyStatus } from '../hooks/useAppliedFonts';
@@ -136,6 +138,41 @@ function Toggle({
   );
 }
 
+function KidDisplayStyleControl({
+  value,
+  name,
+  onChange,
+}: {
+  value: KidDisplayStyle;
+  name: string;
+  onChange: (style: KidDisplayStyle) => void;
+}) {
+  const { t } = useTranslation();
+  const options: Array<{ value: KidDisplayStyle; label: string }> = [
+    { value: 'younger', label: t('settings.family.kidDisplayYounger') },
+    { value: 'older', label: t('settings.family.kidDisplayOlder') },
+  ];
+  return (
+    <div
+      className="settings-segment"
+      role="group"
+      aria-label={t('settings.family.kidDisplayStyleFor', { name })}
+    >
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          className={`settings-segment-btn ${value === opt.value ? 'settings-segment-btn--active' : ''}`}
+          aria-pressed={value === opt.value}
+          onClick={() => onChange(opt.value)}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Segment<T extends string>({
   value,
   options,
@@ -210,6 +247,7 @@ interface MemberForm {
   privilegeEntityId: string;
   calendar_entity: string;
   additional_calendar_entities: string[];
+  kidDisplayStyle: KidDisplayStyle;
 }
 
 const EMPTY_FORM: MemberForm = {
@@ -222,6 +260,7 @@ const EMPTY_FORM: MemberForm = {
   privilegeEntityId: '',
   calendar_entity: '',
   additional_calendar_entities: [],
+  kidDisplayStyle: 'younger',
 };
 
 // ---------------------------------------------------------------------------
@@ -331,6 +370,7 @@ export function SettingsView({
       privilegeEntityId: member.privilegeEntityId ?? '',
       calendar_entity: member.calendar_entity ?? '',
       additional_calendar_entities: member.additional_calendar_entities ?? [],
+      kidDisplayStyle: normalizeKidDisplayStyle(member.kidDisplayStyle),
     });
     setEditingMember(member.id);
     setMemberFormMode('edit');
@@ -361,6 +401,7 @@ export function SettingsView({
       additional_calendar_entities: memberForm.additional_calendar_entities.length > 0
         ? memberForm.additional_calendar_entities
         : undefined,
+      kidDisplayStyle: memberForm.kidDisplayStyle,
     };
     if (pinUpdate !== undefined) data.pin = pinUpdate;
     if (memberFormMode === 'edit' && editingMember) {
@@ -1017,6 +1058,17 @@ export function SettingsView({
                   <div className="settings-fm-role">{member.role === 'parent' ? t('settings.family.parent') : t('settings.family.child')}</div>
                 </div>
                 <div className="settings-fm-actions">
+                  <div className="settings-fm-style">
+                    <span className="settings-fm-style-label">{t('settings.family.kidDisplayStyleLabel')}</span>
+                    <KidDisplayStyleControl
+                      value={normalizeKidDisplayStyle(member.kidDisplayStyle)}
+                      name={member.name}
+                      onChange={(style) => {
+                        if (style === normalizeKidDisplayStyle(member.kidDisplayStyle)) return;
+                        onUpdateMember(member.id, { kidDisplayStyle: style });
+                      }}
+                    />
+                  </div>
                   <button
                     type="button"
                     className="settings-fm-btn"
@@ -1093,6 +1145,17 @@ export function SettingsView({
                 { value: 'child', label: t('settings.family.child') },
               ]}
               onChange={(v) => setMemberForm((f) => ({ ...f, role: v }))}
+            />
+          </div>
+          <div className="settings-row" style={{ alignItems: 'flex-start' }}>
+            <div>
+              <div className="settings-row-label">{t('settings.family.kidDisplayStyleLabel')}</div>
+              <div className="settings-row-sublabel">{t('settings.family.kidDisplayStyleSublabel')}</div>
+            </div>
+            <KidDisplayStyleControl
+              value={memberForm.kidDisplayStyle}
+              name={memberForm.name.trim() || t('settings.family.namePlaceholder')}
+              onChange={(style) => setMemberForm((f) => ({ ...f, kidDisplayStyle: style }))}
             />
           </div>
           <div className="settings-row" style={{ alignItems: 'flex-start' }}>

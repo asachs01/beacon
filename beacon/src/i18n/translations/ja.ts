@@ -375,6 +375,11 @@ export const ja: Record<TranslationKey, string> = {
   'settings.family.saveRoutine': 'ルーティンを保存',
   'settings.family.privilegeLabel': 'ごほうびスイッチ',
   'settings.family.privilegeSublabel': 'この子が今日の用事をすべて終えるとオンになります。スイッチ、トグル、ライト、ファン。',
+  'settings.family.kidDisplayStyleLabel': '子ども画面',
+  'settings.family.kidDisplayStyleSublabel': '年少はあいさつ、ルーティン、お手伝いのみ。年長は家族の予定を見るだけのカレンダーも表示します。',
+  'settings.family.kidDisplayStyleFor': '{name}の子ども画面',
+  'settings.family.kidDisplayYounger': '年少',
+  'settings.family.kidDisplayOlder': '年長',
 
   // ---- settings: calendar ----
   'settings.calendar.title': 'カレンダー',
@@ -517,7 +522,7 @@ export const ja: Record<TranslationKey, string> = {
   'settings.display.magicImportAiTaskLabel': 'マジック取り込み: 写真用 AI Task エンティティ',
   'settings.display.magicImportAiTaskSublabel': '初期状態は空です。写真とスキャンした PDF は、この Home Assistant AI Task エンティティが処理します。Beacon 自身はファイルを他の場所へ送りません。クラウドのエンティティはその提供者へ送ります。Home Assistant 2025.8 以降と管理者トークンが必要です。写真はローカルのメディアソースへアップロードされ、処理のあと削除されます。文字のある PDF は会話エージェントか端末内の解析を使います。',
   'settings.display.kidDisplayTitle': '子供用ディスプレイ',
-  'settings.display.kidDisplayDesc': '壁掛けディスプレイを1人の家族メンバーに固定し、その人のルーティンと家事のみを表示します。',
+  'settings.display.kidDisplayDesc': '壁掛けディスプレイを1人の家族メンバーに固定します。ルーティンとお手伝いを表示します。年長の子ども画面は、家族カードで選ぶと、見るだけの家族カレンダーも表示します。',
   'settings.display.familyMemberLabel': '家族メンバー',
   'settings.display.familyMemberSublabel': 'このディスプレイの所有者',
   'settings.display.chooseAMember': 'メンバーを選択…',
@@ -544,6 +549,15 @@ export const ja: Record<TranslationKey, string> = {
   'settings.display.nightModeClockOnlySublabel': '大きな時計と日付を表示します。画面をタップすると1分間ダッシュボードに戻ります。',
   'nightMode.clock': 'ナイトクロック',
   'settings.display.copyUrlPrompt': 'このURLをコピーしてください:',
+
+  'focus.chores': 'お手伝い',
+  'focus.done': 'できた！',
+  'focus.completeItem': '{name}を完了',
+  'focus.undoItem': '{name}を取り消す',
+  'focus.calendar': 'カレンダー',
+  'focus.thisWeek': '今週',
+  'focus.nothingScheduled': '予定はありません。',
+  'focus.yours': '自分',
 
   'gesture.hotZone': '隠れた操作',
   'gesture.hotZoneHint': '2秒間長押しするか、3回すばやくタップします。Escape を2秒間長押ししても使えます。',

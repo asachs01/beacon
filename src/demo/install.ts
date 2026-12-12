@@ -25,8 +25,22 @@ export function installDemo(): void {
   if (theme) settings.themeId = theme;
   if (layout) settings.dashboardLayout = layout;
 
+  // Screenshot builds can preview the older Kid Display with
+  // ?display=<id>&kidDisplayStyle=older. Production never calls installDemo.
+  let members = DEMO_MEMBERS;
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const style = params.get('kidDisplayStyle');
+    const displayId = params.get('display');
+    if ((style === 'older' || style === 'younger') && displayId) {
+      members = DEMO_MEMBERS.map((member) => (
+        member.id === displayId ? { ...member, kidDisplayStyle: style } : member
+      ));
+    }
+  }
+
   const entries: Record<string, unknown> = {
-    beacon_family_members: DEMO_MEMBERS,
+    beacon_family_members: members,
     beacon_chores: DEMO_CHORES,
     beacon_completions: DEMO_COMPLETIONS,
     beacon_streaks: DEMO_STREAKS,

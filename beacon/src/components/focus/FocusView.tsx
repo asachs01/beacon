@@ -7,15 +7,20 @@ import { BeaconSettings } from '../../hooks/useSettings';
 import { ScreenSaver } from '../ScreenSaver';
 import { RoutineCard } from './RoutineCard';
 import { FocusChores } from './FocusChores';
+import { FocusAgenda } from './FocusAgenda';
 import { pickRoutine, getTimeOfDay } from './period';
 import { HiddenCornerGesture, type HiddenCornerGestureHandle } from '../HiddenCornerGesture';
 import { kioskHotCorner } from '../../display/hidden-gesture';
 import { GuestBadge } from '../GuestBadge';
+import type { CalendarEvent } from '../../types';
+import { normalizeKidDisplayStyle } from '../../types/family';
 
 interface FocusViewProps {
   memberId: string;
   settings: BeaconSettings;
   onExit: () => void;
+  /** Family events for the older Kid Display calendar. Read-only. */
+  events?: CalendarEvent[];
   guestActive?: boolean;
   onEnterGuest?: () => void;
   onExitGuest?: () => void;
@@ -31,6 +36,7 @@ export function FocusView({
   memberId,
   settings,
   onExit,
+  events = [],
   guestActive = false,
   onEnterGuest,
   onExitGuest,
@@ -101,9 +107,14 @@ export function FocusView({
   const choresDone = memberChores.every((c) => completedChoreIds.has(c.id));
   const hadItems = currentRoutineTasks.length + memberChores.length > 0;
   const allDone = hadItems && routineDone && choresDone;
+  const older = normalizeKidDisplayStyle(member.kidDisplayStyle) === 'older';
+  const weekStartsOn: 0 | 1 = settings.weekStartsOn === 1 ? 1 : 0;
 
   return (
-    <div className="focus-view" style={{ '--focus-accent': member.color } as CSSProperties}>
+    <div
+      className={`focus-view${older ? ' focus-view--older' : ''}`}
+      style={{ '--focus-accent': member.color } as CSSProperties}
+    >
       <header className="focus-header">
         <div className="focus-member">
           <span
@@ -126,40 +137,51 @@ export function FocusView({
       </header>
 
       <main className="focus-body">
-        {allDone ? (
-          <div className="focus-celebration">
-            <div className="focus-celebration-emoji">🎉</div>
-            <div className="focus-celebration-title">All done — great job!</div>
-          </div>
-        ) : (
-          <>
-            {pick && (
-              <RoutineCard
-                routine={pick.routine}
-                label={pick.label}
-                interactive={pick.isCurrent}
-                isTaskCompleted={(taskId) =>
-                  routinesApi.isTaskCompletedToday(pick.routine.id, taskId, memberId)
+        <div className="focus-primary">
+          {allDone ? (
+            <div className="focus-celebration">
+              <div className="focus-celebration-emoji">🎉</div>
+              <div className="focus-celebration-title">All done — great job!</div>
+            </div>
+          ) : (
+            <>
+              {pick && (
+                <RoutineCard
+                  routine={pick.routine}
+                  label={pick.label}
+                  interactive={pick.isCurrent}
+                  isTaskCompleted={(taskId) =>
+                    routinesApi.isTaskCompletedToday(pick.routine.id, taskId, memberId)
+                  }
+                  onToggleTask={(taskId) => routinesApi.toggleTask(pick.routine, taskId)}
+                />
+              )}
+              <FocusChores
+                chores={memberChores}
+                completedIds={completedChoreIds}
+                currencySymbol={settings.currencySymbol}
+                onToggle={(choreId) =>
+                  completedChoreIds.has(choreId)
+                    ? choresApi.uncompleteChore(choreId, memberId)
+                    : choresApi.completeChore(choreId, memberId, guestActive ? 'guest' : undefined)
                 }
-                onToggleTask={(taskId) => routinesApi.toggleTask(pick.routine, taskId)}
               />
-            )}
-            <FocusChores
-              chores={memberChores}
-              completedIds={completedChoreIds}
-              currencySymbol={settings.currencySymbol}
-              onToggle={(choreId) =>
-                completedChoreIds.has(choreId)
-                  ? choresApi.uncompleteChore(choreId, memberId)
-                  : choresApi.completeChore(choreId, memberId, guestActive ? 'guest' : undefined)
-              }
-            />
-            {!pick && memberChores.length === 0 && (
-              <div className="focus-empty">
-                Nothing scheduled yet. A parent can add routines and chores in Settings.
-              </div>
-            )}
-          </>
+              {!pick && memberChores.length === 0 && (
+                <div className="focus-empty">
+                  Nothing scheduled yet. A parent can add routines and chores in Settings.
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {older && (
+          <FocusAgenda
+            member={member}
+            events={events}
+            now={now}
+            weekStartsOn={weekStartsOn}
+            timeFormat={settings.timeFormat === '24h' ? '24h' : '12h'}
+          />
         )}
       </main>
 

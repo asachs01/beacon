@@ -40,6 +40,7 @@ const {
   atomicWriteJson,
   mergeFamilyMembers,
   migrateFamilyPins,
+  migrateKidDisplayStyles,
   readFamilyMemberList,
   toPublicMembers,
 } = require('./lib/family-pins.cjs');
@@ -816,7 +817,10 @@ async function handleDataApi(req, res) {
 
   if (req.method === 'GET') {
     try {
-      if (key === 'beacon_family_members') await migrateFamilyPins(DATA_DIR);
+      if (key === 'beacon_family_members') {
+        await migrateFamilyPins(DATA_DIR);
+        await migrateKidDisplayStyles(DATA_DIR);
+      }
       const data = await fsp.readFile(filePath, 'utf8');
       const body = key === 'beacon_family_members'
         ? JSON.stringify(toPublicMembers(JSON.parse(data)))
@@ -847,6 +851,7 @@ async function handleDataApi(req, res) {
       if (key === 'beacon_family_members') {
         if (!Array.isArray(parsed)) throw new Error('family members must be a list');
         await migrateFamilyPins(DATA_DIR);
+        await migrateKidDisplayStyles(DATA_DIR);
         const stored = await readFamilyMemberList(DATA_DIR);
         const merged = await mergeFamilyMembers(stored, parsed);
         await atomicWriteJson(filePath, merged);
@@ -1864,6 +1869,11 @@ function startBeaconServer() {
       await migrateFamilyPins(DATA_DIR);
     } catch (err) {
       console.warn(`[beacon] family PIN migration failed: ${err.message}`);
+    }
+    try {
+      await migrateKidDisplayStyles(DATA_DIR);
+    } catch (err) {
+      console.warn(`[beacon] kid display style migration failed: ${err.message}`);
     }
     console.log(`Beacon pairing code: ${code}`);
     server.listen(PORT, () => {
