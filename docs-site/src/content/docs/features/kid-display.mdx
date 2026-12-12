@@ -143,7 +143,9 @@ If you copy a Kid Display URL while accessing Beacon through Home Assistant ingr
 
 ### The display shows "member not found"
 
-This happens if the assigned family member was deleted, or the `memberId` in the URL is invalid. The full Beacon app loads with a dismissible banner. Re-assign the device to a valid member from **Settings > Display**, or update the bookmarked URL.
+This happens if the assigned family member was deleted, or the `memberId` in the URL is invalid. It also appears when the family list still hasn't loaded after about 10 seconds. From Beacon **1.65.0**, the screen stays locked: it shows only "Kid display member not found." and a **Dismiss** button. The full Beacon app does not open behind it.
+
+To leave, tap **Dismiss** or use the hidden corner gesture (see [Exiting Kid Display Mode](#exiting-kid-display-mode)). If any family member has a PIN, Beacon asks for it ("Enter a family PIN to leave this display."). If no PIN is set, it asks you to confirm. Leaving clears the device's Kid Display assignment and the `?display=` parameter. Then re-assign the device to a valid member from **Settings > Display**, or update the bookmarked URL.
 
 ### The wrong routine (or no routine) is showing
 
