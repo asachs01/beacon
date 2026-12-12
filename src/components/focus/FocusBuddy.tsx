@@ -13,7 +13,7 @@ interface FocusBuddyProps {
 }
 
 /**
- * A Beacon companion: warm-white body, gold eyes, and the child's color as an accent.
+ * A Beacon companion: surface-colored body, warm-white face, gold eyes, member-color accent.
  * Poses swap with opacity. Cheer is a short transform.
  */
 export function FocusBuddy({ buddy, mood, size = 96, decorative = false }: FocusBuddyProps) {
@@ -79,7 +79,8 @@ function Beam() {
       <path className="buddy-glow buddy-glow-2" d="M30 42 A30 30 0 0 1 90 42" />
       <path className="buddy-glow buddy-glow-1" d="M42 42 A18 18 0 0 1 78 42" />
       <rect className="buddy-body" x="34" y="36" width="52" height="34" rx="10" />
-      <Eyes y={50} r={5.5} spread={20} />
+      <rect className="buddy-face" x="40" y="42" width="40" height="22" rx="8" />
+      <Eyes y={50} r={6.2} spread={20} />
       <path className="buddy-eye-open buddy-smile" d="M46 60 Q60 70 74 60" />
       <path className="buddy-body" d="M50 70 L44 96 H76 L70 70 Z" />
       <path className="buddy-accent" d="M36 96 H84 L88 110 H32 Z" />
@@ -97,7 +98,8 @@ function Owl() {
       <path className="buddy-body" d="M80 26 L90 44 H70 Z" />
       <circle className="buddy-body" cx="60" cy="80" r="26" />
       <circle className="buddy-body" cx="60" cy="48" r="24" />
-      <Eyes y={46} r={5} spread={18} />
+      <ellipse className="buddy-face" cx="60" cy="50" rx="14" ry="12" />
+      <Eyes y={48} r={5} spread={16} />
       <path className="buddy-accent" d="M54 56 H66 L60 66 Z" />
     </>
   );
@@ -113,7 +115,8 @@ function Fox() {
       <path className="buddy-body" d="M86 42 L96 18 L70 34 Z" />
       <circle className="buddy-body" cx="60" cy="84" r="24" />
       <circle className="buddy-body" cx="60" cy="50" r="24" />
-      <Eyes y={46} r={5} spread={18} />
+      <ellipse className="buddy-face" cx="60" cy="52" rx="14" ry="12" />
+      <Eyes y={50} r={5} spread={16} />
       <path className="buddy-accent" d="M60 54 L52 66 H68 Z" />
     </>
   );
@@ -127,8 +130,9 @@ function Star() {
         className="buddy-body"
         d="M60 8 L72 40 H106 L78 60 L90 96 L60 76 L30 96 L42 60 L14 40 H48 Z"
       />
-      <circle className="buddy-accent" cx="60" cy="58" r="8" />
-      <Eyes y={48} r={4.2} spread={16} />
+      <circle className="buddy-face" cx="60" cy="52" r="16" />
+      <circle className="buddy-accent" cx="60" cy="64" r="6" />
+      <Eyes y={50} r={4.2} spread={14} />
     </>
   );
 }

@@ -1032,6 +1032,7 @@ export const ja: Record<TranslationKey, string> = {
   'focus.coins': '星 {count} こ',
   'focus.windDown': 'やすむ時間',
   'focus.allDoneToday': 'きょうは おわり',
+  'focus.seeYouMorning': 'あしたのあさにね',
   'chores.photo': '写真',
   'chores.dueBy': 'まで',
   'chores.photoHint': '任意。このお手伝いの小さな写真。JPEG、PNG、WebP、GIF、700 KB まで。',

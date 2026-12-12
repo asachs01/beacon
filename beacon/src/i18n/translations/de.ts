@@ -1032,6 +1032,7 @@ export const de: Record<TranslationKey, string> = {
   'focus.coins': '{count} Sterne',
   'focus.windDown': 'Zeit zum Ausruhen',
   'focus.allDoneToday': 'Für heute alles erledigt',
+  'focus.seeYouMorning': 'Bis morgen früh',
   'chores.photo': 'Foto',
   'chores.dueBy': 'Bis',
   'chores.photoHint': 'Optional. Ein kleines Bild für diese Aufgabe. JPEG, PNG, WebP oder GIF, bis 700 KB.',

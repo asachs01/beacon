@@ -188,6 +188,7 @@ export function FocusView({
   const glow = routineTotal > 0
     ? current!.tasks.filter((task) => routinesApi.isTaskCompletedToday(current!.id, task.id, memberId)).length / routineTotal
     : 0.2;
+  const calm = windDown && eveningDone;
   const greeting = windDown
     ? t('focus.greetingNight')
     : t(period === 'morning' ? 'focus.greetingMorning' : period === 'afternoon' ? 'focus.greetingAfternoon' : 'focus.greetingEvening');
@@ -211,6 +212,7 @@ export function FocusView({
         older ? 'focus-view--older' : 'focus-view--younger',
         period === 'evening' ? 'focus-view--evening' : '',
         windDown ? 'focus-view--winddown' : '',
+        calm ? 'focus-view--calm' : '',
         night ? 'focus-view--night' : '',
       ].filter(Boolean).join(' ')}
       style={{
@@ -248,13 +250,15 @@ export function FocusView({
             </div>
             {!windDown ? <FocusBuddy buddy={buddy} mood={buddyMood} size={96} /> : null}
           </div>
-          <div className="focus-sky-mark">
-            <KidLighthouse3D
-              progress={glow}
-              variant={windDown ? 'winddown' : 'header'}
-              paused={showParty !== null}
-            />
-          </div>
+          {calm ? <div className="focus-sky-mark" /> : (
+            <div className="focus-sky-mark">
+              <KidLighthouse3D
+                progress={glow}
+                variant={windDown ? 'winddown' : 'header'}
+                paused={showParty !== null}
+              />
+            </div>
+          )}
           <button type="button" className="focus-clock" onClick={handleClockTap} aria-label={t('focus.clock')}>
             <div className="focus-time">
               {format(now, timeFormat === '24h' ? 'HH:mm' : 'h:mm a')}
@@ -269,7 +273,7 @@ export function FocusView({
           {hint && period !== 'evening' ? <WeatherCard hint={hint} /> : null}
           <FocusBoard
             windDown={windDown}
-            calm={windDown && eveningDone}
+            calm={calm}
             younger={younger}
             nowNext={kidNowNextEnabled(member)}
             routine={current}

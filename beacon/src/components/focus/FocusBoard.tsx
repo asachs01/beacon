@@ -4,6 +4,7 @@ import { useTranslation } from '../../i18n';
 import type { Chore, Routine } from '../../types/family';
 import { formatChoreValue } from '../../types/family';
 import { FocusBuddy } from './FocusBuddy';
+import { KidLighthouse3D } from './KidLighthouse3D';
 import { FocusChores } from './FocusChores';
 import { FocusProgress } from './FocusProgress';
 import { FocusTask } from './FocusTask';
@@ -133,11 +134,14 @@ export function FocusBoard({
 
   if (calm) {
     return (
-      <div className="focus-board">
-        <div className="focus-wind-buddy">
-          <FocusBuddy buddy={buddy} mood="sleep" size={128} />
-          <p className="focus-all-done-title">{t('focus.allDoneToday')}</p>
-        </div>
+      <div className="focus-board focus-all-done">
+        <span className="focus-all-done-stars" aria-hidden="true">
+          {Array.from({ length: 14 }, (_, index) => <span key={index} />)}
+        </span>
+        <KidLighthouse3D progress={1} variant="winddown" />
+        <FocusBuddy buddy={buddy} mood="sleep" size={112} />
+        <p className="focus-all-done-title">{t('focus.allDoneToday')}</p>
+        <p className="focus-all-done-soon">{t('focus.seeYouMorning')}</p>
       </div>
     );
   }
