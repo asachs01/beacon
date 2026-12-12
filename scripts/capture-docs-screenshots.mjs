@@ -73,23 +73,8 @@ async function waitForServer(child) {
   throw new Error(`vite preview did not start\n${log}`);
 }
 
-async function freezeClock(context) {
-  await context.addInitScript((iso) => {
-    const fixed = Date.parse(iso);
-    const NativeDate = Date;
-    class FrozenDate extends NativeDate {
-      constructor(...args) {
-        if (args.length === 0) super(fixed);
-        else super(...args);
-      }
-      static now() {
-        return fixed;
-      }
-    }
-    FrozenDate.parse = NativeDate.parse;
-    FrozenDate.UTC = NativeDate.UTC;
-    window.Date = FrozenDate;
-
+async function stabilizePage(context) {
+  await context.addInitScript(() => {
     let seed = 1;
     Math.random = () => {
       seed = (seed * 16807) % 2147483647;
@@ -99,7 +84,16 @@ async function freezeClock(context) {
     const style = document.createElement('style');
     style.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }';
     (document.head || document.documentElement).appendChild(style);
-  }, instant);
+  });
+}
+
+// Kid Display opens only the routine for the current part of the day
+// (morning before 12:00, afternoon until 17:00, evening after that).
+// Fix Date, timers, and performance.now to the demo morning before the
+// first navigation, so an afternoon or evening runner still shows Sam's
+// morning routine.
+async function pinDemoClock(page) {
+  await page.clock.setFixedTime(instant);
 }
 
 async function open(page, urlPath, readyText) {
@@ -186,8 +180,7 @@ async function captureLandscape(page) {
   await page.waitForTimeout(100);
   await shot(page, 'settings-fonts.png');
 
-  await open(page, '/?display=sam-rivera', 'Brush teeth');
-  await shot(page, 'kid-display.png');
+  await captureKidDisplay(page, 'kid-display.png');
 
   await open(page, '/?theme=skylight&view=dashboard', 'Team standup');
   await page.locator('[data-theme="light"]').waitFor();
@@ -206,8 +199,24 @@ async function capturePortrait(page) {
   await shot(page, 'calendar-week-portrait.png');
   await captureMonth(page, 'calendar-month-portrait.png');
 
-  await open(page, '/?display=sam-rivera', 'Brush teeth');
-  await shot(page, 'kid-display-portrait.png');
+  await captureKidDisplay(page, 'kid-display-portrait.png');
+}
+
+// "Brush teeth" is finished on the demo morning, so the new display keeps it
+// in the Done strip as an emoji. The name is only on the undo button. The
+// visible current step is "Get dressed", which stays on screen for that
+// morning routine whether or not the first step is already done.
+async function captureKidDisplay(page, filename) {
+  await open(page, '/?display=sam-rivera', 'Get dressed');
+  const greeting = await page.locator('.focus-greeting').innerText();
+  if (!greeting.includes('Good morning')) {
+    throw new Error(`Expected the morning kid display, saw "${greeting.trim()}"`);
+  }
+  const time = await page.locator('.focus-time').innerText();
+  if (!time.includes('10:30')) {
+    throw new Error(`Expected frozen 10:30 on the kid display, saw "${time}"`);
+  }
+  await shot(page, filename);
 }
 
 async function main() {
@@ -224,8 +233,9 @@ async function main() {
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
     });
-    await freezeClock(landscape);
+    await stabilizePage(landscape);
     const landscapePage = await landscape.newPage();
+    await pinDemoClock(landscapePage);
     await captureLandscape(landscapePage);
     await landscape.close();
 
@@ -238,8 +248,9 @@ async function main() {
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
     });
-    await freezeClock(portrait);
+    await stabilizePage(portrait);
     const portraitPage = await portrait.newPage();
+    await pinDemoClock(portraitPage);
     await capturePortrait(portraitPage);
     await portrait.close();
   } finally {
