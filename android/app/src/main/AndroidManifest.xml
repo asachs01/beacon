@@ -28,6 +28,9 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <!-- Portal lists an app on the home screen only when the launcher
+                     activity also declares DEFAULT. Phones ignore the extra category. -->
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
         </activity>
