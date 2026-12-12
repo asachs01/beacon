@@ -1,3 +1,4 @@
+import { Check, Volume2 } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { kidPhotoSrc, pictureGlyph } from './kid-model';
 
@@ -78,9 +79,7 @@ export function FocusTask({
       ) : null}
       {done ? (
         <span className="focus-pill-check" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
+          <Check size={32} strokeWidth={1.5} />
         </span>
       ) : null}
       {completing ? (
@@ -91,7 +90,7 @@ export function FocusTask({
     </button>
     {onSpeak ? (
       <button type="button" className="focus-speak" aria-label={t('focus.readAloudItem', { name: label })} onClick={onSpeak}>
-        <span aria-hidden="true">🔊</span>
+        <Volume2 size={24} strokeWidth={1.5} aria-hidden="true" />
       </button>
     ) : null}
     </div>

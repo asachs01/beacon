@@ -1,5 +1,5 @@
 import { useTranslation } from '../../i18n';
-import { FocusBuddy } from './FocusBuddy';
+import { FocusBeacon } from './FocusScene';
 import type { KidBuddyId } from './kid-model';
 
 interface FocusProgressProps {
@@ -9,8 +9,8 @@ interface FocusProgressProps {
   buddy?: KidBuddyId;
 }
 
-/** Younger fills a path of stars. Older fills a labeled bar. No loss state. */
-export function FocusProgress({ done, total, variant, buddy = 'fox' }: FocusProgressProps) {
+/** Younger lights a row of beacons. Older fills a labeled bar. No loss state. */
+export function FocusProgress({ done, total, variant }: FocusProgressProps) {
   const { t } = useTranslation();
   if (total <= 0) return null;
   const label = t('focus.progress', { done: String(done), total: String(total) });
@@ -20,7 +20,7 @@ export function FocusProgress({ done, total, variant, buddy = 'fox' }: FocusProg
     return (
       <div className="focus-meter focus-meter--today">
         <div className="focus-meter-head">
-          <span className="focus-meter-icon" aria-hidden="true">⭐</span>
+          <FocusBeacon glow={ratio} />
           <span className="focus-meter-name">{t('focus.todayLabel')}</span>
           <span className="focus-meter-count">{t('focus.progressCount', { done: String(done), total: String(total) })}</span>
         </div>
@@ -39,20 +39,13 @@ export function FocusProgress({ done, total, variant, buddy = 'fox' }: FocusProg
   }
 
   return (
-    <div
-      className="focus-path"
-      role="img"
-      aria-label={label}
-    >
-      <div className="focus-path-stars">
+    <div className="focus-path" role="img" aria-label={label}>
+      <div className="focus-lights">
         {Array.from({ length: total }, (_, index) => (
-          <span key={index} className={`focus-star${index < done ? ' focus-star--on' : ''}`} aria-hidden="true">★</span>
+          <span key={index} className={`focus-light${index < done ? ' focus-light--on' : ''}`} aria-hidden="true" />
         ))}
-        <span className={`focus-trophy${done >= total ? ' focus-trophy--on' : ''}`} aria-hidden="true">🏆</span>
       </div>
-      <span className="focus-path-walker" style={{ transform: `translateX(${Math.min(done, total) * 64}px)` }}>
-        <FocusBuddy buddy={buddy} mood={done > 0 ? 'cheer' : 'idle'} size={64} decorative />
-      </span>
+      <FocusBeacon glow={ratio} />
     </div>
   );
 }

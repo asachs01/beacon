@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Check, PiggyBank } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import type { Chore, Routine } from '../../types/family';
 import { formatChoreValue } from '../../types/family';
@@ -64,7 +65,7 @@ export function FocusBoard({
   goalName,
   goalCents,
   goalImage,
-  buddy = 'fox',
+  buddy = 'beam',
 }: FocusBoardProps) {
   const { t } = useTranslation();
   const [undo, setUndo] = useState<UndoChip | null>(null);
@@ -131,7 +132,7 @@ export function FocusBoard({
             {goalImage && kidPhotoSrc(goalImage) ? (
               <img className="focus-savings-image" src={kidPhotoSrc(goalImage)} alt="" />
             ) : (
-              <span className="focus-meter-icon" aria-hidden="true">🐷</span>
+              <PiggyBank className="focus-meter-icon" size={28} strokeWidth={1.5} aria-hidden="true" />
             )}
             <span className="focus-meter-name">{goalName}</span>
             <span className="focus-meter-count">
@@ -279,7 +280,7 @@ export function FocusBoard({
                   onClick={() => onToggleTask(task.id)}
                 >
                   <span aria-hidden="true">{pictureGlyph(task.icon, task.name)}</span>
-                  <span className="focus-done-check" aria-hidden="true">✓</span>
+                  <Check className="focus-done-check" size={18} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -292,7 +293,7 @@ export function FocusBoard({
                   onClick={() => onToggleChore(chore.id)}
                 >
                   <span aria-hidden="true">{pictureGlyph(chore.icon, chore.name)}</span>
-                  <span className="focus-done-check" aria-hidden="true">✓</span>
+                  <Check className="focus-done-check" size={18} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </li>
             ))}

@@ -1,8 +1,9 @@
 import { useEffect, type CSSProperties } from 'react';
 import { useTranslation } from '../../i18n';
 import { FocusBuddy } from './FocusBuddy';
+import { FocusBeacon } from './FocusScene';
 import type { BuddyMood } from './buddy-mood';
-import { inkOn, prefersReducedMotion, type KidBuddyId, type KidCelebrationIntensity } from './kid-model';
+import { prefersReducedMotion, type KidBuddyId, type KidCelebrationIntensity } from './kid-model';
 
 interface FocusCelebrationProps {
   title: string;
@@ -14,22 +15,7 @@ interface FocusCelebrationProps {
   onDismiss: () => void;
 }
 
-const BURST = ['⭐', '🎉', '✨', '🌟', '🎈', '💛', '🎊', '🟣', '💚', '🧡'];
-
-function mixHex(hex: string, toward: string, amount: number): string {
-  const parse = (value: string) => {
-    const match = /^#?([0-9a-f]{6})$/i.exec(value.trim());
-    if (!match) return [34, 197, 94];
-    const n = parseInt(match[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-  const from = parse(hex);
-  const to = parse(toward);
-  const mixed = from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount));
-  return `#${mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** Full-screen cheer in the child's color. Auto-dismisses. A tap dismisses sooner. */
+/** A short Beacon cheer. Gold is the beam, not a full-screen fill. */
 export function FocusCelebration({
   title,
   avatar,
@@ -46,9 +32,7 @@ export function FocusCelebration({
     return () => window.clearTimeout(timer);
   }, [onDismiss]);
 
-  const ink = inkOn(color);
-  const deep = ink === '#ffffff' ? mixHex(color, '#070b16', 0.42) : mixHex(color, '#fffaf2', 0.2);
-  const count = intensity === 'calm' || reduced ? 0 : intensity === 'party' ? 42 : 26;
+  const count = intensity === 'calm' || reduced ? 0 : intensity === 'party' ? 28 : 16;
   const mood: BuddyMood = reduced ? 'idle' : 'cheer';
 
   return (
@@ -59,28 +43,30 @@ export function FocusCelebration({
         `focus-party--${intensity}`,
         reduced ? 'focus-party--still' : '',
       ].filter(Boolean).join(' ')}
-      style={{
-        background: `linear-gradient(165deg, ${color} 0%, ${deep} 100%)`,
-        color: ink,
-      }}
       onClick={onDismiss}
     >
+      {intensity !== 'calm' && !reduced ? <span className="focus-party-beam" aria-hidden="true" /> : null}
       {count > 0 ? (
         <span className="focus-confetti" aria-hidden="true">
           {Array.from({ length: count }, (_, index) => (
-            <span key={index} style={{ '--i': index } as CSSProperties}>
-              {BURST[index % BURST.length]}
-            </span>
+            <span
+              key={index}
+              className={index % 2 === 0 ? 'focus-bit focus-bit--brand' : 'focus-bit'}
+              style={{
+                '--i': index,
+                top: `${6 + ((index * 17) % 78)}%`,
+                left: `${(index * 13) % 92}%`,
+              } as CSSProperties}
+            />
           ))}
         </span>
       ) : null}
       <span className="focus-party-stack">
-        <FocusBuddy buddy={buddy} mood={mood} size={140} decorative />
-        <span className="focus-party-avatar" aria-hidden="true">{avatar}</span>
+        <FocusBeacon glow={1} />
+        <FocusBuddy buddy={buddy} mood={mood} size={120} decorative />
+        <span className="focus-party-avatar" style={{ boxShadow: `0 0 0 3px ${color}` }} aria-hidden="true">{avatar}</span>
         <span className="focus-party-title">{title}</span>
-        {stars > 0 ? (
-          <span className="focus-party-stars">{t('focus.starsEarned', { count: String(stars) })}</span>
-        ) : null}
+        <span className="focus-party-stars">{t('focus.starsEarned', { count: String(stars) })}</span>
       </span>
     </button>
   );

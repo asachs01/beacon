@@ -277,7 +277,7 @@ const EMPTY_FORM: MemberForm = {
   kidReadAloud: false,
   kidMakeItMine: true,
   kidCalendarScope: 'mine',
-  kidBuddy: 'fox',
+  kidBuddy: 'beam',
   kidSavingsName: '',
   kidSavingsAmount: '',
   kidSavingsImage: '',

@@ -124,7 +124,7 @@ These live on each person under **Settings → Family Members**, not in the tabl
 | `kidNowNext` | Now and next | `boolean` (optional) | on | Younger displays show one big task and a peek at the next. Omitted means on. |
 | `kidReadAloud` | Read aloud | `boolean` (optional) | off | Speaker on each card and a spoken celebration. Hidden when the device has no speech voices. |
 | `kidMakeItMine` | Make it mine | `boolean` (optional) | on | The child can pick a color, avatar, and buddy on their display without a PIN. Set false to keep those choices in Settings. |
-| `kidBuddy` | Buddy | `'fox' / 'owl' / 'dino' / 'blob'` | fox | The creature on Kid Display. It waves, cheers, or sleeps. It is never sad. Older saved ids still show a buddy. |
+| `kidBuddy` | Buddy | `'beam' / 'owl' / 'fox' / 'star'` | beam | The companion on Kid Display, drawn like the Beacon mark. It rests, cheers, or sleeps. It is never sad. Older saved ids still show a companion. |
 | `kidCalendarScope` | Calendar on Kid Display | `'mine' / 'all'` | mine | Older calendar. mine is this child plus Family calendars. all is every event the dashboard already shows. |
 | `kidSavingsGoal` | Savings goal | `{ name, amount_cents, image? }` | (omitted) | Older Kid Display bar. Earnings come from recorded chore completions. The child cannot edit it. |
 

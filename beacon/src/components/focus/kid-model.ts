@@ -2,25 +2,27 @@ import { addDays, parseISO, startOfDay } from 'date-fns';
 import type { CalendarEvent, WeatherData } from '../../types';
 import { MEMBER_COLORS, type FamilyMember, type Routine } from '../../types/family';
 
-export type KidBuddyId = 'fox' | 'owl' | 'dino' | 'blob';
+export type KidBuddyId = 'beam' | 'owl' | 'fox' | 'star';
 export type KidCelebrationIntensity = 'calm' | 'normal' | 'party';
 export type KidCalendarScope = 'mine' | 'all';
 export type KidWeatherHint = 'coat' | 'shorts' | 'rain' | 'sun';
 
-export const KID_BUDDIES: KidBuddyId[] = ['fox', 'owl', 'dino', 'blob'];
+export const KID_BUDDIES: KidBuddyId[] = ['beam', 'owl', 'fox', 'star'];
 
 export const BUDDY_LABEL = {
-  fox: 'focus.buddyFox',
+  beam: 'focus.buddyBeam',
   owl: 'focus.buddyOwl',
-  dino: 'focus.buddyDino',
-  blob: 'focus.buddyBlob',
+  fox: 'focus.buddyFox',
+  star: 'focus.buddyStar',
 } as const;
 
 const LEGACY_BUDDY: Record<string, KidBuddyId> = {
-  pip: 'fox',
+  pip: 'beam',
   luma: 'owl',
-  moss: 'dino',
-  nori: 'blob',
+  moss: 'star',
+  nori: 'beam',
+  dino: 'star',
+  blob: 'beam',
 };
 
 /** Parent-approved avatars a child can pick without a PIN. */
@@ -133,7 +135,7 @@ export function kidCalendarScope(member: { kidCalendarScope?: unknown }): KidCal
 export function normalizeKidBuddy(value: unknown): KidBuddyId {
   if (KID_BUDDIES.includes(value as KidBuddyId)) return value as KidBuddyId;
   if (typeof value === 'string' && LEGACY_BUDDY[value]) return LEGACY_BUDDY[value];
-  return 'fox';
+  return 'beam';
 }
 
 export function normalizeKidCelebration(value: unknown): KidCelebrationIntensity {

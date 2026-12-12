@@ -49,8 +49,11 @@ describe('kid display model', () => {
     expect(kidCalendarScope({ kidCalendarScope: 'all' })).toBe('all');
     expect(kidCalendarScope({ kidCalendarScope: 'nope' })).toBe('mine');
     expect(normalizeKidBuddy('owl')).toBe('owl');
+    expect(normalizeKidBuddy('fox')).toBe('fox');
     expect(normalizeKidBuddy('luma')).toBe('owl');
-    expect(normalizeKidBuddy('dragon')).toBe('fox');
+    expect(normalizeKidBuddy('dino')).toBe('star');
+    expect(normalizeKidBuddy('blob')).toBe('beam');
+    expect(normalizeKidBuddy('dragon')).toBe('beam');
     expect(normalizeSavingsGoal({ name: ' LEGO ', amount_cents: 4000 })).toEqual({ name: 'LEGO', amount_cents: 4000 });
     expect(normalizeSavingsGoal({ name: '', amount_cents: 10 })).toBeUndefined();
   });
