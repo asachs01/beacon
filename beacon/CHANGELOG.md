@@ -1,3 +1,10 @@
+## [1.62.6](https://github.com/asachs01/beacon/compare/v1.62.5...v1.62.6) (2026-12-12)
+
+
+### Bug Fixes
+
+* **voice:** return service responses to Assist speech templates ([#267](https://github.com/asachs01/beacon/issues/267)) ([f7a3de5](https://github.com/asachs01/beacon/commit/f7a3de5a98680b0cb495e0aceba90befe844c8f2)), closes [#227](https://github.com/asachs01/beacon/issues/227)
+
 ## [1.62.5](https://github.com/asachs01/beacon/compare/v1.62.4...v1.62.5) (2026-12-12)
 
 
