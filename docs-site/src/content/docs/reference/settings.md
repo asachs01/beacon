@@ -100,6 +100,8 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `nightModeOverride` | Manual override | `'schedule' / 'on' / 'off'` | schedule | On keeps night mode up. Off keeps it down. Schedule follows the times above. |
 | `nightModeBrightness` | Brightness | `number` | 30 | How bright the screen stays while night mode is dimmed |
 | `nightModeClockOnly` | Clock only | `boolean` | false | Show a large clock and the date. Tap the screen to see the dashboard for a minute. |
+| `kidSounds` | Kid display sounds | `boolean` | true | A soft chime when a task is finished. No sound files. Skipped when the device asks for reduced motion. |
+| `kidCelebration` | Celebration | `'calm' / 'normal' / 'party'` | normal | How big the Kid Display celebration is: calm, normal, or party. Reduced motion skips the burst. |
 
 ### Chores
 
@@ -113,12 +115,18 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 
 ## Family member fields
 
-These live on each person under **Settings → Family Members**, not in the tables above. Name, avatar, color, role, PIN, calendars, and kid display style are described on [Family Members](/docs/features/family/).
+These live on each person under **Settings → Family Members**, not in the tables above. Name, avatar, color, role, PIN, calendars, kid display style, and the kid display choices are described on [Family Members](/docs/features/family/).
 
 | Field | Label | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `privilegeEntityId` | Privilege switch | `string` (optional) | (omitted) | Children only, Beacon 1.45.0 and later. A Home Assistant `switch`, `input_boolean`, `light`, or `fan` that turns on when this child finishes today's chores. Clearing the picker removes the field. Existing members, settings, and add-on options are left unchanged. See [Chore privileges](/docs/features/chore-privileges/). |
-| `kidDisplayStyle` | Kid display | `'younger' / 'older'` | younger | Younger is the original Kid Display: avatar, greeting, clock, current routine, assigned chores, and the celebration when those are done. Older keeps that and adds a read-only calendar of all family events for today and the current week, with this member's events highlighted. Missing or invalid values are saved as younger. Set on the member card, next to Routines, and in the edit form. |
+| `kidDisplayStyle` | Kid display | `'younger' / 'older'` | younger | Younger is picture cards and one task at a time. Older adds a read-only My day calendar. Both use big tap targets. Missing or invalid values are saved as younger. Set on the member card, next to Routines, and in the edit form. |
+| `kidNowNext` | Now and next | `boolean` (optional) | on | Younger displays show one big task and a peek at the next. Omitted means on. |
+| `kidReadAloud` | Read aloud | `boolean` (optional) | off | Speaker on each card and a spoken celebration. Hidden when the device has no speech voices. |
+| `kidMakeItMine` | Make it mine | `boolean` (optional) | on | The child can pick a color, avatar, and buddy on their display without a PIN. Set false to keep those choices in Settings. |
+| `kidBuddy` | Buddy | `'pip' / 'luma' / 'moss' / 'nori'` | pip | The creature on Kid Display. It waves, cheers, or sleeps. It is never sad. |
+| `kidCalendarScope` | Calendar on Kid Display | `'mine' / 'all'` | mine | Older calendar. mine is this child plus Family calendars. all is every event the dashboard already shows. |
+| `kidSavingsGoal` | Savings goal | `{ name, amount_cents, image? }` | (omitted) | Older Kid Display bar. Earnings come from recorded chore completions. The child cannot edit it. |
 
 ## Add-on options
 

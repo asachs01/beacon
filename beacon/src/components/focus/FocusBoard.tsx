@@ -1,0 +1,329 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from '../../i18n';
+import type { Chore, Routine } from '../../types/family';
+import { formatChoreValue } from '../../types/family';
+import { FocusChores } from './FocusChores';
+import { FocusProgress } from './FocusProgress';
+import { FocusTask } from './FocusTask';
+import { RoutineCard } from './RoutineCard';
+import { coinCount, formatDueClock, kidPhotoSrc, prefersReducedMotion } from './kid-model';
+import { playKidChime } from './kid-sound';
+import type { KidCelebrationIntensity } from './kid-model';
+import type { TimeOfDay } from './period';
+
+interface FocusBoardProps {
+  younger: boolean;
+  nowNext: boolean;
+  routine: Routine | null;
+  later: Routine[];
+  isTaskCompleted: (taskId: string) => boolean;
+  onToggleTask: (taskId: string) => void;
+  chores: Chore[];
+  completedChoreIds: Set<string>;
+  onToggleChore: (choreId: string) => void;
+  currencySymbol: string;
+  timeFormat: '12h' | '24h';
+  sounds: boolean;
+  intensity: KidCelebrationIntensity;
+  speechReady: boolean;
+  onSpeak: (text: string) => void;
+  onCheered: () => void;
+  onCelebrate: (period: TimeOfDay) => void;
+  earnedCents?: number;
+  goalName?: string;
+  goalCents?: number;
+  goalImage?: string;
+}
+
+interface UndoChip {
+  kind: 'task' | 'chore';
+  id: string;
+  label: string;
+}
+
+export function FocusBoard({
+  younger,
+  nowNext,
+  routine,
+  later,
+  isTaskCompleted,
+  onToggleTask,
+  chores,
+  completedChoreIds,
+  onToggleChore,
+  currencySymbol,
+  timeFormat,
+  sounds,
+  intensity,
+  speechReady,
+  onSpeak,
+  onCheered,
+  onCelebrate,
+  earnedCents = 0,
+  goalName,
+  goalCents,
+  goalImage,
+}: FocusBoardProps) {
+  const { t } = useTranslation();
+  const [undo, setUndo] = useState<UndoChip | null>(null);
+  const [laterOpen, setLaterOpen] = useState(false);
+  const [hideDone, setHideDone] = useState(false);
+  const [animatingId, setAnimatingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
+
+  const tasks = routine ? [...routine.tasks].sort((a, b) => a.order - b.order) : [];
+  const openTasks = tasks.filter((task) => !isTaskCompleted(task.id));
+  const doneTasks = tasks.filter((task) => isTaskCompleted(task.id));
+  const openChores = chores.filter((chore) => !completedChoreIds.has(chore.id));
+  const doneChores = chores.filter((chore) => completedChoreIds.has(chore.id));
+  const doneCount = doneTasks.length + doneChores.length;
+  const total = tasks.length + chores.length;
+  const showNow = younger && nowNext && openTasks.length > 0;
+  const speak = speechReady ? onSpeak : undefined;
+
+  const chime = () => {
+    onCheered();
+    if (sounds && !prefersReducedMotion()) playKidChime(intensity);
+  };
+
+  const completeTask = (taskId: string, label: string) => {
+    const last = openTasks.length === 1 && openTasks[0].id === taskId;
+    if (!prefersReducedMotion()) {
+      setAnimatingId(taskId);
+      window.setTimeout(() => setAnimatingId(null), 600);
+    }
+    onToggleTask(taskId);
+    setUndo({ kind: 'task', id: taskId, label });
+    chime();
+    if (last && routine) onCelebrate(routine.time_of_day);
+  };
+
+  const completeChore = (choreId: string, label: string) => {
+    if (!prefersReducedMotion()) {
+      setAnimatingId(choreId);
+      window.setTimeout(() => setAnimatingId(null), 600);
+    }
+    onToggleChore(choreId);
+    setUndo({ kind: 'chore', id: choreId, label });
+    chime();
+  };
+
+  const runUndo = () => {
+    if (!undo) return;
+    if (undo.kind === 'task') onToggleTask(undo.id);
+    else onToggleChore(undo.id);
+    setUndo(null);
+  };
+
+  return (
+    <div className="focus-board">
+      <FocusProgress done={doneCount} total={total} variant={younger ? 'path' : 'bar'} />
+      {goalName && goalCents && goalCents > 0 ? (
+        <div className="focus-savings">
+          <div
+            className="focus-bar"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={goalCents}
+            aria-valuenow={Math.min(earnedCents, goalCents)}
+            aria-label={t('focus.savingsOf', {
+              name: goalName,
+              have: formatChoreValue(earnedCents, currencySymbol) || '0',
+              goal: formatChoreValue(goalCents, currencySymbol),
+            })}
+          >
+            <span className="focus-bar-fill" style={{ transform: `scaleX(${Math.min(1, earnedCents / goalCents)})` }} />
+          </div>
+          {goalImage && kidPhotoSrc(goalImage) ? <img className="focus-savings-image" src={kidPhotoSrc(goalImage)} alt="" /> : null}
+          <p className="focus-savings-label">
+            {t('focus.savingsOf', {
+              name: goalName,
+              have: formatChoreValue(earnedCents, currencySymbol) || '0',
+              goal: formatChoreValue(goalCents, currencySymbol),
+            })}
+          </p>
+        </div>
+      ) : null}
+
+      {showNow && routine ? (
+        <div className="focus-now-row">
+          <div>
+            <p className="focus-kicker">{t('focus.now')}</p>
+            <FocusTask
+              label={openTasks[0].name}
+              done={false}
+              icon={openTasks[0].icon}
+              photo={openTasks[0].photo}
+              due={formatDueClock(openTasks[0].dueBy, timeFormat)}
+              completing={animatingId === openTasks[0].id}
+              layout="now"
+              onSpeak={speak ? () => speak(openTasks[0].name) : undefined}
+              onClick={() => completeTask(openTasks[0].id, openTasks[0].name)}
+            />
+          </div>
+          {openTasks[1] ? (
+            <div>
+              <p className="focus-kicker">{t('focus.next')}</p>
+              <div className="focus-next-preview" aria-hidden="true">
+                <span className="focus-pill-icon">{openTasks[1].icon || openTasks[1].name.slice(0, 1)}</span>
+                <span>{openTasks[1].name}</span>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!showNow && younger && (openTasks.length > 0 || openChores.length > 0) ? (
+        <ul className="focus-grid">
+          {openTasks.map((task, index) => (
+            <li key={task.id}>
+              <FocusTask
+                label={task.name}
+                done={false}
+                icon={task.icon}
+                photo={task.photo}
+                due={formatDueClock(task.dueBy, timeFormat)}
+                emphasized={index === 0}
+                completing={animatingId === task.id}
+                layout="card"
+                onSpeak={speak ? () => speak(task.name) : undefined}
+                onClick={() => completeTask(task.id, task.name)}
+              />
+            </li>
+          ))}
+          {openChores.map((chore, index) => (
+            <li key={chore.id}>
+              <FocusTask
+                label={chore.name}
+                done={false}
+                icon={chore.icon}
+                photo={chore.photo}
+                coins={coinCount(chore.value_cents)}
+                due={formatDueClock(chore.dueBy, timeFormat)}
+                emphasized={openTasks.length === 0 && index === 0}
+                completing={animatingId === chore.id}
+                layout="card"
+                onSpeak={speak ? () => speak(chore.name) : undefined}
+                onClick={() => completeChore(chore.id, chore.name)}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {!showNow && !younger && routine && openTasks.length > 0 ? (
+        <RoutineCard
+          routine={{ ...routine, tasks: openTasks }}
+          label=""
+          interactive
+          isTaskCompleted={() => false}
+          onToggleTask={(taskId) => {
+            const task = openTasks.find((item) => item.id === taskId);
+            if (task) completeTask(task.id, task.name);
+          }}
+          layout="row"
+          timeFormat={timeFormat}
+          onSpeak={speak}
+          emphasizeFirst
+        />
+      ) : null}
+
+      {(!younger || showNow) ? (
+        <FocusChores
+          chores={openChores}
+          completedIds={new Set()}
+          currencySymbol={currencySymbol}
+          onToggle={(choreId) => {
+            const chore = openChores.find((item) => item.id === choreId);
+            if (chore) completeChore(chore.id, chore.name);
+          }}
+          layout={younger ? 'card' : 'row'}
+          pictureRewards={younger}
+          timeFormat={timeFormat}
+          onSpeak={speak}
+          emphasizeFirst={!showNow && openTasks.length === 0}
+        />
+      ) : null}
+
+      {!younger ? (
+        <button
+          type="button"
+          className="focus-later"
+          aria-pressed={hideDone}
+          onClick={() => setHideDone((value) => !value)}
+        >
+          {hideDone ? t('focus.showCompleted') : t('focus.hideCompleted')}
+        </button>
+      ) : null}
+
+      {!hideDone && (doneTasks.length > 0 || doneChores.length > 0) ? (
+        <section className="focus-done-tray" aria-label={t('focus.doneTray')}>
+          <h2>{t('focus.doneTray')}</h2>
+          <ul className="focus-done-list">
+            {doneTasks.map((task) => (
+              <li key={task.id}>
+                <FocusTask
+                  label={task.name}
+                  done
+                  icon={task.icon}
+                  photo={task.photo}
+                  layout="tray"
+                  onClick={() => onToggleTask(task.id)}
+                />
+              </li>
+            ))}
+            {doneChores.map((chore) => (
+              <li key={chore.id}>
+                <FocusTask
+                  label={chore.name}
+                  done
+                  icon={chore.icon}
+                  photo={chore.photo}
+                  coins={younger ? coinCount(chore.value_cents) : 0}
+                  reward={younger || chore.value_cents <= 0 ? undefined : formatChoreValue(chore.value_cents, currencySymbol)}
+                  layout="tray"
+                  onClick={() => onToggleChore(chore.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {later.length > 0 ? (
+        <div className="focus-later-block">
+          <button
+            type="button"
+            className="focus-later"
+            aria-expanded={laterOpen}
+            onClick={() => setLaterOpen((value) => !value)}
+          >
+            {t('focus.laterCount', { count: String(later.length) })}
+          </button>
+          {laterOpen ? (
+            <ul className="focus-later-list">
+              {later.map((item) => (
+                <li key={item.id}>{item.name}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!routine && chores.length === 0 ? (
+        <div className="focus-empty">{t('focus.empty')}</div>
+      ) : null}
+
+      {undo ? (
+        <button type="button" className="focus-oops" onClick={runUndo}>
+          {t('focus.oopsUndo')}
+        </button>
+      ) : null}
+    </div>
+  );
+}

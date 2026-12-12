@@ -52,13 +52,14 @@ describe('FocusChores big buttons', () => {
     expect(screen.getByRole('button', { name: 'Complete Feed the dog' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('keeps a 64px pill and skips motion when requested', () => {
+  it('keeps a 150px target and skips motion when requested', () => {
     const css = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), '../../styles/focus.css'),
       'utf8',
     );
-    expect(css).toMatch(/\.focus-pill\s*\{[^}]*min-height:\s*64px/);
+    expect(css).toMatch(/\.focus-pill\s*\{[^}]*min-height:\s*150px/);
     expect(css).toContain('prefers-reduced-motion: reduce');
+    expect(css).toMatch(/font-size:\s*0\.875rem/);
     expect(css).toContain('focus-pill--completing');
   });
 

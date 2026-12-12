@@ -841,6 +841,7 @@ function BeaconApp() {
           memberId={focusMember.id}
           settings={settings}
           events={dashboardEvents}
+          weather={weather}
           onExit={handleExitFocus}
           guestActive={guest.active}
           onEnterGuest={guest.enter}

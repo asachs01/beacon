@@ -55,6 +55,7 @@ export const DEMO_MEMBERS: FamilyMember[] = [
     color: '#22c55e',
     role: 'child',
     calendar_entity: 'cal-sam',
+    kidSavingsGoal: { name: 'LEGO set', amount_cents: 4000 },
   },
   {
     id: 'riley-rivera',
@@ -130,6 +131,11 @@ export const DEMO_CHORES: Chore[] = [
 export const DEMO_COMPLETIONS: ChoreCompletion[] = [
   { chore_id: 'chore-bed', member_id: 'sam-rivera', completed_at: '2026-06-17T14:00:00.000Z' },
   { chore_id: 'chore-toys', member_id: 'riley-rivera', completed_at: '2026-06-17T14:05:00.000Z' },
+  ...Array.from({ length: 14 }, (_, index) => ({
+    chore_id: 'chore-dog',
+    member_id: 'sam-rivera',
+    completed_at: `2026-05-${String(index + 1).padStart(2, '0')}T15:00:00.000Z`,
+  })),
 ];
 
 export const DEMO_STREAKS: Streak[] = [
@@ -144,9 +150,20 @@ export const DEMO_ROUTINES: Routine[] = [
     member_id: 'sam-rivera',
     time_of_day: 'morning',
     tasks: [
-      { id: 'task-brush', name: 'Brush teeth', order: 0 },
-      { id: 'task-dress', name: 'Get dressed', order: 1 },
-      { id: 'task-pack', name: 'Pack backpack', order: 2 },
+      { id: 'task-brush', name: 'Brush teeth', order: 0, icon: '🪥' },
+      { id: 'task-dress', name: 'Get dressed', order: 1, icon: '👕' },
+      { id: 'task-pack', name: 'Pack backpack', order: 2, icon: '🎒' },
+    ],
+  },
+  {
+    id: 'routine-sam-evening',
+    name: 'Bedtime routine',
+    member_id: 'sam-rivera',
+    time_of_day: 'evening',
+    tasks: [
+      { id: 'task-sam-pajamas', name: 'Pajamas on', order: 0, icon: '👕' },
+      { id: 'task-sam-story', name: 'Story time', order: 1, icon: '📖' },
+      { id: 'task-sam-lights', name: 'Lights out', order: 2, icon: '🌙' },
     ],
   },
   {
@@ -210,9 +227,9 @@ export const DEMO_PHOTOS: Photo[] = [
 ];
 
 export const DEMO_WEATHER: WeatherData = {
-  temperature: 74,
+  temperature: 82,
   temperatureUnit: '°F',
-  condition: 'partlycloudy',
+  condition: 'sunny',
   humidity: 48,
   windSpeed: 8,
   forecast: [],

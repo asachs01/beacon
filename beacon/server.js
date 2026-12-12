@@ -44,6 +44,7 @@ const {
   readFamilyMemberList,
   toPublicMembers,
 } = require('./lib/family-pins.cjs');
+const { saveKidPhoto, readKidPhoto, deleteKidPhoto } = require('./lib/kid-photos.cjs');
 const { handleVerifyPin } = require('./lib/verify-pin.cjs');
 const {
   credentialRequired,
@@ -796,6 +797,50 @@ function handleChoreEvents(req, res) {
       res.end(JSON.stringify({ error: err.message }));
     }
   });
+}
+
+/**
+ * Kid Display photos. Same session gate as /beacon-data. Images only, 700 KB.
+ */
+async function handleKidPhoto(req, res) {
+  const pathname = (req.url || '').split('?')[0];
+  const prefix = '/beacon-data/kid-photo/';
+  const id = pathname.startsWith(prefix) ? decodeURIComponent(pathname.slice(prefix.length)) : '';
+  try {
+    if (req.method === 'POST' && pathname === '/beacon-data/kid-photo') {
+      const bodyBuf = await collectBody(req, 1024 * 1024);
+      const payload = JSON.parse((bodyBuf || '{}').toString('utf8'));
+      const saved = await saveKidPhoto(DATA_DIR, payload);
+      res.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(saved));
+      return;
+    }
+    if (req.method === 'GET' && id) {
+      const file = await readKidPhoto(DATA_DIR, id);
+      if (!file) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Not found' }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': file.contentType, 'Cache-Control': 'private, max-age=86400' });
+      res.end(file.body);
+      return;
+    }
+    if (req.method === 'DELETE' && id) {
+      const ok = await deleteKidPhoto(DATA_DIR, id);
+      res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok }));
+      return;
+    }
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+  } catch (err) {
+    const status = err.status || 400;
+    if (!res.headersSent) {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+  }
 }
 
 /**
@@ -1637,7 +1682,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Persistent data API
+  // Persistent data API. Photos are files, not a JSON document.
+  if ((req.url || '').split('?')[0] === '/beacon-data/kid-photo' || (req.url || '').split('?')[0].startsWith('/beacon-data/kid-photo/')) {
+    handleKidPhoto(req, res);
+    return;
+  }
   if (req.url.startsWith('/beacon-data/')) {
     handleDataApi(req, res);
     return;

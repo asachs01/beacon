@@ -33,6 +33,31 @@ export interface FamilyMember {
    * Omitted on older stored records; readers treat that as `younger`.
    */
   kidDisplayStyle?: KidDisplayStyle;
+  /**
+   * Younger Kid Display shows one huge Now card and a Next preview.
+   * Omitted means on. Set false to show the picture grid instead.
+   */
+  kidNowNext?: boolean;
+  /** Speaker buttons and a spoken celebration. Omitted means off. */
+  kidReadAloud?: boolean;
+  /**
+   * The child can pick a color, avatar, and buddy on their display.
+   * Omitted means allowed. Set false to keep those choices in Settings.
+   */
+  kidMakeItMine?: boolean;
+  /** Creature on the Kid Display. Omitted means Pip. */
+  kidBuddy?: 'pip' | 'luma' | 'moss' | 'nori';
+  /**
+   * Older calendar. `mine` is this child's events plus Family calendars.
+   * `all` is every event the dashboard already shows. Omitted means mine.
+   */
+  kidCalendarScope?: 'mine' | 'all';
+  /** Older Kid Display savings bar. The child cannot edit it. */
+  kidSavingsGoal?: {
+    name: string;
+    amount_cents: number;
+    image?: string;
+  };
 }
 
 /** Layout of this person's Kid Display. Missing values are `younger`. */
@@ -53,6 +78,10 @@ export interface Chore {
   frequency: 'daily' | 'weekly' | 'once';
   value_cents: number;
   icon?: string; // emoji
+  /** Kid Display photo: a server id or a data URL. */
+  photo?: string;
+  /** Optional local time HH:mm. Shown as a neutral chip, not a countdown. */
+  dueBy?: string;
 }
 
 /**
@@ -111,6 +140,11 @@ export interface RoutineTask {
   id: string;
   name: string;
   order: number;
+  icon?: string;
+  /** Kid Display photo: a server id or a data URL. */
+  photo?: string;
+  /** Optional local time HH:mm. Shown as a neutral chip, not a countdown. */
+  dueBy?: string;
 }
 
 /** A member checking off one routine task on one day (mirrors ChoreCompletion) */

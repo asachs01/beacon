@@ -32,11 +32,28 @@ export function installDemo(): void {
     const params = new URLSearchParams(window.location.search);
     const style = params.get('kidDisplayStyle');
     const displayId = params.get('display');
-    if ((style === 'older' || style === 'younger') && displayId) {
+    const nowNext = params.get('kidNowNext');
+    if (displayId && (style === 'older' || style === 'younger' || nowNext === '0' || nowNext === '1')) {
       members = DEMO_MEMBERS.map((member) => (
-        member.id === displayId ? { ...member, kidDisplayStyle: style } : member
+        member.id === displayId
+          ? {
+            ...member,
+            ...(style === 'older' || style === 'younger' ? { kidDisplayStyle: style } : {}),
+            ...(nowNext === '0' || nowNext === '1' ? { kidNowNext: nowNext === '1' } : {}),
+          }
+          : member
       ));
     }
+  }
+
+  let routineCompletions = DEMO_ROUTINE_COMPLETIONS;
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('kidMoment') === 'winddown') {
+    routineCompletions = [
+      ...DEMO_ROUTINE_COMPLETIONS,
+      { routine_id: 'routine-sam-evening', task_id: 'task-sam-pajamas', member_id: 'sam-rivera', completed_at: '2026-06-18T00:00:00.000Z' },
+      { routine_id: 'routine-sam-evening', task_id: 'task-sam-story', member_id: 'sam-rivera', completed_at: '2026-06-18T00:05:00.000Z' },
+      { routine_id: 'routine-sam-evening', task_id: 'task-sam-lights', member_id: 'sam-rivera', completed_at: '2026-06-18T00:10:00.000Z' },
+    ];
   }
 
   const entries: Record<string, unknown> = {
@@ -45,7 +62,7 @@ export function installDemo(): void {
     beacon_completions: DEMO_COMPLETIONS,
     beacon_streaks: DEMO_STREAKS,
     beacon_routines: DEMO_ROUTINES,
-    beacon_routine_completions: DEMO_ROUTINE_COMPLETIONS,
+    beacon_routine_completions: routineCompletions,
     beacon_meal_plans: DEMO_MEALS,
     'beacon-local-tasks': DEMO_GROCERY,
     'beacon-settings': settings,
