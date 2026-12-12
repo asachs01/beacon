@@ -19,6 +19,7 @@ bashio::config() {
     photo_directory) printf '%s\n' '/media/beacon/photos' ;;
     photo_interval) printf '%s\n' '30' ;;
     screen_saver_timeout) printf '%s\n' '5' ;;
+    screen_saver_mode) printf '%s\n' 'clock' ;;
     mcp_enabled) printf '%s\n' "${MOCK_MCP_ENABLED:-false}" ;;
     mcp_api_key) printf '%s\n' "${MOCK_MCP_API_KEY:-}" ;;
     *) printf '%s\n' '' ;;

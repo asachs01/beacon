@@ -31,6 +31,7 @@ if [ "${ADDON_MODE}" -eq 1 ]; then
   PHOTO_DIRECTORY="$(bashio::config 'photo_directory' 2>/dev/null || echo '/media/beacon/photos')"
   PHOTO_INTERVAL="$(bashio::config 'photo_interval' 2>/dev/null || echo '30')"
   SCREEN_SAVER_TIMEOUT="$(bashio::config 'screen_saver_timeout' 2>/dev/null || echo '5')"
+  SCREEN_SAVER_MODE="$(bashio::config 'screen_saver_mode' 2>/dev/null || echo 'clock')"
   MCP_ENABLED="$(bashio::config 'mcp_enabled' 2>/dev/null || echo 'false')"
   MCP_API_KEY="$(bashio::config 'mcp_api_key' 2>/dev/null || echo '')"
   BEACON_INTERCOM_STUN="$(bashio::config 'intercom_stun' 2>/dev/null || echo '')"
@@ -58,6 +59,7 @@ else
   PHOTO_DIRECTORY="${PHOTO_DIRECTORY:-/media/beacon/photos}"
   PHOTO_INTERVAL="${PHOTO_INTERVAL:-30}"
   SCREEN_SAVER_TIMEOUT="${SCREEN_SAVER_TIMEOUT:-5}"
+  SCREEN_SAVER_MODE="${SCREEN_SAVER_MODE:-clock}"
   MCP_ENABLED="${MCP_ENABLED:-false}"
   MCP_API_KEY="${MCP_API_KEY:-}"
   BEACON_INTERCOM_STUN="${BEACON_INTERCOM_STUN:-}"
@@ -70,7 +72,7 @@ fi
 # The runtime-config writer and server.js are child processes. Export the
 # values this script just resolved so they see the add-on options.
 export HA_URL FAMILY_NAME SAVE_CONFIG_IN_BROWSER THEME AUTO_DARK_MODE \
-  WEATHER_ENTITY PHOTO_DIRECTORY PHOTO_INTERVAL SCREEN_SAVER_TIMEOUT HA_TOKEN \
+  WEATHER_ENTITY PHOTO_DIRECTORY PHOTO_INTERVAL SCREEN_SAVER_TIMEOUT SCREEN_SAVER_MODE HA_TOKEN \
   BEACON_INTERCOM_STUN
 
 # Generate runtime-config.js. lib/runtime-config.cjs never writes a token,

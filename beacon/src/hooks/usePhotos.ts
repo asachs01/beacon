@@ -10,6 +10,10 @@ interface UsePhotosReturn {
   setActive: (active: boolean) => void;
   photoCount: number;
   currentIndex: number;
+  /** True until the first load settles. A later reload keeps the previous photos. */
+  loading: boolean;
+  /** Set when a load throws. Photos already on screen stay until a load succeeds. */
+  error: Error | null;
 }
 
 const DEFAULT_INTERVAL = 30; // seconds
@@ -24,20 +28,30 @@ export function usePhotos(
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isActive, setActive] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const preloadRef = useRef<HTMLImageElement | null>(null);
 
   // Load photos on mount, then reload so signed URLs never go stale on a wall display.
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
 
     const load = (reset: boolean) => {
       getPhotos(sources, photoDirectory).then((result) => {
         if (cancelled) return;
+        setError(null);
         setPhotos(result);
+        setLoading(false);
         if (reset) setCurrentIndex(0);
         else setCurrentIndex((prev) => (result.length > 0 ? prev % result.length : 0));
-      }).catch(console.error);
+      }).catch((err: unknown) => {
+        if (cancelled) return;
+        console.error(err);
+        setError(err instanceof Error ? err : new Error('Failed to load photos'));
+        setLoading(false);
+      });
     };
     load(true);
     const reload = setInterval(() => load(false), RELOAD_MS);
@@ -45,6 +59,8 @@ export function usePhotos(
     return () => {
       cancelled = true;
       clearInterval(reload);
+      releasePreload(preloadRef.current);
+      preloadRef.current = null;
     };
   }, [sources.join(','), photoDirectory]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -55,6 +71,10 @@ export function usePhotos(
     const img = new Image();
     img.src = photos[nextIdx].url;
     preloadRef.current = img;
+    return () => {
+      releasePreload(img);
+      if (preloadRef.current === img) preloadRef.current = null;
+    };
   }, [currentIndex, photos]);
 
   // Auto-cycle timer
@@ -93,5 +113,14 @@ export function usePhotos(
     setActive,
     photoCount: photos.length,
     currentIndex,
+    loading,
+    error,
   };
+}
+
+function releasePreload(img: HTMLImageElement | null): void {
+  if (!img) return;
+  img.onload = null;
+  img.onerror = null;
+  img.src = '';
 }

@@ -90,6 +90,7 @@ const settings = {
   dashboardLayout: 'default',
   advancedDashboard: false,
   screenSaverEnabled: true,
+  screenSaverMode: 'clock',
   dimTimeout: 5,
   screenSaverTimeout: 5,
   alwaysOnDisplay: false,

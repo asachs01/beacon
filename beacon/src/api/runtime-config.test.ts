@@ -14,6 +14,7 @@ const FULL = {
   photo_directory: '/media/beacon/vacation',
   photo_interval: 45,
   screen_saver_timeout: 12,
+  screen_saver_mode: 'photos',
   ha_token: 'do-not-merge-this-token',
 };
 
@@ -55,6 +56,7 @@ describe('protected runtime config merge', () => {
     expect(config.photo_directory).toBe('/media/beacon/vacation');
     expect(config.photo_interval).toBe(45);
     expect(config.screen_saver_timeout).toBe(12);
+    expect(config.screen_saver_mode).toBe('photos');
     expect(config.ha_token).toBe('');
     expect(window.__BEACON_CONFIG__).not.toHaveProperty('ha_token');
     expect(window.__BEACON_CONFIG__?.weather_entity).toBe('weather.kitchen');
@@ -75,8 +77,25 @@ describe('protected runtime config merge', () => {
     expect(config.photo_directory).toBe('/media/beacon/photos');
     expect(config.photo_interval).toBe(30);
     expect(config.screen_saver_timeout).toBe(5);
+    expect(config.screen_saver_mode).toBe('clock');
     expect(config.ha_url).toBe('');
     expect(config.save_config_in_browser).toBe(true);
+  });
+
+  it('normalizes an unknown screen saver mode to clock', async () => {
+    window.__BEACON_CONFIG__ = {
+      family_name: 'Adams',
+      theme: 'skylight',
+      auto_dark_mode: true,
+      screen_saver_mode: 'photos',
+    };
+    resetRuntimeConfigCache();
+    expect(getConfig().screen_saver_mode).toBe('photos');
+    resetRuntimeConfigCache();
+
+    stubJson(200, { screen_saver_mode: 'slideshow' });
+    await expect(loadProtectedRuntimeConfig()).resolves.toBe(true);
+    expect(getConfig().screen_saver_mode).toBe('clock');
   });
 
   it('keeps defaults when the fetch fails and does not reject', async () => {

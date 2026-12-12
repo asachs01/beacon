@@ -38,6 +38,7 @@ describe('runtime-config.js', () => {
       PHOTO_DIRECTORY: '/media/beacon/vacation',
       PHOTO_INTERVAL: '45',
       SCREEN_SAVER_TIMEOUT: '12',
+      SCREEN_SAVER_MODE: 'photos_clock',
     };
     const js = renderRuntimeConfig(env);
     const parsed = parseRuntimeScript(js);
@@ -58,6 +59,8 @@ describe('runtime-config.js', () => {
     expect(js).not.toContain('/media/beacon/vacation');
     expect(js).not.toContain('save_config_in_browser');
     expect(js).not.toContain('screen_saver_timeout');
+    expect(js).not.toContain('screen_saver_mode');
+    expect(js).not.toContain('photos_clock');
     expect(js).not.toContain('HA_BROWSER_TOKEN');
     expect(js).not.toContain('HA_TOKEN');
     expect(js.toLowerCase()).not.toContain('token');
@@ -74,6 +77,7 @@ describe('runtime-config.js', () => {
       PHOTO_DIRECTORY: '/media/beacon/vacation',
       PHOTO_INTERVAL: '45',
       SCREEN_SAVER_TIMEOUT: '12',
+      SCREEN_SAVER_MODE: 'photos',
       HA_TOKEN: SERVER_TOKEN,
     });
     expect(Object.keys(full).sort()).toEqual([
@@ -83,6 +87,7 @@ describe('runtime-config.js', () => {
       'photo_directory',
       'photo_interval',
       'save_config_in_browser',
+      'screen_saver_mode',
       'screen_saver_timeout',
       'theme',
       'weather_entity',
@@ -97,7 +102,10 @@ describe('runtime-config.js', () => {
       photo_directory: '/media/beacon/vacation',
       photo_interval: 45,
       screen_saver_timeout: 12,
+      screen_saver_mode: 'photos',
     });
+    expect(buildRuntimeConfig({ SCREEN_SAVER_MODE: 'slideshow' }).screen_saver_mode).toBe('clock');
+    expect(buildRuntimeConfig({}).screen_saver_mode).toBe('clock');
     expect(full).not.toHaveProperty('ha_token');
   });
 

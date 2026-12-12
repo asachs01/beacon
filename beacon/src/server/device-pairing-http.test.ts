@@ -550,6 +550,7 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
       PHOTO_DIRECTORY: '/media/beacon/vacation',
       PHOTO_INTERVAL: '45',
       SCREEN_SAVER_TIMEOUT: '12',
+      SCREEN_SAVER_MODE: 'photos_clock',
     });
     children.push(beacon.child);
     const base = `http://127.0.0.1:${beacon.port}`;
@@ -598,6 +599,7 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
       photo_directory: '/media/beacon/vacation',
       photo_interval: 45,
       screen_saver_timeout: 12,
+      screen_saver_mode: 'photos_clock',
     });
     expect(JSON.stringify(body)).not.toContain('supervisor-or-long-lived-token');
     expect(body).not.toHaveProperty('ha_token');

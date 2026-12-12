@@ -13,6 +13,7 @@ import { publishChoreResetTime } from '../api/chore-reset-time';
 import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensors/settings';
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
+import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -106,6 +107,8 @@ export interface BeaconSettings {
 
   // Display
   screenSaverEnabled: boolean;
+  /** What the screensaver shows after idle. Clock matches previous versions. */
+  screenSaverMode: 'clock' | 'photos' | 'photos_clock';
   dimTimeout: number;       // minutes
   screenSaverTimeout: number; // minutes
   alwaysOnDisplay: boolean;
@@ -225,6 +228,7 @@ function buildDefaults(): BeaconSettings {
     advancedDashboard: false,
 
     screenSaverEnabled: true,
+    screenSaverMode: config.screen_saver_mode,
     dimTimeout: 5,
     screenSaverTimeout: config.screen_saver_timeout,
     alwaysOnDisplay: false,
@@ -343,6 +347,7 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     bodyFont: normalizeFontSelection(settings.bodyFont, DEFAULT_BODY_FONT),
     defaultCalendarView: normalizeCalendarLayout(settings.defaultCalendarView),
     hiddenTabs: normalizeHiddenTabs(settings.hiddenTabs),
+    screenSaverMode: normalizeScreenSaverMode(settings.screenSaverMode),
   };
 }
 

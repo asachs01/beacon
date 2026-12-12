@@ -26,6 +26,7 @@ options:
   photo_directory: "/media/beacon/photos"
   photo_interval: 30
   screen_saver_timeout: 5
+  screen_saver_mode: clock
   mcp_enabled: false
   mcp_api_key: ""
   intercom_stun: ""
@@ -39,6 +40,7 @@ schema:
   photo_directory: str
   photo_interval: int
   screen_saver_timeout: int
+  screen_saver_mode: list(clock|photos|photos_clock)
   mcp_enabled: bool
   mcp_api_key: password?
   intercom_stun: str
