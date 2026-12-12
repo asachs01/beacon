@@ -145,6 +145,10 @@ URL: __SITE_URL__/docs/features/kid-display/
 
 A simplified view aimed at children. The docs also cover how to exit it.
 
+From [v1.65.0](https://github.com/asachs01/beacon/releases/tag/v1.65.0), the kid screen is built around pictures, big buttons and one clear current step. Each family member has a kid display style: **Younger** (the default; square picture cards, with **Now and next** on by default showing one huge card for the current step and a peek at the next) or **Older** (tall checklist rows with an optional **Due by** time, **Hide completed**, a savings goal a parent sets, and a read-only **My day** calendar). Choose it in Settings → Family Members, on the member's card next to the routines button. Put a tablet on Kid Display from Settings → Display (**Use on This Device**, or **Copy URL** for a `?display=<memberId>` link). A lighthouse in the header lights up as the child finishes the routine. It is a small 3D model when the device has WebGL, and a still drawn lighthouse when there is no WebGL, the graphics context is lost, or the device asks for reduced motion.
+
+To leave, long-press the top corner for about 2 seconds, tap it 3 times quickly, or tap the clock 5 times, then enter a family PIN. If no PIN is set, Beacon asks you to confirm. If the assigned member was deleted, the `memberId` is invalid, or the family list hasn't loaded after about 10 seconds, the screen stays locked: it shows only "Kid display member not found." and a **Dismiss** button, and the full app does not open behind it. Leaving goes through the same PIN or confirm step and clears the device's Kid Display assignment and the `?display=` parameter.
+
 ### Other feature pages
 
 - [Dashboard](__SITE_URL__/docs/features/dashboard/): The home screen.
@@ -161,6 +165,8 @@ Questions and setup help go to [Discussions Q&A](https://github.com/asachs01/bea
 
 - [FAQ](__SITE_URL__/docs/reference/faq/): Answers to common questions about install, the Android APK, calendars, photos, meals, Kid Display, and kiosk use.
 - [Welcome](__SITE_URL__/docs/getting-started/welcome/): Short product overview.
+- [Privacy policy](__SITE_URL__/docs/privacy/): What the Beacon Android app handles, where that data goes, which device permissions it asks for and why, and how to reach the Beacon project.
+- [Terms of use](__SITE_URL__/docs/terms/): Plain-English terms: Beacon is provided as is under the MIT License, isn't for safety-critical use, and each family is responsible for its own server and connected services.
 - [Visual Walkthrough](__SITE_URL__/docs/getting-started/walkthrough/): Screenshot tour of the main views.
 - [Settings](__SITE_URL__/docs/reference/settings/): Generated settings reference.
 - [Configuration](__SITE_URL__/docs/customization/configuration/): Add-on options and environment variables.
