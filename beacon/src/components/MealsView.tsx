@@ -4,8 +4,11 @@ import { addCalendarDays, localDayKey } from '../api/date-keys';
 import { addIngredientsToGroceryList } from '../api/grocery-write';
 import { useMealPlans } from '../hooks/useMealPlans';
 import { useTranslation } from '../i18n';
+import { useMealieMeals } from '../hooks/useMealieMeals';
+import { mealieEntryCoversDay } from '../api/mealie';
 import { MEAL_TYPES, type MealType } from '../types/meals';
 import { MealSlotEditor } from './meals/MealSlotEditor';
+import { MealieMealRow } from './meals/MealieMealRow';
 
 interface MealsViewProps {
   weekStartsOn?: 0 | 1;
@@ -45,6 +48,7 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
     return weekDateKeys(anchor, weekStartsOn);
   }, [weekOffset, weekStartsOn]);
 
+  const mealie = useMealieMeals(dates[0] ?? '', dates[dates.length - 1] ?? '');
   const today = localDayKey();
   const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
 
@@ -86,19 +90,31 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
                 <th scope="row">{mealTypeLabel(mealType)}</th>
                 {dates.map((date) => {
                   const meal = entries.find((entry) => entry.date === date && entry.meal_type === mealType);
+                  const overlays = mealie.entries.filter((entry) => (
+                    entry.meal_type === mealType && mealieEntryCoversDay(entry, date)
+                  ));
                   const selected = selection?.date === date && selection.mealType === mealType;
                   return (
                     <td key={date}>
-                      <button
-                        type="button"
-                        className={`meals-cell${selected ? ' is-selected' : ''}${meal ? '' : ' is-empty'}`}
-                        onClick={() => setSelection({ date, mealType })}
-                        aria-label={meal
-                          ? `${mealTypeLabel(mealType)} ${formatDayKey(date, locale)} ${meal.name}`
-                          : `${t('meals.addMeal')} ${mealTypeLabel(mealType)} ${formatDayKey(date, locale)}`}
-                      >
-                        {meal?.name || t('meals.addMeal')}
-                      </button>
+                      <div className="meals-slot">
+                        <button
+                          type="button"
+                          className={`meals-cell${selected ? ' is-selected' : ''}${meal ? '' : ' is-empty'}`}
+                          onClick={() => setSelection({ date, mealType })}
+                          aria-label={meal
+                            ? `${mealTypeLabel(mealType)} ${formatDayKey(date, locale)} ${meal.name}`
+                            : `${t('meals.addMeal')} ${mealTypeLabel(mealType)} ${formatDayKey(date, locale)}`}
+                        >
+                          {meal?.name || t('meals.addMeal')}
+                        </button>
+                        {overlays.map((overlay, index) => (
+                          <MealieMealRow
+                            key={`${overlay.date}-${overlay.name}-${overlay.mealie_url ?? index}`}
+                            name={overlay.name}
+                            url={overlay.mealie_url}
+                          />
+                        ))}
+                      </div>
                     </td>
                   );
                 })}
@@ -107,6 +123,9 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
           </tbody>
         </table>
       </div>
+      {mealie.unavailable && (
+        <p className="meals-mealie-note">{t('meals.mealieUnavailable')}</p>
+      )}
       {selection && (
         <MealSlotEditor
           key={`${selection.date}-${selection.mealType}`}

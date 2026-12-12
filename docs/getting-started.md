@@ -29,7 +29,7 @@ The dashboard is your family's home screen. At a glance you see:
 - **Large clock and date** -- always visible, great for wall-mounted displays
 - **Personalized greeting** -- "Good morning/afternoon/evening, {Family Name}"
 - **Today's events** -- pulled from all connected Home Assistant calendar entities
-- **Meal plan bar** -- today's dinner from AnyList or a local meal plan calendar
+- **Meal plan bar** -- today's meals from Beacon's meal planner. An optional read-only Mealie sync can show Mealie meals here too; the Mealie token stays on the Beacon server. See the [Meals docs](https://beaconfamily.app/docs/features/meals/#mealie).
 - **Weather chip** -- current temperature and conditions (tap to open the full weather view)
 - **Task summary** -- outstanding tasks from your HA todo lists
 - **Chores panel** -- each family member's assigned chores for the day

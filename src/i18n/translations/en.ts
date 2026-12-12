@@ -435,6 +435,11 @@ export const en = {
   'settings.integrations.anylistTitle': 'AnyList',
   'settings.integrations.anylistLabel': 'AnyList Integration',
   'settings.integrations.anylistSublabel': 'Shared shopping lists',
+  'settings.integrations.mealieTitle': 'Mealie',
+  'settings.integrations.mealieNotConfigured': 'Not configured. Set mealie_url and mealie_token in the add-on options, or MEALIE_URL and MEALIE_TOKEN when Beacon runs on its own. The token stays on the Beacon server.',
+  'settings.integrations.mealieLastSync': 'Last sync {when}',
+  'settings.integrations.mealieWaiting': 'Waiting for the first sync.',
+  'settings.integrations.mealieReadOnly': 'Read-only. Mealie meals are shown on the meal plan and are not saved in Beacon.',
   'settings.integrations.groceryTitle': 'Grocery',
   'settings.integrations.defaultGroceryListLabel': 'Default Grocery List',
   'settings.integrations.defaultGroceryListSublabel': 'List shown when opening grocery view',
@@ -840,6 +845,9 @@ export const en = {
   'meals.dinner': 'Dinner',
   'meals.snack': 'Snack',
   'meals.nothingPlanned': 'Nothing planned',
+  'meals.mealieBadge': 'Mealie',
+  'meals.openInMealie': 'Open in Mealie',
+  'meals.mealieUnavailable': 'Mealie unavailable',
 
   // ---- device pairing ----
   'pairing.title': 'Pair this device',

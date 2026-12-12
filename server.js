@@ -66,6 +66,7 @@ const { stunUrlsFromEnv } = require('./lib/intercom-ice.cjs');
 const { createPopInPolicy } = require('./lib/intercom-policy.cjs');
 const { createIntercomHub } = require('./lib/intercom-signaling.cjs');
 const { handleIntercomApi } = require('./lib/intercom-http.cjs');
+const { createMealieService, handleMealieHttp } = require('./lib/mealie.cjs');
 
 // BEACON_PORT is for tests. The add-on keeps listening on 3000.
 const PORT = process.env.BEACON_PORT ? Number(process.env.BEACON_PORT) : 3000;
@@ -101,6 +102,9 @@ const { backupMealPlanFile } = require('./lib/meal-plan-files.cjs');
 const googlePhotos = createGooglePhotoCache({
   dataDir: path.join(DATA_DIR, 'photo-cache', 'google'),
 });
+// Mealie URL and token stay in the environment. Nothing here writes them
+// into runtime-config.js or a JSON response.
+const mealieService = createMealieService({ env: process.env });
 
 const MIME_TYPES = {
   '.html': 'text/html',
@@ -1696,6 +1700,18 @@ const server = http.createServer((req, res) => {
   // Google Photos shared-album cache. The browser never calls Google.
   if (req.url.startsWith('/beacon-api/google-photos')) {
     googlePhotos.handle(req, res);
+    return;
+  }
+
+  // Mealie is Beacon's own route. It must run before the Home Assistant
+  // proxy, which owns every other /api/* path. Same session gate as the
+  // other protected routes: a paired device, an access token, or ingress.
+  if (pathname === '/api/mealie/meal-plan' || pathname === '/api/mealie/status') {
+    if (!requireSession(req, res)) return;
+    handleMealieHttp(req, res, mealieService).catch(() => {
+      console.warn('[beacon] mealie request failed');
+      if (!res.headersSent) json(res, 500, { error: 'mealie_unavailable' });
+    });
     return;
   }
 
