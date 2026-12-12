@@ -1,6 +1,11 @@
 # Beacon Custom Intent Handlers
 # These call HA services in response to voice commands.
 # Requires: Beacon add-on running, todo entities, calendar entities.
+#
+# Assist renders speech with the sentence slots and action_response.
+# action_response is set only when the script stops and names a
+# response_variable. A response_variable on a service call stays inside
+# the script, so speech must read action_response, not that name.
 
 # ── List Management ──────────────────────────────────────────────
 BeaconAddItem:
@@ -137,9 +142,11 @@ BeaconCompleteChore:
         chore: "{{ chore }}"
         name: ""
       response_variable: beacon_chore
+    - stop: ""
+      response_variable: beacon_chore
   speech:
     text: >
-      {% set raw = beacon_chore.content | default('', true) %}
+      {% set raw = action_response.content | default('', true) %}
       {% if raw is mapping %}
         {{ raw.response | default('Marked ' ~ chore ~ ' as done.', true) }}
       {% else %}
@@ -154,9 +161,11 @@ BeaconCompleteChoreByPerson:
         chore: "{{ chore }}"
         name: "{{ name }}"
       response_variable: beacon_chore
+    - stop: ""
+      response_variable: beacon_chore
   speech:
     text: >
-      {% set raw = beacon_chore.content | default('', true) %}
+      {% set raw = action_response.content | default('', true) %}
       {% if raw is mapping %}
         {{ raw.response | default(name ~ ' finished ' ~ chore ~ '.', true) }}
       {% else %}
@@ -165,8 +174,8 @@ BeaconCompleteChoreByPerson:
       {% endif %}
 
 # ── Calendar ────────────────────────────────────────────────────
-# Calendar queries use the built-in conversation response.
-# HA Assist will read today's events from the default calendar.
+# Reads calendar.family. stop returns the get_events reply so speech
+# can read action_response['calendar.family']['events'].
 BeaconCalendarToday:
   action:
     - service: calendar.get_events
@@ -176,9 +185,11 @@ BeaconCalendarToday:
         start_date_time: "{{ now().strftime('%Y-%m-%dT00:00:00') }}"
         end_date_time: "{{ now().strftime('%Y-%m-%dT23:59:59') }}"
       response_variable: result
+    - stop: ""
+      response_variable: result
   speech:
     text: >-
-      {% set events = result['calendar.family']['events'] %}
+      {% set events = action_response['calendar.family']['events'] %}
       {% if events | length == 0 %}
         Nothing on the calendar today.
       {% else %}
@@ -197,9 +208,11 @@ BeaconCalendarTomorrow:
         start_date_time: "{{ (now() + timedelta(days=1)).strftime('%Y-%m-%dT00:00:00') }}"
         end_date_time: "{{ (now() + timedelta(days=1)).strftime('%Y-%m-%dT23:59:59') }}"
       response_variable: result
+    - stop: ""
+      response_variable: result
   speech:
     text: >-
-      {% set events = result['calendar.family']['events'] %}
+      {% set events = action_response['calendar.family']['events'] %}
       {% if events | length == 0 %}
         Nothing on the calendar tomorrow.
       {% else %}
@@ -242,9 +255,11 @@ BeaconGroceryList:
       data:
         status: "needs_action"
       response_variable: result
+    - stop: ""
+      response_variable: result
   speech:
     text: >-
-      {% set items = result['todo.grocery']['items'] %}
+      {% set items = action_response['todo.grocery']['items'] %}
       {% if items | length == 0 %}
         The grocery list is empty.
       {% else %}
@@ -262,9 +277,11 @@ BeaconChoreStatus:
       data:
         name: ""
       response_variable: beacon_chores
+    - stop: ""
+      response_variable: beacon_chores
   speech:
     text: >
-      {% set raw = beacon_chores.content | default('', true) %}
+      {% set raw = action_response.content | default('', true) %}
       {% if raw is mapping %}
         {{ raw.response | default('All chores are done today.', true) }}
       {% else %}
@@ -278,9 +295,11 @@ BeaconChoreStatusByPerson:
       data:
         name: "{{ name }}"
       response_variable: beacon_chores
+    - stop: ""
+      response_variable: beacon_chores
   speech:
     text: >
-      {% set raw = beacon_chores.content | default('', true) %}
+      {% set raw = action_response.content | default('', true) %}
       {% if raw is mapping %}
         {{ raw.response | default('I could not read the chore chart.', true) }}
       {% else %}
