@@ -6,7 +6,7 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
-  DoubleSide,
+  FrontSide,
   GLSL3,
   Group,
   HemisphereLight,
@@ -17,6 +17,7 @@ import {
   PointLight,
   ShaderMaterial,
   SphereGeometry,
+  Vector2,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -66,34 +67,45 @@ const beamVertex = `
   }
 `;
 
+// Bright along the cone's axis, gone at the silhouette and at the canvas edge.
 const beamFragment = `
   in vec2 vUv;
   in vec3 vNormal;
   in vec3 vWorld;
   uniform vec3 uColor;
   uniform float uOpacity;
+  uniform float uSpread;
+  uniform vec2 uResolution;
   out vec4 fragColor;
   void main() {
     vec3 viewDir = normalize(cameraPosition - vWorld);
-    float fresnel = pow(1.0 - abs(dot(normalize(vNormal), viewDir)), 1.35);
-    float along = pow(clamp(vUv.y, 0.0, 1.0), 0.72);
-    float alpha = uOpacity * along * (0.42 + 0.58 * fresnel);
+    float facing = abs(dot(normalize(vNormal), viewDir));
+    float across = sqrt(max(0.0, 1.0 - facing * facing));
+    float radial = exp(-across * across * uSpread);
+    float along = smoothstep(0.0, 0.16, vUv.y) * mix(0.2, 1.0, pow(clamp(vUv.y, 0.0, 1.0), 0.4));
+    vec2 screen = gl_FragCoord.xy / uResolution;
+    float edge = smoothstep(0.0, 0.18, screen.x) * smoothstep(1.0, 0.82, screen.x);
+    edge *= smoothstep(0.0, 0.1, screen.y) * smoothstep(1.0, 0.9, screen.y);
+    float alpha = uOpacity * radial * along * edge;
+    if (alpha < 0.004) discard;
     fragColor = vec4(uColor, alpha);
   }
 `;
 
-function beamMaterial(): ShaderMaterial {
+function beamMaterial(spread: number, resolution: Vector2): ShaderMaterial {
   return new ShaderMaterial({
     glslVersion: GLSL3,
     transparent: true,
     depthWrite: false,
     depthTest: false,
     blending: AdditiveBlending,
-    side: DoubleSide,
+    side: FrontSide,
     toneMapped: false,
     uniforms: {
       uColor: { value: new Color(GOLD) },
       uOpacity: { value: 0.35 },
+      uSpread: { value: spread },
+      uResolution: { value: resolution },
     },
     vertexShader: beamVertex,
     fragmentShader: beamFragment,
@@ -148,7 +160,7 @@ function disposeObject(root: Object3D) {
 
 /** Tip of the cone sits at the lamp. The wide end is the far end of the beam. */
 function beamCone(radius: number, length: number): ConeGeometry {
-  const geo = new ConeGeometry(radius, length, RAD, 1, true);
+  const geo = new ConeGeometry(radius, length, 64, 1, true, Math.PI);
   geo.translate(0, -length / 2, 0);
   return geo;
 }
@@ -254,18 +266,19 @@ export function mountLighthouse(canvas: HTMLCanvasElement, options: MountOptions
   tower.add(cap);
   scene.add(tower);
 
-  const outerMat = beamMaterial();
-  const innerMat = beamMaterial();
+  const beamResolution = new Vector2(1, 1);
+  const hazeMat = beamMaterial(1.15, beamResolution);
+  const coreMat = beamMaterial(3.4, beamResolution);
   const beam = new Group();
   beam.position.y = LAMP_Y;
   beam.renderOrder = 2;
-  const outer = new Mesh(beamCone(0.42, 8.2), outerMat);
-  outer.rotation.z = Math.PI / 2;
-  outer.renderOrder = 2;
-  const inner = new Mesh(beamCone(0.16, 7.4), innerMat);
-  inner.rotation.z = Math.PI / 2;
-  inner.renderOrder = 3;
-  beam.add(outer, inner);
+  const haze = new Mesh(beamCone(0.82, 8.4), hazeMat);
+  haze.rotation.z = Math.PI / 2;
+  haze.renderOrder = 2;
+  const core = new Mesh(beamCone(0.48, 8.0), coreMat);
+  core.rotation.z = Math.PI / 2;
+  core.renderOrder = 3;
+  beam.add(haze, core);
   scene.add(beam);
 
   const glow = new Sprite(new SpriteMaterial({
@@ -298,7 +311,7 @@ export function mountLighthouse(canvas: HTMLCanvasElement, options: MountOptions
     lightPage = next;
     const color = lightPage ? EDGE : GOLD;
     const blending = lightPage ? NormalBlending : AdditiveBlending;
-    for (const mat of [outerMat, innerMat]) {
+    for (const mat of [hazeMat, coreMat]) {
       mat.uniforms.uColor.value.setHex(color);
       mat.blending = blending;
       mat.needsUpdate = true;
@@ -322,23 +335,31 @@ export function mountLighthouse(canvas: HTMLCanvasElement, options: MountOptions
     if (width < 2 || height < 2) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
+    beamResolution.set(canvas.width, canvas.height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    aim();
+  };
+  const aim = () => {
+    const fov = (28 * Math.PI) / 180;
+    const halfW = camera.position.z * Math.tan(fov / 2) * Math.max(camera.aspect, 0.01);
+    const lookX = variant === 'header' ? -halfW * 0.58 : 0;
+    camera.lookAt(lookX, 0.02, 0);
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
 
   const paint = (intensity: number, burst: number, length: number) => {
-    outer.scale.set(1, length, 1);
-    inner.scale.set(1, length * 0.96, 1);
+    haze.scale.set(1, length, 1);
+    core.scale.set(1, length * 0.96, 1);
     const lamp = 1.15 + intensity * 0.7 + burst * 1.2;
     bulbMat.emissiveIntensity = lamp;
     glassMat.emissiveIntensity = 0.28 + intensity * 0.35 + burst * 0.4;
     lampLight.intensity = 1.05 + intensity * 1.4 + burst * 1.5;
     const boost = lightPage ? 1.65 : 1;
-    outerMat.uniforms.uOpacity.value = (0.22 + intensity * 0.5 + burst * 0.2) * boost;
-    innerMat.uniforms.uOpacity.value = (0.34 + intensity * 0.55 + burst * 0.25) * boost;
+    hazeMat.uniforms.uOpacity.value = (0.18 + intensity * 0.22 + burst * 0.1) * boost;
+    coreMat.uniforms.uOpacity.value = (0.55 + intensity * 0.85 + burst * 0.3) * boost;
     glow.material.opacity = (lightPage ? 0.72 : 0.62) + intensity * 0.25 + burst * 0.3;
     glow.scale.setScalar(1.15 + intensity * 0.45 + burst * 0.35);
   };
