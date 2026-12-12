@@ -1,3 +1,10 @@
+## [1.64.4](https://github.com/asachs01/beacon/compare/v1.64.3...v1.64.4) (2026-12-12)
+
+
+### Bug Fixes
+
+* **onboarding:** show the real add-on connection error on Android ([#281](https://github.com/asachs01/beacon/issues/281)) ([d05713a](https://github.com/asachs01/beacon/commit/d05713a6dfefec86838cfcd3997868c23de0fb30))
+
 ## [1.64.3](https://github.com/asachs01/beacon/compare/v1.64.2...v1.64.3) (2026-12-12)
 
 
