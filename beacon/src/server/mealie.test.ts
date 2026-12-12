@@ -301,8 +301,21 @@ describe('Mealie redirects and response cap', () => {
       ok: false,
       error: 'redirect',
     });
-    expect(resolveSameHostRedirect(`${BASE}/api/households/mealplans`, 'http://mealie.local/api/households/mealplans')).toMatchObject({
+  });
+
+  it('follows a redirect only when the origin is unchanged', () => {
+    const current = `${BASE}/api/households/mealplans`;
+    expect(resolveSameHostRedirect(
+      'https://mealie.local/api/households/mealplans',
+      'http://mealie.local/api/households/mealplans',
+    )).toEqual({ ok: false, error: 'redirect' });
+    expect(resolveSameHostRedirect(current, 'http://mealie.local:9926/api/households/mealplans')).toEqual({
+      ok: false,
+      error: 'redirect',
+    });
+    expect(resolveSameHostRedirect(current, '/api/groups/mealplans')).toEqual({
       ok: true,
+      url: `${BASE}/api/groups/mealplans`,
     });
   });
 
