@@ -27,7 +27,9 @@ cat > "${datadir}/options.json" << 'EOF'
   "photo_directory": "/media/beacon/photos",
   "photo_interval": 30,
   "screen_saver_timeout": 5,
-  "screen_saver_mode": "clock"
+  "screen_saver_mode": "clock",
+  "mealie_url": "",
+  "mealie_token": ""
 }
 EOF
 

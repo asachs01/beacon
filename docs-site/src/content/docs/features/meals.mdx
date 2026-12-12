@@ -103,6 +103,62 @@ On load, Beacon fills in missing meal ids. If an older unused `meal-plan.json` (
 
 A malformed plan (not a JSON array, or unreadable) is left alone and is not overwritten. See also [Updating](/docs/getting-started/updating/).
 
+## Mealie
+
+Beacon can read a Mealie meal plan into this week grid and into today's Menu card. The meals are **read-only**. Beacon never writes them back to Mealie, and it never saves them into `beacon_meal_plans.json`. Meals you add in Beacon stay in Beacon and show next to the Mealie ones. A Mealie meal has a small **Mealie** badge. When the meal is a recipe, **Open in Mealie** opens that recipe in a new tab.
+
+If Mealie cannot be reached, Beacon still shows its own meals and a short **Mealie unavailable** note. Turning the integration off removes the Mealie meals. Nothing is left behind, and no migration is required.
+
+The Mealie URL and API token are **not** entered in Settings. They stay on the Beacon server. Settings → Integrations → Mealie shows only whether Mealie is connected, when it last synced, and an error if the last read failed. It never shows the token.
+
+### Create a Mealie API token
+
+1. Open Mealie and sign in as the user whose meal plan Beacon should read.
+2. Open your user menu and go to **API tokens** (`/user/profile/api-tokens`).
+3. Name the token (for example, Beacon) and generate it.
+4. Copy the token. Mealie shows it only once.
+
+### Add-on options
+
+In **Settings → Add-ons → Beacon → Configuration**, set:
+
+| Option | Schema | What it is |
+|--------|--------|------------|
+| `mealie_url` | optional string | Mealie base URL, such as `https://mealie.example.com`. No `/api` suffix. |
+| `mealie_token` | optional password | The API token from the step above. |
+
+Leave both empty to keep Mealie off. Beacon does not call Mealie unless both are set. Restart the add-on after changing them.
+
+### Standalone and Docker
+
+Set the same values as environment variables. The token stays in the server environment and is not written into `runtime-config.js`.
+
+| Variable | Maps to |
+|----------|---------|
+| `MEALIE_URL` | `mealie_url` |
+| `MEALIE_TOKEN` | `mealie_token` |
+
+```bash
+docker run -d \
+  --name beacon \
+  -p 3000:3000 \
+  -e HA_URL="http://homeassistant.local:8123" \
+  -e HA_TOKEN="YOUR_LONG_LIVED_TOKEN" \
+  -e MEALIE_URL="https://mealie.example.com" \
+  -e MEALIE_TOKEN="YOUR_MEALIE_API_TOKEN" \
+  ghcr.io/asachs01/beacon:latest
+```
+
+Put `MEALIE_URL` and `MEALIE_TOKEN` in a `.env` file you do not commit, and pass `--env-file .env`, if you want them out of your shell history.
+
+Beacon reads Mealie's household meal plan (`/api/households/mealplans`) and, on older Mealie servers that answer 404 for that path, the group meal plan (`/api/groups/mealplans`). Breakfast, lunch, and dinner fill those slots. Side, snack, drink, dessert, and any other type show as **Snack**. The name is the recipe name, or the entry title when the meal is only a note. The date is the calendar day Mealie stored. A recipe link uses Mealie's page path: `/g/`, the group slug, `/r/`, then the recipe slug.
+
+### Hide Home Assistant's Mealie calendars
+
+Beacon does not hide calendars by itself. Home Assistant's Mealie integration also publishes the meal plan as calendar entities (one per meal type: breakfast, lunch, dinner, side, and, on newer Mealie, snack, drink, and dessert). Those calendars still show on Beacon's calendar until you turn them off, so the same meal can appear twice.
+
+To show Mealie meals only in the meal planner, turn those calendars off under **Settings → Calendar → Connected Calendars**. You can also disable the entities in Home Assistant: **Settings → Devices & services → Mealie**, open each calendar entity, and disable it.
+
 ## Grocy
 
 Beacon's grocery integration works with Grocy, but Grocy's own meal plan doesn't currently feed the Menu widget, and **Add ingredients to grocery list** does not write to Grocy. Use the week view, the Menu card, the MCP tools, or the AnyList sync script instead. See [Grocery](/docs/features/grocery/).

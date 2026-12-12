@@ -42,6 +42,15 @@ screen_saver_mode: clock
 
 ---
 
+## Mealie
+
+Optional. Beacon reads a Mealie meal plan into the meal planner when both values are set. The token stays on the Beacon server. It is not written into `runtime-config.js`, not returned to the browser, and not logged. Settings → Integrations shows only whether Mealie is connected. See [Meals](/docs/features/meals/#mealie) for how to create the token and how to hide Home Assistant's Mealie calendar entities.
+
+| Add-on option | Environment variable | Schema |
+|---------------|----------------------|--------|
+| `mealie_url` | `MEALIE_URL` | optional string |
+| `mealie_token` | `MEALIE_TOKEN` | optional password |
+
 ## Environment variables (Docker and development)
 
 When running Beacon as a standalone Docker container or in development mode, configuration is provided through environment variables.
@@ -64,6 +73,8 @@ When running Beacon as a standalone Docker container or in development mode, con
 | `PHOTO_DIRECTORY` | `photo_directory` | `/media/beacon/photos` |
 | `PHOTO_INTERVAL` | `photo_interval` | `30` |
 | `SCREEN_SAVER_TIMEOUT` | `screen_saver_timeout` | `5` |
+| `MEALIE_URL` | `mealie_url` | (empty) |
+| `MEALIE_TOKEN` | `mealie_token` | (empty) |
 | `SCREEN_SAVER_MODE` | `screen_saver_mode` | `clock` |
 
 ### Vite environment variables (development)

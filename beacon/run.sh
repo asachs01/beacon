@@ -35,6 +35,8 @@ if [ "${ADDON_MODE}" -eq 1 ]; then
   MCP_ENABLED="$(bashio::config 'mcp_enabled' 2>/dev/null || echo 'false')"
   MCP_API_KEY="$(bashio::config 'mcp_api_key' 2>/dev/null || echo '')"
   BEACON_INTERCOM_STUN="$(bashio::config 'intercom_stun' 2>/dev/null || echo '')"
+  MEALIE_URL="$(bashio::config 'mealie_url' 2>/dev/null || echo '')"
+  MEALIE_TOKEN="$(bashio::config 'mealie_token' 2>/dev/null || echo '')"
 
   # Log token status
   if [ -n "${HA_TOKEN}" ]; then
@@ -63,6 +65,8 @@ else
   MCP_ENABLED="${MCP_ENABLED:-false}"
   MCP_API_KEY="${MCP_API_KEY:-}"
   BEACON_INTERCOM_STUN="${BEACON_INTERCOM_STUN:-}"
+  MEALIE_URL="${MEALIE_URL:-}"
+  MEALIE_TOKEN="${MEALIE_TOKEN:-}"
   # Keep a provided HA_URL. Bind an empty value when it was never set: the
   # Supervisor shell runs with nounset, and an unbound HA_URL aborts startup
   # before the UI can be served.
@@ -73,7 +77,7 @@ fi
 # values this script just resolved so they see the add-on options.
 export HA_URL FAMILY_NAME SAVE_CONFIG_IN_BROWSER THEME AUTO_DARK_MODE \
   WEATHER_ENTITY PHOTO_DIRECTORY PHOTO_INTERVAL SCREEN_SAVER_TIMEOUT SCREEN_SAVER_MODE HA_TOKEN \
-  BEACON_INTERCOM_STUN
+  BEACON_INTERCOM_STUN MEALIE_URL MEALIE_TOKEN
 
 # Generate runtime-config.js. lib/runtime-config.cjs never writes a token,
 # the Home Assistant URL, or house settings. The script is family name,
@@ -128,6 +132,13 @@ log_error() {
     echo "$1" >&2
   fi
 }
+
+# Say whether Mealie is configured. Never print the URL or the token.
+if [ -n "${MEALIE_URL}" ] && [ -n "${MEALIE_TOKEN}" ]; then
+  log_info "Mealie meal plan sync is configured."
+elif [ -n "${MEALIE_URL}" ] || [ -n "${MEALIE_TOKEN}" ]; then
+  log_info "Mealie meal plan sync needs both a URL and a token. It is off."
+fi
 
 # Start MCP only when the option is on and the key is long enough.
 # A crash restarts after 2s. Exit 78 is a configuration refusal: do not loop.

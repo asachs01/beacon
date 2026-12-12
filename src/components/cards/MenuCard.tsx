@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { mealieEntryCoversDay } from '../../api/mealie';
 import { DashboardCardProps } from '../../types/dashboard-cards';
 import { MEAL_TYPES, MealType } from '../../types/meals';
 import { useTranslation } from '../../i18n';
 import { MealSlotEditor } from '../meals/MealSlotEditor';
+import { MealieMealRow } from '../meals/MealieMealRow';
 
 const MEAL_ICONS: Record<MealType, string> = {
   Breakfast: '🌅',
@@ -14,7 +16,7 @@ const MEAL_ICONS: Record<MealType, string> = {
 /** Sidebar "Menu" section — today's meal plan, including empty days. */
 export function MenuCard({ context }: DashboardCardProps) {
   const { t } = useTranslation();
-  const { todaysMenu, mealPlan, onPlanMeals } = context;
+  const { todaysMenu, mealPlan, onPlanMeals, mealieMeals = [], mealieUnavailable = false } = context;
   const [editing, setEditing] = useState<MealType | null>(null);
 
   const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
@@ -25,6 +27,9 @@ export function MenuCard({ context }: DashboardCardProps) {
       <ul className="dash-menu-list">
         {MEAL_TYPES.map((mealType) => {
           const meal = todaysMenu.meals.find((entry) => entry.meal_type === mealType);
+          const overlays = mealieMeals.filter((entry) => (
+            entry.meal_type === mealType && mealieEntryCoversDay(entry, todaysMenu.date)
+          ));
           const open = editing === mealType;
           return (
             <li key={mealType} className="dash-menu-item">
@@ -44,6 +49,13 @@ export function MenuCard({ context }: DashboardCardProps) {
                   </span>
                 </span>
               </button>
+              {overlays.map((overlay, index) => (
+                <MealieMealRow
+                  key={`${overlay.date}-${overlay.name}-${overlay.mealie_url ?? index}`}
+                  name={overlay.name}
+                  url={overlay.mealie_url}
+                />
+              ))}
               {open && mealPlan && (
                 <MealSlotEditor
                   date={todaysMenu.date}
@@ -67,6 +79,9 @@ export function MenuCard({ context }: DashboardCardProps) {
           );
         })}
       </ul>
+      {mealieUnavailable && (
+        <p className="meals-mealie-note">{t('meals.mealieUnavailable')}</p>
+      )}
       {onPlanMeals && (
         <button type="button" className="dash-menu-plan" onClick={onPlanMeals}>
           {t('meals.planWeek')}

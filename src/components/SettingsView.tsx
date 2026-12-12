@@ -31,6 +31,7 @@ import { FontSettings } from './FontSettings';
 import { getConfig } from '../config';
 import { isAddOn } from '../utils/ha-env';
 import { HomeSensorsSettings } from './HomeSensorsSettings';
+import { MealieIntegrationStatus } from './MealieIntegrationStatus';
 import { buildFocusUrl } from '../focus';
 import { useRoutines } from '../hooks/useRoutines';
 import { resolveCalendarColor, CALENDAR_COLOR_PRESETS } from '../types';
@@ -1587,6 +1588,8 @@ export function SettingsView({
           />
         </div>
       </div>
+
+      <MealieIntegrationStatus />
 
       <div className="settings-group">
         <div className="settings-group-title">{t('settings.integrations.groceryTitle')}</div>

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { CalendarEvent, WeatherData } from '../types';
 import { Chore, FamilyMember } from './family';
+import type { MealieEntry } from '../api/mealie';
 import { BeaconRecipe, DayMenu, MealPlanEntry, MealType } from './meals';
 import type { TaskmateUser } from './taskmate';
 import type { TranslationKey } from '../i18n/translations/en';
@@ -84,6 +85,9 @@ export interface DashboardCardContext {
   todayEvents: CalendarEvent[];
   weekEvents: { day: Date; events: CalendarEvent[] }[];
   todaysMenu: DayMenu;
+  /** Read-only Mealie rows for the menu card. Never saved with Beacon meals. */
+  mealieMeals?: MealieEntry[];
+  mealieUnavailable?: boolean;
   /** Present when the dashboard can edit today's meals. */
   mealPlan?: {
     recipes: BeaconRecipe[];

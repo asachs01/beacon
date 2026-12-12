@@ -137,6 +137,14 @@ const ADDON_TO_SETTING = {
     label: 'Pop In and Call STUN',
     description: 'Optional STUN URLs for Pop In and Call, separated by commas. Each URL must start with stun:. Empty, the default, uses host candidates only, so two screens have to reach each other on the home network. Beacon never uses TURN and does not relay audio or video. A public STUN server learns the devices\' public addresses.',
   },
+  mealie_url: {
+    label: 'Mealie URL',
+    description: 'Optional base URL of a Mealie server, such as https://mealie.example.com. With mealie_token, Beacon reads that week\'s meal plan into the meal planner. The URL is not written into runtime-config.js.',
+  },
+  mealie_token: {
+    label: 'Mealie API token',
+    description: 'Optional Mealie API token for the Beacon server, stored as a password. Create one in Mealie under your user menu, then API tokens. It is never written to runtime-config.js, never sent to the browser, and never logged. Settings shows only whether Mealie is connected.',
+  },
 };
 
 const SCHEMA_TYPES = {
@@ -144,6 +152,7 @@ const SCHEMA_TYPES = {
   bool: 'boolean',
   int: 'integer',
   'password?': 'password (optional)',
+  'str?': 'string (optional)',
 };
 
 function read(rel) {

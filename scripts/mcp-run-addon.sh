@@ -22,6 +22,8 @@ bashio::config() {
     screen_saver_mode) printf '%s\n' 'clock' ;;
     mcp_enabled) printf '%s\n' "${MOCK_MCP_ENABLED:-false}" ;;
     mcp_api_key) printf '%s\n' "${MOCK_MCP_API_KEY:-}" ;;
+    mealie_url) printf '%s\n' "${MOCK_MEALIE_URL:-}" ;;
+    mealie_token) printf '%s\n' "${MOCK_MEALIE_TOKEN:-}" ;;
     *) printf '%s\n' '' ;;
   esac
 }

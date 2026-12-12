@@ -30,6 +30,8 @@ options:
   mcp_enabled: false
   mcp_api_key: ""
   intercom_stun: ""
+  mealie_url: ""
+  mealie_token: ""
 schema:
   family_name: str
   ha_token: password
@@ -44,6 +46,8 @@ schema:
   mcp_enabled: bool
   mcp_api_key: password?
   intercom_stun: str
+  mealie_url: str?
+  mealie_token: password?
 ports:
   3000/tcp: null
   3001/tcp: null

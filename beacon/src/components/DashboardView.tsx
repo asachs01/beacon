@@ -3,7 +3,9 @@ import { isSameDay, startOfDay, addDays, parseISO } from 'date-fns';
 import { CalendarEvent, WeatherData } from '../types';
 import { Chore, FamilyMember } from '../types/family';
 import { useFamilyEvents } from '../hooks/useFamilyEvents';
+import { localDayKey } from '../api/date-keys';
 import { useMealPlans } from '../hooks/useMealPlans';
+import { useMealieMeals } from '../hooks/useMealieMeals';
 import { useDashboardLayout } from '../hooks/useDashboardLayout';
 import { cardRegistry } from './cards/registry';
 import { DashboardRegionEditor } from './cards/DashboardRegionEditor';
@@ -131,6 +133,8 @@ export function DashboardView({
   const { byMember, other } = useFamilyEvents(events, members, selectedDate);
   const mealPlans = useMealPlans();
   const { todaysMenu } = mealPlans;
+  const todayKey = localDayKey();
+  const mealie = useMealieMeals(todayKey, todayKey);
   const addIngredients = useCallback(async (ingredients: string[]) => {
     await addIngredientsToGroceryList(ingredients, groceryListId);
   }, [groceryListId]);
@@ -182,6 +186,8 @@ export function DashboardView({
     todayEvents,
     weekEvents,
     todaysMenu,
+    mealieMeals: mealie.entries,
+    mealieUnavailable: mealie.unavailable,
     mealPlan: {
       recipes: mealPlans.recipes,
       upsertMeal: mealPlans.upsertMeal,
