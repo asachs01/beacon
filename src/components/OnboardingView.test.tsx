@@ -263,6 +263,7 @@ describe('OnboardingView connection mode', () => {
     await waitFor(() => expect(screen.getByText(/Could not reach Home Assistant/)).toBeTruthy());
     expect(screen.getByText(/port 80/)).toBeTruthy();
     expect(screen.getByText(/without :8123/)).toBeTruthy();
+    expect(screen.getByText(/add-on Network settings/)).toBeTruthy();
     expect(nativeGet).toHaveBeenCalledWith({ url: 'http://homeassistant.local:3001/health' });
   });
 
@@ -279,12 +280,13 @@ describe('OnboardingView connection mode', () => {
     expect(nativeGet).not.toHaveBeenCalled();
   });
 
-  it('explains mixed content when an HTTPS app cannot call an HTTP add-on', async () => {
+  it('explains mixed content when the web build cannot call an HTTP add-on', async () => {
     isNativePlatform.mockReturnValue(true);
-    mixedContent.mockReturnValue(true);
-    stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
     render(<OnboardingView onComplete={vi.fn()} onAddonConnect={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /I run the Beacon add-on/ }));
+    isNativePlatform.mockReturnValue(false);
+    mixedContent.mockReturnValue(true);
+    const fetchMock = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
     fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:3000'), {
       target: { value: 'http://homeassistant.local:3000' },
     });
@@ -292,5 +294,49 @@ describe('OnboardingView connection mode', () => {
     await waitFor(() => expect(screen.getByText(/mixed content/)).toBeTruthy());
     expect(nativeGet).not.toHaveBeenCalled();
     expect(screen.queryByText(/Could not reach Home Assistant/)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://homeassistant.local:3000/health',
+      expect.objectContaining({ mode: 'no-cors' }),
+    );
+  });
+
+  it('on native, skips mixed content and reports an unreachable add-on', async () => {
+    isNativePlatform.mockReturnValue(true);
+    mixedContent.mockReturnValue(true);
+    nativeGet.mockRejectedValue(new Error('network'));
+    const fetchMock = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    render(<OnboardingView onComplete={vi.fn()} onAddonConnect={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /I run the Beacon add-on/ }));
+    fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:3000'), {
+      target: { value: 'http://homeassistant.local:3000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(screen.getByText(/Could not reach Home Assistant/)).toBeTruthy());
+    expect(screen.getByText(/add-on Network settings/)).toBeTruthy();
+    expect(screen.queryByText(/mixed content/)).toBeNull();
+    expect(nativeGet).toHaveBeenCalledWith({ url: 'http://homeassistant.local:3000/health' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://homeassistant.local:3000/health',
+      expect.objectContaining({ mode: 'no-cors' }),
+    );
+  });
+
+  it('on native, skips mixed content and reports the native HTTP status', async () => {
+    isNativePlatform.mockReturnValue(true);
+    mixedContent.mockReturnValue(true);
+    nativeGet.mockResolvedValue({ status: 502, data: '', headers: {}, url: 'http://homeassistant.local:3000/health' });
+    stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    render(<OnboardingView onComplete={vi.fn()} onAddonConnect={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /I run the Beacon add-on/ }));
+    fireEvent.change(screen.getByPlaceholderText('http://homeassistant.local:3000'), {
+      target: { value: 'http://homeassistant.local:3000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(screen.getByText(/Connection failed \(HTTP 502\)/)).toBeTruthy());
+    expect(screen.queryByText(/mixed content/)).toBeNull();
+    expect(screen.queryByText(/Could not reach Home Assistant/)).toBeNull();
+    expect(nativeGet).toHaveBeenCalledWith({ url: 'http://homeassistant.local:3000/health' });
   });
 });
