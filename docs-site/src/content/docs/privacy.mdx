@@ -17,7 +17,7 @@ In this policy, "your server" means the Beacon add-on, the Beacon Docker contain
 - The app sends your family's data only to your server, at the address you enter.
 - The Beacon project does not run a server for the app, and it receives no data from it. There is no Beacon account, and no analytics, crash reporting, advertising or tracking code in the app.
 - Calls and Pop Ins go directly between two of your paired screens on your home network. They are not relayed or recorded.
-- A few features reach outside your home only when you set them up. They're listed under [Features that use other services](#features-that-use-other-services).
+- A few features reach outside your home only when you set them up, such as a Google font or a Google Photos album. They're listed under [Features that use other services](#features-that-use-other-services).
 
 ## What the app handles
 
@@ -49,7 +49,8 @@ The Beacon project receives none of this data. Beacon has no account system, no 
 
 These reach outside your home only when you turn them on:
 
-- **Google Fonts.** If you pick a Google Font in **Settings → Appearance → Fonts**, the app loads it from Google Fonts. Google receives the font request and the device's IP address. Built-in fonts and uploaded fonts make no outside request.
+- **Google Fonts, only if you add one.** Beacon's built-in fonts ship inside the app and make no network request. If you type a Google font name under **Settings → Appearance → Fonts**, the app loads that font from Google Fonts (`fonts.googleapis.com` and `fonts.gstatic.com`). Google receives the font request and the device's IP address. See the [Google Fonts privacy FAQ](https://developers.google.com/fonts/faq/privacy) and [Google's privacy policy](https://policies.google.com/privacy).
+- **Google Photos, only if you add one.** If you add a link-shared Google Photos album, your Beacon server downloads the album's photos from Google's servers and keeps a copy. The app then shows them from your server, so the app itself doesn't contact Google for them. Google sees your server's IP address and the album link when the server downloads it. See [Google's privacy policy](https://policies.google.com/privacy).
 - **STUN servers for calls.** The add-on's `intercom_stun` option is empty by default. If you enter a STUN server, the screens contact it during a call to find their network addresses, and a public STUN server can see each screen's public address. Audio and video still go directly between the screens.
 - **Magic Import.** Pasted text is processed by your Home Assistant conversation agent, or by a local parser in Beacon. Photos and scanned PDFs are processed by your Home Assistant AI Task entity. Beacon itself sends them nowhere else. If the agent or AI Task entity you've chosen in Home Assistant is a cloud service, Home Assistant sends the content to that provider under its terms. Beacon labels each agent as local, cloud or may be cloud before you run an import.
 - **Hold-to-talk.** Where the hold-to-talk microphone is available, speech recognition is done by the speech service built into the device's browser engine, not by Beacon. That service may send the audio to its provider, for example Google. The recognized text goes to your Home Assistant. If the microphone isn't available, Beacon shows a text box instead.
