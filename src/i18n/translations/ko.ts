@@ -595,6 +595,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.about.disconnectConfirm': '이 Beacon 애드온 연결을 끊고 연결 방식을 다시 선택할까요?',
   'settings.about.sourceCode': '소스 코드',
   'settings.about.github': 'GitHub',
+  'settings.about.privacyPolicy': '개인정보 처리방침',
+  'settings.about.termsOfUse': '이용 약관',
   'settings.about.license': '라이선스',
   'settings.about.debugTitle': '디버그',
   'settings.about.exportSettings': '설정 내보내기',

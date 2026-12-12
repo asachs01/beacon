@@ -602,6 +602,8 @@ export const en = {
   'settings.about.disconnectConfirm': 'Disconnect from this Beacon add-on and choose a connection again?',
   'settings.about.sourceCode': 'Source Code',
   'settings.about.github': 'GitHub',
+  'settings.about.privacyPolicy': 'Privacy policy',
+  'settings.about.termsOfUse': 'Terms of use',
   'settings.about.license': 'License',
   'settings.about.debugTitle': 'Debug',
   'settings.about.exportSettings': 'Export Settings',

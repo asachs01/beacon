@@ -37,6 +37,7 @@ import { useRoutines } from '../hooks/useRoutines';
 import { resolveCalendarColor, CALENDAR_COLOR_PRESETS } from '../types';
 import { useTranslation, type TranslationKey } from '../i18n';
 import { demoSettingsSection } from '../demo/location';
+import { ABOUT_LEGAL_LINKS } from '../about-links';
 import { DailyResetTimeField } from './DailyResetTimeField';
 import { PhotoSourceSettings } from './PhotoSourceSettings';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
@@ -2249,6 +2250,20 @@ export function SettingsView({
           <span className="settings-about-value">
             <a href="https://github.com/asachs01/beacon" target="_blank" rel="noopener noreferrer">
               {t('settings.about.github')}
+            </a>
+          </span>
+        </div>
+        <div className="settings-about-row">
+          <span className="settings-about-value">
+            <a href={ABOUT_LEGAL_LINKS.privacyPolicy} target="_blank" rel="noopener noreferrer">
+              {t('settings.about.privacyPolicy')}
+            </a>
+          </span>
+        </div>
+        <div className="settings-about-row">
+          <span className="settings-about-value">
+            <a href={ABOUT_LEGAL_LINKS.termsOfUse} target="_blank" rel="noopener noreferrer">
+              {t('settings.about.termsOfUse')}
             </a>
           </span>
         </div>

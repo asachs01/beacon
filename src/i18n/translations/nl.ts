@@ -595,6 +595,8 @@ export const nl: Record<TranslationKey, string> = {
   'settings.about.disconnectConfirm': 'Verbinding met deze Beacon-add-on verbreken en opnieuw kiezen?',
   'settings.about.sourceCode': 'Broncode',
   'settings.about.github': 'GitHub',
+  'settings.about.privacyPolicy': 'Privacybeleid',
+  'settings.about.termsOfUse': 'Gebruiksvoorwaarden',
   'settings.about.license': 'Licentie',
   'settings.about.debugTitle': 'Debug',
   'settings.about.exportSettings': 'Instellingen exporteren',

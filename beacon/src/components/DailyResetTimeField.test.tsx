@@ -301,4 +301,37 @@ describe('Settings → About → Beacon add-on', () => {
     expect(onDisconnectAddon).toHaveBeenCalledOnce();
     confirm.mockRestore();
   });
+
+  it('renders privacy policy and terms of use links to the docs site', () => {
+    render(
+      <SettingsView
+        settings={settings}
+        onUpdateSettings={() => {}}
+        onResetSettings={() => {}}
+        onExportSettings={() => ''}
+        onImportSettings={() => {}}
+        onClearLocalStorage={() => {}}
+        fontStatus={{ headingFellBack: false, bodyFellBack: false }}
+        members={[]}
+        onAddMember={() => {}}
+        onUpdateMember={() => {}}
+        onRemoveMember={() => {}}
+        connected
+        haUrl="http://homeassistant.local:8123"
+        calendars={[]}
+        onEnterFocusMode={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+
+    const privacy = screen.getByRole('link', { name: 'Privacy policy' });
+    const terms = screen.getByRole('link', { name: 'Terms of use' });
+
+    expect(privacy).toHaveAttribute('href', 'https://beaconfamily.app/docs/privacy/');
+    expect(privacy).toHaveAttribute('target', '_blank');
+    expect(privacy).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(terms).toHaveAttribute('href', 'https://beaconfamily.app/docs/terms/');
+    expect(terms).toHaveAttribute('target', '_blank');
+    expect(terms).toHaveAttribute('rel', 'noopener noreferrer');
+  });
 });
