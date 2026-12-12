@@ -1,0 +1,134 @@
+---
+title: "Meta Portal"
+description: "Run Beacon on a Meta Portal or Portal Mini, either in Portal Browser with nothing to install or as the Android app installed over ADB."
+order: 6.2
+---
+
+# Set up Beacon on a Meta Portal
+
+You can run Beacon on a Meta Portal or Meta Portal Mini in two ways:
+
+- **Option A: Portal Browser.** Nothing to install. This is the quickest start.
+- **Option B: the Android app over ADB.** Use this if Portal Browser won't give Beacon the camera or microphone, or if you don't want to sign in to Home Assistant on every Meta Portal.
+
+:::note[Meta Portal support is newly tested]
+Beacon on the Meta Portal is new, and these steps are still being checked on real devices. If something doesn't work as described, please [open an issue on GitHub](https://github.com/asachs01/beacon/issues) and tell us which Meta Portal model you have and what you saw.
+:::
+
+---
+
+## Option A: Portal Browser (quickest start)
+
+### 1. Open Beacon over HTTPS
+
+Open Beacon in Portal Browser using an `https://` address. Without HTTPS, the camera, microphone, [Pop In, Call](/docs/features/pop-in-and-calls/) and [hold-to-talk](/docs/features/press-to-talk/) won't work, and you get the dashboard only.
+
+There are two ways in:
+
+- **Your HTTPS Home Assistant URL.** Open it in Portal Browser, sign in to Home Assistant once on the Meta Portal, and choose the **Beacon** panel in the sidebar. This way skips pairing.
+- **The add-on's mapped port, `:3000`.** Plain `http://YOUR_HA_IP:3000` loads the dashboard, but the browser treats it as not secure, so calls stay off unless you put HTTPS in front of it. To map the port, see [Open the add-on without a Home Assistant login](/docs/getting-started/pairing/#open-the-add-on-without-a-home-assistant-login).
+
+### 2. Pair it (`:3000` only)
+
+If you opened Beacon on port `:3000`, pair the Meta Portal. Enter the family PIN, or the 6-digit pairing code shown under **Pairing code** in **Settings → Devices** on a screen that's already paired. Give it a name you'll recognize, such as "Office Mini". See [Pairing a device](/docs/getting-started/pairing/).
+
+### 3. Turn on calls for this screen
+
+Open **Settings → Devices** and find **Pop In and Call**. For this Meta Portal:
+
+- Turn on **Camera**.
+- Turn on **Allow Pop In**, but only on screens where you want other screens to be able to Pop In.
+- Open the physical camera slider on the Meta Portal. A closed slider blocks the camera even when **Camera** is on.
+
+If the Meta Portal is in a kid's room, turn on **Kid screen** for it from another paired screen. A kid screen can't change that setting itself. See [Pop In and Calls](/docs/features/pop-in-and-calls/#set-up-a-screen).
+
+### 4. Test it
+
+From another paired screen, call the Meta Portal, then call back the other way. Then check that Pop In and hold-to-talk work.
+
+---
+
+## Option B: install the Android app over ADB
+
+Meta Portal devices can install Android apps over ADB, Android's USB debugging connection. Meta documents this on its [Portal device setup page](https://developers.meta.com/vr/documentation/android-apps/portal-setup/). The Meta Portal Mini runs Android 10, and the Beacon app supports Android 7 and newer.
+
+The app counts as a secure page, so calls work without putting HTTPS in front of `:3000`. The camera and microphone go through the usual Android permission prompts.
+
+:::caution[Leave Meta Portal system apps alone]
+Meta warns that removing Meta Portal system apps through ADB can break the device, and that the damage may not be reversible. Only install Beacon. Don't uninstall or disable anything that came with the Meta Portal.
+:::
+
+### 1. Turn on ADB
+
+Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabled**. Meta is rolling this setting out gradually. If you don't see it yet, leave the Meta Portal on Wi-Fi for a day and check again.
+
+### 2. Connect it to a computer
+
+1. Install Android's platform tools, which include `adb`. On macOS:
+
+   ```bash
+   brew install android-platform-tools
+   ```
+
+   On Windows or Linux, download [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) from Google.
+2. Connect the Meta Portal's USB-C port to the computer with a cable that carries data. Charge-only cables won't work. Power stays on the Meta Portal's barrel-jack power supply.
+3. Run:
+
+   ```bash
+   adb devices
+   ```
+
+   When the prompt appears on the Meta Portal, tap **Always allow**.
+4. If the Meta Portal isn't listed, turn **ADB Enabled** off and back on while the cable is still connected, then run `adb devices` again.
+
+### 3. Install Beacon
+
+1. Open the [latest Beacon release](https://github.com/asachs01/beacon/releases/latest) and download both `beacon-vX.Y.Z.apk` and `beacon-vX.Y.Z.apk.sha256` into the same folder.
+2. Check the download. On macOS:
+
+   ```bash
+   shasum -a 256 -c beacon-vX.Y.Z.apk.sha256
+   ```
+
+   On Linux, use `sha256sum -c beacon-vX.Y.Z.apk.sha256`. You want `beacon-vX.Y.Z.apk: OK`. If it fails, delete the APK and download it again.
+3. Install it:
+
+   ```bash
+   adb install -r beacon-vX.Y.Z.apk
+   ```
+
+Replace `X.Y.Z` with the version you downloaded. To update later, download the newer APK, check it the same way, and run the same `adb install -r` command.
+
+:::note[Installed, but no Beacon icon?]
+If Beacon installs but its icon doesn't show up on the Meta Portal home screen, a fix is on the way. Until then, start the app from your computer:
+
+```bash
+adb shell am start -n com.sachshaus.beacon/.MainActivity
+```
+:::
+
+### 4. Pair it
+
+1. Open Beacon and choose **I run the Beacon add-on**.
+2. Under **Beacon add-on URL**, enter the add-on's address including the port, for example `http://homeassistant.local:3000`, and tap **Connect**.
+3. On the **Pair this device** screen, enter the family PIN or the 6-digit pairing code.
+
+The [Android app](/docs/getting-started/android/#connect-to-the-beacon-add-on) page covers this screen in more detail.
+
+### 5. Turn on calls
+
+On each Meta Portal, open **Settings → Devices**, find **Pop In and Call**, and turn on **Camera**. Allow camera and microphone access when Android asks. Turn on **Allow Pop In** only on the screens where you want it. Open the physical camera slider. Then test calls the same way as in [Option A, step 4](#4-test-it).
+
+### Optional: boot straight into Beacon
+
+:::caution[Community-tested only]
+The Beacon team hasn't tested this. Some people use a launcher app called [Immortal](https://github.com/starbrightlab/immortal) to make a Meta Portal open straight into Beacon when it starts. Try it at your own risk, and see that project's own instructions.
+:::
+
+---
+
+## Related
+
+- [Pop In and Calls](/docs/features/pop-in-and-calls/)
+- [Android app](/docs/getting-started/android/)
+- [Pairing a device](/docs/getting-started/pairing/)
