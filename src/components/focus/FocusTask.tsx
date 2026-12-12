@@ -66,6 +66,7 @@ export function FocusTask({
         <span className="focus-pill-icon" aria-hidden="true">{glyph}</span>
       )}
       <span className="focus-pill-label">{label}</span>
+      {layout === 'now' && !done ? <span className="focus-did-it">{t('focus.iDidIt')}</span> : null}
       {due ? <span className="focus-due">{t('focus.dueBy', { time: due })}</span> : null}
       {reward ? <span className="focus-pill-reward">{reward}</span> : null}
       {coins > 0 ? (

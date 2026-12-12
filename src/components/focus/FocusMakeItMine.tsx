@@ -1,6 +1,7 @@
 import { useTranslation } from '../../i18n';
 import { MEMBER_COLORS } from '../../types/family';
-import { KID_AVATARS, KID_BUDDIES, type KidBuddyId } from './kid-model';
+import { FocusBuddy } from './FocusBuddy';
+import { BUDDY_LABEL, KID_AVATARS, KID_BUDDIES, type KidBuddyId } from './kid-model';
 
 interface FocusMakeItMineProps {
   color: string;
@@ -59,9 +60,10 @@ export function FocusMakeItMine({ color, avatar, buddy, onChange, onClose }: Foc
               type="button"
               className="focus-emoji-pick focus-buddy-pick"
               aria-pressed={id === buddy}
+              aria-label={t(BUDDY_LABEL[id])}
               onClick={() => onChange({ kidBuddy: id })}
             >
-              {t(`focus.buddy${id[0].toUpperCase()}${id.slice(1)}` as 'focus.buddyPip')}
+              <FocusBuddy buddy={id} mood="idle" size={64} decorative />
             </button>
           ))}
         </div>

@@ -45,8 +45,8 @@ export interface FamilyMember {
    * Omitted means allowed. Set false to keep those choices in Settings.
    */
   kidMakeItMine?: boolean;
-  /** Creature on the Kid Display. Omitted means Pip. */
-  kidBuddy?: 'pip' | 'luma' | 'moss' | 'nori';
+  /** Creature on the Kid Display. Omitted means the fox. Older ids still render. */
+  kidBuddy?: 'fox' | 'owl' | 'dino' | 'blob';
   /**
    * Older calendar. `mine` is this child's events plus Family calendars.
    * `all` is every event the dashboard already shows. Omitted means mine.

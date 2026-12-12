@@ -2,12 +2,26 @@ import { addDays, parseISO, startOfDay } from 'date-fns';
 import type { CalendarEvent, WeatherData } from '../../types';
 import { MEMBER_COLORS, type FamilyMember, type Routine } from '../../types/family';
 
-export type KidBuddyId = 'pip' | 'luma' | 'moss' | 'nori';
+export type KidBuddyId = 'fox' | 'owl' | 'dino' | 'blob';
 export type KidCelebrationIntensity = 'calm' | 'normal' | 'party';
 export type KidCalendarScope = 'mine' | 'all';
-export type KidWeatherHint = 'coat' | 'shorts';
+export type KidWeatherHint = 'coat' | 'shorts' | 'rain' | 'sun';
 
-export const KID_BUDDIES: KidBuddyId[] = ['pip', 'luma', 'moss', 'nori'];
+export const KID_BUDDIES: KidBuddyId[] = ['fox', 'owl', 'dino', 'blob'];
+
+export const BUDDY_LABEL = {
+  fox: 'focus.buddyFox',
+  owl: 'focus.buddyOwl',
+  dino: 'focus.buddyDino',
+  blob: 'focus.buddyBlob',
+} as const;
+
+const LEGACY_BUDDY: Record<string, KidBuddyId> = {
+  pip: 'fox',
+  luma: 'owl',
+  moss: 'dino',
+  nori: 'blob',
+};
 
 /** Parent-approved avatars a child can pick without a PIN. */
 export const KID_AVATARS = [
@@ -117,7 +131,9 @@ export function kidCalendarScope(member: { kidCalendarScope?: unknown }): KidCal
 }
 
 export function normalizeKidBuddy(value: unknown): KidBuddyId {
-  return KID_BUDDIES.includes(value as KidBuddyId) ? (value as KidBuddyId) : 'pip';
+  if (KID_BUDDIES.includes(value as KidBuddyId)) return value as KidBuddyId;
+  if (typeof value === 'string' && LEGACY_BUDDY[value]) return LEGACY_BUDDY[value];
+  return 'fox';
 }
 
 export function normalizeKidCelebration(value: unknown): KidCelebrationIntensity {
@@ -195,8 +211,10 @@ export function weatherHint(weather: WeatherData | null | undefined): KidWeather
     ? weather.temperature * 9 / 5 + 32
     : weather.temperature;
   const condition = weather.condition || '';
-  if (COAT.test(condition) || fahrenheit < 50) return 'coat';
-  if (fahrenheit >= 75 && SHORTS_OK.test(condition) && !COAT.test(condition)) return 'shorts';
+  if (COAT.test(condition)) return 'rain';
+  if (fahrenheit < 50) return 'coat';
+  if (fahrenheit >= 75 && SHORTS_OK.test(condition)) return 'shorts';
+  if (SHORTS_OK.test(condition)) return 'sun';
   return null;
 }
 

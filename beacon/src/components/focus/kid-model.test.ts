@@ -48,8 +48,9 @@ describe('kid display model', () => {
     expect(kidCalendarScope({})).toBe('mine');
     expect(kidCalendarScope({ kidCalendarScope: 'all' })).toBe('all');
     expect(kidCalendarScope({ kidCalendarScope: 'nope' })).toBe('mine');
-    expect(normalizeKidBuddy('luma')).toBe('luma');
-    expect(normalizeKidBuddy('dragon')).toBe('pip');
+    expect(normalizeKidBuddy('owl')).toBe('owl');
+    expect(normalizeKidBuddy('luma')).toBe('owl');
+    expect(normalizeKidBuddy('dragon')).toBe('fox');
     expect(normalizeSavingsGoal({ name: ' LEGO ', amount_cents: 4000 })).toEqual({ name: 'LEGO', amount_cents: 4000 });
     expect(normalizeSavingsGoal({ name: '', amount_cents: 10 })).toBeUndefined();
   });
@@ -67,7 +68,8 @@ describe('kid display model', () => {
     expect(coinCount(100)).toBe(2);
     expect(weatherHint({ temperature: 40, temperatureUnit: '°F', condition: 'sunny', humidity: 1, windSpeed: 1, forecast: [] })).toBe('coat');
     expect(weatherHint({ temperature: 82, temperatureUnit: '°F', condition: 'sunny', humidity: 1, windSpeed: 1, forecast: [] })).toBe('shorts');
-    expect(weatherHint({ temperature: 28, temperatureUnit: '°C', condition: 'rainy', humidity: 1, windSpeed: 1, forecast: [] })).toBe('coat');
+    expect(weatherHint({ temperature: 28, temperatureUnit: '°C', condition: 'rainy', humidity: 1, windSpeed: 1, forecast: [] })).toBe('rain');
+    expect(weatherHint({ temperature: 68, temperatureUnit: '°F', condition: 'sunny', humidity: 1, windSpeed: 1, forecast: [] })).toBe('sun');
     expect(weatherHint(null)).toBeNull();
   });
 

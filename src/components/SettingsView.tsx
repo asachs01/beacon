@@ -27,7 +27,8 @@ import {
   normalizeKidDisplayStyle,
   type KidDisplayStyle,
 } from '../types/family';
-import { KID_BUDDIES, ROUTINE_TEMPLATES, type KidBuddyId } from './focus/kid-model';
+import { FocusBuddy } from './focus/FocusBuddy';
+import { BUDDY_LABEL, KID_BUDDIES, normalizeKidBuddy, ROUTINE_TEMPLATES, type KidBuddyId } from './focus/kid-model';
 import { KidTaskFields } from './focus/KidTaskFields';
 import { downscaleKidPhoto, storeKidPhoto } from './focus/kid-photo';
 import type { BeaconSettings } from '../hooks/useSettings';
@@ -276,7 +277,7 @@ const EMPTY_FORM: MemberForm = {
   kidReadAloud: false,
   kidMakeItMine: true,
   kidCalendarScope: 'mine',
-  kidBuddy: 'pip',
+  kidBuddy: 'fox',
   kidSavingsName: '',
   kidSavingsAmount: '',
   kidSavingsImage: '',
@@ -401,7 +402,7 @@ export function SettingsView({
       kidReadAloud: member.kidReadAloud === true,
       kidMakeItMine: member.kidMakeItMine !== false,
       kidCalendarScope: member.kidCalendarScope === 'all' ? 'all' : 'mine',
-      kidBuddy: member.kidBuddy === 'luma' || member.kidBuddy === 'moss' || member.kidBuddy === 'nori' ? member.kidBuddy : 'pip',
+      kidBuddy: normalizeKidBuddy(member.kidBuddy),
       kidSavingsName: member.kidSavingsGoal?.name ?? '',
       kidSavingsAmount: member.kidSavingsGoal ? (member.kidSavingsGoal.amount_cents / 100).toFixed(2) : '',
       kidSavingsImage: member.kidSavingsGoal?.image ?? '',
@@ -1292,11 +1293,12 @@ export function SettingsView({
                 <button
                   key={buddy}
                   type="button"
-                  className="settings-btn"
+                  className="settings-btn settings-buddy-btn"
                   aria-pressed={memberForm.kidBuddy === buddy}
                   onClick={() => setMemberForm((form) => ({ ...form, kidBuddy: buddy }))}
                 >
-                  {t(`focus.buddy${buddy[0].toUpperCase()}${buddy.slice(1)}` as 'focus.buddyPip')}
+                  <FocusBuddy buddy={buddy} mood="idle" size={36} decorative />
+                  {t(BUDDY_LABEL[buddy])}
                 </button>
               ))}
             </div>

@@ -6,7 +6,7 @@ import { FocusChores } from './FocusChores';
 import { FocusProgress } from './FocusProgress';
 import { FocusTask } from './FocusTask';
 import { RoutineCard } from './RoutineCard';
-import { coinCount, formatDueClock, kidPhotoSrc, prefersReducedMotion } from './kid-model';
+import { coinCount, formatDueClock, kidPhotoSrc, pictureGlyph, prefersReducedMotion, type KidBuddyId } from './kid-model';
 import { playKidChime } from './kid-sound';
 import type { KidCelebrationIntensity } from './kid-model';
 import type { TimeOfDay } from './period';
@@ -33,6 +33,7 @@ interface FocusBoardProps {
   goalName?: string;
   goalCents?: number;
   goalImage?: string;
+  buddy?: KidBuddyId;
 }
 
 interface UndoChip {
@@ -63,6 +64,7 @@ export function FocusBoard({
   goalName,
   goalCents,
   goalImage,
+  buddy = 'fox',
 }: FocusBoardProps) {
   const { t } = useTranslation();
   const [undo, setUndo] = useState<UndoChip | null>(null);
@@ -122,11 +124,22 @@ export function FocusBoard({
 
   return (
     <div className="focus-board">
-      <FocusProgress done={doneCount} total={total} variant={younger ? 'path' : 'bar'} />
+      <FocusProgress done={doneCount} total={total} variant={younger ? 'path' : 'bar'} buddy={buddy} />
       {goalName && goalCents && goalCents > 0 ? (
-        <div className="focus-savings">
+        <div className="focus-meter focus-meter--goal">
+          <div className="focus-meter-head">
+            {goalImage && kidPhotoSrc(goalImage) ? (
+              <img className="focus-savings-image" src={kidPhotoSrc(goalImage)} alt="" />
+            ) : (
+              <span className="focus-meter-icon" aria-hidden="true">🐷</span>
+            )}
+            <span className="focus-meter-name">{goalName}</span>
+            <span className="focus-meter-count">
+              {formatChoreValue(earnedCents, currencySymbol) || '0'} / {formatChoreValue(goalCents, currencySymbol)}
+            </span>
+          </div>
           <div
-            className="focus-bar"
+            className="focus-bar focus-bar--goal"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={goalCents}
@@ -139,14 +152,6 @@ export function FocusBoard({
           >
             <span className="focus-bar-fill" style={{ transform: `scaleX(${Math.min(1, earnedCents / goalCents)})` }} />
           </div>
-          {goalImage && kidPhotoSrc(goalImage) ? <img className="focus-savings-image" src={kidPhotoSrc(goalImage)} alt="" /> : null}
-          <p className="focus-savings-label">
-            {t('focus.savingsOf', {
-              name: goalName,
-              have: formatChoreValue(earnedCents, currencySymbol) || '0',
-              goal: formatChoreValue(goalCents, currencySymbol),
-            })}
-          </p>
         </div>
       ) : null}
 
@@ -267,28 +272,28 @@ export function FocusBoard({
           <ul className="focus-done-list">
             {doneTasks.map((task) => (
               <li key={task.id}>
-                <FocusTask
-                  label={task.name}
-                  done
-                  icon={task.icon}
-                  photo={task.photo}
-                  layout="tray"
+                <button
+                  type="button"
+                  className="focus-done-chip"
+                  aria-label={t('focus.undoItem', { name: task.name })}
                   onClick={() => onToggleTask(task.id)}
-                />
+                >
+                  <span aria-hidden="true">{pictureGlyph(task.icon, task.name)}</span>
+                  <span className="focus-done-check" aria-hidden="true">✓</span>
+                </button>
               </li>
             ))}
             {doneChores.map((chore) => (
               <li key={chore.id}>
-                <FocusTask
-                  label={chore.name}
-                  done
-                  icon={chore.icon}
-                  photo={chore.photo}
-                  coins={younger ? coinCount(chore.value_cents) : 0}
-                  reward={younger || chore.value_cents <= 0 ? undefined : formatChoreValue(chore.value_cents, currencySymbol)}
-                  layout="tray"
+                <button
+                  type="button"
+                  className="focus-done-chip"
+                  aria-label={t('focus.undoItem', { name: chore.name })}
                   onClick={() => onToggleChore(chore.id)}
-                />
+                >
+                  <span aria-hidden="true">{pictureGlyph(chore.icon, chore.name)}</span>
+                  <span className="focus-done-check" aria-hidden="true">✓</span>
+                </button>
               </li>
             ))}
           </ul>

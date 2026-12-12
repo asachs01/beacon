@@ -494,7 +494,8 @@
 .focus-scene--evening { background: linear-gradient(#1c2744, #31456e); }
 .focus-scene-svg { width: 100%; height: 100%; display: block; }
 .focus-sun { fill: #ffd36a; transform-origin: center; animation: focus-float 6s ease-in-out infinite; }
-.focus-moon, .focus-star-dot { fill: #f4f1e4; }
+.focus-moon, .focus-star-dot,
+.focus-scene--evening .focus-moon { fill: #f4f1e4; }
 .focus-star-dot { animation: focus-twinkle 2.8s ease-in-out infinite; }
 .focus-scene svg path { fill: #8fca88; }
 .focus-scene--evening svg path { fill: #24324a; }
@@ -794,4 +795,329 @@
     animation: none;
   }
   .focus-pill--completing .focus-pill-check polyline { stroke-dashoffset: 0; }
+}
+
+/* Visual pass: theme-tinted sky, characters, cards, and celebration. */
+
+.focus-view {
+  font-family: Nunito, system-ui, sans-serif;
+}
+
+.focus-sky {
+  position: relative;
+  z-index: 2;
+  min-height: 168px;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.focus-sky .focus-scene {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.focus-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--focus-accent);
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+.focus-view--winddown .focus-scene::before { opacity: 0.14; }
+
+.focus-scene--evening {
+  background: radial-gradient(circle at 70% 18%, #2a4068, #0c1730 62%);
+}
+
+.focus-sky .focus-header {
+  position: relative;
+  z-index: 3;
+  border-bottom: none;
+  align-items: flex-start;
+  min-height: 108px;
+  background: transparent;
+}
+
+.focus-sky > .focus-buddy {
+  position: absolute;
+  z-index: 2;
+  left: 42%;
+  bottom: 4px;
+  width: 120px;
+  height: 120px;
+  pointer-events: none;
+}
+
+.focus-greeting { font-weight: 700; }
+.focus-name { font-weight: 800; letter-spacing: -0.02em; }
+
+.focus-mine {
+  width: 96px;
+  height: 96px;
+  min-height: 96px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 96px;
+  align-self: center;
+  border: none;
+  background: transparent;
+  color: var(--focus-accent);
+  display: grid;
+  place-items: center;
+}
+
+.focus-mine-glyph {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--focus-accent);
+  font-size: 1.8rem;
+  line-height: 1;
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--focus-accent) 35%, #fff);
+}
+
+.focus-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  padding: 0;
+}
+
+.focus-task--card {
+  aspect-ratio: 1;
+  min-height: 220px;
+  max-width: none;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px 18px;
+}
+
+.focus-task--card .focus-pill-icon,
+.focus-task--card .focus-task-photo {
+  font-size: 8.75rem;
+  width: auto;
+  height: auto;
+  line-height: 1;
+}
+
+.focus-task--card .focus-task-photo { width: 140px; height: 140px; }
+.focus-task--card .focus-pill-label { font-size: 1.35rem; font-weight: 800; }
+
+.focus-task--now {
+  min-height: 280px;
+  max-height: none;
+  justify-content: center;
+  gap: 10px;
+  background: color-mix(in srgb, var(--focus-accent) 8%, var(--bg-primary));
+}
+
+.focus-task--now .focus-pill-icon { font-size: 13.75rem; line-height: 0.9; }
+.focus-task--now .focus-task-photo { width: 220px; height: 220px; }
+.focus-task--now .focus-pill-label { font-size: 2.4rem; font-weight: 800; }
+
+.focus-did-it {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--focus-accent);
+  color: var(--focus-ink, #111);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.focus-path {
+  position: relative;
+  min-height: 84px;
+  margin: 0 0 4px;
+}
+
+.focus-path-stars {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  flex-wrap: wrap;
+}
+
+.focus-star {
+  font-size: 56px;
+  line-height: 1;
+  opacity: 1;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--focus-accent);
+}
+
+.focus-star--on {
+  color: #f6c445;
+  -webkit-text-stroke: 0;
+}
+
+.focus-trophy { font-size: 52px; line-height: 1; filter: grayscale(1); opacity: 0.55; }
+.focus-trophy--on { filter: none; opacity: 1; }
+
+.focus-path-stars { position: relative; }
+.focus-path-walker {
+  position: absolute;
+  left: 0;
+  top: -4px;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
+
+.focus-meter { display: flex; flex-direction: column; gap: 8px; }
+.focus-meter .focus-bar {
+  flex: none;
+  width: 100%;
+  height: 22px;
+  overflow: hidden;
+}
+.focus-meter-head { display: flex; align-items: center; gap: 10px; }
+.focus-meter-icon { font-size: 2rem; line-height: 1; }
+.focus-meter-name { font-size: 1.35rem; font-weight: 800; }
+.focus-meter-count { margin-left: auto; font-size: 1.2rem; font-weight: 800; }
+.focus-bar { height: 28px; border-radius: 999px; }
+.focus-bar--today {
+  background: color-mix(in srgb, var(--focus-accent) 14%, #fff);
+  border: 3px solid var(--focus-accent);
+}
+.focus-bar--today .focus-bar-fill { background: var(--focus-accent); }
+.focus-meter--goal {
+  padding: 12px 14px;
+  border-radius: 24px;
+  background: #fff6df;
+  border: 3px solid #e2a23a;
+}
+.focus-bar--goal { background: #ffe3a8; }
+.focus-bar--goal .focus-bar-fill { background: #e2a23a; }
+.focus-meter--goal .focus-savings-image { width: 48px; height: 48px; margin: 0; }
+
+.focus-weather {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.focus-weather-art { font-size: 4.25rem; line-height: 1; }
+.focus-weather-copy { display: flex; flex-direction: column; gap: 2px; }
+.focus-weather-copy strong { font-size: 1.7rem; font-weight: 800; }
+.focus-weather-copy span { font-weight: 700; color: var(--text-primary); }
+
+.focus-wind-note { font-size: 2rem; font-weight: 800; }
+
+.focus-done-tray h2 { margin: 0 0 8px; }
+.focus-done-list { align-items: center; }
+.focus-done-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 4px 14px 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--focus-accent);
+  color: var(--focus-ink, #111);
+  font-size: 1.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.focus-done-check { font-size: 1.1rem; }
+
+.focus-party {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+.focus-party-stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.focus-party-avatar { font-size: 7.5rem; line-height: 1; }
+.focus-party-title { font-size: 4rem; font-weight: 800; line-height: 1.05; text-align: center; padding: 0 32px; }
+.focus-party-stars { font-size: 2rem; font-weight: 800; }
+.focus-party--calm::after {
+  content: '';
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.22;
+  animation: focus-glow 1.8s ease-in-out infinite;
+}
+.focus-confetti span {
+  position: absolute;
+  top: -12%;
+  left: calc(var(--i) * 2.3%);
+  font-size: 2.2rem;
+  animation: focus-fall 2.6s linear infinite;
+  animation-delay: calc(var(--i) * -0.14s);
+}
+.focus-party--still .focus-party--calm::after,
+.focus-party--still::after { animation: none; }
+
+.focus-buddy-pick { width: 96px; height: 96px; display: grid; place-items: center; }
+.settings-buddy-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+.buddy-eye-shut, .buddy-cheer-arms { opacity: 0; }
+.focus-buddy--sleep .buddy-eye-open { opacity: 0; }
+.focus-buddy--sleep .buddy-eye-shut { opacity: 1; }
+.focus-buddy--cheer .buddy-cheer-arms { opacity: 1; }
+.focus-buddy--cheer .buddy-arm { opacity: 0; }
+.focus-buddy--idle .buddy-bob,
+.focus-buddy--wave .buddy-bob { animation: focus-bob 2.6s ease-in-out infinite; transform-origin: 60px 90px; }
+.focus-buddy--wave .buddy-arm { animation: focus-wave 0.7s ease-in-out infinite; transform-origin: 24px 78px; }
+.focus-buddy--cheer .buddy-bob { animation: focus-cheer 0.6s ease infinite; transform-origin: 60px 90px; }
+
+.focus-view--winddown:not(.focus-view--night) {
+  background: #10182c;
+}
+.focus-view--winddown:not(.focus-view--night) .focus-wind-note,
+.focus-view--winddown:not(.focus-view--night) .focus-name,
+.focus-view--winddown:not(.focus-view--night) .focus-time {
+  color: #f7f4ea;
+}
+
+@keyframes focus-bob { 50% { transform: translateY(-7px); } }
+@keyframes focus-fall { to { transform: translateY(110vh) rotate(160deg); opacity: 0.9; } }
+@keyframes focus-glow { 50% { opacity: 0.38; transform: scale(1.08); } }
+
+@media (max-width: 800px) {
+  .focus-sky { min-height: 132px; }
+  .focus-sky .focus-scene { height: 100%; }
+  .focus-mine {
+    flex: 0 0 96px;
+    order: 0;
+    width: 96px;
+    min-height: 96px;
+    padding: 0;
+    font-size: inherit;
+  }
+  .focus-sky > .focus-buddy { display: none; }
+  .focus-party-title { font-size: 2.4rem; }
+  .focus-task--now .focus-pill-icon { font-size: 8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buddy-bob, .buddy-arm, .focus-path-walker, .focus-party--calm::after, .focus-confetti span {
+    animation: none;
+  }
+  .focus-path-walker { transition: none; }
 }

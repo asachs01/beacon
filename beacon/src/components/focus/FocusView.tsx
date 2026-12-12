@@ -32,6 +32,8 @@ import {
   type KidBuddyId,
 } from './kid-model';
 import { speakAloud, voicesAvailable } from './kid-speech';
+import { loadBuiltinFont } from '../../fonts/load';
+import type { KidWeatherHint } from './kid-model';
 
 interface FocusViewProps {
   memberId: string;
@@ -127,6 +129,10 @@ export function FocusView({
     };
   }, [getEarningsForPeriod, memberId, completionsToday]);
 
+  useEffect(() => {
+    loadBuiltinFont('nunito').catch(() => {});
+  }, []);
+
   const [mood, setMood] = useState<BuddyMood>('wave');
   useEffect(() => {
     const timer = window.setTimeout(() => setMood((current) => (current === 'wave' ? 'idle' : current)), 2500);
@@ -176,7 +182,10 @@ export function FocusView({
   const intensity = normalizeKidCelebration(settings.kidCelebration);
   const sounds = settings.kidSounds !== false;
   const ink = inkOn(member.color || '#22c55e');
-  const greeting = t(period === 'morning' ? 'focus.greetingMorning' : period === 'afternoon' ? 'focus.greetingAfternoon' : 'focus.greetingEvening');
+  const buddy = normalizeKidBuddy(member.kidBuddy);
+  const greeting = windDown
+    ? t('focus.greetingNight')
+    : t(period === 'morning' ? 'focus.greetingMorning' : period === 'afternoon' ? 'focus.greetingAfternoon' : 'focus.greetingEvening');
 
   const celebrate = (when: TimeOfDay) => {
     const line = t('focus.celebrationRoutine', { period: t(PERIOD_KEY[when]), name: member.name });
@@ -203,40 +212,40 @@ export function FocusView({
         '--focus-ink': ink,
       } as CSSProperties}
     >
-      <FocusScene period={period} windDown={windDown} />
-      <header className="focus-header">
-        <div className="focus-member">
-          <span
-            className="focus-avatar"
-            style={{ borderColor: member.color, backgroundColor: member.color + '22' }}
-          >
-            {member.avatar}
-          </span>
-          <div>
-            <div className="focus-greeting">{greeting}</div>
-            <div className="focus-name">{member.name}</div>
+      <div className="focus-sky">
+        <FocusScene period={period} windDown={windDown} />
+        <header className="focus-header">
+          <div className="focus-member">
+            <span
+              className="focus-avatar"
+              style={{ borderColor: member.color, backgroundColor: member.color + '22' }}
+            >
+              {member.avatar}
+            </span>
+            {kidMakeItMineEnabled(member) ? (
+              <button type="button" className="focus-mine" aria-label={t('focus.makeItMine')} onClick={() => setMineOpen(true)}>
+                <span className="focus-mine-glyph" aria-hidden="true">✨</span>
+              </button>
+            ) : null}
+            <div>
+              <div className="focus-greeting">{greeting}</div>
+              <div className="focus-name">{member.name}</div>
+            </div>
           </div>
-          <FocusBuddy buddy={normalizeKidBuddy(member.kidBuddy)} mood={buddyMood} />
-        </div>
-        {kidMakeItMineEnabled(member) ? (
-          <button type="button" className="focus-mine" onClick={() => setMineOpen(true)}>
-            {t('focus.makeItMine')}
+          <button type="button" className="focus-clock" onClick={handleClockTap} aria-label={t('focus.clock')}>
+            <div className="focus-time">
+              {format(now, timeFormat === '24h' ? 'HH:mm' : 'h:mm a')}
+            </div>
+            <div className="focus-date">{format(now, 'EEEE, MMMM d')}</div>
           </button>
-        ) : null}
-        <button type="button" className="focus-clock" onClick={handleClockTap} aria-label={t('focus.clock')}>
-          <div className="focus-time">
-            {format(now, timeFormat === '24h' ? 'HH:mm' : 'h:mm a')}
-          </div>
-          <div className="focus-date">{format(now, 'EEEE, MMMM d')}</div>
-        </button>
-      </header>
+        </header>
+        <FocusBuddy buddy={buddy} mood={buddyMood} size={120} />
+      </div>
 
       <main className="focus-body">
         <div className="focus-primary">
-          {hint && period !== 'evening' ? (
-            <p className="focus-weather">{hint === 'coat' ? t('focus.coatDay') : t('focus.shortsDay')}</p>
-          ) : null}
-          {windDown ? <p className="focus-wind-note">{t('focus.windDown')}</p> : null}
+          {hint && period !== 'evening' ? <WeatherCard hint={hint} /> : null}
+          {windDown ? <p className="focus-wind-note">{t('focus.goodnight', { name: member.name })}</p> : null}
           <FocusBoard
             younger={younger}
             nowNext={kidNowNextEnabled(member)}
@@ -270,6 +279,7 @@ export function FocusView({
             goalName={older ? goal?.name : undefined}
             goalCents={older ? goal?.amount_cents : undefined}
             goalImage={older ? goal?.image : undefined}
+            buddy={buddy}
           />
         </div>
         {older && (
@@ -288,6 +298,9 @@ export function FocusView({
         <FocusCelebration
           title={showParty}
           avatar={member.avatar}
+          color={member.color || '#22c55e'}
+          buddy={buddy}
+          stars={current?.tasks.length ?? 0}
           intensity={intensity}
           onDismiss={dismissParty}
         />
@@ -297,7 +310,7 @@ export function FocusView({
         <FocusMakeItMine
           color={member.color}
           avatar={member.avatar}
-          buddy={normalizeKidBuddy(member.kidBuddy)}
+          buddy={buddy}
           onChange={(patch: { color?: string; avatar?: string; kidBuddy?: KidBuddyId }) => {
             void updateMember(member.id, patch);
           }}
@@ -329,5 +342,39 @@ export function FocusView({
         photoTransition={settings.photoTransition}
       />
     </div>
+  );
+}
+
+const WEATHER_ART: Record<KidWeatherHint, string> = {
+  coat: '🧥',
+  shorts: '🩳',
+  rain: '☔',
+  sun: '☀️',
+};
+
+const WEATHER_TITLE = {
+  coat: 'focus.coatDay',
+  shorts: 'focus.shortsDay',
+  rain: 'focus.rainDay',
+  sun: 'focus.sunDay',
+} as const;
+
+const WEATHER_COPY = {
+  coat: 'focus.coatHint',
+  shorts: 'focus.shortsHint',
+  rain: 'focus.rainHint',
+  sun: 'focus.sunHint',
+} as const;
+
+function WeatherCard({ hint }: { hint: KidWeatherHint }) {
+  const { t } = useTranslation();
+  return (
+    <aside className={`focus-weather focus-weather--${hint}`}>
+      <span className="focus-weather-art" aria-hidden="true">{WEATHER_ART[hint]}</span>
+      <span className="focus-weather-copy">
+        <strong>{t(WEATHER_TITLE[hint])}</strong>
+        <span>{t(WEATHER_COPY[hint])}</span>
+      </span>
+    </aside>
   );
 }
