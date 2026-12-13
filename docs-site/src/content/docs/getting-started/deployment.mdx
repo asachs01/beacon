@@ -48,7 +48,7 @@ From Beacon **1.54.0**, a device that opens Beacon directly on its port pairs on
 
 This needs Beacon **1.50.1** or later. **Changed in 1.50.1.**
 
-Create a long-lived access token in Home Assistant first. Open your profile (your name at the bottom of the sidebar), scroll to **Long-Lived Access Tokens**, choose **Create Token**, name it Beacon, and copy the value. Home Assistant shows the token only once. Pass that value as `HA_TOKEN`. Do not set `SUPERVISOR_TOKEN` on a standalone container. That variable is injected by the Supervisor and selects add-on mode.
+Create a long-lived access token in Home Assistant first. Open your profile (your name at the bottom of the sidebar), open the **Security** tab, scroll to **Long-Lived Access Tokens**, choose **Create Token**, name it Beacon, and copy the value. Home Assistant shows the token only once. Pass that value as `HA_TOKEN`. Do not set `SUPERVISOR_TOKEN` on a standalone container. That variable is injected by the Supervisor and selects add-on mode.
 
 The [Home sensors](/docs/features/home-sensors/) card (Beacon **1.53.0** or later) uses this token through the server's `/beacon-ws/ha` proxy. From **1.53.1**, that socket streams only the entities picked in Settings. Beacon also only passes along the Home Assistant calls its own screens use. See [Home Assistant calls Beacon allows](/docs/reference/ha-calls/).
 
@@ -327,7 +327,7 @@ You can run Beacon on multiple displays simultaneously. Each display:
 
 1. Check Docker logs: `docker logs beacon`
 2. Confirm the log says `Mode: standalone` and `Home Assistant token: available`. The log never prints the token.
-3. `HA_TOKEN` must be a current long-lived access token (Profile → Long-Lived Access Tokens). `HA_URL` must be reachable from the container (try `docker exec beacon wget -qO- "$HA_URL/api/"`).
+3. `HA_TOKEN` must be a current long-lived access token (Profile → Security → Long-Lived Access Tokens). `HA_URL` must be reachable from the container (try `docker exec beacon wget -qO- "$HA_URL/api/"`).
 
 Missing `HA_URL` or `HA_TOKEN` does not stop the container. See the next section.
 

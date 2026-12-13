@@ -18,6 +18,10 @@ const docs = defineCollection({
         }),
       )
       .optional(),
+    // Or name an H2 section of the page, such as "Quick answers": every H3
+    // question under it, with its visible answer as plain text, becomes
+    // FAQPage JSON-LD. The page text is then the only copy to keep up to date.
+    faqSection: z.string().optional(),
   }),
 });
 
