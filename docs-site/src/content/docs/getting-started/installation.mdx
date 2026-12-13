@@ -146,7 +146,7 @@ docker run -d \
 ```
 
 Replace:
-- `YOUR_HA_LONG_LIVED_TOKEN` with a long-lived access token from Home Assistant (create one at **Profile > Long-Lived Access Tokens**)
+- `YOUR_HA_LONG_LIVED_TOKEN` with a long-lived access token from Home Assistant (create one at **Profile > Security > Long-Lived Access Tokens**)
 - `YOUR_HA_IP` with your Home Assistant IP address or hostname
 
 Use your Home Assistant port. New HA OS installs from 2026.8 default to port 80 (existing installs keep their port; Container stays on 8123), so if `:8123` doesn't connect, try the address without it.
@@ -155,7 +155,7 @@ Use your Home Assistant port. New HA OS installs from 2026.8 default to port 80 
 
 ### Step 2: Create a long-lived access token
 
-1. In Home Assistant, click your profile icon (bottom left)
+1. In Home Assistant, click your profile icon (bottom left) and open the **Security** tab
 2. Scroll to the bottom to **Long-Lived Access Tokens**
 3. Click **Create Token**
 4. Name it "Beacon"

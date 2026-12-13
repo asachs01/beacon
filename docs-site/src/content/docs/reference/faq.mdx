@@ -1,24 +1,8 @@
 ---
 title: "FAQ"
-description: "Answers to common questions about Beacon: cost, Beacon vs Skylight Calendar, which tablets work, offline use, privacy, updates, features and troubleshooting."
+description: "Answers to common questions about Beacon: cost, Beacon vs Skylight Calendar, which tablets work, offline use, where your data lives, updates, features and troubleshooting."
 order: 3
-faq:
-  - question: "What is Beacon?"
-    answer: "Beacon is a free, open-source family command center for a wall-mounted tablet or spare screen. It shows your shared calendar, chores, today's meals, lists, photos and weather, and runs on your own network as a Home Assistant add-on or a Docker container."
-  - question: "How much does Beacon cost?"
-    answer: "Nothing. Beacon is free and MIT-licensed, with no subscription, premium tier or account. Your only costs are a display (a tablet you already own works) and whatever runs Home Assistant or Docker."
-  - question: "How is Beacon different from Skylight Calendar?"
-    answer: "Skylight Calendar comes on its own screen that you buy, and meal planning, photos and some other features need Calendar Plus (about $79 a year). Beacon runs on any tablet's browser, keeps your data on your network, and has no paid tier. The trade-off is that you set it up yourself."
-  - question: "Which tablets work?"
-    answer: "Any tablet or screen with a modern web browser. Popular picks are an Amazon Fire HD, a Samsung Galaxy Tab or a Lenovo Tab, usually with Fully Kiosk Browser on Android. An old monitor with a Raspberry Pi works too."
-  - question: "Does Beacon work offline?"
-    answer: "Mostly. Beacon runs entirely on your local network and never needs its own cloud service. The display keeps a local copy of its data, and the built-in fonts and themes need no internet. Anything that comes from the internet still needs it: Google Calendar sync and weather reach you through Home Assistant, and Google Fonts are downloaded when you pick one."
-  - question: "Is my family's data private?"
-    answer: "Yes. Beacon talks only to your Home Assistant instance and its own server on your network. There's no telemetry, analytics or Beacon account. From Beacon 1.54.3, a device that hasn't paired can read only your family name, theme and auto dark mode setting, never tokens or your family's data."
-  - question: "Is it safe to expose Beacon to the internet?"
-    answer: "No. Before Beacon 1.54.0, anyone who could reach Beacon's port could use its Home Assistant access (see the security advisory GHSA-rj98-fx8p-896h). Update to 1.54.3 or later and pair your devices. Even unpaired, a device that reaches the port can read the small setup file the pairing screen loads. From Beacon 1.54.3 that's only your family name, the theme and whether auto dark mode is on; earlier versions also included Beacon's Home Assistant address (standalone and Docker installs) and a few more display settings. It can't read tokens or your family's data. Even then, keep Beacon's port on your trusted home network (your LAN) and never forward it to the internet. For remote access, use the add-on's ingress panel (behind Home Assistant login), Home Assistant's own remote access, a VPN, or a reverse proxy that requires authentication."
-  - question: "How do I update Beacon?"
-    answer: "On the add-on, go to Settings → Add-ons → Beacon and click Update. For Docker, rolling back, and fixing a failed update, see the Updating and Troubleshooting docs page."
+faqSection: "Quick answers"
 ---
 
 # Frequently Asked Questions
@@ -37,7 +21,7 @@ Beacon is a free, open-source family command center for a wall-mounted tablet or
 
 ### How is Beacon different from Skylight Calendar?
 
-Skylight Calendar comes on its own screen that you buy, and meal planning, photos and some other features need Calendar Plus (about $79 a year). Beacon runs on any tablet's browser, keeps your data on your network, and has no paid tier. The trade-off is that you set it up yourself. See [Beacon vs Skylight Calendar](/docs/getting-started/skylight-alternative/).
+Skylight Calendar comes on its own screen that you buy, and photos, meal planning and some other features need a Calendar Plus subscription ($79 a year). Beacon runs in any tablet's browser, stores its data on your own Home Assistant server or Docker host, and has no paid tier. The trade-off is that you set it up yourself. See [Beacon vs Skylight Calendar](/docs/getting-started/skylight-alternative/).
 
 ### Which tablets work?
 
@@ -47,17 +31,13 @@ Skylight Calendar comes on its own screen that you buy, and meal planning, photo
 
 **Mostly.** Beacon runs entirely on your local network and never needs its own cloud service. The display keeps a local copy of its data, and the built-in fonts and themes need no internet. Anything that comes from the internet still needs it: Google Calendar sync and weather reach you through Home Assistant, and Google Fonts are downloaded when you pick one.
 
-### Is my family's data private?
+### Where does my family's data live?
 
-**Yes.** Beacon talks only to your Home Assistant instance and its own server on your network. There's no telemetry, analytics or Beacon account. From Beacon 1.54.3, a device that hasn't paired can read only your family name, theme and auto dark mode setting, never tokens or your family's data. See [Does Beacon send my data anywhere?](#does-beacon-send-my-data-anywhere). For keeping Beacon's port on your LAN, see [Is it safe to expose Beacon to the internet?](#is-it-safe-to-expose-beacon-to-the-internet).
+**On your own server.** Beacon runs on your Home Assistant server or Docker host and keeps family members, chores, settings and meal plans in its `/data` folder there, with a copy in each display's browser. There's no Beacon account or cloud service, and no telemetry or analytics. Beacon talks only to your Home Assistant instance and its own server on your network. From Beacon 1.54.3, a device that hasn't paired can read only your family name, theme and auto dark mode setting, never tokens or your family's data. For Magic Import, the one exception, see [Does Beacon send my data anywhere?](#does-beacon-send-my-data-anywhere). For keeping Beacon's port on your LAN, see [Should I expose Beacon to the internet?](#should-i-expose-beacon-to-the-internet).
 
-### Is it safe to expose Beacon to the internet?
+### Should I expose Beacon to the internet?
 
-**No.**
-
-:::caution
-Before Beacon 1.54.0, anyone who could reach Beacon's port could use its Home Assistant access (see the [security advisory](https://github.com/asachs01/beacon/security/advisories/GHSA-rj98-fx8p-896h)). Update to **1.54.3** or later and [pair your devices](/docs/getting-started/pairing/). Even unpaired, a device that reaches the port can read the small setup file the pairing screen loads. From Beacon 1.54.3 that's only your family name, the theme and whether auto dark mode is on; earlier versions also included Beacon's Home Assistant address (standalone and Docker installs) and a few more display settings. It can't read tokens or your family's data. Even then, keep Beacon's port on your trusted home network (your LAN) and never forward it to the internet or expose it beyond your LAN. In the add-on, use the Home Assistant sidebar panel (ingress) where you can; it sits behind your Home Assistant login. If you need remote access, use the add-on's ingress panel, Home Assistant's own remote access, a VPN, or a reverse proxy that requires authentication.
-:::
+**No.** Before Beacon 1.54.0, anyone who could reach Beacon's port could use its Home Assistant access (see the [security advisory](https://github.com/asachs01/beacon/security/advisories/GHSA-rj98-fx8p-896h)). Update to **1.54.3** or later and [pair your devices](/docs/getting-started/pairing/). Even unpaired, a device that reaches the port can read the small setup file the pairing screen loads. From Beacon 1.54.3 that's only your family name, the theme and whether auto dark mode is on; earlier versions also included Beacon's Home Assistant address (standalone and Docker installs) and a few more display settings. It can't read tokens or your family's data. Even then, keep Beacon's port on your trusted home network (your LAN) and never forward it to the internet or expose it beyond your LAN. In the add-on, use the Home Assistant sidebar panel (ingress) where you can; it sits behind your Home Assistant login. If you need remote access, use the add-on's ingress panel, Home Assistant's own remote access, a VPN, or a reverse proxy that requires authentication.
 
 From Beacon **1.54.0**, a device that opens Beacon directly on its port pairs once first. See [Pairing a device](/docs/getting-started/pairing/).
 
@@ -81,7 +61,7 @@ Beacon also works with **any calendar source** Home Assistant supports, includin
 
 ### Can Beacon add events from a text or email I paste in?
 
-**Yes.** Pasted text needs Beacon **1.47.0** or later. Photos and PDFs need Beacon **1.49.0** or later, and Home Assistant **2025.8** or newer. Open **Import** on the dashboard or calendar, paste the text or add one photo or PDF, review the drafts, and approve them with a family PIN when one is set. Skylight Calendar's Calendar Plus Magic Import can also take forwarded emails; Beacon still does not, so that gap is not fully closed. What sets Beacon's apart is that it is free, approved with the family PIN, and pasted text (and text PDFs) can use a local parser. The paste and review screens name the Home Assistant conversation agent or AI Task entity and its entity id, and label it local, cloud, or may be cloud. Pasted text is processed by your Home Assistant conversation agent, or a local parser. Photos and scanned PDFs are processed by your Home Assistant AI Task entity. A cloud AI Task entity sends the file to that provider. **Settings → Display → Magic Import: use Home Assistant conversation agent** is on by default; turning it off forces the local parser and turns photo and scan import off. **Magic Import: AI Task entity for photos** is empty until you pick an `ai_task` entity. Beacon itself sends the text nowhere, and sends the file nowhere else. See [Magic Import](/docs/features/magic-import/).
+**Yes.** Pasted text needs Beacon **1.47.0** or later. Photos and PDFs need Beacon **1.49.0** or later, and Home Assistant **2025.8** or newer. Open **Import** on the dashboard or calendar, paste the text or add one photo or PDF, review the drafts, and approve them with a family PIN when one is set. Skylight Calendar's Calendar Plus Magic Import can also take forwarded emails; Beacon still does not, so that gap is not fully closed. Beacon's import is free, approved with the family PIN, and pasted text (and text PDFs) can use a local parser. The paste and review screens name the Home Assistant conversation agent or AI Task entity and its entity id, and label it local, cloud, or may be cloud. Pasted text is processed by your Home Assistant conversation agent, or a local parser. Photos and scanned PDFs are processed by your Home Assistant AI Task entity. A cloud AI Task entity sends the file to that provider. **Settings → Display → Magic Import: use Home Assistant conversation agent** is on by default; turning it off forces the local parser and turns photo and scan import off. **Magic Import: AI Task entity for photos** is empty until you pick an `ai_task` entity. Beacon itself sends the text nowhere, and sends the file nowhere else. See [Magic Import](/docs/features/magic-import/).
 
 ### Does Beacon send my data anywhere?
 
@@ -253,7 +233,7 @@ The sidebar stays up for about 15 seconds after the last tap, click, or key pres
 1. **Find the direct URL**: In HA, click "Open Web UI" on the Beacon add-on page, or use the direct ingress URL (typically `http://YOUR_HA_IP:8123/api/hassio_ingress/<addon-token>`)
 2. **For Android tablets**: Use [Fully Kiosk Browser](/docs/getting-started/installation/#mounting-and-displaying-on-a-tablet) with "Hide Navigation Bar" and "Hide Status Bar" enabled
 3. **For desktop/Pi kiosk**: Launch Chrome/Chromium with `--kiosk` flag pointed at the Beacon URL
-4. **For standalone Docker**: On your trusted home network, use the container's URL (e.g., `http://YOUR_DOCKER_HOST:3000`). Do not forward that port to the internet. See [Is it safe to expose Beacon to the internet?](#is-it-safe-to-expose-beacon-to-the-internet).
+4. **For standalone Docker**: On your trusted home network, use the container's URL (e.g., `http://YOUR_DOCKER_HOST:3000`). Do not forward that port to the internet. See [Should I expose Beacon to the internet?](#should-i-expose-beacon-to-the-internet).
 
 See the [Installation guide](/docs/getting-started/installation/#mounting-and-displaying-on-a-tablet) for detailed kiosk setup instructions.
 
