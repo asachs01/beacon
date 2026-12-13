@@ -13,7 +13,9 @@ if ! diff -r src/ beacon/src/ --brief; then
   echo ""
   echo "After ANY source change, you must sync with:"
   echo "  rsync -av --delete src/ beacon/src/"
-  echo "  cp Dockerfile run.sh CHANGELOG.md beacon/"
+  echo "  rsync -av --delete lib/ beacon/lib/"
+  echo "  rsync -av --delete claude-plugin/ beacon/claude-plugin/"
+  echo "  cp Dockerfile run.sh CHANGELOG.md server.js mcp-server.cjs beacon/"
   echo ""
   echo "See CLAUDE.md for details on the dual-directory structure."
   exit 1
