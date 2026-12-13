@@ -1,0 +1,35 @@
+---
+title: "For AI agents"
+description: "How to read Beacon's docs as Markdown: llms.txt, per-page .md URLs, and Accept: text/markdown."
+order: 1.5
+---
+
+# For AI agents
+
+Beacon publishes every docs page as Markdown so an agent can read it without the site navigation.
+
+## llms.txt
+
+[llms.txt](/llms.txt) is a short index. Each link is the Markdown file for one page. The same index is also at [/docs/llms.txt](/docs/llms.txt). Both URLs return the same file with status 200.
+
+## llms-full.txt
+
+[llms-full.txt](/llms-full.txt) is those pages in one file, generated from the same Markdown as the per-page files. The same file is at [/docs/llms-full.txt](/docs/llms-full.txt), again with status 200.
+
+## Markdown URLs
+
+Drop the trailing slash on a page and add `.md`. This page is [/docs/reference/for-ai-agents.md](/docs/reference/for-ai-agents.md). The home page is [/index.md](/index.md). The docs index is [/docs.md](/docs.md).
+
+Each HTML page includes `<link rel="alternate" type="text/markdown">` pointing at that file. The response also sends a `Link` header with the same URL.
+
+## Accept: text/markdown
+
+Request the HTML URL with `Accept: text/markdown` when that type is preferred over `text/html`. The response body is the Markdown file, with `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept`. A browser `Accept` header still gets HTML.
+
+Fetching the `.md` URL directly also returns Markdown.
+
+## Beacon's MCP server
+
+These docs URLs are public. They do not control a family's Beacon. To call lists, the calendar, chores, and meal plans on a Beacon the family runs, use the [MCP server](/docs/reference/ai-integration/).
+
+To walk a family through installing Beacon, see [Install Beacon with an AI assistant](/docs/getting-started/install-with-ai-assistant/).

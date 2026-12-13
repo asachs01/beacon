@@ -100,6 +100,10 @@ jobs:
         working-directory: docs-site
         run: npm ci
 
+      - name: Test docs markdown negotiation
+        working-directory: docs-site
+        run: npm test
+
       - name: Build docs
         working-directory: docs-site
         run: npm run build
@@ -110,6 +114,12 @@ jobs:
       - name: Check docs site URLs match SITE_URL
         working-directory: docs-site
         run: npm run check:urls
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Check every docs page has a markdown twin
+        working-directory: docs-site
+        run: npm run check:markdown
         env:
           SITE_URL: ${{ vars.SITE_URL }}
 

@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '@/layouts/DocsLayout.astro';
+import { docsHub } from '@/lib/docs-hub.mjs';
 import { getDocsSections } from '@/lib/docs-sections';
 
 // Built from the docs content collection, so a new page shows up here as
@@ -9,17 +10,13 @@ const sections = await getDocsSections();
 ---
 
 <DocsLayout
-  title="Beacon documentation"
-  description="Every Beacon docs page in one place: getting started, guides, features, customization and reference."
+  title={docsHub.title}
+  description={docsHub.description}
   editPath="docs-site/src/pages/docs/index.astro"
 >
-  <h1>Beacon documentation</h1>
+  <h1>{docsHub.title}</h1>
   <p>
-    Beacon is a free, open-source family command center you host yourself, as a Home Assistant
-    add-on, in Docker, or as an iOS or Android app. It can stand in for a Skylight Calendar on a
-    wall tablet. New here? Start with
-    <a href="/docs/getting-started/welcome/">Welcome</a>, then
-    <a href="/docs/getting-started/installation/">Installation</a>.
+    {docsHub.before}<a href={docsHub.welcomeHref}>{docsHub.welcomeLabel}</a>{docsHub.mid}<a href={docsHub.installHref}>{docsHub.installLabel}</a>{docsHub.after}
   </p>
 
   {sections.map((section) => (

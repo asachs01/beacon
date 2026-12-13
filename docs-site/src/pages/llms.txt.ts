@@ -1,9 +1,9 @@
-import type { APIRoute } from "astro";
-import { renderLlms } from "../lib/llms";
+import type { APIRoute } from 'astro';
+import { renderLlms } from '../lib/render-agent-pages';
 
 export const prerender = true;
 
-export const GET: APIRoute = () =>
-  new Response(renderLlms("llms.txt"), {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
+export const GET: APIRoute = async () =>
+  new Response(await renderLlms('llms.txt'), {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });
