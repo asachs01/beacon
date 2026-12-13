@@ -1,5 +1,6 @@
 ---
 import { absoluteUrl } from "../../site.config.mjs";
+import { markdownPathForPathname } from "../lib/markdown-paths.mjs";
 
 interface Props {
   title: string;
@@ -26,12 +27,15 @@ const siteName = "Beacon Docs";
 const fullTitle = `${title} | ${siteName}`;
 
 const ogImageURL = /^https?:\/\//i.test(ogImage) ? ogImage : absoluteUrl(ogImage);
+const markdownPath = noindex ? null : markdownPathForPathname(Astro.url.pathname);
+const markdownURL = markdownPath ? absoluteUrl(markdownPath) : null;
 ---
 
 <title>{fullTitle}</title>
 <meta name="title" content={fullTitle} />
 <meta name="description" content={description} />
 <link rel="canonical" href={canonicalURL} />
+{markdownURL && <link rel="alternate" type="text/markdown" href={markdownURL} />}
 {noindex && <meta name="robots" content="noindex" />}
 
 <meta property="og:type" content={ogType} />

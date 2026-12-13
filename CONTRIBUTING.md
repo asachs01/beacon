@@ -49,9 +49,9 @@ To switch domains:
 1. Set `SITE_URL` to the new origin with no trailing slash, for example `https://docs.example.org`.
 2. Set the same value as a GitHub repository variable named `SITE_URL` (Settings → Secrets and variables → Actions → Variables). The docs are built and published to Cloudflare Pages by `.github/workflows/deploy-docs-cloudflare.yml`, which passes that variable into the build. Leave it empty to keep the default.
 3. When the new domain is permanent, change `DEFAULT_SITE_URL` in `docs-site/site.config.mjs`. That is the only line in the docs site that should contain the host.
-4. Keep the wording in `docs-site/llms/*.txt` and write docs links with the `__SITE_URL__` token. The build substitutes `SITE_URL`. Do not paste the host into those files.
+4. Keep the product summary in `docs-site/llms/preamble.txt` and the getting-help links in `docs-site/llms/footer.txt`. Write docs links with the `__SITE_URL__` token. The build substitutes `SITE_URL` and appends a page index generated from the content collection. Do not paste the host into those files, and do not hand-maintain the page list.
 
-From `docs-site/`, run `npm run build` and then `npm run check:urls` with the same `SITE_URL` the build used. The check fails if canonical links, `og:url`, `og:image`, sitemap entries, `robots.txt`, JSON-LD site URLs, or the llms files disagree with it.
+From `docs-site/`, run `npm test`, then `npm run build`, then `npm run check:urls` and `npm run check:markdown` with the same `SITE_URL` the build used. The URL check fails if canonical links, `og:url`, `og:image`, sitemap entries, `robots.txt`, JSON-LD site URLs, or the llms files disagree with it. The markdown check fails if a page has no `.md` twin or is missing from `llms.txt`.
 
 ## Code Style
 
