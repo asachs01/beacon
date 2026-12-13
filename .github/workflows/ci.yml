@@ -26,6 +26,7 @@ jobs:
         run: |
           node scripts/check-addon-manifests.mjs
           node scripts/check-release-image-order.mjs
+          node scripts/write-android-version-json.mjs --self-test
 
       - name: Type check
         run: npx tsc --noEmit

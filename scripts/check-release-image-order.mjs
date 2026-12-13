@@ -64,6 +64,17 @@ requireIncludes('scripts/publish-addon-image.sh', publish, [
 requireIncludes('.github/workflows/release.yml', releaseWorkflow, [
   'docker/login-action@v3',
   'npx semantic-release',
+  'apk_name="beacon-${tag}.apk"',
+  '"$aapt" dump badging',
+  'scripts/write-android-version-json.mjs',
+  '--apk-url "$apk_url"',
+  'apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${apk_name}"',
+  'cp "$out/$apk_name" "$out/beacon.apk"',
+  '"$out/$apk_name" \\',
+  '"$out/${apk_name}.sha256"',
+  '"$out/beacon.apk"',
+  '"$out/version.json"',
+  '--expect-version-code "$EXPECT_VERSION_CODE"',
 ]);
 if (/uses:\s*\.\/\.github\/workflows\/build-addon\.yml/.test(releaseWorkflow)) {
   console.error('release.yml must not call build-addon.yml after semantic-release; prepareCmd publishes the image first');
