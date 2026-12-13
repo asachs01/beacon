@@ -76,6 +76,35 @@ requireIncludes('.github/workflows/release.yml', releaseWorkflow, [
   '"$out/version.json"',
   '--expect-version-code "$EXPECT_VERSION_CODE"',
 ]);
+
+// The sideload APK is uploaded before aapt. beacon.apk and version.json
+// are a second upload. A badging failure must not be in the same upload
+// as beacon-<tag>.apk.
+const versionedUpload = releaseWorkflow.indexOf(
+  [
+    'gh release upload "$tag" \\',
+    '            "$out/$apk_name" \\',
+    '            "$out/${apk_name}.sha256" \\',
+    '            --repo "$GITHUB_REPOSITORY" \\',
+    '            --clobber',
+  ].join('\n'),
+);
+const badging = releaseWorkflow.indexOf('"$aapt" dump badging');
+const stableUpload = releaseWorkflow.indexOf(
+  [
+    'gh release upload "$tag" \\',
+    '            "$out/beacon.apk" \\',
+    '            "$out/version.json" \\',
+    '            --repo "$GITHUB_REPOSITORY" \\',
+    '            --clobber',
+  ].join('\n'),
+);
+if (versionedUpload < 0 || badging < 0 || stableUpload < 0 || !(versionedUpload < badging && badging < stableUpload)) {
+  console.error(
+    'release.yml must upload beacon-<tag>.apk before aapt dump badging, then upload beacon.apk and version.json',
+  );
+  process.exit(1);
+}
 if (/uses:\s*\.\/\.github\/workflows\/build-addon\.yml/.test(releaseWorkflow)) {
   console.error('release.yml must not call build-addon.yml after semantic-release; prepareCmd publishes the image first');
   process.exit(1);
