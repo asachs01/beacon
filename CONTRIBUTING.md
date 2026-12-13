@@ -21,6 +21,10 @@ Have an idea that would make Beacon better for your family? [Start a discussion 
 5. **Commit** with a clear message (see commit conventions below)
 6. **Push** to your fork and open a **Pull Request**
 
+### Using a coding agent?
+
+If you work with a coding agent such as Codex, Cursor or Claude Code, point it at [AGENTS.md](AGENTS.md). It lists the real build, test and sync commands and links to [CLAUDE.md](CLAUDE.md), the engineering guide.
+
 ## Development Setup
 
 ```bash
@@ -100,10 +104,13 @@ Prefixes:
 - `feat:` -- A new feature
 - `fix:` -- A bug fix
 - `docs:` -- Documentation changes
+- `ci:` -- CI and workflow changes only
 - `chore:` -- Maintenance (dependencies, build config, etc.)
 - `refactor:` -- Code changes that don't add features or fix bugs
 - `style:` -- Formatting, missing semicolons, etc.
 - `test:` -- Adding or updating tests
+
+Releases are automatic. semantic-release reads the commits merged to `main` with its default rules: `feat:` cuts a minor release, `fix:` and `perf:` cut a patch release, a revert commit cuts a patch release, and a `BREAKING CHANGE:` footer cuts a major release. `docs:`, `ci:`, `chore:`, `refactor:`, `style:` and `test:` don't cut a release on their own. A squash merge can use the PR title as the commit message, so give the PR title one of these prefixes too.
 
 ## Issue and PR Templates
 
