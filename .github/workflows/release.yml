@@ -131,6 +131,15 @@ jobs:
   # trigger a separate release workflow. Build the signed APK in this same
   # run and attach it to the release that job just created.
   #
+  # The versioned asset beacon-<tag>.apk (and its .sha256) is uploaded
+  # right after the signature check, before aapt or version.json. A later
+  # failure while publishing beacon.apk and version.json leaves that
+  # versioned APK on the release and still fails this job. version.json's
+  # versionCode, versionName, and minSdk are read from `aapt dump badging`
+  # on that APK (Gradle inputs are only a cross-check). This job checks out
+  # the release tag, so scripts/write-android-version-json.mjs has to be in
+  # the tagged commit.
+  #
   # Forks (and any repo that has not configured signing) do not have the
   # four secrets. This job then emits a notice and succeeds without building,
   # so a release is not failed by a missing keystore.
@@ -289,7 +298,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Verify signature, checksum, and upload
+      - name: Verify signature and upload versioned APK
         if: steps.signing.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -335,18 +344,89 @@ jobs:
               ;;
           esac
           rm -f "$RUNNER_TEMP/release.p12"
+          # The sideload APK goes up before aapt or version.json. A failure
+          # in the next step must not take this asset with it.
           gh release upload "$tag" \
             "$out/$apk_name" \
             "$out/${apk_name}.sha256" \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
-            --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
+          names="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}')"
+          echo "$names"
+          for required in "$apk_name" "${apk_name}.sha256"; do
+            if ! grep -F -q "\"${required}\"" <<< "$names"; then
+              echo "Release $tag is missing asset ${required}"
+              exit 1
+            fi
+          done
+
+      - name: Write version.json and upload stable assets
+        if: steps.signing.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          EXPECT_VERSION_NAME: ${{ steps.version.outputs.version }}
+          EXPECT_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          out="$RUNNER_TEMP/apk-out"
+          apk_name="beacon-${tag}.apk"
+          if [ ! -f "$out/$apk_name" ]; then
+            echo "Versioned APK not found at $out/$apk_name"
+            exit 1
+          fi
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          # versionCode / versionName / minSdk come from the APK. The Gradle
+          # inputs passed as --expect-* are a cross-check, not a second formula.
+          aapt="$(find "$sdk/build-tools" -type f -name aapt | sort | tail -1)"
+          if [ -z "$aapt" ]; then
+            aapt="$(find "$sdk/build-tools" -type f -name aapt2 | sort | tail -1)"
+          fi
+          if [ -z "$aapt" ]; then
+            echo "aapt not found under $sdk/build-tools"
+            exit 1
+          fi
+          "$aapt" dump badging "$out/$apk_name" > "$out/badging.txt"
+          sha256="$(awk 'NR==1 { print $1 }' "$out/${apk_name}.sha256")"
+          apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${apk_name}"
+          released_at="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json publishedAt --jq .publishedAt)"
+          if [ -z "$released_at" ]; then
+            echo "Release $tag has no publishedAt"
+            exit 1
+          fi
+          node scripts/write-android-version-json.mjs \
+            --badging "$out/badging.txt" \
+            --sha256 "$sha256" \
+            --apk-url "$apk_url" \
+            --released-at "$released_at" \
+            --expect-version-code "$EXPECT_VERSION_CODE" \
+            --expect-version-name "$EXPECT_VERSION_NAME" \
+            --out "$out/version.json"
+          echo "version.json:"
+          cat "$out/version.json"
+          cp "$out/$apk_name" "$out/beacon.apk"
+          cmp -s "$out/$apk_name" "$out/beacon.apk"
+          gh release upload "$tag" \
+            "$out/beacon.apk" \
+            "$out/version.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+          names="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}')"
+          echo "$names"
+          for required in "$apk_name" "${apk_name}.sha256" beacon.apk version.json; do
+            if ! grep -F -q "\"${required}\"" <<< "$names"; then
+              echo "Release $tag is missing asset ${required}"
+              exit 1
+            fi
+          done
 
   # Signed AAB for Google Play. This job is separate so a bundle or Play
-  # failure is only a red check here. android-apk is unchanged and has
-  # already uploaded the APK. docs-screenshots needs release only, and
-  # nothing needs android-aab.
+  # failure is only a red check here. It runs only after android-apk
+  # succeeds, including the stable-asset upload. A badging or version.json
+  # failure leaves android-apk red after the versioned APK is already on
+  # the release, and this job does not run. docs-screenshots needs release
+  # only, and nothing needs android-aab.
   #
   # Same keystore skip as the APK job: missing signing secrets succeed
   # with a notice. PLAY_SERVICE_ACCOUNT_JSON is optional and is never
