@@ -1,3 +1,10 @@
+# [1.67.0](https://github.com/asachs01/beacon/compare/v1.66.0...v1.67.0) (2026-12-16)
+
+
+### Features
+
+* **app:** load the wall-tablet UI from the paired Beacon server ([#288](https://github.com/asachs01/beacon/issues/288)) ([0f8299c](https://github.com/asachs01/beacon/commit/0f8299c05db0b7e3af6eed85ffdd7da70f0230fd))
+
 # [1.66.0](https://github.com/asachs01/beacon/compare/v1.65.4...v1.66.0) (2026-12-16)
 
 
