@@ -41,7 +41,8 @@ COPY custom_sentences/ /app/custom_sentences/
 COPY custom_intents/ /app/custom_intents/
 RUN chmod a+x /etc/services.d/beacon/run
 
-EXPOSE 3000
+# 3000 stays HTTP (ingress and the health check). 3443 is HTTPS when ssl is on.
+EXPOSE 3000 3443
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO /dev/null http://localhost:3000/ || exit 1

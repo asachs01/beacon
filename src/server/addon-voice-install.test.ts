@@ -66,7 +66,11 @@ describe('voice sentences stay out of the Home Assistant config mount', () => {
   it('does not map homeassistant_config', () => {
     const text = readFileSync(join(packageRoot, 'beacon/config.yaml'), 'utf8');
     expect(text).not.toMatch(/homeassistant_config/);
-    expect(text).not.toMatch(/^map:\s*$/m);
+    // HTTPS reads the certificate directory only. No other mount, so the
+    // add-on still cannot see Home Assistant's config or secrets.yaml.
+    const mapBlock = text.split(/^map:\s*$/m)[1]?.split(/^\S/m)[0] ?? '';
+    const entries = [...mapBlock.matchAll(/^\s+-\s+(\S+)\s*$/gm)].map((match) => match[1]);
+    expect(entries).toEqual(['ssl:ro']);
   });
 
   it('does not copy sentences from run.sh or write secrets.yaml', () => {
