@@ -8,6 +8,9 @@
  *   Anything else is 403 and is not forwarded. Server-internal haRequest calls
  *   are not part of that proxy.
  * - Provides /beacon-data/* for persistent storage (survives rebuilds)
+ * - Keeps port 3000 on plain HTTP. Home Assistant ingress connects with
+ *   HTTP (supervisor/api/ingress.py). When TLS is configured, HTTPS is a
+ *   second listener on 3443.
  */
 
 const http = require('http');
@@ -17,6 +20,7 @@ const fsp = require('fs/promises');
 const path = require('path');
 const WebSocket = require('ws');
 const { describeHaHttpTarget, resolveHaConnection, standaloneConfigError } = require('./lib/ha-connection.cjs');
+const { openListeners } = require('./lib/tls-listen.cjs');
 const { attachHaWsBridge } = require('./lib/ha-ws-bridge.cjs');
 const { createHomeSensorGate } = require('./lib/home-sensor-gate.cjs');
 const { handleHomeSensorEntities } = require('./lib/home-sensor-entities.cjs');
@@ -71,8 +75,8 @@ const { createIntercomHub } = require('./lib/intercom-signaling.cjs');
 const { handleIntercomApi } = require('./lib/intercom-http.cjs');
 const { createMealieService, handleMealieHttp } = require('./lib/mealie.cjs');
 
-// BEACON_PORT is for tests. The add-on keeps listening on 3000.
-const PORT = process.env.BEACON_PORT ? Number(process.env.BEACON_PORT) : 3000;
+// BEACON_PORT (default 3000) and the optional HTTPS port are chosen in
+// lib/tls-listen.cjs. Port 3000 stays HTTP for Home Assistant ingress.
 const DIST = process.env.BEACON_DIST || '/app/dist';
 // Add-on: Supervisor token and http://supervisor/core.
 // Standalone: HA_URL + HA_TOKEN. Overrides still win when set.
@@ -1585,7 +1589,7 @@ function handleVoiceFile(req, res, id) {
   res.end(req.method === 'HEAD' ? undefined : file.body);
 }
 
-const server = http.createServer((req, res) => {
+function handleRequest(req, res) {
   const pathname = (req.url || '/').split('?')[0];
 
   // The Capacitor shell (https://localhost, capacitor://localhost) calls
@@ -1802,7 +1806,7 @@ const server = http.createServer((req, res) => {
   }
 
   serveStatic(req, res);
-});
+}
 
 // /beacon-ws/intercom is Pop In and Call signaling. It requires a paired
 // device session (not an access token, and not ingress alone). SDP and ICE
@@ -1812,7 +1816,7 @@ const server = http.createServer((req, res) => {
 // /api/websocket is a raw pass-through. The server token is not attached
 // there; the browser authenticates itself after auth_required.
 // The HA sockets require a paired session or a verified ingress connection.
-server.on('upgrade', (req, socket, head) => {
+function handleUpgrade(req, socket, head) {
   const pathOnly = (req.url || '').split('?')[0];
   if (pathOnly === '/beacon-ws/intercom') {
     const token = readPresentedToken(req);
@@ -1898,7 +1902,15 @@ server.on('upgrade', (req, socket, head) => {
 
   proxyReq.on('error', () => socket.destroy());
   proxyReq.end();
-});
+}
+
+function listenOrExit(srv, port, onListening) {
+  srv.on('error', (err) => {
+    console.error(`[beacon] failed to listen on port ${port}: ${err.message}`);
+    process.exit(1);
+  });
+  srv.listen(port, onListening);
+}
 
 function startBackgroundJobs() {
   if (process.env.BEACON_DISABLE_JOBS === '1') return;
@@ -1930,6 +1942,12 @@ const privilegeTimer = setInterval(() => {
 }
 
 function startBeaconServer() {
+  const listeners = openListeners(process.env, handleRequest, handleUpgrade);
+  if (listeners.error || !listeners.httpServer) {
+    console.error(listeners.error || '[beacon] HTTP listener was not created.');
+    process.exit(1);
+  }
+  const { httpServer, httpsServer, plan } = listeners;
   warnIfBrowserTokenSet();
   return sessionStore.load().then(async (code) => {
     await popInPolicy.load();
@@ -1946,9 +1964,9 @@ function startBeaconServer() {
       console.warn(`[beacon] kid display style migration failed: ${err.message}`);
     }
     console.log(`Beacon pairing code: ${code}`);
-    server.listen(PORT, () => {
-      const address = server.address();
-      const port = address && typeof address === 'object' ? address.port : PORT;
+    listenOrExit(httpServer, plan.httpPort, () => {
+      const address = httpServer.address();
+      const port = address && typeof address === 'object' ? address.port : plan.httpPort;
       console.log(`Beacon server listening on port ${port}`);
       console.log(`Mode: ${HA_MODE === 'addon' ? 'add-on' : 'standalone'}`);
       console.log(`Home Assistant token: ${HA_ACCESS_TOKEN ? 'available' : 'NOT available'}`);
@@ -1956,8 +1974,16 @@ function startBeaconServer() {
       const configError = standaloneConfigError(haConnection);
       if (configError) console.error(configError);
     });
+    if (httpsServer) {
+      listenOrExit(httpsServer, plan.httpsPort, () => {
+        const address = httpsServer.address();
+        const port = address && typeof address === 'object' ? address.port : plan.httpsPort;
+        console.log(`Beacon HTTPS server listening on port ${port}`);
+        console.log('The HTTP listener stays plain HTTP so Home Assistant ingress keeps working.');
+      });
+    }
     startBackgroundJobs();
-    return server;
+    return httpServer;
   }).catch((err) => {
     console.error(`[beacon] failed to start: ${err.message}`);
     process.exit(1);
