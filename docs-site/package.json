@@ -9,7 +9,9 @@
     "prebuild": "node ../scripts/generate-settings-reference.mjs",
     "build": "astro build",
     "postbuild": "pagefind --site dist",
+    "test": "node --test functions/*.test.js src/lib/*.test.mjs && node ../scripts/check-docs-markdown.mjs --self-test",
     "check:urls": "node ../scripts/check-docs-site-urls.mjs --self-test && node ../scripts/check-docs-site-urls.mjs",
+    "check:markdown": "node ../scripts/check-docs-markdown.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },

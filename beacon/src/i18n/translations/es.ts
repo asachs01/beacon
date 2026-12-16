@@ -515,6 +515,8 @@ export const es: Record<TranslationKey, string> = {
   'settings.display.kioskRevealSublabel': 'Activado de forma predeterminada. En modo kiosco, mantén pulsada la esquina superior durante 2 segundos o tócala 3 veces seguidas para mostrar la barra lateral. Mantén Escape en un teclado. Se oculta de nuevo tras 15 segundos de inactividad. Si hay un PIN familiar, se solicita.',
   'settings.display.voiceButtonLabel': 'Botón de voz',
   'settings.display.voiceButtonSublabel': 'Muestra mantener-para-hablar en la pared. Activado por defecto en el complemento de Home Assistant. El micrófono necesita HTTPS o localhost; el ingress por HTTPS funciona, y un kiosco en HTTP simple deja solo el texto.',
+  'settings.display.assistButtonLabel': 'Botón de Assist',
+  'settings.display.assistButtonSublabel': 'Muestra un botón para escribir comandos para Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Importación mágica',
   'settings.display.magicImportSublabel': 'Muestra Importar en el panel y el calendario. Activado por defecto en el complemento de Home Assistant. El texto se procesa con tu agente de conversación de Home Assistant o con un analizador local.',
   'settings.display.magicImportHaAgentLabel': 'Importación mágica: usar el agente de conversación de Home Assistant',

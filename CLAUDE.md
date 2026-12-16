@@ -18,8 +18,10 @@ After ANY source change, sync the add-on copy:
 rsync -av --delete src/ beacon/src/
 rsync -av --delete lib/ beacon/lib/
 rsync -av --delete claude-plugin/ beacon/claude-plugin/
-cp Dockerfile run.sh CHANGELOG.md mcp-server.cjs beacon/
+cp Dockerfile run.sh CHANGELOG.md server.js mcp-server.cjs beacon/
 ```
+
+If you add or bump a runtime dependency (or a build devDependency the Dockerfile uses) in root `package.json`, make the same change in `beacon/package.json` with the identical version specifier and run `npm install` inside `beacon/`. `scripts/check-beacon-sync.sh` (run in CI) fails on any mismatch; only `@capacitor/android` and `@capacitor/ios` are root-only.
 
 Root `claude-plugin/` is the only source of the plugin skills and slash commands. The MCP server reads that directory at runtime (the copy next to `mcp-server.cjs`). Do not copy the markdown into `src/`. The add-on image build context is `beacon/`, so `beacon/claude-plugin/` is the mirror that `Dockerfile` `COPY`s into the image. A new `claude-plugin/skills/<name>/SKILL.md` is served on the next `resources/list` with no server code change; it ships in the image once this mirror is synced and the image is rebuilt.
 

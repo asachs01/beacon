@@ -11,12 +11,18 @@
 //    those deep links and any cached search results.
 // 4. /404, /404/ and /404.html serve the custom 404 page with a 404 status
 //    instead of a 200 or a 308 bounce.
+// 5. HTML pages that have a Markdown twin negotiate on Accept. When
+//    text/markdown is preferred over text/html, the .md file is returned
+//    with Vary: Accept. Browsers still get HTML. Direct .md URLs are
+//    always Markdown. Redirects above are not rewritten.
 //
 // Pages only picks up functions/ when the deploy runs from docs-site/ (see
 // deploy-docs-cloudflare.yml). The host comes from site.config.mjs so the
 // host is only defined in one place.
 import { SITE_URL } from '../site.config.mjs';
 import { DOCS_REDIRECTS, DOCS_SECTIONS } from '../redirects.config.mjs';
+import { markdownLinkHeader, markdownPathForPathname } from '../src/lib/markdown-paths.mjs';
+import { appendVary, prefersMarkdown } from '../src/lib/negotiate.mjs';
 
 const apex = new URL(SITE_URL);
 const SECTIONS = new Set(DOCS_SECTIONS);
@@ -67,5 +73,64 @@ export async function onRequest(context) {
     return new Response(page.body, { status: 404, headers });
   }
 
-  return context.next();
+  return negotiateMarkdown(context, url);
+}
+
+const MARKDOWN_TYPE = 'text/markdown; charset=utf-8';
+
+function isHtmlResponse(response) {
+  if (!response || !response.ok) return false;
+  const type = response.headers.get('content-type') || '';
+  return type.includes('text/html');
+}
+
+/**
+ * HTML pages with a Markdown twin negotiate on Accept.
+ * Direct `.md` fetches are always Markdown. Redirects and the 404 handler
+ * run before this and are left unchanged.
+ */
+export async function negotiateMarkdown(context, url) {
+  const method = context.request.method;
+  if (method !== 'GET' && method !== 'HEAD') return context.next();
+
+  if (url.pathname.endsWith('.md')) {
+    const response = await context.next();
+    if (!response.ok) return response;
+    const headers = new Headers(response.headers);
+    headers.set('Content-Type', MARKDOWN_TYPE);
+    headers.append('Link', markdownLinkHeader(url.pathname));
+    return new Response(response.body, { status: response.status, headers });
+  }
+
+  const response = await context.next();
+  const mdPath = markdownPathForPathname(url.pathname);
+  if (!mdPath || !isHtmlResponse(response)) return response;
+
+  const link = markdownLinkHeader(mdPath);
+  if (prefersMarkdown(context.request.headers.get('accept'))) {
+    const markdown = await fetchMarkdownAsset(context, url, mdPath);
+    if (markdown?.ok) {
+      const headers = new Headers(markdown.headers);
+      headers.set('Content-Type', MARKDOWN_TYPE);
+      appendVary(headers, 'Accept');
+      headers.append('Link', link);
+      return new Response(markdown.body, { status: markdown.status, headers });
+    }
+  }
+
+  const headers = new Headers(response.headers);
+  appendVary(headers, 'Accept');
+  headers.append('Link', link);
+  return new Response(response.body, { status: response.status, headers });
+}
+
+async function fetchMarkdownAsset(context, pageUrl, mdPath) {
+  const assets = context.env?.ASSETS;
+  if (!assets?.fetch) return null;
+  try {
+    const assetUrl = new URL(mdPath, pageUrl);
+    return await assets.fetch(new Request(assetUrl, { method: context.request.method }));
+  } catch {
+    return null;
+  }
 }

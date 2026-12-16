@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { format } from 'date-fns';
 import { FocusView } from './FocusView';
 import type { BeaconSettings } from '../../hooks/useSettings';
 import type { FamilyMember } from '../../types/family';
+import { I18nContext, createI18n } from '../../i18n';
+import { dateFnsLocaleFor } from '../../i18n/locales';
 
 const settings = {
   timeFormat: '12h',
@@ -82,5 +85,49 @@ describe('FocusView exit', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** Saturday 12 December 2026, 09:15 local — morning greeting, Dutch weekday and month. */
+const DUTCH_MORNING = new Date(2026, 11, 12, 9, 15, 0);
+
+describe('FocusView date locale', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(DUTCH_MORNING);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders the Dutch greeting, weekday, and month for a fixed morning', () => {
+    const locale = dateFnsLocaleFor('nl');
+    const dateLabel = format(DUTCH_MORNING, 'EEEE, MMMM d', { locale });
+    const timeLabel = format(DUTCH_MORNING, 'h:mm a', { locale });
+    const weekday = format(DUTCH_MORNING, 'EEE', { locale });
+
+    localStorage.setItem('beacon_family_members', JSON.stringify([{
+      ...member(),
+      kidDisplayStyle: 'older',
+    }]));
+
+    render(
+      <I18nContext.Provider value={createI18n('nl')}>
+        <FocusView memberId="kid-1" settings={settings} onExit={() => {}} />
+      </I18nContext.Provider>,
+    );
+
+    expect(dateLabel).toMatch(/zaterdag/);
+    expect(dateLabel).toMatch(/december/);
+    expect(screen.getByText('Goedemorgen,')).toBeInTheDocument();
+    const clock = screen.getByRole('button', { name: 'Klok' });
+    expect(clock).toHaveTextContent(dateLabel);
+    expect(clock).toHaveTextContent(timeLabel);
+    expect(clock).not.toHaveTextContent('Saturday');
+    expect(clock).not.toHaveTextContent('December');
+    expect(screen.getByText(weekday)).toBeInTheDocument();
+    expect(weekday.toLowerCase()).not.toBe('sat');
   });
 });

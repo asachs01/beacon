@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from '../../i18n';
-import { KID_TASK_EMOJIS, kidPhotoSrc } from './kid-model';
-import { downscaleKidPhoto, storeKidPhoto } from './kid-photo';
+import { KID_TASK_EMOJIS } from './kid-model';
+import { downscaleKidPhoto, kidPhotoImageUrl, storeKidPhoto } from './kid-photo';
 
 interface KidTaskFieldsProps {
   icon: string;
@@ -14,7 +14,7 @@ interface KidTaskFieldsProps {
 export function KidTaskFields({ icon, photo, dueBy, onChange }: KidTaskFieldsProps) {
   const { t } = useTranslation();
   const [error, setError] = useState('');
-  const src = kidPhotoSrc(photo);
+  const src = kidPhotoImageUrl(photo);
 
   return (
     <div className="kid-task-fields">

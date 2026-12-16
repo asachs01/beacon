@@ -34,6 +34,7 @@ import { GroceryView } from './components/GroceryView';
 import { MealsView } from './components/MealsView';
 import { OmniAdd } from './components/OmniAdd';
 import { VoiceAssist } from './components/VoiceAssist';
+import { voiceAssistVisible } from './voice/assist';
 import { MagicImportModal } from './components/MagicImportModal';
 import { CalendarSidebar } from './components/CalendarSidebar';
 import { Timer } from './components/Timer';
@@ -870,7 +871,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   }
 
   // Kid Display mode: replace the entire shell (same pattern as onboarding)
-  const voiceControl = settings.voiceButton ? (
+  const showVoiceAssist = voiceAssistVisible(settings.voiceButton);
+  const voiceControl = showVoiceAssist ? (
     <VoiceAssist
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
       getClient={client}
@@ -906,7 +908,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
         />
-        {settings.voiceButton && (
+        {showVoiceAssist && (
           <VoiceAssist
             placement="kiosk"
             getClient={client}
@@ -1006,7 +1008,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             {settings.magicImport && !settings.kioskMode && guest.canSee('magicImport') && (
               <button
                 type="button"
-                className={`settings-btn settings-btn--primary magic-import-launch${settings.voiceButton ? ' magic-import-launch--beside-voice' : ''}`}
+                className={`settings-btn settings-btn--primary magic-import-launch${showVoiceAssist ? ' magic-import-launch--beside-voice' : ''}`}
                 onClick={() => setShowImport(true)}
               >
                 {t('import.open')}

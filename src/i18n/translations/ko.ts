@@ -515,6 +515,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.display.kioskRevealSublabel': '기본적으로 켜져 있습니다. 키오스크 모드에서 위쪽 모서리를 2초간 길게 누르거나 빠르게 3번 탭하면 사이드바가 나타납니다. 키보드에서는 Escape를 길게 누르세요. 15초간 사용하지 않으면 다시 숨겨집니다. 가족 PIN이 설정되어 있으면 PIN이 필요합니다.',
   'settings.display.voiceButtonLabel': '음성 버튼',
   'settings.display.voiceButtonSublabel': '벽에 누르고 말하기 버튼을 표시합니다. Home Assistant 애드온에서는 기본으로 켜져 있습니다. 마이크는 HTTPS 또는 localhost가 필요합니다. HTTPS 인그레스에서는 동작하고, HTTP만 쓰는 키오스크는 텍스트만 남습니다.',
+  'settings.display.assistButtonLabel': 'Assist 버튼',
+  'settings.display.assistButtonSublabel': 'Home Assistant Assist에 명령을 입력하는 버튼을 표시합니다.',
   'settings.display.magicImportLabel': '매직 가져오기',
   'settings.display.magicImportSublabel': '대시보드와 캘린더에 가져오기를 표시합니다. Home Assistant 애드온에서는 기본으로 켜져 있습니다. 붙여넣은 글은 Home Assistant 대화 에이전트 또는 로컬 파서가 처리합니다.',
   'settings.display.magicImportHaAgentLabel': '매직 가져오기: Home Assistant 대화 에이전트 사용',

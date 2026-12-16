@@ -6,7 +6,7 @@ order: 1
 
 # Privacy policy
 
-**Effective date:** December 12, 2026
+**Effective date:** December 15, 2026
 
 This policy covers the Beacon app for Android, published on Google Play by the Beacon project. Beacon is open-source software. The app is a screen for a Beacon server or a Home Assistant server that you run yourself. It does not work on its own.
 
@@ -26,6 +26,7 @@ The app shows and edits data that lives on your server:
 - **Calendars:** events from the calendars you connect through Home Assistant, and events you add or change in Beacon.
 - **Family members:** the names, emoji avatars, colors, roles and optional PINs you set up for each family member. PINs are checked on your Beacon server.
 - **Chores, routines and lists:** chores, completions, streaks, routines, grocery and to-do lists.
+- **Routine and chore photos:** a photo you pick for a chore, a routine step or a savings goal. See [Routine and chore photos](#routine-and-chore-photos).
 - **Meals:** meal plans you enter in Beacon, or read-only meal plans from Mealie if you connect it on your server.
 - **Photos:** photos from your Home Assistant media folders, or from link-shared Google Photos albums that your server has already downloaded.
 - **Camera and microphone:** live audio and video during a Call or Pop In, and a photo you take for [Magic Import](/docs/features/magic-import/).
@@ -37,7 +38,13 @@ The app shows and edits data that lives on your server:
 
 **On the device.** The app keeps your server's address and its device session token or Home Assistant tokens in its private app storage, so it can reconnect after a restart. Some display settings and recent data may also be cached there. **Settings → About → Disconnect / switch mode** clears the server address, the device session and any stored Home Assistant credentials. Uninstalling the app removes its storage.
 
-Starting with [v1.64.2](https://github.com/asachs01/beacon/releases/tag/v1.64.2), Android app backup is turned off for Beacon, so the saved server address, Home Assistant token and pairing secrets aren't copied into your Google backup or a phone-to-phone transfer. Because of that, moving to a new tablet or phone means entering your server URL and token again, or pairing again. Earlier versions allowed Android's backup feature, so if you had device backup turned on, Android may have included the app's stored data, including those tokens, in a backup handled by Google under your Google account. The Beacon project can't see it.
+**Android backup and device transfer.** Starting with [v1.64.2](https://github.com/asachs01/beacon/releases/tag/v1.64.2), Beacon leaves these out of Android's Google backup and device-to-device transfer: the saved server address, the Home Assistant tokens, the device session from pairing, and the in-app browser's storage, which holds cookies, display settings, the guest PIN, uploaded fonts and cached Beacon data. Android backup is still on for the rest of the app's storage. Today that's a few small app settings, such as which permissions Android has already asked for and an install ID, and none of your family's data or sign-in details. Because the sign-in details aren't copied, a tablet or phone restored from a backup or transfer doesn't come back connected. Enter your server URL and token again, or pair again.
+
+Earlier versions let Android back up all of the app's storage. If you had device backup turned on, a backup made by an older version may include the server address and tokens. It's kept by Google under your Google account, and the Beacon project can't see it. The next backup made by v1.64.2 or later replaces it.
+
+### Routine and chore photos
+
+When you add a photo to a chore, a routine step or a savings goal, Beacon shrinks it on the device to at most 512 pixels on its longest side. It then uploads it to your Beacon server, which saves the image in a `kid-photos` folder in its data folder (`/data` in the add-on) and keeps only a reference with the chore or step. If the upload can't reach the server, the photo is kept inside the chore or routine step itself and saved along with your other chores and routines. Photos are shown only on screens that can open Beacon on your server, such as your paired screens and Home Assistant. They aren't sent to the Beacon project or any other service.
 
 ## Where data goes
 
@@ -53,7 +60,9 @@ These reach outside your home only when you turn them on:
 - **Google Photos, only if you add one.** If you add a link-shared Google Photos album, your Beacon server downloads the album's photos from Google's servers and keeps a copy. The app then shows them from your server, so the app itself doesn't contact Google for them. Google sees your server's IP address and the album link when the server downloads it. See [Google's privacy policy](https://policies.google.com/privacy).
 - **STUN servers for calls.** The add-on's `intercom_stun` option is empty by default. If you enter a STUN server, the screens contact it during a call to find their network addresses, and a public STUN server can see each screen's public address. Audio and video still go directly between the screens.
 - **Magic Import.** Pasted text is processed by your Home Assistant conversation agent, or by a local parser in Beacon. Photos and scanned PDFs are processed by your Home Assistant AI Task entity. Beacon itself sends them nowhere else. If the agent or AI Task entity you've chosen in Home Assistant is a cloud service, Home Assistant sends the content to that provider under its terms. Beacon labels each agent as local, cloud or may be cloud before you run an import.
-- **Hold-to-talk.** Hold-to-talk uses the browser engine's built-in speech recognition (the Web Speech API), and the microphone button appears only when the device's built-in browser engine provides it. If the microphone button appears, the audio is sent to Google's speech service while you hold the button, the same as in Chrome, and the recognized text goes to your Home Assistant. If the button doesn't appear, Beacon shows a text box instead, no audio leaves the device, and what you type goes to your Home Assistant.
+- **Hold-to-talk, on the web, the Home Assistant dashboard and iOS.** Hold-to-talk uses the browser engine's built-in speech recognition (the Web Speech API), and the microphone button appears only when the device's built-in browser engine provides it. If the microphone button appears, the audio is sent to Google's speech service while you hold the button, the same as in Chrome, and the recognized text goes to your Home Assistant. If the button doesn't appear, Beacon shows a text box instead, no audio leaves the device, and what you type goes to your Home Assistant. The microphone button is on by default in the Home Assistant add-on and off by default otherwise. You can turn it off or on under **Settings → Display → Voice button**.
+- **No hold-to-talk in the Android app.** Starting with [v1.65.4](https://github.com/asachs01/beacon/releases/tag/v1.65.4), the Android app has no hold-to-talk microphone button. It uses the microphone only for Calls and Pop In. The app keeps a button for typing a command. Typed commands go to your Home Assistant Assist and are processed by whatever conversation agent you've set up in Home Assistant. If that agent is a cloud service, Home Assistant sends the text to that provider under its terms. If Assist has no agent or doesn't understand the command, your Beacon server tries its own keyword matching. The typing button is on by default when the app is connected to the Home Assistant add-on and off by default otherwise. You can hide or show it under **Settings → Display → Assist button**.
+- **Read aloud, only if you turn it on.** Read aloud is off until you turn it on for a family member under **Settings → Family Members**. It uses the browser engine's speech feature (the Web Speech API) to have the device's text-to-speech engine speak task names and the celebration message, which includes the family member's name. Beacon doesn't send that text to your server or anywhere else. Depending on the device and the voice chosen in its settings, the text-to-speech engine may use an online voice from its provider, such as Google or the device maker. If the device has no voice available, the speaker button stays hidden.
 - **Media from other hosts.** If a photo, album art or other media in Home Assistant points to an outside address, the app loads it from that address, the same way a browser would.
 - **Links.** Links in the app, such as the link to Beacon's GitHub page, open only when you tap them.
 
@@ -71,7 +80,7 @@ The app asks for:
 | --- | --- |
 | Internet | To reach your server on your network, or over the internet if you set it up that way. |
 | Camera | For video in Calls and Pop In, and for taking a photo in Magic Import. Android asks the first time a feature needs it. |
-| Microphone (record audio) | For audio in Calls and Pop In, and for hold-to-talk. Android asks the first time a feature needs it. |
+| Microphone (record audio) | For audio in Calls and Pop In. The Android app has no hold-to-talk, so it uses the microphone for nothing else. Android asks the first time a call or Pop In needs it. |
 | Modify audio settings | Lets the in-app browser route call audio. It has no prompt and doesn't give access to recordings. |
 
 The app grants the camera and microphone only to its own Beacon pages, never to other web content. Camera and microphone are optional. The app installs and works on devices without them, and you can deny either permission and still use the dashboard.
@@ -107,4 +116,4 @@ If what the app does with data changes, this page will be updated and the effect
 
 ## Contact
 
-Questions about this policy or the app's privacy go to [GitHub Issues](https://github.com/asachs01/beacon/issues). Please don't include tokens, PINs or other private details in an issue.
+Email questions about this policy or the app's privacy to [hello@beaconfamily.app](mailto:hello@beaconfamily.app). For general questions you don't mind asking in public, you can also use [GitHub Issues](https://github.com/asachs01/beacon/issues). Please don't include tokens, PINs or other private details in an issue.

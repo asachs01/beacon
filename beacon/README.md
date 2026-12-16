@@ -128,13 +128,13 @@ Additional settings (themes, family members, chores, calendar sources, list prov
 
 ## Documentation
 
-- [Getting Started Guide](docs/getting-started.md) -- full walkthrough with screenshots
-- [AI and Voice Control](docs/ai-integration.md) -- voice API, MCP server (opt-in in the add-on from 1.54.9; standalone too), HA Assist custom sentences
-- [Contributing Guide](CONTRIBUTING.md)
+- [Getting Started Guide](https://github.com/asachs01/beacon/blob/main/docs/getting-started.md) -- full walkthrough with screenshots
+- [AI and Voice Control](https://github.com/asachs01/beacon/blob/main/docs/ai-integration.md) -- voice API, MCP server (opt-in in the add-on from 1.54.9; standalone too), HA Assist custom sentences
+- [Contributing Guide](https://github.com/asachs01/beacon/blob/main/CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
-- [Security Policy](SECURITY.md)
-- [Code of Conduct](CODE_OF_CONDUCT.md)
-- [License](LICENSE)
+- [Security Policy](https://github.com/asachs01/beacon/blob/main/SECURITY.md)
+- [Code of Conduct](https://github.com/asachs01/beacon/blob/main/CODE_OF_CONDUCT.md)
+- [License](https://github.com/asachs01/beacon/blob/main/LICENSE)
 
 ## Getting help
 
@@ -145,7 +145,7 @@ Additional settings (themes, family members, chores, calendar sources, list prov
 
 ## Contributing
 
-Contributions are welcome! Please read the [Contributing Guide](CONTRIBUTING.md) before submitting a pull request.
+Contributions are welcome! Please read the [Contributing Guide](https://github.com/asachs01/beacon/blob/main/CONTRIBUTING.md) before submitting a pull request.
 
 ## Support Beacon
 
@@ -158,4 +158,4 @@ Beacon is free and always will be. If it's useful to your family, consider suppo
 
 ## License
 
-Beacon is [MIT licensed](LICENSE). Copyright 2026 Aaron Sachs.
+Beacon is [MIT licensed](https://github.com/asachs01/beacon/blob/main/LICENSE). Copyright 2026 Aaron Sachs.

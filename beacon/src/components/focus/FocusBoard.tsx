@@ -9,7 +9,8 @@ import { FocusChores } from './FocusChores';
 import { FocusProgress } from './FocusProgress';
 import { FocusTask } from './FocusTask';
 import { RoutineCard } from './RoutineCard';
-import { coinCount, formatDueClock, kidPhotoSrc, pictureGlyph, prefersReducedMotion, type KidBuddyId } from './kid-model';
+import { kidPhotoImageUrl } from './kid-photo';
+import { coinCount, formatDueClock, pictureGlyph, prefersReducedMotion, type KidBuddyId } from './kid-model';
 import { playKidChime } from './kid-sound';
 import type { KidCelebrationIntensity } from './kid-model';
 import type { TimeOfDay } from './period';
@@ -132,6 +133,8 @@ export function FocusBoard({
     setUndo(null);
   };
 
+  const goalPhoto = kidPhotoImageUrl(goalImage);
+
   if (calm) {
     return (
       <div className="focus-board focus-all-done">
@@ -158,8 +161,8 @@ export function FocusBoard({
       {goalName && goalCents && goalCents > 0 ? (
         <div className="focus-meter focus-meter--goal">
           <div className="focus-meter-head">
-            {goalImage && kidPhotoSrc(goalImage) ? (
-              <img className="focus-savings-image" src={kidPhotoSrc(goalImage)} alt="" />
+            {goalPhoto ? (
+              <img className="focus-savings-image" src={goalPhoto} alt="" />
             ) : (
               <PiggyBank className="focus-meter-icon" size={28} strokeWidth={1.5} aria-hidden="true" />
             )}

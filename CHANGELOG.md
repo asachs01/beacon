@@ -1,3 +1,31 @@
+## [1.65.4](https://github.com/asachs01/beacon/compare/v1.65.3...v1.65.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* hide hold-to-talk voice commands in the Android app ([#303](https://github.com/asachs01/beacon/issues/303)) ([2566b84](https://github.com/asachs01/beacon/commit/2566b84f304666210919cdfb812ff2ccd4f840fa))
+
+## [1.65.3](https://github.com/asachs01/beacon/compare/v1.65.2...v1.65.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* show voice assist button icons on older Android WebViews ([#304](https://github.com/asachs01/beacon/issues/304)) ([50d3d0c](https://github.com/asachs01/beacon/commit/50d3d0c15b0c56665df901c33cb4c16fc33f62a4))
+
+## [1.65.2](https://github.com/asachs01/beacon/compare/v1.65.1...v1.65.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* upload routine and chore photos to the paired server on native ([#301](https://github.com/asachs01/beacon/issues/301)) ([22dcb3c](https://github.com/asachs01/beacon/commit/22dcb3c364ad39fbb6a6dce5cb2609ecbb631fcb))
+
+## [1.65.1](https://github.com/asachs01/beacon/compare/v1.65.0...v1.65.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **kid-display:** localize clock and date ([#287](https://github.com/asachs01/beacon/issues/287)) ([c23f931](https://github.com/asachs01/beacon/commit/c23f93117a5834b89697ef278dbce56aa4051e14)), closes [#242](https://github.com/asachs01/beacon/issues/242)
+
 # [1.65.0](https://github.com/asachs01/beacon/compare/v1.64.4...v1.65.0) (2026-12-12)
 
 

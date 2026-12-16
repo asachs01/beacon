@@ -1,4 +1,19 @@
+import { withDeviceSession } from '../../api/device-session';
+import { getIngressBasePath } from '../../utils/ha-env';
+import { kidPhotoSrc } from './kid-model';
+
 const MAX_EDGE = 512;
+
+/**
+ * Beacon path on the right host.
+ * Native add-on mode: the stored server URL (the page itself is the
+ * Capacitor origin). Ingress: the ingress prefix. Web: empty, so the
+ * path stays on this origin.
+ */
+function beaconUrl(path: string): string {
+  const base = getIngressBasePath().replace(/\/$/, '');
+  return `${base}${path}`;
+}
 
 /** Shrink a picked photo so the upload stays under the server body limit. */
 export function downscaleKidPhoto(file: File): Promise<string> {
@@ -31,12 +46,13 @@ export function downscaleKidPhoto(file: File): Promise<string> {
 /**
  * Store a data URL on the Beacon server when it is reachable.
  * Otherwise keep the data URL on the chore or step.
+ * The device-session fetch wrapper adds Authorization on the paired origin.
  */
 export async function storeKidPhoto(dataUrl: string): Promise<string> {
   const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) return dataUrl;
   try {
-    const res = await fetch('/beacon-data/kid-photo', {
+    const res = await fetch(beaconUrl('/beacon-data/kid-photo'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contentType: match[1], data: match[2] }),
@@ -47,4 +63,15 @@ export async function storeKidPhoto(dataUrl: string): Promise<string> {
   } catch {
     return dataUrl;
   }
+}
+
+/**
+ * URL for an <img>. Same host rules as the upload.
+ * Image tags cannot set Authorization, so on the native app the device
+ * session is added as a query, the same way other Beacon media is loaded.
+ */
+export function kidPhotoImageUrl(photo: string | undefined): string | undefined {
+  const src = kidPhotoSrc(photo);
+  if (!src || src.startsWith('data:')) return src;
+  return withDeviceSession(beaconUrl(src));
 }
