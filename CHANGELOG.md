@@ -1,3 +1,10 @@
+## [1.65.2](https://github.com/asachs01/beacon/compare/v1.65.1...v1.65.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* upload routine and chore photos to the paired server on native ([#301](https://github.com/asachs01/beacon/issues/301)) ([22dcb3c](https://github.com/asachs01/beacon/commit/22dcb3c364ad39fbb6a6dce5cb2609ecbb631fcb))
+
 ## [1.65.1](https://github.com/asachs01/beacon/compare/v1.65.0...v1.65.1) (2026-12-12)
 
 
