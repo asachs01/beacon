@@ -73,7 +73,7 @@ From another paired screen, call the Meta Portal, then call back the other way. 
 
 Meta Portal devices can install Android apps over ADB, Android's USB debugging connection. Meta documents this on its [Portal device setup page](https://developers.meta.com/vr/documentation/android-apps/portal-setup/). The Meta Portal Mini runs Android 10, and the Beacon app supports Android 7 and newer.
 
-The app counts as a secure page, so calls work without putting HTTPS in front of `:3000`. The camera and microphone go through the usual Android permission prompts.
+The camera and microphone go through the usual Android permission prompts. From v1.67.0, a paired app loads Beacon's interface from your Beacon server, so a pairing on plain `http://`, such as `:3000`, loads it over HTTP. If Calls or Pop In don't work on a plain-HTTP pairing, pair over the add-on's HTTPS port, `3443`, instead. See [Optional: use HTTPS](#optional-use-https).
 
 :::caution[Leave Meta Portal system apps alone]
 Meta warns that removing Meta Portal system apps through ADB can break the device, and that the damage may not be reversible. Only install Beacon. Don't uninstall or disable anything that came with the Meta Portal.
@@ -119,6 +119,8 @@ Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabl
    ```
 
 Replace `X.Y.Z` with the version you downloaded. To update later, download the newer APK, check it the same way, and run the same `adb install -r` command. `-r` installs over the existing app, so you don't need to uninstall it first.
+
+Until [Immortal #285](https://github.com/starbrightlab/immortal/pull/285) merges, install the Beacon APK by hand with `adb install -r` as shown above. Once it merges, Immortal pulls the latest Beacon release (`beacon.apk` from the newest GitHub release).
 
 :::note[Add-on updates reach the Meta Portal from v1.67.0]
 From [v1.67.0](https://github.com/asachs01/beacon/releases/tag/v1.67.0), a paired app loads Beacon's interface from the Beacon server it's paired with, instead of the copy packed into the APK. It's on by default. Once you've installed v1.67.0 or later this way, updating the Beacon add-on updates the interface on the Meta Portal the next time the app opens, without another APK. Until then, each Meta Portal needs that newer APK installed by hand with `adb install -r`, over the app that's already there.
