@@ -138,7 +138,7 @@ final class RemoteShellInjector {
     }
 
     private static String guarded(String script) {
-        return "if(!window.__beaconBridgeInjected){window.__beaconBridgeInjected=1;"
+        return RemoteShellPolicy.bridgeScriptPrefix()
             + script.replace("</", "<\\/")
             + "}";
     }

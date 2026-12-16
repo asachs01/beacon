@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BODY_FONT, DEFAULT_HEADING_FONT } from '../fonts/selection';
 import type { BeaconSettings } from '../hooks/useSettings';
+import { ANDROID_SHELL_UA_TOKEN } from '../native/android-shell';
 import { holdToTalkAvailable, voiceAssistVisible } from '../voice/assist';
 import { SettingsView } from './SettingsView';
 import { VoiceAssist } from './VoiceAssist';
@@ -183,6 +184,16 @@ describe('hold-to-talk availability', () => {
     expect(holdToTalkAvailable()).toBe(false);
     expect(voiceAssistVisible(true)).toBe(true);
     expect(voiceAssistVisible(false)).toBe(false);
+  });
+
+  it('hides hold-to-talk when the shell marker is present and Capacitor reports web', () => {
+    setPlatform('web');
+    expect(holdToTalkAvailable()).toBe(true);
+    expect(holdToTalkAvailable({
+      userAgent: `Mozilla/5.0 (Linux; Android 10; wv) AppleWebKit/537.36 ${ANDROID_SHELL_UA_TOKEN}`,
+    })).toBe(false);
+    expect(holdToTalkAvailable({ beaconAndroidShell: true, userAgent: 'Mozilla/5.0' })).toBe(false);
+    expect(holdToTalkAvailable({ userAgent: 'Mozilla/5.0 (Linux; Android 10; wv)' })).toBe(true);
   });
 });
 
