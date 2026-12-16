@@ -418,7 +418,8 @@ describe('server.js TLS startup', () => {
     });
     const httpPort = Number((await waitFor(logs, /Beacon server listening on port (\d+)/))[1]);
     const httpsPort = Number((await waitFor(logs, /Beacon HTTPS server listening on port (\d+)/))[1]);
-    expect(logs.text).toMatch(/plain HTTP so Home Assistant ingress keeps working/);
+    // server.js prints this on the next console.log, so it can arrive after the listen line.
+    await waitFor(logs, /ingress keeps working/);
     expect(httpPort).not.toBe(httpsPort);
 
     expect(await textRequest('http', httpPort, '/health')).toMatchObject({ status: 200 });
