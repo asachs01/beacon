@@ -556,6 +556,8 @@ export const en = {
   'settings.display.kioskRevealSublabel': 'On by default. In kiosk mode, long-press the top corner for 2 seconds or tap it 3 times quickly to show the sidebar. Hold Escape on a keyboard. It hides again after 15 seconds of inactivity. A family PIN is required when one is set.',
   'settings.display.voiceButtonLabel': 'Voice button',
   'settings.display.voiceButtonSublabel': 'Show hold-to-talk on the wall. On by default in the Home Assistant add-on. The mic needs HTTPS or localhost; ingress over HTTPS works, and a plain HTTP kiosk keeps the text box.',
+  'settings.display.assistButtonLabel': 'Assist button',
+  'settings.display.assistButtonSublabel': 'Show a button to type commands to Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Magic Import',
   'settings.display.magicImportSublabel': 'Show Import on the dashboard and calendar. On by default in the Home Assistant add-on. Pasted text is processed by your Home Assistant conversation agent, or a local parser.',
   'settings.display.magicImportHaAgentLabel': 'Magic Import: use Home Assistant conversation agent',

@@ -515,6 +515,8 @@ export const nl: Record<TranslationKey, string> = {
   'settings.display.kioskRevealSublabel': 'Standaard aan. Houd in kioskmodus de bovenhoek 2 seconden ingedrukt of tik er 3 keer snel op om de zijbalk te tonen. Houd Escape ingedrukt op een toetsenbord. De zijbalk verdwijnt weer na 15 seconden inactiviteit. Een gezins-PIN is vereist als die is ingesteld.',
   'settings.display.voiceButtonLabel': 'Spraakknop',
   'settings.display.voiceButtonSublabel': 'Toon ingedrukt-houden-om-te-praten op de muur. Standaard aan in de Home Assistant-add-on. De microfoon heeft HTTPS of localhost nodig; ingress via HTTPS werkt, een gewone HTTP-kiosk houdt alleen het tekstvak.',
+  'settings.display.assistButtonLabel': 'Assist-knop',
+  'settings.display.assistButtonSublabel': 'Toon een knop om opdrachten te typen voor Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Magische import',
   'settings.display.magicImportSublabel': 'Toon Importeren op het dashboard en de agenda. Standaard aan in de Home Assistant-add-on. Geplakte tekst wordt verwerkt door je Home Assistant-gespreksagent of door een lokale parser.',
   'settings.display.magicImportHaAgentLabel': 'Magische import: Home Assistant-gespreksagent gebruiken',

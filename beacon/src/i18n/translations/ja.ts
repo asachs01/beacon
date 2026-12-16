@@ -515,6 +515,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.display.kioskRevealSublabel': '既定でオンです。キオスクモードでは、上の角を2秒間長押しするか、3回すばやくタップするとサイドバーが表示されます。キーボードでは Escape を長押しします。15秒間操作がないと再び隠れます。家族の PIN が設定されている場合は入力が必要です。',
   'settings.display.voiceButtonLabel': '音声ボタン',
   'settings.display.voiceButtonSublabel': '壁の画面に押しながら話すボタンを表示します。Home Assistant アドオンでは初期状態でオンです。マイクには HTTPS か localhost が必要です。HTTPS の ingress では使え、HTTP だけのキオスクはテキストのみになります。',
+  'settings.display.assistButtonLabel': 'Assist ボタン',
+  'settings.display.assistButtonSublabel': 'Home Assistant Assist にコマンドを入力するボタンを表示します。',
   'settings.display.magicImportLabel': 'マジック取り込み',
   'settings.display.magicImportSublabel': 'ダッシュボードとカレンダーに取り込みを表示します。Home Assistant アドオンでは初期状態でオンです。貼り付けた文章は Home Assistant の会話エージェントか、端末内の解析で処理されます。',
   'settings.display.magicImportHaAgentLabel': 'マジック取り込み: Home Assistant の会話エージェントを使う',

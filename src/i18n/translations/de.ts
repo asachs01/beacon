@@ -515,6 +515,8 @@ export const de: Record<TranslationKey, string> = {
   'settings.display.kioskRevealSublabel': 'Standardmäßig aktiv. Im Kiosk-Modus die obere Ecke 2 Sekunden gedrückt halten oder 3-mal schnell tippen, um die Seitenleiste einzublenden. Auf einer Tastatur Escape gedrückt halten. Sie blendet sich nach 15 Sekunden Inaktivität wieder aus. Ist eine Familien-PIN gesetzt, wird sie abgefragt.',
   'settings.display.voiceButtonLabel': 'Sprachbutton',
   'settings.display.voiceButtonSublabel': 'Halte-zum-Sprechen auf der Wand anzeigen. Im Home-Assistant-Add-on standardmäßig an. Das Mikrofon braucht HTTPS oder localhost; Ingress über HTTPS funktioniert, ein reines HTTP-Kiosk behält das Textfeld.',
+  'settings.display.assistButtonLabel': 'Assist-Schaltfläche',
+  'settings.display.assistButtonSublabel': 'Zeigt eine Schaltfläche, um Befehle an Home Assistant Assist zu tippen.',
   'settings.display.magicImportLabel': 'Magischer Import',
   'settings.display.magicImportSublabel': 'Import auf dem Dashboard und im Kalender anzeigen. Im Home-Assistant-Add-on standardmäßig an. Eingefügter Text wird von deinem Home-Assistant-Konversationsagenten oder einem lokalen Parser verarbeitet.',
   'settings.display.magicImportHaAgentLabel': 'Magischer Import: Home-Assistant-Konversationsagenten verwenden',
