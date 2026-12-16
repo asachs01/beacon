@@ -89,7 +89,12 @@ const COPY = {
     labelKey: 'settings.display.guestTimeoutLabel',
     description: 'Hours before guest mode ends on its own. Null means no timeout. A family PIN can leave guest mode. When no family PIN is set, the guest PIN leaves it, or the corner gesture alone when neither PIN is set. Default is 4 hours.',
   },
-  voiceButton: { labelKey: 'settings.display.voiceButtonLabel', descriptionKey: 'settings.display.voiceButtonSublabel' },
+  voiceButton: {
+    labelKey: 'settings.display.voiceButtonLabel',
+    descriptionKey: 'settings.display.voiceButtonSublabel',
+    // en.ts keeps the web wording; the Android-only note lives here.
+    descriptionNote: 'The Android app (v1.65.4 and later) has no hold-to-talk mic: there this setting is called "Assist button", and it shows or hides the button for typing a command.',
+  },
   magicImport: { labelKey: 'settings.display.magicImportLabel', descriptionKey: 'settings.display.magicImportSublabel' },
   magicImportUseHaAgent: { labelKey: 'settings.display.magicImportHaAgentLabel', descriptionKey: 'settings.display.magicImportHaAgentSublabel' },
   magicImportAiTaskEntity: { labelKey: 'settings.display.magicImportAiTaskLabel', descriptionKey: 'settings.display.magicImportAiTaskSublabel' },
@@ -423,6 +428,9 @@ export function buildSettingsReference() {
     if (fromConfig) {
       const base = description.replace(/\s+$/, '').replace(/\.$/, '');
       description = `${base}. Uses add-on option \`${fromConfig}\` when Home Assistant provides it.`;
+    }
+    if (meta.descriptionNote) {
+      description = `${description.replace(/\s+$/, '')} ${meta.descriptionNote}`;
     }
     return {
       ...prop,
