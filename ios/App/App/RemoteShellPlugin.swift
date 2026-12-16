@@ -1,5 +1,6 @@
 import Foundation
 import Capacitor
+import UIKit
 import WebKit
 
 /**
@@ -47,6 +48,19 @@ enum RemoteShellRules {
         return ["https://localhost", "http://localhost", "capacitor://localhost", "beacon://localhost"].contains(key)
     }
 
+    /// Keep equal to `REMOTE_UI_ENABLED` in remote-ui.ts and RemoteShellPolicy.java.
+    static let REMOTE_UI_ENABLED = false
+
+    /// True when startup or resume must load the bundled UI.
+    static func shouldReturnToBundled(currentUrl: String?, pairedOrigin: String?, bundledOrigin: String?, remoteUiEnabled: Bool) -> Bool {
+        if remoteUiEnabled { return false }
+        guard let current = originKey(currentUrl), let paired = pairedHttp(pairedOrigin), current == paired else {
+            return false
+        }
+        if let bundled = originKey(bundledOrigin), bundled == current { return false }
+        return true
+    }
+
     static func navigation(url raw: String?, paired: String?, local: String?) -> Decision {
         guard let raw, !raw.isEmpty, !raw.contains("@"), !raw.contains("\\"),
               let url = URL(string: raw),
@@ -84,6 +98,46 @@ public class RemoteShellPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var pairedOrigin: String?
     private var loadFailed = false
+    private var becameActiveObserver: NSObjectProtocol?
+
+    /// Cold start, and again whenever the app becomes active. A 1.67 install
+    /// may still be showing the paired page; that page's JavaScript is the
+    /// server's copy and cannot be relied on to navigate home.
+    @objc override public func load() {
+        becameActiveObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.returnToBundledIfNeeded()
+        }
+        returnToBundledIfNeeded()
+    }
+
+    deinit {
+        if let becameActiveObserver {
+            NotificationCenter.default.removeObserver(becameActiveObserver)
+        }
+    }
+
+    private func returnToBundledIfNeeded() {
+        let defaults = UserDefaults.standard
+        if !RemoteShellRules.REMOTE_UI_ENABLED {
+            defaults.set("off", forKey: "CapacitorStorage.beacon_remote_ui")
+        }
+        let paired = defaults.string(forKey: "CapacitorStorage.beacon_addon_base_url")
+        let current = webView?.url?.absoluteString
+        guard let bundled = bridge?.config.localURL else { return }
+        guard RemoteShellRules.shouldReturnToBundled(
+            currentUrl: current,
+            pairedOrigin: paired,
+            bundledOrigin: bundled.absoluteString,
+            remoteUiEnabled: RemoteShellRules.REMOTE_UI_ENABLED
+        ) else { return }
+        DispatchQueue.main.async { [weak self] in
+            _ = self?.webView?.load(URLRequest(url: bundled))
+        }
+    }
 
     @objc func prepare(_ call: CAPPluginCall) {
         guard let origin = RemoteShellRules.pairedHttp(call.getString("origin")),

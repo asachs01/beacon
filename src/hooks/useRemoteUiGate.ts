@@ -5,10 +5,12 @@ import { getSecureItem, setSecureItem } from '../api/secure-storage';
 import { getFocusMemberId } from '../focus';
 import { consumeRemoteLoadFailure, loadBundledUi, openRemoteUi, probeNativeBridge } from '../native/remote-shell';
 import {
+  REMOTE_UI_ENABLED,
   REMOTE_UI_PREFERENCE_KEY,
   pageIsRemoteUi,
   planRemoteUi,
   remoteUiPreferenceOff,
+  remoteUiPreferenceToStore,
   resolveNavigationTarget,
   type ProbeFailure,
   type ProbeResult,
@@ -25,6 +27,8 @@ export interface RemoteUiGateIO {
   pageOrigin: () => string;
   bypassThisLaunch: () => boolean;
   displayMemberId: () => string | null;
+  /** Defaults to {@link REMOTE_UI_ENABLED}. */
+  remoteUiEnabled?: boolean;
 }
 
 const defaultIO: RemoteUiGateIO = {
@@ -65,6 +69,16 @@ export async function loadRemoteUiPreference(): Promise<void> {
     preferenceOff = false;
     return;
   }
+  const forced = remoteUiPreferenceToStore();
+  if (forced) {
+    preferenceOff = true;
+    try {
+      await setSecureItem(REMOTE_UI_PREFERENCE_KEY, forced);
+    } catch {
+      preferenceOff = true;
+    }
+    return;
+  }
   try {
     preferenceOff = remoteUiPreferenceOff(await getSecureItem(REMOTE_UI_PREFERENCE_KEY));
   } catch {
@@ -74,6 +88,14 @@ export async function loadRemoteUiPreference(): Promise<void> {
 
 /** Persist the Settings toggle. `on` is the default for a paired install. */
 export async function setRemoteUiPreference(on: boolean): Promise<void> {
+  if (!REMOTE_UI_ENABLED) {
+    preferenceOff = true;
+    await setSecureItem(REMOTE_UI_PREFERENCE_KEY, 'off');
+    if (pageIsRemoteUi(window.location.origin, getAddonBaseUrl())) {
+      await loadBundledUi();
+    }
+    return;
+  }
   preferenceOff = !on;
   await setSecureItem(REMOTE_UI_PREFERENCE_KEY, on ? 'on' : 'off');
   if (!on && pageIsRemoteUi(window.location.origin, getAddonBaseUrl())) {
@@ -94,12 +116,14 @@ export function useRemoteUiGate(io: RemoteUiGateIO = defaultIO): {
 } {
   const [attempt, setAttempt] = useState(0);
   const [bypassed, setBypassed] = useState(bypassThisLaunch);
+  const remoteUiEnabled = io.remoteUiEnabled ?? REMOTE_UI_ENABLED;
   const plan = planRemoteUi({
     native: io.isNative(),
     addonBase: io.addonBase(),
     preferenceOff: io.preferenceOff(),
     pageOrigin: io.pageOrigin(),
     bypassThisLaunch: bypassed,
+    remoteUiEnabled,
   });
   const [phase, setPhase] = useState<RemoteUiPhase>(plan.action === 'probe' ? 'checking' : 'bundled');
   const [reason, setReason] = useState<ProbeFailure | null>(null);
@@ -108,8 +132,8 @@ export function useRemoteUiGate(io: RemoteUiGateIO = defaultIO): {
     if (plan.action !== 'probe') {
       setPhase('bundled');
       if (
-        plan.reason === 'insecure'
-        && pageIsRemoteUi(io.pageOrigin(), io.addonBase())
+        pageIsRemoteUi(io.pageOrigin(), io.addonBase())
+        && (plan.reason === 'insecure' || plan.reason === 'bridge')
       ) {
         void io.loadBundled();
       }

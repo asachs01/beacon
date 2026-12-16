@@ -1,20 +1,32 @@
 ---
 title: "Native bridge"
-description: "How the Android and iOS app decides it can show the Beacon server's interface, and which origin is allowed to call the native bridge."
+description: "How the Android and iOS app stays on the built-in interface, and which origin is allowed to call the native bridge."
 order: 6
 ---
 
 # Native bridge
 
-The Capacitor app always boots the interface packed into the APK. That copy is the pairing screen and the offline screen. After the tablet is paired to an **https** Beacon add-on or standalone Beacon server, the app can leave that copy and show the interface the server is serving. A later add-on update then shows up on the tablet without a new APK.
+The Capacitor app boots the interface packed into the APK and stays there. That copy is the pairing screen and the offline screen. `REMOTE_UI_ENABLED` is `false` in `src/native/remote-ui.ts`, `android/app/src/main/java/com/sachshaus/beacon/RemoteShellPolicy.java`, and `ios/App/App/RemoteShellPlugin.swift`. While it is false, a paired `http://` or `https://` server is not loaded as the document. The built-in page (`https://localhost` on Android, `beacon://localhost` on iOS) still talks to the server for data.
 
-A plain `http://` pairing does not load the server's page. The tablet stays on the built-in interface (`https://localhost` on Android). A page at `http://<LAN address>:3000` is not a secure context: `window.isSecureContext` is false and `navigator.mediaDevices` is missing, so Calls and Pop In cannot open the camera or microphone. The built-in page is secure, and it still talks to the http server for data. To load the server's interface, pair an https address, such as the add-on on port 3443.
+A plain `http://` pairing would not load the server's page even after that constant is turned on. A page at `http://<LAN address>:3000` is not a secure context: `window.isSecureContext` is false and `navigator.mediaDevices` is missing, so Calls and Pop In cannot open the camera or microphone. The built-in page is secure, and it still talks to the http server for data.
 
-Direct Home Assistant mode does not do this. There is no Beacon server to load.
+Direct Home Assistant mode does not load a Beacon server page. There is no Beacon server to load.
+
+## Why the server page stays off
+
+On a current Android WebView, Capacitor registers `androidBridge` with `addWebMessageListener` only for `https://localhost`. A paired https page has no bridge, so the device session token and the RemoteShell plugin do not run there. The shell does not open that page until the listener is registered for `https://localhost` and that one paired origin, main frame only.
+
+## Recovery from 1.67
+
+Beacon 1.67 could already be showing the paired page, with the remote-UI preference stored as `on` in Capacitor Preferences (`beacon_remote_ui`). The server origin's `localStorage` may say the same thing. The page on screen is the server's JavaScript, and on Android that page has no bridge, so it cannot navigate itself.
+
+No tap is required. On Android, `RemoteShellPlugin.load()` runs at cold start and `handleOnResume()` runs when the activity resumes. Each posts `RemoteShellRecovery` onto the WebView. That reads `beacon_addon_base_url` from the `CapacitorStorage` preferences and calls `RemoteShellPolicy.shouldReturnToBundled(currentUrl, pairedOrigin, bundledOrigin, REMOTE_UI_ENABLED)`. When the current origin is the paired origin and the constant is false, the WebView loads `Bridge.getLocalUrl()` (`https://localhost`). `BeaconWebViewClient.onPageFinished` runs the same check, so a WebView that restores the paired URL after the first look is sent back as well. Each pass writes `beacon_remote_ui` to `off` with `commit()`, before the bundled page reads it. A later re-enable therefore starts on the built-in UI until someone turns the setting on. The server origin's `localStorage` is ignored: the shell reads Capacitor Preferences, not that origin.
+
+iOS does the same from the plugin's `load()` and from `UIApplication.didBecomeActiveNotification`, writing `CapacitorStorage.beacon_remote_ui` in `UserDefaults`. Cold start of either platform loads the bundled URL first. The native check is what covers a WebView that is already on the paired origin.
 
 ## Handshake
 
-Before the app navigates, it sends:
+`GET /beacon-api/native-bridge` is unchanged. The shell does not call it while `REMOTE_UI_ENABLED` is false. When the constant is true, the app sends this before it navigates:
 
 ```
 GET /beacon-api/native-bridge
@@ -28,7 +40,7 @@ The response is public JSON and contains only a version:
 
 `bridge` is not the Beacon release number. It is the contract between the server interface and the native shell: how the device session is attached, which Capacitor plugins the page calls, and that Kid Display's `?display=` value is preserved across launches.
 
-| Response | What the app does |
+| Response | What the app does while remote UI is on |
 |---|---|
 | `{ "bridge": 1 }` and the paired URL is `https://` | Opens the paired server |
 | Paired URL is `http://` | Stays on the built-in interface. Does not open the server page |
@@ -36,15 +48,17 @@ The response is public JSON and contains only a version:
 | `bridge` newer than the app's maximum | Stays on the built-in interface and says the server is too new |
 | No response within 8 seconds, or any other HTTP status | Stays on the built-in interface and says the server is unreachable |
 
+While `REMOTE_UI_ENABLED` is false, every row stays on the built-in interface and the probe is not sent.
+
 Version 1 is the current contract, and the shell accepts only version 1. The built-in interface still talks to the server through the paired URL, so an incompatible server remains usable. The constants live in `lib/native-bridge.cjs` and `src/native/remote-ui.ts`. Bump both together when a remote page needs a shell behavior the previous shell does not have, and widen the shell's accepted range only when the new server still works with older shells you ship.
 
-The probe does not follow redirects. Pair the URL that actually serves Beacon. The app waits 8 seconds.
+The probe does not follow redirects. Pair the URL that actually serves Beacon. The app waits 8 seconds. Neither of those runs while the constant is false.
 
 ## Which address is loaded
 
-The only remote address is the one stored at pairing (`beacon_addon_base_url`). The app drops any query string or hash on that URL and adds `?display=` when this tablet is in Kid Display. A launch URL, a deep link, or a query parameter cannot choose a different host. The Android app has no link handler that would accept one.
+While `REMOTE_UI_ENABLED` is false, the WebView stays on the built-in interface. The only remote address the code still knows is the one stored at pairing (`beacon_addon_base_url`). Launch URLs, deep links, and query parameters cannot choose a host. The Android app has no link handler that would accept one.
 
-The setting is **Settings → About → Load interface from the Beacon server**. A missing value means on for an https pairing. `off` keeps the built-in interface. The help under that switch says an http address stays on the built-in app, and an http pairing also shows "This pairing is http, so this tablet keeps the built-in app." **Use built-in version** on the offline screen applies to the current launch only. The next cold start tries an https server again.
+**Settings → About → Load interface from the Beacon server** is shown and disabled. The note says this tablet stays on the built-in app for now, and that loading the server's interface is coming back in a later update. The stored preference is forced to `off`. When the constant is turned on, a missing value means on for an https pairing and `off` keeps the built-in interface, which is why this build writes `off` instead of deleting the key.
 
 **Disconnect / switch mode** on the same screen is the way back to pairing.
 
@@ -55,26 +69,26 @@ Capacitor's `server.url` stays unset, and `allowNavigation` is not a wildcard. A
 | Document | WebView | Native bridge |
 |---|---|---|
 | Bundled shell (`https://localhost` on Android, `beacon://localhost` on iOS) | Stays in the app | Yes |
-| The one paired `https://` origin, including its port | Stays in the app | Yes, injected for that origin |
+| The one paired `https://` origin | Not loaded while `REMOTE_UI_ENABLED` is false. When it is true, it stays in the app | Only if the page was loaded and the bridge was injected for that origin |
 | A paired `http://` origin | Not loaded. The built-in interface stays | No |
 | Any other `http://` URL | Refused. Not opened in the browser | No |
 | Any other `https://` URL | Left to the system browser | No |
 | `javascript:` and userinfo (`http://user@host`) | Refused | No |
 
-Camera and microphone prompts are granted only for the bundled shell or that paired https origin.
+Camera and microphone prompts are granted only for the bundled shell or that paired https origin. The http navigation block is unchanged.
 
-On Android the bridge script is added at document start for that origin only (WebView 89 and newer). Older WebViews get the same script inserted into the paired page's HTML. It is not inserted into any other origin.
+On Android the bridge script is added at document start for an origin only when remote UI is prepared (WebView 89 and newer). Older WebViews get the same script inserted into the paired page's HTML. It is not inserted into any other origin. Preparing that injection does not run while `REMOTE_UI_ENABLED` is false, because the shell never calls `prepare`.
 
 On iOS, WebKit injects the bridge script into every main frame. There is no origin filter for that script. The navigation rule above is what keeps every other origin from loading, and therefore from calling the bridge.
 
 ## Cleartext
 
-Android cannot name a runtime host, or a private IP range, in the network security config. Capacitor's cleartext switch is the same process-wide switch. The app keeps cleartext allowed so the built-in page can reach a paired `http://homeassistant.local:3000` for API and websocket calls, and so a direct `http://` Home Assistant URL can be reached. The document itself stays on the shell unless the pairing is https. An `http://` document navigation, including the paired http origin, is cancelled inside the app and is not handed to the browser.
+Android cannot name a runtime host, or a private IP range, in the network security config. Capacitor's cleartext switch is the same process-wide switch. The app keeps cleartext allowed so the built-in page can reach a paired `http://homeassistant.local:3000` for API and websocket calls, and so a direct `http://` Home Assistant URL can be reached. The document itself stays on the shell. An `http://` document navigation, including the paired http origin, is cancelled inside the app and is not handed to the browser.
 
 iOS does not allow arbitrary cleartext. `NSAllowsLocalNetworking` permits HTTP to `.local` names, single-label names, and IP addresses. A public hostname over HTTP, such as `http://beacon.example.com`, does not load. Use HTTPS, or pair a `.local` name or an IP.
 
 ## Limits
 
-- A failure after a successful probe returns to the built-in interface on Android. iOS relies on the probe. A drop after the page has opened is not hooked there.
+- A failure after a successful probe returns to the built-in interface on Android. iOS relies on the probe. A drop after the page has opened is not hooked there. The probe does not run while `REMOTE_UI_ENABLED` is false.
 - The HTML fallback on older Android WebViews does not follow a redirect. Pair the URL that serves the page.
-- The app opens a paired https origin. It does not restore a route such as Settings. Kid Display is the piece that survives a restart, via `?display=`. An http pairing never leaves the built-in interface.
+- Kid Display on the built-in page is stored on the device. The shell does not open a server address to carry `?display=`.

@@ -25,9 +25,30 @@ function io(patch: Partial<RemoteUiGateIO> = {}): RemoteUiGateIO {
 }
 
 describe('useRemoteUiGate', () => {
-  it('opens the paired server and keeps the kid display id', async () => {
+  it('does not navigate when the preference is on and the pairing is https', async () => {
     resetRemoteUiGateForTests();
-    const gate = io();
+    setRemoteUiPreferenceFlag(false);
+    const gate = io({ preferenceOff: () => false });
+    const { result } = renderHook(() => useRemoteUiGate(gate));
+    expect(result.current.phase).toBe('bundled');
+    expect(gate.probe).not.toHaveBeenCalled();
+    expect(gate.open).not.toHaveBeenCalled();
+    expect(gate.loadBundled).not.toHaveBeenCalled();
+  });
+
+  it('returns to the built-in UI when the page is already the paired https origin', async () => {
+    resetRemoteUiGateForTests();
+    const gate = io({ pageOrigin: () => 'https://homeassistant.local:3443' });
+    const { result } = renderHook(() => useRemoteUiGate(gate));
+    expect(result.current.phase).toBe('bundled');
+    await waitFor(() => expect(gate.loadBundled).toHaveBeenCalledOnce());
+    expect(gate.probe).not.toHaveBeenCalled();
+    expect(gate.open).not.toHaveBeenCalled();
+  });
+
+  it('opens the paired server and keeps the kid display id when remote UI is enabled', async () => {
+    resetRemoteUiGateForTests();
+    const gate = io({ remoteUiEnabled: true });
     const { result } = renderHook(() => useRemoteUiGate(gate));
     await waitFor(() => expect(result.current.phase).toBe('opening'));
     expect(gate.open).toHaveBeenCalledWith('https://homeassistant.local:3443/?display=ada');
@@ -60,6 +81,7 @@ describe('useRemoteUiGate', () => {
   it('falls back when the server cannot be reached, then stays bundled for this launch', async () => {
     resetRemoteUiGateForTests();
     const gate = io({
+      remoteUiEnabled: true,
       probe: vi.fn(async () => ({ ok: false as const, reason: 'timeout' as const })),
     });
     const { result } = renderHook(() => useRemoteUiGate(gate));
@@ -79,17 +101,22 @@ describe('useRemoteUiGate', () => {
     expect(off.probe).not.toHaveBeenCalled();
 
     setAddonBaseUrl('https://homeassistant.local:3443');
-    const remote = io({ pageOrigin: () => 'https://homeassistant.local:3443', preferenceOff: () => false });
+    const remote = io({
+      remoteUiEnabled: true,
+      pageOrigin: () => 'https://homeassistant.local:3443',
+      preferenceOff: () => false,
+    });
     const again = renderHook(() => useRemoteUiGate(remote));
     expect(again.result.current.phase).toBe('bundled');
     expect(remote.probe).not.toHaveBeenCalled();
+    expect(remote.open).not.toHaveBeenCalled();
     setAddonBaseUrl(null);
     setRemoteUiPreferenceFlag(false);
   });
 
   it('shows the fallback immediately when the native load already failed', async () => {
     resetRemoteUiGateForTests();
-    const gate = io({ consumeFailure: vi.fn(async () => true) });
+    const gate = io({ remoteUiEnabled: true, consumeFailure: vi.fn(async () => true) });
     const { result } = renderHook(() => useRemoteUiGate(gate));
     await waitFor(() => expect(result.current.phase).toBe('fallback'));
     expect(result.current.reason).toBe('unreachable');

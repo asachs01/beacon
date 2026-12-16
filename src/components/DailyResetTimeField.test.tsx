@@ -367,4 +367,38 @@ describe('Settings → About → Beacon add-on', () => {
     expect(screen.getByText('This pairing is http, so this tablet keeps the built-in app.')).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Load interface from the Beacon server' })).toBeChecked();
   });
+
+  it('disables the server-interface toggle until the bridge is back', () => {
+    render(
+      <SettingsView
+        settings={settings}
+        onUpdateSettings={() => {}}
+        onResetSettings={() => {}}
+        onExportSettings={() => ''}
+        onImportSettings={() => {}}
+        onClearLocalStorage={() => {}}
+        fontStatus={{ headingFellBack: false, bodyFellBack: false }}
+        members={[]}
+        onAddMember={() => {}}
+        onUpdateMember={() => {}}
+        onRemoveMember={() => {}}
+        connected
+        haUrl="http://homeassistant.local:8123"
+        addonUrl="https://homeassistant.local:3443"
+        remoteUi={{
+          enabled: false,
+          paused: true,
+          usingBundledThisLaunch: false,
+          onChange: () => {},
+        }}
+        calendars={[]}
+        onEnterFocusMode={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+    expect(screen.getByText(/coming back in a later update/)).toBeTruthy();
+    const toggle = screen.getByRole('checkbox', { name: 'Load interface from the Beacon server' });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toBeDisabled();
+  });
 });

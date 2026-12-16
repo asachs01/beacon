@@ -612,6 +612,7 @@ export const ko: Record<TranslationKey, string> = {
   'settings.about.remoteUiLabel': 'Beacon 서버에서 화면 불러오기',
   'settings.about.remoteUiSublabel': 'https Beacon 서버(예: 애드온 포트 3443)와 페어링하면 켜집니다. 업데이트하면 앱을 다시 설치하지 않아도 이 태블릿에 반영됩니다. http 주소는 내장 화면을 유지해서 통화와 Pop In이 카메라와 마이크를 쓸 수 있습니다. 끄면 https에서도 내장 화면을 유지합니다.',
   'settings.about.remoteUiHttpNote': '이 페어링은 http라서 이 태블릿은 내장 화면을 사용합니다.',
+  'settings.about.remoteUiPausedNote': '이 태블릿은 당분간 내장 화면을 사용합니다. 서버 화면을 불러오는 기능은 이후 업데이트에서 돌아옵니다.',
   'settings.about.remoteUiBundledNote': '이번 실행에서는 내장 화면을 사용합니다.',
   'remoteUi.connecting': 'Beacon 서버를 여는 중…',
   'remoteUi.unreachableTitle': 'Beacon 서버에 연결할 수 없음',

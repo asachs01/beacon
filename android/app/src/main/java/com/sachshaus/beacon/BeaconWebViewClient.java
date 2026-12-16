@@ -28,6 +28,14 @@ public class BeaconWebViewClient extends BridgeWebViewClient {
     }
 
     @Override
+    public void onPageFinished(WebView view, String url) {
+        super.onPageFinished(view, url);
+        // A restored 1.67 page can finish after the resume check. The bundled
+        // page does not match the paired origin, so this does not loop.
+        RemoteShellRecovery.apply(bridge.getContext(), view, bridge.getLocalUrl());
+    }
+
+    @Override
     public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
         if (request != null && request.isForMainFrame() && RemoteShellState.isRemoteLoadActive()) {
             RemoteShellState.setRemoteLoadActive(false);
