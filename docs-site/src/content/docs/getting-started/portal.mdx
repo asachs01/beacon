@@ -73,7 +73,7 @@ From another paired screen, call the Meta Portal, then call back the other way. 
 
 Meta Portal devices can install Android apps over ADB, Android's USB debugging connection. Meta documents this on its [Portal device setup page](https://developers.meta.com/vr/documentation/android-apps/portal-setup/). The Meta Portal Mini runs Android 10, and the Beacon app supports Android 7 and newer.
 
-The camera and microphone go through the usual Android permission prompts. An `http://` pairing uses the app's built-in interface, and Calls and Pop In work. Pair over `https://` (the add-on's 3443 port) to load the interface from your Beacon server. See [Optional: use HTTPS](#optional-use-https).
+The camera and microphone go through the usual Android permission prompts. Every pairing, `http://` or `https://`, uses the app's built-in interface, so Calls and Pop In work without HTTPS on the add-on.
 
 :::caution[Leave Meta Portal system apps alone]
 Meta warns that removing Meta Portal system apps through ADB can break the device, and that the damage may not be reversible. Only install Beacon. Don't uninstall or disable anything that came with the Meta Portal.
@@ -122,10 +122,8 @@ Replace `X.Y.Z` with the version you downloaded. To update later, download the n
 
 Until [Immortal #285](https://github.com/starbrightlab/immortal/pull/285) merges, install the Beacon APK by hand with `adb install -r` as shown above. Once it merges, Immortal pulls the latest Beacon release (`beacon.apk` from the newest GitHub release).
 
-:::note[Add-on updates over an https pairing]
-With the latest release, a Meta Portal paired over `https://` loads Beacon's interface from the Beacon server it's paired with, instead of the copy packed into the APK. It's on by default. Updating the Beacon add-on then updates the interface on the Meta Portal the next time the app opens, without another APK. An `http://` pairing keeps the interface built into the app, so a newer interface there still means installing a newer APK by hand with `adb install -r`, over the app that's already there.
-
-If a Meta Portal paired over `https://` can't reach the server, it shows **Try again**, **Use built-in version** and **Connection settings**. To always use the interface built into the app, turn off **Load interface from the Beacon server** under **Settings → About**. See [Show the add-on's interface](/docs/getting-started/android/#show-the-add-ons-interface).
+:::note[Interface updates come with app updates]
+With the latest release, the app keeps the interface built into it for every pairing, `http://` or `https://`. Lists, chores, photos and the rest still come from the add-on you paired, but an add-on update doesn't change the screen on the Meta Portal. For a newer interface, install the newer APK by hand with `adb install -r`, over the app that's already there. See [Show the add-on's interface](/docs/getting-started/android/#show-the-add-ons-interface).
 :::
 
 Beacon's icon shows on the Meta Portal home screen starting with [v1.64.1](https://github.com/asachs01/beacon/releases/tag/v1.64.1).
@@ -143,7 +141,7 @@ Use that host port in the address you enter on the Meta Portal, for example `htt
 ### 5. Pair it
 
 1. Open Beacon and choose **I run the Beacon add-on**.
-2. Under **Beacon add-on URL**, enter the add-on's address including the port, for example `http://homeassistant.local:3000` (use the host port you mapped in step 4), and tap **Connect**. If you turned on the add-on's HTTPS option, use `https://` with a hostname on the certificate and the host port you mapped to `3443/tcp` instead, as in [Optional: use HTTPS](#optional-use-https). An `https://` pairing loads the interface from your Beacon server. An `http://` pairing keeps the app's built-in interface, and Calls and Pop In work.
+2. Under **Beacon add-on URL**, enter the add-on's address including the port, for example `http://homeassistant.local:3000` (use the host port you mapped in step 4), and tap **Connect**. If you turned on the add-on's HTTPS option, use `https://` with a hostname on the certificate and the host port you mapped to `3443/tcp` instead, as in [Optional: use HTTPS](#optional-use-https). Either way, the app keeps its built-in interface.
 3. On the **Pair this device** screen, enter the family PIN or the 6-digit pairing code.
 
 The [Android app](/docs/getting-started/android/#connect-to-the-beacon-add-on) page covers this screen in more detail.
