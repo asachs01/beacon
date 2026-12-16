@@ -515,6 +515,8 @@ export const it: Record<TranslationKey, string> = {
   'settings.display.kioskRevealSublabel': 'Attivo per impostazione predefinita. In modalità chiosco, tieni premuto l\'angolo in alto per 2 secondi oppure toccalo 3 volte di seguito per mostrare la barra laterale. Tieni premuto Esc sulla tastiera. Si nasconde di nuovo dopo 15 secondi di inattività. Se è impostato un PIN di famiglia, viene richiesto.',
   'settings.display.voiceButtonLabel': 'Pulsante vocale',
   'settings.display.voiceButtonSublabel': 'Mostra tieni-premuto-per-parlare sul muro. Attivo per impostazione predefinita nel componente aggiuntivo di Home Assistant. Il microfono richiede HTTPS o localhost; l’ingress su HTTPS funziona, un chiosco in solo HTTP tiene la casella di testo.',
+  'settings.display.assistButtonLabel': 'Pulsante Assist',
+  'settings.display.assistButtonSublabel': 'Mostra un pulsante per digitare comandi per Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Import magico',
   'settings.display.magicImportSublabel': 'Mostra Importa nel pannello e nel calendario. Attivo per impostazione predefinita nel componente aggiuntivo di Home Assistant. Il testo è elaborato dal tuo agente di conversazione di Home Assistant, oppure da un analizzatore locale.',
   'settings.display.magicImportHaAgentLabel': 'Import magico: usa l’agente di conversazione di Home Assistant',

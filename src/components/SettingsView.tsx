@@ -1995,18 +1995,20 @@ export function SettingsView({
       <p className="settings-section-desc">{t('settings.display.desc')}</p>
 
       <div className="settings-group">
-        {holdToTalkAvailable() && (
-          <div className="settings-row">
-            <div>
-              <div className="settings-row-label">{t('settings.display.voiceButtonLabel')}</div>
-              <div className="settings-row-sublabel">{t('settings.display.voiceButtonSublabel')}</div>
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">
+              {t(holdToTalkAvailable() ? 'settings.display.voiceButtonLabel' : 'settings.display.assistButtonLabel')}
             </div>
-            <Toggle
-              checked={settings.voiceButton}
-              onChange={(v) => onUpdateSettings({ voiceButton: v })}
-            />
+            <div className="settings-row-sublabel">
+              {t(holdToTalkAvailable() ? 'settings.display.voiceButtonSublabel' : 'settings.display.assistButtonSublabel')}
+            </div>
           </div>
-        )}
+          <Toggle
+            checked={settings.voiceButton}
+            onChange={(v) => onUpdateSettings({ voiceButton: v })}
+          />
+        </div>
         <div className="settings-row">
           <div>
             <div className="settings-row-label">{t('settings.display.magicImportLabel')}</div>

@@ -121,11 +121,10 @@ export function holdToTalkAvailable(): boolean {
 }
 
 /**
- * The type-a-command control stays on Android even when hold-to-talk is
- * hidden, including when a saved voiceButton value is true.
+ * The saved voice-button setting decides whether the assist control is shown
+ * on every platform. On Android that control is only the type-a-command button.
  */
 export function voiceAssistVisible(voiceButton: boolean): boolean {
-  if (!holdToTalkAvailable()) return true;
   return voiceButton;
 }
 

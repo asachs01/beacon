@@ -515,6 +515,8 @@ export const fr: Record<TranslationKey, string> = {
   'settings.display.kioskRevealSublabel': 'Activé par défaut. En mode kiosque, maintenez le coin supérieur pendant 2 secondes ou touchez-le 3 fois rapidement pour afficher la barre latérale. Maintenez Échap au clavier. Elle se masque après 15 secondes d\'inactivité. Un code PIN familial est demandé s\'il est défini.',
   'settings.display.voiceButtonLabel': 'Bouton vocal',
   'settings.display.voiceButtonSublabel': 'Affiche maintenir-pour-parler sur le mur. Activé par défaut dans le module Home Assistant. Le micro exige HTTPS ou localhost ; l’ingress en HTTPS fonctionne, un kiosque en HTTP simple garde seulement le texte.',
+  'settings.display.assistButtonLabel': 'Bouton Assist',
+  'settings.display.assistButtonSublabel': 'Affiche un bouton pour saisir des commandes pour Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Import magique',
   'settings.display.magicImportSublabel': 'Affiche Importer sur le tableau de bord et le calendrier. Activé par défaut dans le module Home Assistant. Le texte est traité par votre agent de conversation Home Assistant, ou par un analyseur local.',
   'settings.display.magicImportHaAgentLabel': 'Import magique : utiliser l’agent de conversation Home Assistant',

@@ -54,14 +54,19 @@ function installSpeechRecognition() {
   }
 }
 
-function renderAssist() {
+function renderAssist(voiceButton = true) {
+  if (!voiceAssistVisible(voiceButton)) {
+    return render(<div data-testid="assist-host" />);
+  }
   return render(
-    <VoiceAssist
-      placement="kiosk"
-      getClient={() => null}
-      onNavigate={() => {}}
-      onRefreshChores={() => {}}
-    />,
+    <div data-testid="assist-host">
+      <VoiceAssist
+        placement="kiosk"
+        getClient={() => null}
+        onNavigate={() => {}}
+        onRefreshChores={() => {}}
+      />
+    </div>,
   );
 }
 
@@ -163,7 +168,7 @@ describe('hold-to-talk availability', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps hold-to-talk on web and iOS, and keeps the keyboard shell on Android', () => {
+  it('follows the saved voice button on web, iOS, and Android', () => {
     setPlatform('web');
     expect(holdToTalkAvailable()).toBe(true);
     expect(voiceAssistVisible(true)).toBe(true);
@@ -171,12 +176,13 @@ describe('hold-to-talk availability', () => {
 
     setPlatform('ios');
     expect(holdToTalkAvailable()).toBe(true);
+    expect(voiceAssistVisible(true)).toBe(true);
     expect(voiceAssistVisible(false)).toBe(false);
 
     setPlatform('android');
     expect(holdToTalkAvailable()).toBe(false);
     expect(voiceAssistVisible(true)).toBe(true);
-    expect(voiceAssistVisible(false)).toBe(true);
+    expect(voiceAssistVisible(false)).toBe(false);
   });
 });
 
@@ -187,19 +193,19 @@ describe('VoiceAssist buttons', () => {
     Reflect.deleteProperty(window, 'webkitSpeechRecognition');
   });
 
-  it('shows the mic and the keyboard on web', () => {
+  it('shows the mic and the keyboard on web when the voice button is on', () => {
     setPlatform('web');
     installSpeechRecognition();
-    renderAssist();
+    renderAssist(true);
 
     expect(screen.getByRole('button', { name: 'Hold to talk' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Type a command' })).toBeInTheDocument();
   });
 
-  it('shows the keyboard but not the mic on Android, and does not start listening', () => {
+  it('shows the keyboard but not the mic on Android when the voice button is on', () => {
     setPlatform('android');
     installSpeechRecognition();
-    renderAssist();
+    renderAssist(true);
 
     expect(screen.queryByRole('button', { name: 'Hold to talk' })).toBeNull();
     const keyboard = screen.getByRole('button', { name: 'Type a command' });
@@ -208,6 +214,16 @@ describe('VoiceAssist buttons', () => {
     fireEvent.change(input, { target: { value: 'mark dishes as done' } });
 
     expect(input).toHaveValue('mark dishes as done');
+    expect(FakeRecognition.constructed).toBe(0);
+  });
+
+  it('shows nothing on Android when the voice button is off', () => {
+    setPlatform('android');
+    installSpeechRecognition();
+    renderAssist(false);
+
+    expect(screen.queryByRole('button', { name: 'Hold to talk' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Type a command' })).toBeNull();
     expect(FakeRecognition.constructed).toBe(0);
   });
 
@@ -230,14 +246,18 @@ describe('voice button setting', () => {
     setPlatform('web');
     renderDisplaySettings();
     expect(screen.getByText('Voice button')).toBeInTheDocument();
+    expect(screen.queryByText('Assist button')).toBeNull();
     expect(screen.getByText('Magic Import')).toBeInTheDocument();
   });
 
-  it('hides the hold-to-talk setting on Android when it was previously enabled', () => {
+  it('shows the type-a-command setting on Android without mentioning hold-to-talk', () => {
     setPlatform('android');
     renderDisplaySettings();
+    expect(screen.getByText('Assist button')).toBeInTheDocument();
+    expect(screen.getByText('Show a button to type commands to Home Assistant Assist.')).toBeInTheDocument();
     expect(screen.queryByText('Voice button')).toBeNull();
-    expect(screen.queryByText(/Show hold-to-talk/)).toBeNull();
+    expect(screen.queryByText(/hold-to-talk/i)).toBeNull();
+    expect(screen.queryByText(/mic/i)).toBeNull();
     expect(screen.getByText('Magic Import')).toBeInTheDocument();
   });
 });
