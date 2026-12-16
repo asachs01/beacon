@@ -9,7 +9,8 @@ import static org.junit.Assert.assertTrue;
 
 public class RemoteShellPolicyTest {
 
-    private static final String PAIRED = "http://homeassistant.local:3000";
+    private static final String HTTP_PAIRED = "http://homeassistant.local:3000";
+    private static final String PAIRED = "https://homeassistant.local:3443";
 
     @Test
     public void allowsTheShellAndThePairedOriginOnly() {
@@ -19,7 +20,15 @@ public class RemoteShellPolicyTest {
         );
         assertEquals(
             RemoteShellPolicy.Navigation.ALLOW,
-            RemoteShellPolicy.navigationDecision("http://homeassistant.local:3000/?display=ada", PAIRED, "https://localhost")
+            RemoteShellPolicy.navigationDecision("https://homeassistant.local:3443/?display=ada", PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.BLOCK,
+            RemoteShellPolicy.navigationDecision("http://homeassistant.local:3000/?display=ada", HTTP_PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.BLOCK,
+            RemoteShellPolicy.navigationDecision("http://192.168.1.20:3000/", "http://192.168.1.20:3000", "https://localhost")
         );
         assertEquals(
             RemoteShellPolicy.Navigation.ALLOW,
@@ -49,7 +58,8 @@ public class RemoteShellPolicyTest {
 
     @Test
     public void pairedOriginDropsPathQueryAndUserinfo() {
-        assertEquals("http://homeassistant.local:3000", RemoteShellPolicy.pairedHttpOrigin(PAIRED + "/ingress?x=1"));
+        assertEquals("https://homeassistant.local:3443", RemoteShellPolicy.pairedHttpOrigin(PAIRED + "/ingress?x=1"));
+        assertEquals(HTTP_PAIRED, RemoteShellPolicy.pairedHttpOrigin(HTTP_PAIRED + "/"));
         assertEquals("http://192.168.1.20:3000", RemoteShellPolicy.pairedHttpOrigin("http://192.168.1.20:3000"));
         assertNull(RemoteShellPolicy.pairedHttpOrigin("http://user:pw@homeassistant.local:3000"));
         assertNull(RemoteShellPolicy.pairedHttpOrigin("capacitor://localhost"));

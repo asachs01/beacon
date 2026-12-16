@@ -334,4 +334,37 @@ describe('Settings → About → Beacon add-on', () => {
     expect(terms).toHaveAttribute('target', '_blank');
     expect(terms).toHaveAttribute('rel', 'noopener noreferrer');
   });
+
+  it('says an http pairing stays on the built-in app', () => {
+    render(
+      <SettingsView
+        settings={settings}
+        onUpdateSettings={() => {}}
+        onResetSettings={() => {}}
+        onExportSettings={() => ''}
+        onImportSettings={() => {}}
+        onClearLocalStorage={() => {}}
+        fontStatus={{ headingFellBack: false, bodyFellBack: false }}
+        members={[]}
+        onAddMember={() => {}}
+        onUpdateMember={() => {}}
+        onRemoveMember={() => {}}
+        connected
+        haUrl="http://homeassistant.local:8123"
+        addonUrl="http://192.168.1.20:3000"
+        remoteUi={{
+          enabled: true,
+          usingBundledThisLaunch: false,
+          insecurePairing: true,
+          onChange: () => {},
+        }}
+        calendars={[]}
+        onEnterFocusMode={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+    expect(screen.getByText(/add-on on port 3443/)).toBeTruthy();
+    expect(screen.getByText('This pairing is http, so this tablet keeps the built-in app.')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Load interface from the Beacon server' })).toBeChecked();
+  });
 });

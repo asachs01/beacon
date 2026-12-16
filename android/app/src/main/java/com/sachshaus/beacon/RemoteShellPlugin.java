@@ -21,8 +21,8 @@ public class RemoteShellPlugin extends Plugin {
     @PluginMethod
     public void prepare(PluginCall call) {
         String origin = RemoteShellPolicy.pairedHttpOrigin(call.getString("origin"));
-        if (origin == null) {
-            call.reject("origin is not an http(s) Beacon URL");
+        if (origin == null || !origin.startsWith("https://")) {
+            call.reject("remote UI requires https");
             return;
         }
         RemoteShellState.setPairedOrigin(origin);

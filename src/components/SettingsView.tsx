@@ -97,6 +97,8 @@ interface SettingsViewProps {
   remoteUi?: {
     enabled: boolean;
     usingBundledThisLaunch: boolean;
+    /** Paired origin is http, so the shell stays on the built-in secure page. */
+    insecurePairing?: boolean;
     onChange: (enabled: boolean) => void;
   };
   // Calendars
@@ -2528,6 +2530,9 @@ export function SettingsView({
             <div>
               <div className="settings-row-label">{t('settings.about.remoteUiLabel')}</div>
               <div className="settings-row-sublabel">{t('settings.about.remoteUiSublabel')}</div>
+              {remoteUi.insecurePairing && (
+                <div className="settings-row-sublabel">{t('settings.about.remoteUiHttpNote')}</div>
+              )}
               {remoteUi.enabled && remoteUi.usingBundledThisLaunch && (
                 <div className="settings-row-sublabel">{t('settings.about.remoteUiBundledNote')}</div>
               )}

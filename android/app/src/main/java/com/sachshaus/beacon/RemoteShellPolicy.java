@@ -6,11 +6,14 @@ import java.util.Locale;
 /**
  * Which documents the WebView may show.
  *
- * <p>The paired Beacon origin and the bundled shell stay in the app. Any other
- * {@code http} URL is refused, so cleartext is not opened for an arbitrary
- * host. Other {@code https} URLs are left to Capacitor, which opens them in
- * the system browser instead of giving them the native bridge. Deep-link
- * strings are not interpreted here; the shell never navigates to one.
+ * <p>The bundled shell and one paired {@code https} origin stay in the app. A
+ * paired {@code http} origin is not loaded: that document is not a secure
+ * context, so Calls and Pop In would have no camera or microphone. The
+ * built-in UI on {@code https://localhost} stays. Any other {@code http} URL
+ * is refused, so cleartext is not opened for an arbitrary host. Other
+ * {@code https} URLs are left to Capacitor, which opens them in the system
+ * browser instead of giving them the native bridge. Deep-link strings are not
+ * interpreted here; the shell never navigates to one.
  *
  * <p>Keep this in step with {@code documentNavigation} in
  * {@code src/native/remote-ui.ts}.
@@ -49,7 +52,10 @@ public final class RemoteShellPolicy {
             return Navigation.ALLOW;
         }
         String paired = pairedHttpOrigin(pairedOrigin);
-        if (paired != null && paired.equals(key)) return Navigation.ALLOW;
+        if (paired != null && paired.equals(key)) {
+            if (paired.startsWith("https://")) return Navigation.ALLOW;
+            return Navigation.BLOCK;
+        }
         if ("http".equals(scheme)) return Navigation.BLOCK;
         if ("https".equals(scheme)) return Navigation.DEFER;
         return Navigation.BLOCK;

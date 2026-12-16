@@ -17,6 +17,7 @@ import {
 export interface RemoteUiGateIO {
   probe: (base: string) => Promise<ProbeResult>;
   open: (url: string) => Promise<boolean>;
+  loadBundled: () => Promise<boolean>;
   consumeFailure: () => Promise<boolean>;
   isNative: () => boolean;
   addonBase: () => string | null;
@@ -29,6 +30,7 @@ export interface RemoteUiGateIO {
 const defaultIO: RemoteUiGateIO = {
   probe: probeNativeBridge,
   open: openRemoteUi,
+  loadBundled: loadBundledUi,
   consumeFailure: consumeRemoteLoadFailure,
   isNative: () => Capacitor.isNativePlatform(),
   addonBase: getAddonBaseUrl,
@@ -105,6 +107,12 @@ export function useRemoteUiGate(io: RemoteUiGateIO = defaultIO): {
   useEffect(() => {
     if (plan.action !== 'probe') {
       setPhase('bundled');
+      if (
+        plan.reason === 'insecure'
+        && pageIsRemoteUi(io.pageOrigin(), io.addonBase())
+      ) {
+        void io.loadBundled();
+      }
       return;
     }
     const base = plan.base;

@@ -76,7 +76,7 @@ export async function probeNativeBridge(
 export async function openRemoteUi(url: string): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
   const origin = canonicalOrigin(url);
-  if (!origin) return false;
+  if (!origin || !origin.startsWith('https://')) return false;
   try {
     const prepared = await RemoteShell.prepare({ origin });
     if (!prepared?.injected) return false;

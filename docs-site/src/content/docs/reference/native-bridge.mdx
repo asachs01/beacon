@@ -6,7 +6,9 @@ order: 6
 
 # Native bridge
 
-The Capacitor app always boots the interface packed into the APK. That copy is the pairing screen and the offline screen. After the tablet is paired to a Beacon add-on or a standalone Beacon server, the app can leave that copy and show the interface the server is serving. A later add-on update then shows up on the tablet without a new APK.
+The Capacitor app always boots the interface packed into the APK. That copy is the pairing screen and the offline screen. After the tablet is paired to an **https** Beacon add-on or standalone Beacon server, the app can leave that copy and show the interface the server is serving. A later add-on update then shows up on the tablet without a new APK.
+
+A plain `http://` pairing does not load the server's page. The tablet stays on the built-in interface (`https://localhost` on Android). A page at `http://<LAN address>:3000` is not a secure context: `window.isSecureContext` is false and `navigator.mediaDevices` is missing, so Calls and Pop In cannot open the camera or microphone. The built-in page is secure, and it still talks to the http server for data. To load the server's interface, pair an https address, such as the add-on on port 3443.
 
 Direct Home Assistant mode does not do this. There is no Beacon server to load.
 
@@ -28,7 +30,8 @@ The response is public JSON and contains only a version:
 
 | Response | What the app does |
 |---|---|
-| `{ "bridge": 1 }` | Opens the paired server |
+| `{ "bridge": 1 }` and the paired URL is `https://` | Opens the paired server |
+| Paired URL is `http://` | Stays on the built-in interface. Does not open the server page |
 | HTML, 404, or a `bridge` older than the app's minimum | Stays on the built-in interface and says the server is too old |
 | `bridge` newer than the app's maximum | Stays on the built-in interface and says the server is too new |
 | No response within 8 seconds, or any other HTTP status | Stays on the built-in interface and says the server is unreachable |
@@ -41,7 +44,7 @@ The probe does not follow redirects. Pair the URL that actually serves Beacon. T
 
 The only remote address is the one stored at pairing (`beacon_addon_base_url`). The app drops any query string or hash on that URL and adds `?display=` when this tablet is in Kid Display. A launch URL, a deep link, or a query parameter cannot choose a different host. The Android app has no link handler that would accept one.
 
-The setting is **Settings → About → Load interface from the Beacon server**. A missing value means on. `off` keeps the built-in interface. **Use built-in version** on the offline screen applies to the current launch only. The next cold start tries the server again.
+The setting is **Settings → About → Load interface from the Beacon server**. A missing value means on for an https pairing. `off` keeps the built-in interface. The help under that switch says an http address stays on the built-in app, and an http pairing also shows "This pairing is http, so this tablet keeps the built-in app." **Use built-in version** on the offline screen applies to the current launch only. The next cold start tries an https server again.
 
 **Disconnect / switch mode** on the same screen is the way back to pairing.
 
@@ -52,12 +55,13 @@ Capacitor's `server.url` stays unset, and `allowNavigation` is not a wildcard. A
 | Document | WebView | Native bridge |
 |---|---|---|
 | Bundled shell (`https://localhost` on Android, `beacon://localhost` on iOS) | Stays in the app | Yes |
-| The one paired origin, including its port | Stays in the app | Yes, injected for that origin |
+| The one paired `https://` origin, including its port | Stays in the app | Yes, injected for that origin |
+| A paired `http://` origin | Not loaded. The built-in interface stays | No |
 | Any other `http://` URL | Refused. Not opened in the browser | No |
 | Any other `https://` URL | Left to the system browser | No |
 | `javascript:` and userinfo (`http://user@host`) | Refused | No |
 
-Camera and microphone prompts are granted only for the bundled shell or that same paired origin.
+Camera and microphone prompts are granted only for the bundled shell or that paired https origin.
 
 On Android the bridge script is added at document start for that origin only (WebView 89 and newer). Older WebViews get the same script inserted into the paired page's HTML. It is not inserted into any other origin.
 
@@ -65,7 +69,7 @@ On iOS, WebKit injects the bridge script into every main frame. There is no orig
 
 ## Cleartext
 
-Android cannot name a runtime host, or a private IP range, in the network security config. Capacitor's cleartext switch is the same process-wide switch. The app keeps cleartext allowed so a paired `http://homeassistant.local:3000` and a direct `http://` Home Assistant URL can be reached. Document loads are still only the shell and the paired origin. An `http://` navigation to any other host is cancelled inside the app and is not handed to the browser.
+Android cannot name a runtime host, or a private IP range, in the network security config. Capacitor's cleartext switch is the same process-wide switch. The app keeps cleartext allowed so the built-in page can reach a paired `http://homeassistant.local:3000` for API and websocket calls, and so a direct `http://` Home Assistant URL can be reached. The document itself stays on the shell unless the pairing is https. An `http://` document navigation, including the paired http origin, is cancelled inside the app and is not handed to the browser.
 
 iOS does not allow arbitrary cleartext. `NSAllowsLocalNetworking` permits HTTP to `.local` names, single-label names, and IP addresses. A public hostname over HTTP, such as `http://beacon.example.com`, does not load. Use HTTPS, or pair a `.local` name or an IP.
 
@@ -73,4 +77,4 @@ iOS does not allow arbitrary cleartext. `NSAllowsLocalNetworking` permits HTTP t
 
 - A failure after a successful probe returns to the built-in interface on Android. iOS relies on the probe. A drop after the page has opened is not hooked there.
 - The HTML fallback on older Android WebViews does not follow a redirect. Pair the URL that serves the page.
-- The app opens the paired origin. It does not restore a route such as Settings. Kid Display is the piece that survives a restart, via `?display=`.
+- The app opens a paired https origin. It does not restore a route such as Settings. Kid Display is the piece that survives a restart, via `?display=`. An http pairing never leaves the built-in interface.

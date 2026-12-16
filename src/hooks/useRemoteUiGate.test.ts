@@ -12,9 +12,10 @@ function io(patch: Partial<RemoteUiGateIO> = {}): RemoteUiGateIO {
   return {
     probe: vi.fn(async () => ({ ok: true as const, bridge: 1 })),
     open: vi.fn(async () => true),
+    loadBundled: vi.fn(async () => true),
     consumeFailure: vi.fn(async () => false),
     isNative: () => true,
-    addonBase: () => 'http://homeassistant.local:3000',
+    addonBase: () => 'https://homeassistant.local:3443',
     preferenceOff: () => false,
     pageOrigin: () => 'https://localhost',
     bypassThisLaunch: () => false,
@@ -29,7 +30,31 @@ describe('useRemoteUiGate', () => {
     const gate = io();
     const { result } = renderHook(() => useRemoteUiGate(gate));
     await waitFor(() => expect(result.current.phase).toBe('opening'));
-    expect(gate.open).toHaveBeenCalledWith('http://homeassistant.local:3000/?display=ada');
+    expect(gate.open).toHaveBeenCalledWith('https://homeassistant.local:3443/?display=ada');
+    expect(gate.loadBundled).not.toHaveBeenCalled();
+  });
+
+  it('stays on the built-in UI for an http pairing and does not probe', async () => {
+    resetRemoteUiGateForTests();
+    const gate = io({ addonBase: () => 'http://192.168.1.20:3000' });
+    const { result } = renderHook(() => useRemoteUiGate(gate));
+    expect(result.current.phase).toBe('bundled');
+    expect(gate.probe).not.toHaveBeenCalled();
+    expect(gate.open).not.toHaveBeenCalled();
+    expect(gate.loadBundled).not.toHaveBeenCalled();
+  });
+
+  it('leaves an http server page and returns to the built-in UI', async () => {
+    resetRemoteUiGateForTests();
+    const gate = io({
+      addonBase: () => 'http://192.168.1.20:3000',
+      pageOrigin: () => 'http://192.168.1.20:3000',
+    });
+    const { result } = renderHook(() => useRemoteUiGate(gate));
+    expect(result.current.phase).toBe('bundled');
+    await waitFor(() => expect(gate.loadBundled).toHaveBeenCalledOnce());
+    expect(gate.probe).not.toHaveBeenCalled();
+    expect(gate.open).not.toHaveBeenCalled();
   });
 
   it('falls back when the server cannot be reached, then stays bundled for this launch', async () => {
@@ -53,8 +78,8 @@ describe('useRemoteUiGate', () => {
     expect(result.current.phase).toBe('bundled');
     expect(off.probe).not.toHaveBeenCalled();
 
-    setAddonBaseUrl('http://homeassistant.local:3000');
-    const remote = io({ pageOrigin: () => 'http://homeassistant.local:3000', preferenceOff: () => false });
+    setAddonBaseUrl('https://homeassistant.local:3443');
+    const remote = io({ pageOrigin: () => 'https://homeassistant.local:3443', preferenceOff: () => false });
     const again = renderHook(() => useRemoteUiGate(remote));
     expect(again.result.current.phase).toBe('bundled');
     expect(remote.probe).not.toHaveBeenCalled();

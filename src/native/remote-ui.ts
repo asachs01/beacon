@@ -2,9 +2,11 @@
  * Decide when the Capacitor shell shows the paired Beacon server's UI.
  *
  * The APK always boots the bundled SPA. That copy is the pairing screen and
- * the offline fallback. After a device is paired to an add-on or standalone
- * Beacon server, the shell may navigate the WebView to that server's origin
- * so an add-on update reaches the tablet without a new APK.
+ * the offline fallback. After a device is paired to an https Beacon server,
+ * the shell may navigate the WebView to that server's origin so an add-on
+ * update reaches the tablet without a new APK. An http pairing stays on the
+ * bundled https://localhost page: a LAN http document is not a secure context,
+ * so Calls and Pop In would have no camera or microphone.
  *
  * The only remote origin is the URL the user stored while pairing
  * (`beacon_addon_base_url`). Launch URLs, deep links, and query parameters
@@ -43,6 +45,7 @@ export interface ProbeResponse {
 export type RemoteUiSkipReason =
   | 'not-native'
   | 'no-addon'
+  | 'insecure'
   | 'preference-off'
   | 'already-remote'
   | 'bypass';
@@ -136,6 +139,17 @@ export function addonOriginKey(base: string | null | undefined): string | null {
   return key;
 }
 
+/**
+ * Remote UI is loaded only from an https pairing (for example the add-on on
+ * port 3443). A plain http origin is not a secure context on a LAN address:
+ * `navigator.mediaDevices` is missing, so Calls and Pop In cannot open the
+ * camera or microphone. The shell stays on the built-in https://localhost page.
+ */
+export function remoteUiSchemeAllowed(base: string | null | undefined): boolean {
+  const key = addonOriginKey(base);
+  return !!key && key.startsWith('https://');
+}
+
 export function pageIsRemoteUi(pageOrigin: string, addonBase: string | null): boolean {
   const addon = addonOriginKey(addonBase);
   const page = canonicalOrigin(pageOrigin);
@@ -144,8 +158,9 @@ export function pageIsRemoteUi(pageOrigin: string, addonBase: string | null): bo
 
 /**
  * Document navigation the WebView may keep. Shell origins and the one paired
- * origin stay in the app. Other cleartext (http) is refused. Other https is
- * not an in-app navigation; the native layer opens it outside the WebView.
+ * https origin stay in the app. A paired http origin is refused, as is any
+ * other cleartext URL. Other https is not an in-app navigation; the native
+ * layer opens it outside the WebView.
  */
 export type DocumentNavigation = 'allow' | 'block' | 'external';
 
@@ -163,7 +178,10 @@ export function documentNavigation(url: string, pairedBase: string | null, local
   if (!key) return 'block';
   if (isShellOrigin(key) || (localUrl && key === canonicalOrigin(localUrl))) return 'allow';
   const paired = addonOriginKey(pairedBase);
-  if (paired && key === paired) return 'allow';
+  if (paired && key === paired) {
+    if (paired.startsWith('https://')) return 'allow';
+    return 'block';
+  }
   if (protocol === 'http:') return 'block';
   if (protocol === 'https:') return 'external';
   return 'block';
@@ -224,6 +242,7 @@ export function resolveNavigationTarget(input: {
 export function planRemoteUi(ctx: RemoteUiContext): RemoteUiPlan {
   if (!ctx.native) return { action: 'skip', reason: 'not-native' };
   if (!ctx.addonBase || !addonOriginKey(ctx.addonBase)) return { action: 'skip', reason: 'no-addon' };
+  if (!remoteUiSchemeAllowed(ctx.addonBase)) return { action: 'skip', reason: 'insecure' };
   if (pageIsRemoteUi(ctx.pageOrigin, ctx.addonBase)) return { action: 'skip', reason: 'already-remote' };
   if (ctx.preferenceOff) return { action: 'skip', reason: 'preference-off' };
   if (ctx.bypassThisLaunch) return { action: 'skip', reason: 'bypass' };
