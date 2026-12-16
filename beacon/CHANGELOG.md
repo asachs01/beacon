@@ -1,3 +1,10 @@
+## [1.65.4](https://github.com/asachs01/beacon/compare/v1.65.3...v1.65.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* hide hold-to-talk voice commands in the Android app ([#303](https://github.com/asachs01/beacon/issues/303)) ([2566b84](https://github.com/asachs01/beacon/commit/2566b84f304666210919cdfb812ff2ccd4f840fa))
+
 ## [1.65.3](https://github.com/asachs01/beacon/compare/v1.65.2...v1.65.3) (2026-12-16)
 
 
