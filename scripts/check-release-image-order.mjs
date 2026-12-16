@@ -75,7 +75,20 @@ requireIncludes('.github/workflows/release.yml', releaseWorkflow, [
   '"$out/beacon.apk"',
   '"$out/version.json"',
   '--expect-version-code "$EXPECT_VERSION_CODE"',
+  // Play track stays configurable. Hardcoding tracks: internal would ignore PLAY_TRACK.
+  'PLAY_TRACK: ${{ vars.PLAY_TRACK }}',
+  'PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}',
+  'tracks: ${{ steps.play.outputs.track }}',
+  'status: ${{ steps.play.outputs.status }}',
+  "changesNotSentForReview: ${{ steps.play.outputs.status == 'draft' }}",
+  '[ -z "$track" ] && track=internal',
+  '[ -z "$status" ] && status=completed',
+  'was not uploaded to the Play ${track} track.',
 ]);
+if (/^\s*tracks:\s*internal\s*$/m.test(releaseWorkflow)) {
+  console.error('release.yml must read the Play track from vars.PLAY_TRACK instead of hardcoding tracks: internal');
+  process.exit(1);
+}
 
 // The sideload APK is uploaded before aapt. beacon.apk and version.json
 // are a second upload. A badging failure must not be in the same upload
