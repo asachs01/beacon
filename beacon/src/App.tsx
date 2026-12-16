@@ -34,6 +34,7 @@ import { GroceryView } from './components/GroceryView';
 import { MealsView } from './components/MealsView';
 import { OmniAdd } from './components/OmniAdd';
 import { VoiceAssist } from './components/VoiceAssist';
+import { voiceAssistVisible } from './voice/assist';
 import { MagicImportModal } from './components/MagicImportModal';
 import { CalendarSidebar } from './components/CalendarSidebar';
 import { Timer } from './components/Timer';
@@ -47,6 +48,7 @@ import { useLocalCalendar } from './hooks/useLocalCalendar';
 import { useDashboardTasks } from './hooks/useDashboardTasks';
 import OnboardingView from './components/OnboardingView';
 import { FocusView } from './components/focus/FocusView';
+import { FocusMissingMember } from './components/focus/FocusMissingMember';
 import { getFocusMemberId, clearFocusMode, setDeviceFocusMember } from './focus';
 import { CalendarEvent, resolveCalendarColor, normalizeCalendarLayout, type CalendarLayout } from './types';
 import { buildMonthGrid } from './utils/month-grid';
@@ -771,7 +773,8 @@ function BeaconApp() {
       // Don't intercept when typing in inputs
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      // Number keys must not bypass a locked kiosk. Escape hold reveals nav first.
+      // Number keys must not bypass a locked kiosk or a Kid Display assignment.
+      if (focusMemberId) return;
       if (settings.kioskMode && !kioskNavRevealed) return;
 
       const view = viewMap[e.key];
@@ -784,7 +787,7 @@ function BeaconApp() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [settings.kioskMode, kioskNavRevealed, guest.active]);
+  }, [settings.kioskMode, kioskNavRevealed, guest.active, focusMemberId]);
 
   const sidebarPos = settings.sidebarPosition || 'left';
   const showNav = kioskNavVisible(settings.kioskMode, settings.kioskRevealGesture, kioskNavRevealed);
@@ -825,7 +828,8 @@ function BeaconApp() {
   }
 
   // Kid Display mode: replace the entire shell (same pattern as onboarding)
-  const voiceControl = settings.voiceButton ? (
+  const showVoiceAssist = voiceAssistVisible(settings.voiceButton);
+  const voiceControl = showVoiceAssist ? (
     <VoiceAssist
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
       getClient={client}
@@ -834,18 +838,34 @@ function BeaconApp() {
     />
   ) : null;
 
+  // An unknown ?display= id must not fall through to the parent shell.
+  if (focusInvalid) {
+    return (
+      <I18nContext.Provider value={i18n}>
+        <FocusMissingMember
+          members={members}
+          corner={kioskHotCorner(sidebarPos)}
+          onExit={handleExitFocus}
+        />
+        {nightMode}
+      </I18nContext.Provider>
+    );
+  }
+
   if (focusMember) {
     return (
       <I18nContext.Provider value={i18n}>
         <FocusView
           memberId={focusMember.id}
           settings={settings}
+          events={dashboardEvents}
+          weather={weather}
           onExit={handleExitFocus}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
         />
-        {settings.voiceButton && (
+        {showVoiceAssist && (
           <VoiceAssist
             placement="kiosk"
             getClient={client}
@@ -873,14 +893,6 @@ function BeaconApp() {
   return (
     <I18nContext.Provider value={i18n}>
     <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}`}>
-      {focusInvalid && (
-        <div className="focus-invalid-banner">
-          {t('app.kidDisplayNotFound')}
-          <button type="button" className="settings-btn" onClick={handleExitFocus}>
-            {t('app.dismiss')}
-          </button>
-        </div>
-      )}
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
       {(offerKioskGesture || offerGuestGesture) && (
         <HiddenCornerGesture
@@ -953,7 +965,7 @@ function BeaconApp() {
             {settings.magicImport && !settings.kioskMode && guest.canSee('magicImport') && (
               <button
                 type="button"
-                className={`settings-btn settings-btn--primary magic-import-launch${settings.voiceButton ? ' magic-import-launch--beside-voice' : ''}`}
+                className={`settings-btn settings-btn--primary magic-import-launch${showVoiceAssist ? ' magic-import-launch--beside-voice' : ''}`}
                 onClick={() => setShowImport(true)}
               >
                 {t('import.open')}

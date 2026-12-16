@@ -26,7 +26,11 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const docsRoot = path.join(repoRoot, 'docs-site');
 const distRoot = path.join(docsRoot, 'dist');
 
-const DOCS_PATH = /^\/(?:$|llms\.txt$|llms-full\.txt$|robots\.txt$|sitemap(?:-[^/]+)?\.xml$|docs\/)/;
+// Paths that identify a Beacon docs URL on a host that is not the site host.
+// A bare "/" is every website's root, and "/docs/..." is used by other
+// projects, so those are not enough on their own. Page text in llms-full.txt
+// includes example URLs such as http://YOUR_HA_IP:8123.
+const DOCS_PATH = /^\/(?:index\.md|docs\.md|whats-new(?:\/|\.md)?|llms\.txt|llms-full\.txt|robots\.txt|sitemap(?:-[^/]+)?\.xml)$/;
 const SITE_KEYS = new Set(['url', 'softwareHelp', 'image', 'thumbnailUrl', '@id', 'mainEntityOfPage']);
 const TEXT_FILE = /\.(mjs|cjs|js|ts|astro|json|txt|md|mdx|yml|yaml|css|html|svg)$/;
 
@@ -131,14 +135,15 @@ function robotsErrors(text, rel, siteUrl) {
   return [];
 }
 
-function isDocsUrl(value) {
+function isDocsUrl(value, siteUrl) {
   let url;
   try {
     url = new URL(value);
   } catch {
     return false;
   }
-  if (url.host === new URL(DEFAULT_SITE_URL).host) return true;
+  const hosts = new Set([new URL(siteUrl).host, new URL(DEFAULT_SITE_URL).host]);
+  if (hosts.has(url.host)) return true;
   return DOCS_PATH.test(url.pathname);
 }
 
@@ -149,7 +154,7 @@ function llmsErrors(text, rel, siteUrl) {
   const urls = text.match(/https?:\/\/[^\s<>)"']+/g) ?? [];
   for (const raw of urls) {
     const value = raw.replace(/[.,]$/, '');
-    if (!isDocsUrl(value)) continue;
+    if (!isDocsUrl(value, siteUrl)) continue;
     if (!urlBelongsToSite(value, siteUrl)) {
       errors.push(`${rel} docs URL ${value} is not under SITE_URL ${siteUrl}`);
     }
@@ -244,7 +249,9 @@ async function sourceHostErrors() {
     if (!TEXT_FILE.test(file)) continue;
     const rel = path.relative(docsRoot, file);
     if (allowed.has(path.normalize(rel))) continue;
-    const text = await readFile(file, 'utf8');
+    // Email addresses on the domain (hello@beaconfamily.app) are contact
+    // details, not site URLs, so they don't move with SITE_URL.
+    const text = (await readFile(file, 'utf8')).replaceAll('@' + host, '');
     if (text.includes(host)) {
       errors.push(`docs-site/${rel} hardcodes ${host}; read it from docs-site/site.config.mjs`);
     }
@@ -293,7 +300,7 @@ function selfTest() {
       { path: 'sitemap-0.xml', text: `<urlset><url><loc>${site}/docs/a/</loc></url></urlset>` },
       { path: 'robots.txt', text: `User-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl('sitemap-index.xml', site)}\n` },
       { path: 'llms.txt', text: `Docs: ${site}\n- [Start](${site}/docs/a/): text\nSource: https://github.com/asachs01/beacon\n` },
-      { path: 'llms-full.txt', text: `Docs: ${site}\nURL: ${site}/docs/a/\n(\`https://photos.google.com/share/example\`)\n` },
+      { path: 'llms-full.txt', text: `Docs: ${site}\nURL: ${site}/index.md\nSee https://mealie.io and http://YOUR_HA_IP:8123 and https://www.home-assistant.io/docs/configuration/remote/ and \`https://photos.google.com/share/example\`\n` },
     ],
     site,
   );
@@ -313,6 +320,21 @@ function selfTest() {
   for (const needle of ['canonical', 'og:url', 'og:image', 'sitemap-0.xml', 'robots.txt', SITE_URL_TOKEN, 'JSON-LD.url']) {
     assert(bad.some((error) => error.includes(needle)), `expected an error containing ${needle}, got:\n${bad.join('\n')}`);
   }
+
+  const exampleUrls = checkEntries(
+    [
+      { path: 'index.html', text: goodHtml },
+      { path: 'sitemap-0.xml', text: `<urlset><url><loc>${site}/docs/a/</loc></url></urlset>` },
+      { path: 'robots.txt', text: `Sitemap: ${absoluteUrl('sitemap-index.xml', site)}\n` },
+      { path: 'llms.txt', text: `Docs: ${site}\n- [Home](${site}/index.md)\n` },
+      { path: 'llms-full.txt', text: `Docs: ${site}\n- [Stolen](https://evil.example/index.md)\n` },
+    ],
+    site,
+  );
+  assert(
+    exampleUrls.some((error) => error.includes('https://evil.example/index.md')),
+    `expected a foreign markdown URL to fail, got:\n${exampleUrls.join('\n')}`,
+  );
 
   const relative = htmlErrors(
     '<link rel="canonical" href="/docs/a/"><meta property="og:url" content="/docs/a/"><meta property="og:image" content="/og.png">',

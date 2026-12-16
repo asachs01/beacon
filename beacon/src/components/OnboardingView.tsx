@@ -298,8 +298,11 @@ export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnec
 
   // GET /health, not HEAD. A readable 200 means this URL is Beacon.
   // Failures reuse the Home Assistant probe messages: unreachable (including
-  // a wrong port), CORS, proxy, and forbidden. Mixed content is the HTTPS
-  // page / HTTP URL case the WebView blocks.
+  // a wrong port), CORS, proxy, and forbidden. Mixed content is only the web
+  // build: an HTTPS page calling an HTTP URL. Native shells allow that
+  // request (Android allowMixedContent and usesCleartextTraffic), so a thrown
+  // fetch there falls through to the CapacitorHttp status probe. The direct
+  // Home Assistant probe never checks mixed content; it already does this.
   const probeAddon = useCallback(async () => {
     const trimmed = addonUrl.trim().replace(/\/+$/, '');
     if (!isValidUrl(trimmed)) {
@@ -318,7 +321,7 @@ export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnec
       }
       setUrlError(response.status === 404 ? t('onboarding.notReachable') : messageForHttpStatus(response.status, t));
     } catch {
-      if (isMixedContentUrl(trimmed)) {
+      if (!Capacitor.isNativePlatform() && isMixedContentUrl(trimmed)) {
         setUrlError(t('onboarding.mixedContent'));
         return;
       }

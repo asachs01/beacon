@@ -2693,3 +2693,44 @@ a:focus:not(:focus-visible) {
     scroll-behavior: auto !important;
   }
 }
+
+.kid-task-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kid-task-emojis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.kid-task-due,
+.kid-task-photo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.kid-task-photo-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kid-task-photo-preview img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.kid-task-photo-error {
+  color: var(--color-danger, #b42318);
+  font-size: 0.85rem;
+}

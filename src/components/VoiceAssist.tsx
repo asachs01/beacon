@@ -6,6 +6,7 @@ import type { SidebarView } from './Sidebar';
 import { useTranslation } from '../i18n';
 import { isAddOn } from '../utils/ha-env';
 import {
+  holdToTalkAvailable,
   runVoiceCommand,
   speechRecognitionAvailable,
   type BeaconVoiceBody,
@@ -69,6 +70,10 @@ export function VoiceAssist({
   const blockedRef = useRef(false);
 
   useEffect(() => {
+    if (!holdToTalkAvailable()) {
+      setMicAvailable(false);
+      return;
+    }
     const scope = window as Window & {
       SpeechRecognition?: SpeechCtor;
       webkitSpeechRecognition?: SpeechCtor;
@@ -148,7 +153,7 @@ export function VoiceAssist({
   }
 
   function startHold(event: React.PointerEvent<HTMLButtonElement>) {
-    if (!micAvailable || event.button !== 0) return;
+    if (!holdToTalkAvailable() || !micAvailable || event.button !== 0) return;
     event.preventDefault();
     const Ctor = speechCtor();
     if (!Ctor) {
@@ -260,30 +265,36 @@ export function VoiceAssist({
       )}
 
       <div className="voice-assist-controls">
-        {micAvailable && (
+        {holdToTalkAvailable() && micAvailable && (
           <button
             type="button"
             className={`voice-assist-mic ${phase === 'listening' ? 'voice-assist-mic--hot' : ''}`}
             aria-label={t('voice.holdToTalk')}
+            title={t('voice.holdToTalk')}
             aria-pressed={phase === 'listening'}
             onPointerDown={startHold}
             onPointerUp={endHold}
             onPointerCancel={endHold}
             onContextMenu={(event) => event.preventDefault()}
           >
-            <Mic size={22} strokeWidth={1.75} />
+            <span className="voice-assist-icon">
+              <Mic size={22} strokeWidth={1.75} />
+            </span>
           </button>
         )}
         <button
           type="button"
           className="voice-assist-type"
           aria-label={t('voice.typeCommand')}
+          title={t('voice.typeCommand')}
           onClick={() => {
             setOpen(true);
             setPhase((current) => (current === 'listening' || current === 'working' ? current : 'idle'));
           }}
         >
-          <Keyboard size={22} strokeWidth={1.75} />
+          <span className="voice-assist-icon">
+            <Keyboard size={22} strokeWidth={1.75} />
+          </span>
         </button>
       </div>
     </div>

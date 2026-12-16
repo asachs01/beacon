@@ -18,7 +18,7 @@ const focusCss = readFileSync(
  */
 function rows(label: string, count: number): string {
   return Array.from({ length: count }, (_, index) => (
-    `<li><button type="button" class="focus-check-row">${label} ${index + 1}</button></li>`
+    `<li><button type="button" class="focus-pill">${label} ${index + 1}</button></li>`
   )).join('');
 }
 

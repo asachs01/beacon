@@ -5,37 +5,72 @@ import { useChores } from '../../hooks/useChores';
 import { useRoutines } from '../../hooks/useRoutines';
 import { BeaconSettings } from '../../hooks/useSettings';
 import { ScreenSaver } from '../ScreenSaver';
-import { RoutineCard } from './RoutineCard';
-import { FocusChores } from './FocusChores';
-import { pickRoutine, getTimeOfDay } from './period';
+import { FocusAgenda } from './FocusAgenda';
+import { FocusBoard } from './FocusBoard';
+import { FocusBuddy, type BuddyMood } from './FocusBuddy';
+import { FocusCelebration } from './FocusCelebration';
+import { FocusMakeItMine } from './FocusMakeItMine';
+import { KidLighthouse3D } from './KidLighthouse3D';
+import { getTimeOfDay, type TimeOfDay } from './period';
 import { HiddenCornerGesture, type HiddenCornerGestureHandle } from '../HiddenCornerGesture';
 import { kioskHotCorner } from '../../display/hidden-gesture';
+import { isNightModeActive } from '../../display/night-mode';
 import { GuestBadge } from '../GuestBadge';
+import type { CalendarEvent, WeatherData } from '../../types';
+import { normalizeKidDisplayStyle } from '../../types/family';
+import { useTranslation } from '../../i18n';
+import {
+  inkOn,
+  kidCalendarScope,
+  kidMakeItMineEnabled,
+  kidNowNextEnabled,
+  kidReadAloudEnabled,
+  normalizeKidBuddy,
+  normalizeKidCelebration,
+  normalizeSavingsGoal,
+  weatherHint,
+  type KidBuddyId,
+} from './kid-model';
+import { speakAloud, voicesAvailable } from './kid-speech';
+import { loadKidDisplayFonts } from './kid-fonts';
+import type { KidWeatherHint } from './kid-model';
+import { CloudRain, Palette, Shirt, Sun } from 'lucide-react';
 
 interface FocusViewProps {
   memberId: string;
   settings: BeaconSettings;
   onExit: () => void;
+  /** Family events for the older Kid Display calendar. Read-only. */
+  events?: CalendarEvent[];
+  weather?: WeatherData | null;
   guestActive?: boolean;
   onEnterGuest?: () => void;
   onExitGuest?: () => void;
 }
 
-const GREETINGS = {
-  morning: 'Good morning',
-  afternoon: 'Good afternoon',
-  evening: 'Good evening',
+const PERIOD_KEY = {
+  morning: 'focus.periodMorning',
+  afternoon: 'focus.periodAfternoon',
+  evening: 'focus.periodEvening',
 } as const;
+
+function demoMoment(): string | null {
+  if (import.meta.env.VITE_DEMO !== 'true' || typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get('kidMoment');
+}
 
 export function FocusView({
   memberId,
   settings,
   onExit,
+  events = [],
+  weather = null,
   guestActive = false,
   onEnterGuest,
   onExitGuest,
 }: FocusViewProps) {
-  const { members } = useFamily();
+  const { t, dateLocale } = useTranslation();
+  const { members, updateMember } = useFamily();
   const routinesApi = useRoutines(memberId);
   const choresApi = useChores();
 
@@ -43,37 +78,71 @@ export function FocusView({
 
   const [now, setNow] = useState(new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  // Periodic data refresh so a wall display picks up edits made elsewhere
   const { refresh: refreshRoutines } = routinesApi;
   const { refresh: refreshChores } = choresApi;
   useEffect(() => {
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       refreshRoutines();
       refreshChores();
     }, 5 * 60 * 1000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [refreshRoutines, refreshChores]);
 
-  // Exit gesture: 5 taps on the clock within 3 seconds, or the hidden corner gesture.
-  // Both go through the same PIN (or confirm, when no PIN is set) gate.
   const taps = useRef<number[]>([]);
   const exitGestureRef = useRef<HiddenCornerGestureHandle>(null);
   const handleClockTap = () => {
-    const t = Date.now();
-    taps.current = [...taps.current.filter((prev) => t - prev < 3000), t];
+    const stamp = Date.now();
+    taps.current = [...taps.current.filter((prev) => stamp - prev < 3000), stamp];
     if (taps.current.length >= 5) {
       taps.current = [];
       exitGestureRef.current?.request();
     }
   };
   const handleExitGranted = useCallback((granted: boolean) => {
-    // Guest mode blocks leaving Kid Display. A family PIN leaves guest mode instead.
     if (granted && !guestActive) onExit();
   }, [guestActive, onExit]);
+
+  const [speechReady, setSpeechReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    voicesAvailable().then((ok) => {
+      if (!cancelled) setSpeechReady(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const [earnedCents, setEarnedCents] = useState(0);
+  const { getEarningsForPeriod, completionsToday } = choresApi;
+  useEffect(() => {
+    let cancelled = false;
+    getEarningsForPeriod('1970-01-01', '2999-12-31').then((rows) => {
+      if (cancelled) return;
+      setEarnedCents(rows.find((row) => row.member_id === memberId)?.total_cents ?? 0);
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [getEarningsForPeriod, memberId, completionsToday]);
+
+  useEffect(() => {
+    loadKidDisplayFonts().catch(() => {});
+  }, []);
+
+  const [mood, setMood] = useState<BuddyMood>('idle');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMood((current) => (current === 'wave' ? 'idle' : current)), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const [party, setParty] = useState<string | null>(demoMoment() === 'celebration' ? 'morning' : null);
+  const [mineOpen, setMineOpen] = useState(false);
+  const dismissParty = useCallback(() => setParty(null), []);
 
   const memberChores = useMemo(
     () => choresApi.chores.filter((c) => c.assigned_to.includes(memberId)),
@@ -81,87 +150,200 @@ export function FocusView({
   );
   const completedChoreIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const c of choresApi.completionsToday) {
-      if (c.member_id === memberId) ids.add(c.chore_id);
+    for (const completion of choresApi.completionsToday) {
+      if (completion.member_id === memberId) ids.add(completion.chore_id);
     }
     return ids;
   }, [choresApi.completionsToday, memberId]);
 
-  const pick = pickRoutine(routinesApi.routines, now);
+  if (!member) return null;
 
-  if (!member) {
-    // Member deleted while display active: App-level guard exits on next render
-    return null;
-  }
+  const period = getTimeOfDay(now);
+  const older = normalizeKidDisplayStyle(member.kidDisplayStyle) === 'older';
+  const younger = !older;
+  const current = routinesApi.routines.find((routine) => routine.time_of_day === period) ?? null;
+  const later = routinesApi.routines.filter((routine) => routine.time_of_day !== period);
+  const evening = routinesApi.routines.find((routine) => routine.time_of_day === 'evening');
+  const eveningDone = !!evening && evening.tasks.length > 0 && evening.tasks.every((task) => (
+    routinesApi.isTaskCompletedToday(evening.id, task.id, memberId)
+  ));
+  const windDown = (period === 'evening' && eveningDone) || demoMoment() === 'winddown';
+  const night = isNightModeActive({
+    enabled: settings.nightModeEnabled === true,
+    start: settings.nightModeStart || '21:00',
+    end: settings.nightModeEnd || '06:30',
+    override: settings.nightModeOverride || 'schedule',
+  }, now);
+  const buddyMood: BuddyMood = windDown ? 'sleep' : mood;
+  const hint = weatherHint(weather);
+  const goal = normalizeSavingsGoal(member.kidSavingsGoal);
+  const readAloud = kidReadAloudEnabled(member) && speechReady;
+  const weekStartsOn: 0 | 1 = settings.weekStartsOn === 1 ? 1 : 0;
+  const timeFormat = settings.timeFormat === '24h' ? '24h' : '12h';
+  const intensity = normalizeKidCelebration(settings.kidCelebration);
+  const sounds = settings.kidSounds !== false;
+  const ink = inkOn(member.color || '#22c55e');
+  const buddy = normalizeKidBuddy(member.kidBuddy);
+  const routineTotal = current?.tasks.length ?? 0;
+  const glow = routineTotal > 0
+    ? current!.tasks.filter((task) => routinesApi.isTaskCompletedToday(current!.id, task.id, memberId)).length / routineTotal
+    : 0.2;
+  const calm = windDown && eveningDone;
+  const greeting = windDown
+    ? t('focus.greetingNight')
+    : t(period === 'morning' ? 'focus.greetingMorning' : period === 'afternoon' ? 'focus.greetingAfternoon' : 'focus.greetingEvening');
 
-  const currentRoutineTasks = pick && pick.isCurrent ? pick.routine.tasks : [];
-  const routineDone = currentRoutineTasks.every((t) =>
-    routinesApi.isTaskCompletedToday(pick!.routine.id, t.id, memberId)
-  );
-  const choresDone = memberChores.every((c) => completedChoreIds.has(c.id));
-  const hadItems = currentRoutineTasks.length + memberChores.length > 0;
-  const allDone = hadItems && routineDone && choresDone;
+  const celebrate = (when: TimeOfDay) => {
+    const line = t('focus.celebrationRoutine', { period: t(PERIOD_KEY[when]), name: member.name });
+    setParty(line);
+    if (readAloud) speakAloud(line);
+  };
+
+  const showParty = party
+    ? (party === 'morning'
+      ? t('focus.celebrationRoutine', { period: t('focus.periodMorning'), name: member.name })
+      : party)
+    : null;
 
   return (
-    <div className="focus-view" style={{ '--focus-accent': member.color } as CSSProperties}>
-      <header className="focus-header">
-        <div className="focus-member">
-          <span
-            className="focus-avatar"
-            style={{ borderColor: member.color, backgroundColor: member.color + '22' }}
-          >
-            {member.avatar}
+    <div
+      className={[
+        'focus-view',
+        older ? 'focus-view--older' : 'focus-view--younger',
+        period === 'evening' ? 'focus-view--evening' : '',
+        windDown ? 'focus-view--winddown' : '',
+        calm ? 'focus-view--calm' : '',
+        night ? 'focus-view--night' : '',
+      ].filter(Boolean).join(' ')}
+      style={{
+        '--focus-accent': member.color,
+        '--focus-ink': ink,
+      } as CSSProperties}
+    >
+      <div
+        className="focus-sky"
+        style={{ '--glow': glow } as CSSProperties}
+      >
+        {windDown ? (
+          <span className="focus-night-stars" aria-hidden="true">
+            <span /><span /><span /><span /><span />
           </span>
-          <div>
-            <div className="focus-greeting">{GREETINGS[getTimeOfDay(now)]},</div>
-            <div className="focus-name">{member.name}</div>
+        ) : null}
+        <header className="focus-header">
+          <div className="focus-member">
+            <span
+              className="focus-avatar"
+              style={{ boxShadow: `0 0 0 3px ${member.color}` }}
+            >
+              {member.avatar}
+            </span>
+            {kidMakeItMineEnabled(member) ? (
+              <button type="button" className="focus-mine" aria-label={t('focus.makeItMine')} onClick={() => setMineOpen(true)}>
+                <span className="focus-mine-glyph" aria-hidden="true">
+                  <Palette size={28} strokeWidth={1.5} />
+                </span>
+              </button>
+            ) : null}
+            <div>
+              <div className="focus-greeting">{greeting}</div>
+              <div className="focus-name">{member.name}</div>
+            </div>
+            {!windDown ? <FocusBuddy buddy={buddy} mood={buddyMood} size={96} /> : null}
           </div>
-        </div>
-        <button type="button" className="focus-clock" onClick={handleClockTap} aria-label="Clock">
-          <div className="focus-time">
-            {format(now, settings.timeFormat === '24h' ? 'HH:mm' : 'h:mm a')}
-          </div>
-          <div className="focus-date">{format(now, 'EEEE, MMMM d')}</div>
-        </button>
-      </header>
+          {calm ? <div className="focus-sky-mark" /> : (
+            <div className="focus-sky-mark">
+              <KidLighthouse3D
+                progress={glow}
+                variant={windDown ? 'winddown' : 'header'}
+                paused={showParty !== null}
+              />
+            </div>
+          )}
+          <button type="button" className="focus-clock" onClick={handleClockTap} aria-label={t('focus.clock')}>
+            <div className="focus-time">
+              {format(now, timeFormat === '24h' ? 'HH:mm' : 'h:mm a', { locale: dateLocale })}
+            </div>
+            <div className="focus-date">{format(now, 'EEEE, MMMM d', { locale: dateLocale })}</div>
+          </button>
+        </header>
+      </div>
 
       <main className="focus-body">
-        {allDone ? (
-          <div className="focus-celebration">
-            <div className="focus-celebration-emoji">🎉</div>
-            <div className="focus-celebration-title">All done — great job!</div>
-          </div>
-        ) : (
-          <>
-            {pick && (
-              <RoutineCard
-                routine={pick.routine}
-                label={pick.label}
-                interactive={pick.isCurrent}
-                isTaskCompleted={(taskId) =>
-                  routinesApi.isTaskCompletedToday(pick.routine.id, taskId, memberId)
-                }
-                onToggleTask={(taskId) => routinesApi.toggleTask(pick.routine, taskId)}
-              />
+        <div className="focus-primary">
+          {hint && period !== 'evening' ? <WeatherCard hint={hint} /> : null}
+          <FocusBoard
+            windDown={windDown}
+            calm={calm}
+            younger={younger}
+            nowNext={kidNowNextEnabled(member)}
+            routine={current}
+            later={later}
+            isTaskCompleted={(taskId) => (
+              current ? routinesApi.isTaskCompletedToday(current.id, taskId, memberId) : false
             )}
-            <FocusChores
-              chores={memberChores}
-              completedIds={completedChoreIds}
-              currencySymbol={settings.currencySymbol}
-              onToggle={(choreId) =>
-                completedChoreIds.has(choreId)
-                  ? choresApi.uncompleteChore(choreId, memberId)
-                  : choresApi.completeChore(choreId, memberId, guestActive ? 'guest' : undefined)
-              }
-            />
-            {!pick && memberChores.length === 0 && (
-              <div className="focus-empty">
-                Nothing scheduled yet. A parent can add routines and chores in Settings.
-              </div>
+            onToggleTask={(taskId) => {
+              if (current) routinesApi.toggleTask(current, taskId);
+            }}
+            chores={memberChores}
+            completedChoreIds={completedChoreIds}
+            onToggleChore={(choreId) => (
+              completedChoreIds.has(choreId)
+                ? choresApi.uncompleteChore(choreId, memberId)
+                : choresApi.completeChore(choreId, memberId, guestActive ? 'guest' : undefined)
             )}
-          </>
+            currencySymbol={settings.currencySymbol || '$'}
+            timeFormat={timeFormat}
+            sounds={sounds}
+            intensity={intensity}
+            speechReady={readAloud}
+            onSpeak={speakAloud}
+            onCheered={() => {
+              setMood('cheer');
+              window.setTimeout(() => setMood('idle'), 1200);
+            }}
+            onCelebrate={celebrate}
+            earnedCents={older ? earnedCents : 0}
+            goalName={older ? goal?.name : undefined}
+            goalCents={older ? goal?.amount_cents : undefined}
+            goalImage={older ? goal?.image : undefined}
+            buddy={buddy}
+          />
+        </div>
+        {older && (
+          <FocusAgenda
+            member={member}
+            events={events}
+            now={now}
+            weekStartsOn={weekStartsOn}
+            timeFormat={timeFormat}
+            scope={kidCalendarScope(member)}
+          />
         )}
       </main>
+
+      {showParty ? (
+        <FocusCelebration
+          title={showParty}
+          avatar={member.avatar}
+          color={member.color || '#22c55e'}
+          buddy={buddy}
+          stars={current?.tasks.length ?? 0}
+          intensity={intensity}
+          onDismiss={dismissParty}
+        />
+      ) : null}
+
+      {mineOpen ? (
+        <FocusMakeItMine
+          color={member.color}
+          avatar={member.avatar}
+          buddy={buddy}
+          onChange={(patch: { color?: string; avatar?: string; kidBuddy?: KidBuddyId }) => {
+            void updateMember(member.id, patch);
+          }}
+          onClose={() => setMineOpen(false)}
+        />
+      ) : null}
 
       {guestActive && <GuestBadge />}
       <HiddenCornerGesture
@@ -187,5 +369,47 @@ export function FocusView({
         photoTransition={settings.photoTransition}
       />
     </div>
+  );
+}
+
+const WEATHER_EMOJI: Record<KidWeatherHint, string> = {
+  coat: '🧥',
+  shorts: '🩳',
+  rain: '☔',
+  sun: '☀️',
+};
+
+function WeatherIcon({ hint }: { hint: KidWeatherHint }) {
+  const props = { size: 32, strokeWidth: 1.5, 'aria-hidden': true as const };
+  if (hint === 'rain') return <CloudRain {...props} />;
+  if (hint === 'coat') return <Shirt {...props} />;
+  return <Sun {...props} />;
+}
+
+const WEATHER_TITLE = {
+  coat: 'focus.coatDay',
+  shorts: 'focus.shortsDay',
+  rain: 'focus.rainDay',
+  sun: 'focus.sunDay',
+} as const;
+
+const WEATHER_COPY = {
+  coat: 'focus.coatHint',
+  shorts: 'focus.shortsHint',
+  rain: 'focus.rainHint',
+  sun: 'focus.sunHint',
+} as const;
+
+function WeatherCard({ hint }: { hint: KidWeatherHint }) {
+  const { t } = useTranslation();
+  return (
+    <aside className={`focus-weather focus-weather--${hint}`}>
+      <WeatherIcon hint={hint} />
+      <span className="focus-weather-art" aria-hidden="true">{WEATHER_EMOJI[hint]}</span>
+      <span className="focus-weather-copy">
+        <strong>{t(WEATHER_TITLE[hint])}</strong>
+        <span>{t(WEATHER_COPY[hint])}</span>
+      </span>
+    </aside>
   );
 }

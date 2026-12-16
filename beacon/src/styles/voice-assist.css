@@ -21,22 +21,52 @@
 
 .voice-assist-mic,
 .voice-assist-type {
+  /* Chrome < 83 (frozen Android 9/10 WebViews) keeps the native button face
+     unless appearance is cleared. That face is a light circle and its text
+     color is light, so a currentColor stroke disappears into it. */
+  -webkit-appearance: none;
+  appearance: none;
   width: var(--voice-assist-size, 52px);
   height: var(--voice-assist-size, 52px);
   border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-secondary, #fff);
-  color: var(--text-primary);
+  background-color: #fff;
+  background-color: var(--bg-secondary, #fff);
+  color: #1a1a1a;
+  color: var(--text-primary, #1a1a1a);
   border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 
+/* The SVG is the flex item. Older Chromium sizes that item to 0×0 when the
+   only width and height are SVG attributes (what lucide sets). */
+.voice-assist-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  color: inherit;
+  line-height: 0;
+}
+
+.voice-assist-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  overflow: visible;
+}
+
 .voice-assist-mic--hot {
-  background: var(--accent, #3b82f6);
+  background-color: #3b82f6;
+  background-color: var(--accent, #3b82f6);
+  color: #fff;
   color: var(--color-on-accent, #fff);
   border-color: transparent;
 }

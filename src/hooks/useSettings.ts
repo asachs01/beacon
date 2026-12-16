@@ -171,6 +171,12 @@ export interface BeaconSettings {
   streakDays: number;
   currencySymbol: string;
   payoutSchedule: 'weekly' | 'monthly';
+
+  // Display
+  /** Soft chime on Kid Display when a task is finished. */
+  kidSounds: boolean;
+  /** How big the Kid Display celebration is. */
+  kidCelebration: 'calm' | 'normal' | 'party';
 }
 
 // ---------------------------------------------------------------------------
@@ -253,6 +259,8 @@ function buildDefaults(): BeaconSettings {
     streakDays: 7,
     currencySymbol: '$',
     payoutSchedule: 'weekly',
+    kidSounds: true,
+    kidCelebration: 'normal',
   };
 }
 

@@ -64,7 +64,60 @@ requireIncludes('scripts/publish-addon-image.sh', publish, [
 requireIncludes('.github/workflows/release.yml', releaseWorkflow, [
   'docker/login-action@v3',
   'npx semantic-release',
+  'apk_name="beacon-${tag}.apk"',
+  '"$aapt" dump badging',
+  'scripts/write-android-version-json.mjs',
+  '--apk-url "$apk_url"',
+  'apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${apk_name}"',
+  'cp "$out/$apk_name" "$out/beacon.apk"',
+  '"$out/$apk_name" \\',
+  '"$out/${apk_name}.sha256"',
+  '"$out/beacon.apk"',
+  '"$out/version.json"',
+  '--expect-version-code "$EXPECT_VERSION_CODE"',
+  // Play track stays configurable. Hardcoding tracks: internal would ignore PLAY_TRACK.
+  'PLAY_TRACK: ${{ vars.PLAY_TRACK }}',
+  'PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}',
+  'tracks: ${{ steps.play.outputs.track }}',
+  'status: ${{ steps.play.outputs.status }}',
+  "changesNotSentForReview: ${{ steps.play.outputs.status == 'draft' }}",
+  '[ -z "$track" ] && track=internal',
+  '[ -z "$status" ] && status=completed',
+  'was not uploaded to the Play ${track} track.',
 ]);
+if (/^\s*tracks:\s*internal\s*$/m.test(releaseWorkflow)) {
+  console.error('release.yml must read the Play track from vars.PLAY_TRACK instead of hardcoding tracks: internal');
+  process.exit(1);
+}
+
+// The sideload APK is uploaded before aapt. beacon.apk and version.json
+// are a second upload. A badging failure must not be in the same upload
+// as beacon-<tag>.apk.
+const versionedUpload = releaseWorkflow.indexOf(
+  [
+    'gh release upload "$tag" \\',
+    '            "$out/$apk_name" \\',
+    '            "$out/${apk_name}.sha256" \\',
+    '            --repo "$GITHUB_REPOSITORY" \\',
+    '            --clobber',
+  ].join('\n'),
+);
+const badging = releaseWorkflow.indexOf('"$aapt" dump badging');
+const stableUpload = releaseWorkflow.indexOf(
+  [
+    'gh release upload "$tag" \\',
+    '            "$out/beacon.apk" \\',
+    '            "$out/version.json" \\',
+    '            --repo "$GITHUB_REPOSITORY" \\',
+    '            --clobber',
+  ].join('\n'),
+);
+if (versionedUpload < 0 || badging < 0 || stableUpload < 0 || !(versionedUpload < badging && badging < stableUpload)) {
+  console.error(
+    'release.yml must upload beacon-<tag>.apk before aapt dump badging, then upload beacon.apk and version.json',
+  );
+  process.exit(1);
+}
 if (/uses:\s*\.\/\.github\/workflows\/build-addon\.yml/.test(releaseWorkflow)) {
   console.error('release.yml must not call build-addon.yml after semantic-release; prepareCmd publishes the image first');
   process.exit(1);

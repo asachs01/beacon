@@ -44,9 +44,11 @@ const {
   atomicWriteJson,
   mergeFamilyMembers,
   migrateFamilyPins,
+  migrateKidDisplayStyles,
   readFamilyMemberList,
   toPublicMembers,
 } = require('./lib/family-pins.cjs');
+const { saveKidPhoto, readKidPhoto, deleteKidPhoto } = require('./lib/kid-photos.cjs');
 const { handleVerifyPin } = require('./lib/verify-pin.cjs');
 const {
   credentialRequired,
@@ -802,6 +804,54 @@ function handleChoreEvents(req, res) {
 }
 
 /**
+ * Kid Display photos. Same session gate as /beacon-data. Images only, 700 KB.
+ */
+async function handleKidPhoto(req, res) {
+  const pathname = (req.url || '').split('?')[0];
+  const prefix = '/beacon-data/kid-photo/';
+  const id = pathname.startsWith(prefix) ? decodeURIComponent(pathname.slice(prefix.length)) : '';
+  try {
+    if (req.method === 'POST' && pathname === '/beacon-data/kid-photo') {
+      const bodyBuf = await collectBody(req, 1024 * 1024);
+      const payload = JSON.parse((bodyBuf || '{}').toString('utf8'));
+      const saved = await saveKidPhoto(DATA_DIR, payload);
+      res.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(saved));
+      return;
+    }
+    if (req.method === 'GET' && id) {
+      const file = await readKidPhoto(DATA_DIR, id);
+      if (!file) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Not found' }));
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': file.contentType,
+        'Cache-Control': 'private, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(file.body);
+      return;
+    }
+    if (req.method === 'DELETE' && id) {
+      const ok = await deleteKidPhoto(DATA_DIR, id);
+      res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok }));
+      return;
+    }
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+  } catch (err) {
+    const status = err.status || 400;
+    if (!res.headersSent) {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+  }
+}
+
+/**
  * Persistent data API — stores JSON in /data/ (survives add-on rebuilds).
  *
  * GET  /beacon-data/:key  → read stored JSON
@@ -820,7 +870,10 @@ async function handleDataApi(req, res) {
 
   if (req.method === 'GET') {
     try {
-      if (key === 'beacon_family_members') await migrateFamilyPins(DATA_DIR);
+      if (key === 'beacon_family_members') {
+        await migrateFamilyPins(DATA_DIR);
+        await migrateKidDisplayStyles(DATA_DIR);
+      }
       const data = await fsp.readFile(filePath, 'utf8');
       const body = key === 'beacon_family_members'
         ? JSON.stringify(toPublicMembers(JSON.parse(data)))
@@ -851,6 +904,7 @@ async function handleDataApi(req, res) {
       if (key === 'beacon_family_members') {
         if (!Array.isArray(parsed)) throw new Error('family members must be a list');
         await migrateFamilyPins(DATA_DIR);
+        await migrateKidDisplayStyles(DATA_DIR);
         const stored = await readFamilyMemberList(DATA_DIR);
         const merged = await mergeFamilyMembers(stored, parsed);
         await atomicWriteJson(filePath, merged);
@@ -1636,7 +1690,11 @@ function handleRequest(req, res) {
     return;
   }
 
-  // Persistent data API
+  // Persistent data API. Photos are files, not a JSON document.
+  if ((req.url || '').split('?')[0] === '/beacon-data/kid-photo' || (req.url || '').split('?')[0].startsWith('/beacon-data/kid-photo/')) {
+    handleKidPhoto(req, res);
+    return;
+  }
   if (req.url.startsWith('/beacon-data/')) {
     handleDataApi(req, res);
     return;
@@ -1882,6 +1940,11 @@ function startBeaconServer() {
       await migrateFamilyPins(DATA_DIR);
     } catch (err) {
       console.warn(`[beacon] family PIN migration failed: ${err.message}`);
+    }
+    try {
+      await migrateKidDisplayStyles(DATA_DIR);
+    } catch (err) {
+      console.warn(`[beacon] kid display style migration failed: ${err.message}`);
     }
     console.log(`Beacon pairing code: ${code}`);
     listenOrExit(httpServer, plan.httpPort, () => {

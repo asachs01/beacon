@@ -90,7 +90,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `kioskRevealGesture` | Reveal navigation gesture | `boolean` | true | On by default. In kiosk mode, long-press the top corner for 2 seconds or tap it 3 times quickly to show the sidebar. Hold Escape on a keyboard. It hides again after 15 seconds of inactivity. A family PIN is required when one is set. |
 | `guestPin` | Guest PIN | `string` | (empty) | 4-6 digits. Empty means guest mode is off. Guest mode limits what this Beacon screen shows. It is not a security boundary. Home Assistant and Beacon stay reachable on the network. Clearing or changing this PIN ends an active guest session, including one restored after reload. |
 | `guestTimeoutHours` | Guest timeout | `number / null` | 4 | Hours before guest mode ends on its own. Null means no timeout. A family PIN can leave guest mode. When no family PIN is set, the guest PIN leaves it, or the corner gesture alone when neither PIN is set. Default is 4 hours. |
-| `voiceButton` | Voice button | `boolean` | true | Show hold-to-talk on the wall. On by default in the Home Assistant add-on. The mic needs HTTPS or localhost; ingress over HTTPS works, and a plain HTTP kiosk keeps the text box. |
+| `voiceButton` | Voice button | `boolean` | true | Show hold-to-talk on the wall. On by default in the Home Assistant add-on. The mic needs HTTPS or localhost; ingress over HTTPS works, and a plain HTTP kiosk keeps the text box. The Android app (v1.65.4 and later) has no hold-to-talk mic: there this setting is called "Assist button", and it shows or hides the button for typing a command. |
 | `magicImport` | Magic Import | `boolean` | true | Show Import on the dashboard and calendar. On by default in the Home Assistant add-on. Pasted text is processed by your Home Assistant conversation agent, or a local parser. |
 | `magicImportUseHaAgent` | Magic Import: use Home Assistant conversation agent | `boolean` | true | On by default. When on, pasted text is processed by your Home Assistant conversation agent, or a local parser if that agent is unavailable. When off, Beacon always uses the local parser. Beacon itself sends the text nowhere. It stays in your home unless your Home Assistant conversation agent is a cloud service; in that case HA sends it to that provider. |
 | `magicImportAiTaskEntity` | Magic Import: AI Task entity for photos | `string` | (empty) | Empty by default. Photos and scanned PDFs are processed by this Home Assistant AI Task entity. Beacon itself sends the file nowhere else. A cloud entity sends the file to that provider. Needs Home Assistant 2025.8 or newer and an admin token so the photo can be uploaded to the local media source for the task, then removed. Text in a PDF still uses the conversation agent or the local parser. |
@@ -100,6 +100,8 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `nightModeOverride` | Manual override | `'schedule' / 'on' / 'off'` | schedule | On keeps night mode up. Off keeps it down. Schedule follows the times above. |
 | `nightModeBrightness` | Brightness | `number` | 30 | How bright the screen stays while night mode is dimmed |
 | `nightModeClockOnly` | Clock only | `boolean` | false | Show a large clock and the date. Tap the screen to see the dashboard for a minute. |
+| `kidSounds` | Kid display sounds | `boolean` | true | A soft chime when a task is finished. No sound files. Skipped when the device asks for reduced motion. |
+| `kidCelebration` | Celebration | `'calm' / 'normal' / 'party'` | normal | How big the Kid Display celebration is: calm, normal, or party. Reduced motion skips the burst. |
 
 ### Chores
 
@@ -113,11 +115,18 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 
 ## Family member fields
 
-These live on each person under **Settings → Family Members**, not in the tables above. Name, avatar, color, role, PIN, and calendars are described on [Family Members](/docs/features/family/).
+These live on each person under **Settings → Family Members**, not in the tables above. Name, avatar, color, role, PIN, calendars, kid display style, and the kid display choices are described on [Family Members](/docs/features/family/).
 
 | Field | Label | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `privilegeEntityId` | Privilege switch | `string` (optional) | (omitted) | Children only, Beacon 1.45.0 and later. A Home Assistant `switch`, `input_boolean`, `light`, or `fan` that turns on when this child finishes today's chores. Clearing the picker removes the field. Existing members, settings, and add-on options are left unchanged. See [Chore privileges](/docs/features/chore-privileges/). |
+| `kidDisplayStyle` | Kid display | `'younger' / 'older'` | younger | Younger is picture cards and one task at a time. Older adds a read-only My day calendar. Both use big tap targets. Missing or invalid values are saved as younger. Set on the member card, next to Routines, and in the edit form. |
+| `kidNowNext` | Now and next | `boolean` (optional) | on | Younger displays show one big task and a peek at the next. Omitted means on. |
+| `kidReadAloud` | Read aloud | `boolean` (optional) | off | Speaker on each card and a spoken celebration. Hidden when the device has no speech voices. |
+| `kidMakeItMine` | Make it mine | `boolean` (optional) | on | The child can pick a color, avatar, and buddy on their display without a PIN. Set false to keep those choices in Settings. |
+| `kidBuddy` | Buddy | `'beam' / 'owl' / 'fox' / 'star'` | beam | The companion on Kid Display, drawn like the Beacon mark. It rests, cheers, or sleeps. It is never sad. Older saved ids still show a companion. |
+| `kidCalendarScope` | Calendar on Kid Display | `'mine' / 'all'` | mine | Older calendar. mine is this child plus Family calendars. all is every event the dashboard already shows. |
+| `kidSavingsGoal` | Savings goal | `{ name, amount_cents, image? }` | (omitted) | Older Kid Display bar. Earnings come from recorded chore completions. The child cannot edit it. |
 
 ## Add-on options
 

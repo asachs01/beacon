@@ -6,6 +6,7 @@ import {
   hashPin,
   mergeFamilyMembers,
   migrateFamilyPins,
+  migrateKidDisplayStyles,
   parsePinHash,
   toPublicMembers,
   verifyFamilyPin,
@@ -73,6 +74,59 @@ describe('family PIN migration', () => {
   it('is a no-op when the file is missing or already hashed', async () => {
     const dataDir = await mkdtemp(join(tmpdir(), 'beacon-pin-empty-'));
     expect(await migrateFamilyPins(dataDir)).toBe(0);
+  });
+});
+
+describe('kid display style migration', () => {
+  it('writes younger onto members that have no style and leaves older alone', async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), 'beacon-kid-style-'));
+    const file = join(dataDir, 'beacon_family_members.json');
+    const pinHash = 'scrypt$16384$8$1$already$already';
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(file, JSON.stringify([
+      { id: 'ada', name: 'Ada', role: 'child', color: '#3b82f6', pinHash },
+      { id: 'ben', name: 'Ben', role: 'child', kidDisplayStyle: 'older' },
+      { id: 'cam', name: 'Cam', role: 'parent', kidDisplayStyle: 'younger' },
+    ]));
+    const logs: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((message) => {
+      logs.push(String(message));
+    });
+    try {
+      expect(await migrateKidDisplayStyles(dataDir)).toBe(1);
+      expect(logs).toEqual(['[beacon] set kid display style to younger on 1 family members']);
+      const stored = JSON.parse(await readFile(file, 'utf8'));
+      expect(stored[0]).toMatchObject({ id: 'ada', name: 'Ada', color: '#3b82f6', pinHash, kidDisplayStyle: 'younger' });
+      expect(stored[1].kidDisplayStyle).toBe('older');
+      expect(stored[2].kidDisplayStyle).toBe('younger');
+      expect(await migrateKidDisplayStyles(dataDir)).toBe(0);
+      expect(JSON.parse(await readFile(file, 'utf8'))).toEqual(stored);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps a stored older style when a client write omits it, and defaults new members to younger', async () => {
+    const merged = await mergeFamilyMembers(
+      [
+        { id: 'ada', name: 'Ada', kidDisplayStyle: 'older', color: '#111' },
+        { id: 'ben', name: 'Ben' },
+      ],
+      [
+        { id: 'ada', name: 'Ada', color: '#111' },
+        { id: 'ben', name: 'Ben', kidDisplayStyle: 'younger' },
+        { id: 'cam', name: 'Cam' },
+        { id: 'dee', name: 'Dee', kidDisplayStyle: 'older' },
+        { id: 'eve', name: 'Eve', kidDisplayStyle: 'nope' },
+      ],
+    );
+    expect(merged.map((member) => member.kidDisplayStyle)).toEqual([
+      'older',
+      'younger',
+      'younger',
+      'older',
+      'younger',
+    ]);
   });
 });
 

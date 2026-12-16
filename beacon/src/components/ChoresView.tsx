@@ -8,8 +8,7 @@ import { useFamily } from '../hooks/useFamily';
 import { useSettings } from '../hooks/useSettings';
 import { useTranslation } from '../i18n';
 import { completionCheckedByGuest, guestCompletionBy } from '../display/guest-mode';
-
-const CHORE_ICONS = ['🧹', '🍽️', '🐕', '🛏️', '📚', '🗑️', '👕', '🧺', '🪥', '🚿', '🧼', '💪'];
+import { KidTaskFields } from './focus/KidTaskFields';
 
 const EMPTY_CHORE_FORM = {
   name: '',
@@ -17,6 +16,8 @@ const EMPTY_CHORE_FORM = {
   frequency: 'daily' as Chore['frequency'],
   assigned_to: [] as string[],
   icon: '🧹',
+  photo: '',
+  dueBy: '',
 };
 
 interface UnassignedChoreCardProps {
@@ -213,6 +214,8 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
       frequency: chore.frequency,
       assigned_to: [...chore.assigned_to],
       icon: chore.icon || '🧹',
+      photo: chore.photo || '',
+      dueBy: chore.dueBy || '',
     });
     setEditingChoreId(chore.id);
     setShowForm(true);
@@ -234,6 +237,8 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
         frequency: newChore.frequency,
         assigned_to: newChore.assigned_to,
         icon: newChore.icon,
+        photo: newChore.photo || undefined,
+        dueBy: newChore.dueBy || undefined,
       });
     } else {
       addChore({
@@ -242,6 +247,8 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
         frequency: newChore.frequency,
         assigned_to: newChore.assigned_to,
         icon: newChore.icon,
+        photo: newChore.photo || undefined,
+        dueBy: newChore.dueBy || undefined,
       });
     }
 
@@ -427,18 +434,12 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
               {/* Icon picker */}
               <div className="form-field">
                 <label className="form-label">{t('chores.icon')}</label>
-                <div className="fm-avatar-grid">
-                  {CHORE_ICONS.map((icon) => (
-                    <button
-                      key={icon}
-                      type="button"
-                      className={`fm-avatar-option ${newChore.icon === icon ? 'fm-avatar-option--selected' : ''}`}
-                      onClick={() => setNewChore((f) => ({ ...f, icon }))}
-                    >
-                      {icon}
-                    </button>
-                  ))}
-                </div>
+                <KidTaskFields
+                  icon={newChore.icon}
+                  photo={newChore.photo}
+                  dueBy={newChore.dueBy}
+                  onChange={(patch) => setNewChore((current) => ({ ...current, ...patch, icon: patch.icon ?? current.icon, photo: patch.photo ?? current.photo, dueBy: patch.dueBy ?? current.dueBy }))}
+                />
               </div>
 
               <div className="form-field">

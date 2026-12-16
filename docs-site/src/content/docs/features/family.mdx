@@ -23,6 +23,7 @@ Family members are the people in your household. Each member gets a name, an ava
    - **Role**: Select Parent or Child
    - **PIN**: Optionally enter a 4-6 digit numeric PIN. Once saved, it shows as **PIN set** (see [PIN setup](#pin-setup))
    - **Privilege switch** (children only, **1.45.0** and later): Optionally pick a Home Assistant switch, toggle, light, or fan that turns on when today's chores are done. The default is None. See [Chore privileges](/docs/features/chore-privileges/).
+   - **Kid display**: **Younger** (the default) or **Older**. Younger is picture cards. Older adds a read-only My day calendar. The card next to Routines changes the style without opening the form. The form also has now-and-next, read aloud, make it mine, the calendar scope, a buddy, and a savings goal.
 5. Click **Add Member**
 
 The member is saved on the Beacon server, so every display that uses that server sees the same list. See [Data storage](#data-storage).
@@ -74,6 +75,32 @@ The color appears in several places:
 - In the leaderboard row styling
 
 Multiple family members can share the same color, but using different colors makes it easier to visually distinguish members.
+
+---
+
+## Kid display style
+
+Each family member has a Kid display style. It is saved on the member record with the rest of their details, so every display that uses this Beacon server sees the same choice.
+
+| Style | What their Kid Display shows |
+|-------|------------------------------|
+| **Younger** | Picture cards, one task at a time, stars instead of dollars. This is the default. |
+| **Older** | Tall rows, a savings goal when you set one, and a read-only My day calendar. |
+
+On the member card, the **Younger** / **Older** control sits next to the routines button. It saves as soon as you tap it. The edit form also has:
+
+- **Now and next** — on by default for the younger style
+- **Read aloud** — off until you turn it on
+- **Make it mine** — on by default, so the child can pick a color, avatar, and buddy without a PIN
+- **Calendar on Kid Display** — My day, or the whole family
+- **Buddy**
+- **Savings goal** — a name and an amount, shown only on the older style
+
+Family members saved before the style existed are stored as **Younger**. The other switches use these defaults when the field is missing, so nothing else is rewritten.
+
+Sounds and how big the celebration is (**Calm**, **Normal**, **Party**) are under **Settings → Display**, for the whole household.
+
+See [Kid Display](/docs/features/kid-display/) for the screen itself.
 
 ---
 

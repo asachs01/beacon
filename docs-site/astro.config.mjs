@@ -17,6 +17,7 @@ export default defineConfig({
         !page.endsWith("/robots.txt") &&
         !page.endsWith("/llms.txt") &&
         !page.endsWith("/llms-full.txt") &&
+        !page.endsWith(".md") &&
         !page.endsWith("/404/") &&
         !page.endsWith("/404"),
     }),

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Photo, PhotoSource } from '../types/photos';
+import { withDeviceSession } from '../api/device-session';
 import { getPhotos } from '../api/photos';
 
 interface UsePhotosReturn {
@@ -69,7 +70,9 @@ export function usePhotos(
     if (photos.length < 2) return;
     const nextIdx = (currentIndex + 1) % photos.length;
     const img = new Image();
-    img.src = photos[nextIdx].url;
+    // Image loads do not go through the fetch wrapper, so a Beacon photo
+    // needs the paired origin and the session query on native.
+    img.src = withDeviceSession(photos[nextIdx].url);
     preloadRef.current = img;
     return () => {
       releasePreload(img);
