@@ -13,6 +13,7 @@ import {
   pageIsRemoteUi,
   planRemoteUi,
   remoteUiPreferenceOff,
+  remoteUiSchemeAllowed,
   resolveNavigationTarget,
 } from './remote-ui';
 
@@ -22,7 +23,8 @@ const serverBridge = require('../../lib/native-bridge.cjs') as {
   nativeBridgeDocument: () => { bridge: number };
 };
 
-const PAIRED = 'http://homeassistant.local:3000';
+const HTTP_PAIRED = 'http://homeassistant.local:3000';
+const PAIRED = 'https://homeassistant.local:3443';
 const PAGE = 'https://localhost';
 
 function ctx(patch: Partial<Parameters<typeof planRemoteUi>[0]> = {}) {
@@ -64,7 +66,7 @@ describe('native bridge handshake', () => {
 
 describe('remote UI origin', () => {
   it('canonicalizes scheme, host, and port and drops path and userinfo', () => {
-    expect(canonicalOrigin('http://HomeAssistant.local:3000/ingress')).toBe('http://homeassistant.local:3000');
+    expect(canonicalOrigin('http://HomeAssistant.local:3000/ingress')).toBe(HTTP_PAIRED);
     expect(canonicalOrigin('https://localhost/')).toBe('https://localhost');
     expect(canonicalOrigin('https://localhost:443/app')).toBe('https://localhost');
     expect(canonicalOrigin('http://192.168.1.20:3000')).toBe('http://192.168.1.20:3000');
@@ -81,8 +83,11 @@ describe('remote UI origin', () => {
 
   it('keeps only the shell and the paired origin inside the WebView', () => {
     expect(documentNavigation('https://localhost/settings', PAIRED, 'https://localhost')).toBe('allow');
-    expect(documentNavigation('http://homeassistant.local:3000/?display=ada', PAIRED)).toBe('allow');
-    expect(documentNavigation('http://homeassistant.local:3000/assets/index.js', PAIRED)).toBe('allow');
+    expect(documentNavigation(`${PAIRED}/?display=ada`, PAIRED)).toBe('allow');
+    expect(documentNavigation(`${PAIRED}/assets/index.js`, PAIRED)).toBe('allow');
+    expect(documentNavigation(`${HTTP_PAIRED}/?display=ada`, HTTP_PAIRED)).toBe('block');
+    expect(documentNavigation(`${HTTP_PAIRED}/assets/index.js`, HTTP_PAIRED)).toBe('block');
+    expect(documentNavigation('http://127.0.0.1:3000/', 'http://127.0.0.1:3000')).toBe('block');
     expect(documentNavigation('https://homeassistant.local:3000/', PAIRED)).toBe('external');
     expect(documentNavigation('http://homeassistant.local:3001/', PAIRED)).toBe('block');
     expect(documentNavigation('http://homeassistant.local:3000.evil.com/', PAIRED)).toBe('block');
@@ -91,9 +96,15 @@ describe('remote UI origin', () => {
     expect(documentNavigation('https://github.com/asachs01/beacon', PAIRED)).toBe('external');
     expect(documentNavigation('javascript:alert(1)', PAIRED)).toBe('block');
     expect(documentNavigation('blob:https://localhost/uuid', PAIRED)).toBe('external');
-    expect(pageIsRemoteUi('http://homeassistant.local:3000', PAIRED)).toBe(true);
+    expect(pageIsRemoteUi(PAIRED, PAIRED)).toBe(true);
+    expect(pageIsRemoteUi(HTTP_PAIRED, HTTP_PAIRED)).toBe(true);
     expect(pageIsRemoteUi('https://localhost', PAIRED)).toBe(false);
-    expect(pageIsRemoteUi('http://homeassistant.local:3000.evil.com', PAIRED)).toBe(false);
+    expect(pageIsRemoteUi('http://homeassistant.local:3000.evil.com', HTTP_PAIRED)).toBe(false);
+    expect(remoteUiSchemeAllowed(PAIRED)).toBe(true);
+    expect(remoteUiSchemeAllowed(HTTP_PAIRED)).toBe(false);
+    expect(remoteUiSchemeAllowed('http://192.168.1.20:3000')).toBe(false);
+    expect(remoteUiSchemeAllowed('http://localhost:3000')).toBe(false);
+    expect(remoteUiSchemeAllowed('capacitor://localhost')).toBe(false);
   });
 
   it('builds the server UI URL from the stored base and the display id only', () => {
@@ -102,6 +113,7 @@ describe('remote UI origin', () => {
     expect(buildRemoteUiUrl(PAIRED, 'ada&next=http://evil.example')).toBe(
       `${PAIRED}/?display=ada%26next%3Dhttp%3A%2F%2Fevil.example`,
     );
+    expect(buildRemoteUiUrl(HTTP_PAIRED, null)).toBe(`${HTTP_PAIRED}/`);
     const ingress = 'http://192.168.1.20:8123/api/hassio_ingress/token';
     expect(buildRemoteUiUrl(ingress, 'sam')).toBe(`${ingress}?display=sam`);
     expect(nativeBridgeProbeUrl(ingress)).toBe(`${ingress}/beacon-api/native-bridge`);
@@ -122,6 +134,12 @@ describe('remote UI origin', () => {
 describe('remote UI fallback decisions', () => {
   it('probes only a paired native shell that is still on the bundled UI', () => {
     expect(planRemoteUi(ctx())).toEqual({ action: 'probe', base: PAIRED });
+    expect(planRemoteUi(ctx({ addonBase: HTTP_PAIRED }))).toEqual({ action: 'skip', reason: 'insecure' });
+    expect(planRemoteUi(ctx({ addonBase: 'http://192.168.1.20:3000' }))).toEqual({ action: 'skip', reason: 'insecure' });
+    expect(planRemoteUi(ctx({ addonBase: 'http://localhost:3000', pageOrigin: 'http://localhost:3000' }))).toEqual({
+      action: 'skip',
+      reason: 'insecure',
+    });
     expect(planRemoteUi(ctx({ native: false }))).toEqual({ action: 'skip', reason: 'not-native' });
     expect(planRemoteUi(ctx({ addonBase: null }))).toEqual({ action: 'skip', reason: 'no-addon' });
     expect(planRemoteUi(ctx({ addonBase: 'not a url' }))).toEqual({ action: 'skip', reason: 'no-addon' });

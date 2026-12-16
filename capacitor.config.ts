@@ -50,7 +50,7 @@ const config: CapacitorConfig = {
     // The bundled page is served from https://localhost. Direct Home Assistant
     // mode calls plain http on the LAN (http://homeassistant.local:8123), and
     // the WebView blocks those requests as mixed content unless this is on.
-    // The paired-server UI is itself http or https, so it is not mixed content.
+    // An http pairing stays on this page and still calls the server over http.
     allowMixedContent: true,
   },
 };

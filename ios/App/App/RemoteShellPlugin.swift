@@ -57,7 +57,10 @@ enum RemoteShellRules {
         if url.user != nil || url.password != nil { return .block }
         guard let key = originKey(raw) else { return .block }
         if isShell(key) || (local != nil && key == originKey(local)) { return .allow }
-        if let paired, key == paired { return .allow }
+        if let paired, key == paired {
+            if paired.hasPrefix("https://") { return .allow }
+            return .block
+        }
         if scheme == "http" { return .block }
         if scheme == "https" { return .defer }
         return .block
@@ -65,8 +68,8 @@ enum RemoteShellRules {
 }
 
 /**
- Loads the one paired Beacon origin inside the WebView, or returns to the
- bundled shell. Cleartext documents for any other host are refused.
+ Loads one paired https Beacon origin inside the WebView, or returns to the
+ bundled shell. An http pairing, and cleartext for any other host, is refused.
  */
 @objc(RemoteShellPlugin)
 public class RemoteShellPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -83,8 +86,9 @@ public class RemoteShellPlugin: CAPPlugin, CAPBridgedPlugin {
     private var loadFailed = false
 
     @objc func prepare(_ call: CAPPluginCall) {
-        guard let origin = RemoteShellRules.pairedHttp(call.getString("origin")) else {
-            call.reject("origin is not an http(s) Beacon URL")
+        guard let origin = RemoteShellRules.pairedHttp(call.getString("origin")),
+              origin.hasPrefix("https://") else {
+            call.reject("remote UI requires https")
             return
         }
         pairedOrigin = origin

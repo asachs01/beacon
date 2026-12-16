@@ -71,6 +71,7 @@ import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
 import { useDevicePairing } from './hooks/useDevicePairing';
 import { isRemoteUiPreferenceOff, setRemoteUiPreference, useRemoteUiGate } from './hooks/useRemoteUiGate';
+import { remoteUiSchemeAllowed } from './native/remote-ui';
 import { RemoteUiConnecting, RemoteUiFallback } from './components/RemoteUiFallback';
 import { clearAddonConnection, getAddonBaseUrl, saveAddonConnection } from './api/addon-connection';
 import { clearDeviceSession } from './api/device-session';
@@ -188,6 +189,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const remoteUi = isNative() && getAddonBaseUrl() ? {
     enabled: remoteOn,
     usingBundledThisLaunch,
+    insecurePairing: !remoteUiSchemeAllowed(getAddonBaseUrl()),
     onChange: (enabled: boolean) => {
       setRemoteOn(enabled);
       void setRemoteUiPreference(enabled);
