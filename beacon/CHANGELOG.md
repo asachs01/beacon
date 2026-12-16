@@ -1,3 +1,10 @@
+## [1.65.3](https://github.com/asachs01/beacon/compare/v1.65.2...v1.65.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* show voice assist button icons on older Android WebViews ([#304](https://github.com/asachs01/beacon/issues/304)) ([50d3d0c](https://github.com/asachs01/beacon/commit/50d3d0c15b0c56665df901c33cb4c16fc33f62a4))
+
 ## [1.65.2](https://github.com/asachs01/beacon/compare/v1.65.1...v1.65.2) (2026-12-16)
 
 
