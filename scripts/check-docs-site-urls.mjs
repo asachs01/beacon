@@ -249,7 +249,9 @@ async function sourceHostErrors() {
     if (!TEXT_FILE.test(file)) continue;
     const rel = path.relative(docsRoot, file);
     if (allowed.has(path.normalize(rel))) continue;
-    const text = await readFile(file, 'utf8');
+    // Email addresses on the domain (hello@beaconfamily.app) are contact
+    // details, not site URLs, so they don't move with SITE_URL.
+    const text = (await readFile(file, 'utf8')).replaceAll('@' + host, '');
     if (text.includes(host)) {
       errors.push(`docs-site/${rel} hardcodes ${host}; read it from docs-site/site.config.mjs`);
     }
