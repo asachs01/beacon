@@ -1,3 +1,10 @@
+# [1.66.0](https://github.com/asachs01/beacon/compare/v1.65.4...v1.66.0) (2026-12-16)
+
+
+### Features
+
+* **addon:** serve HTTPS with Home Assistant certificates ([#282](https://github.com/asachs01/beacon/issues/282)) ([d236ae7](https://github.com/asachs01/beacon/commit/d236ae7a1f7f0e5c45badf9b1a6d1c58801b7139))
+
 ## [1.65.4](https://github.com/asachs01/beacon/compare/v1.65.3...v1.65.4) (2026-12-16)
 
 
