@@ -47,5 +47,16 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<!--
+	    LAN HTTP for the paired Beacon host (homeassistant.local, a single-label
+	    name, or an IP). Does not allow cleartext to public hostnames. A paired
+	    URL like http://beacon.example.com needs HTTPS on iOS. Android cannot
+	    express this and keeps process-wide cleartext; see the manifest comment.
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

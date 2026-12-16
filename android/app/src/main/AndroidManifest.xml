@@ -14,6 +14,15 @@
         covers Android 12+ cloud backup and device-to-device transfer.
         tools:targetApi marks dataExtractionRules as an API 31 attribute
         so minSdk 24 does not treat it as an error.
+
+        usesCleartextTraffic is process-wide. Android's network security
+        config cannot name a host or a private IP range chosen at runtime,
+        and Capacitor's server.cleartext flag is the same process-wide
+        switch. Direct Home Assistant mode and a paired Beacon URL are both
+        plain http on the LAN. Document navigations are still limited to the
+        bundled shell and that one paired origin (RemoteShellPlugin). Other
+        http URLs are not loaded. Other https URLs open in the system
+        browser and do not receive the native bridge.
     -->
     <application
         android:allowBackup="true"

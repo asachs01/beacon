@@ -5,7 +5,11 @@ const config: CapacitorConfig = {
   appName: 'Beacon',
   webDir: 'dist',
   server: {
-    // In production, load from the local bundle.
+    // Production boots the bundled SPA (pairing screen and offline fallback).
+    // After pairing, the native shell navigates to the stored Beacon origin.
+    // Do not set `url` here: that host is chosen on the device, not at build time.
+    // Do not set allowNavigation to '*'. A wildcard would let any page in the
+    // WebView receive the native bridge. RemoteShell allows one paired origin.
     // For development, uncomment the url below to use live reload:
     // url: 'http://YOUR_LOCAL_IP:3000',
     androidScheme: 'https',
@@ -43,9 +47,10 @@ const config: CapacitorConfig = {
   },
   android: {
     backgroundColor: '#faf9f6',
-    // The app page is served from https://localhost. Many Home Assistant
-    // installs are plain http on the LAN (http://homeassistant.local:8123),
-    // and the WebView blocks those requests as mixed content unless this is on.
+    // The bundled page is served from https://localhost. Direct Home Assistant
+    // mode calls plain http on the LAN (http://homeassistant.local:8123), and
+    // the WebView blocks those requests as mixed content unless this is on.
+    // The paired-server UI is itself http or https, so it is not mixed content.
     allowMixedContent: true,
   },
 };

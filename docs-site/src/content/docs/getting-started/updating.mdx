@@ -69,6 +69,8 @@ Updates pull `ghcr.io/asachs01/beacon:<version>`. If the pull fails, the Supervi
 
 The add-on restarts at the end of an update, and for a few seconds the Beacon panel can show a "Cannot connect" error. Wait a moment and reload. If a wall tablet still shows the old version, it is holding a cached copy: hard-refresh the page, or restart the kiosk browser (in Fully Kiosk Browser, use **Clear cache** and reload). The add-on's **Log** tab shows the version that's actually running.
 
+The Android and iOS app, once paired, loads that same interface from the server. An add-on auto-update then reaches the tablet the next time the app opens, without a new APK. If the tablet is still on the copy built into the app, turn on **Load interface from the Beacon server** under **Settings → About**. See [Show the add-on's interface](/docs/getting-started/android/#show-the-add-ons-interface).
+
 ### 32-bit ARM (armv7)
 
 Home Assistant reports `armv7` as a deprecated architecture. Beacon's manifest lists amd64 and aarch64 only. The image for this release is still published for `linux/arm/v7` so an existing 32-bit ARM device is not left without a pullable update. Future releases may stop publishing that image.

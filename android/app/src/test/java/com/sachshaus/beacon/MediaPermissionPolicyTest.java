@@ -51,6 +51,35 @@ public class MediaPermissionPolicyTest {
     }
 
     @Test
+    public void grantsMediaToTheBundledShellOrThePairedOrigin() {
+        assertTrue(MediaPermissionPolicy.isTrustedPageOrigin(
+            "https://localhost",
+            "http://homeassistant.local:3000",
+            "https://localhost"
+        ));
+        assertTrue(MediaPermissionPolicy.isTrustedPageOrigin(
+            "https://localhost",
+            "http://homeassistant.local:3000",
+            "http://homeassistant.local:3000/"
+        ));
+        assertFalse(MediaPermissionPolicy.isTrustedPageOrigin(
+            "https://localhost",
+            "http://homeassistant.local:3000",
+            "http://evil.example"
+        ));
+        assertFalse(MediaPermissionPolicy.isTrustedPageOrigin(
+            "https://localhost",
+            "http://homeassistant.local:3000",
+            "https://homeassistant.local:3000"
+        ));
+        assertFalse(MediaPermissionPolicy.isTrustedPageOrigin(
+            "https://localhost",
+            null,
+            "http://homeassistant.local:3000"
+        ));
+    }
+
+    @Test
     public void grantsOnlyCameraAndMicrophoneResources() {
         assertEquals(Collections.singletonList(VIDEO), MediaPermissionPolicy.grantableResources(new String[] { VIDEO }));
         assertEquals(Collections.singletonList(AUDIO), MediaPermissionPolicy.grantableResources(new String[] { AUDIO }));

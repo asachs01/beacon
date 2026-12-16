@@ -1,0 +1,72 @@
+package com.sachshaus.beacon;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+public class RemoteShellPolicyTest {
+
+    private static final String PAIRED = "http://homeassistant.local:3000";
+
+    @Test
+    public void allowsTheShellAndThePairedOriginOnly() {
+        assertEquals(
+            RemoteShellPolicy.Navigation.ALLOW,
+            RemoteShellPolicy.navigationDecision("https://localhost/index.html", PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.ALLOW,
+            RemoteShellPolicy.navigationDecision("http://homeassistant.local:3000/?display=ada", PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.ALLOW,
+            RemoteShellPolicy.navigationDecision("capacitor://localhost/", null, "capacitor://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.BLOCK,
+            RemoteShellPolicy.navigationDecision("http://evil.example/", PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.BLOCK,
+            RemoteShellPolicy.navigationDecision("http://homeassistant.local:3001/", PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.BLOCK,
+            RemoteShellPolicy.navigationDecision("http://user@homeassistant.local:3000/", PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.DEFER,
+            RemoteShellPolicy.navigationDecision("https://github.com/asachs01/beacon", PAIRED, "https://localhost")
+        );
+        assertEquals(
+            RemoteShellPolicy.Navigation.BLOCK,
+            RemoteShellPolicy.navigationDecision("javascript:alert(1)", PAIRED, "https://localhost")
+        );
+    }
+
+    @Test
+    public void pairedOriginDropsPathQueryAndUserinfo() {
+        assertEquals("http://homeassistant.local:3000", RemoteShellPolicy.pairedHttpOrigin(PAIRED + "/ingress?x=1"));
+        assertEquals("http://192.168.1.20:3000", RemoteShellPolicy.pairedHttpOrigin("http://192.168.1.20:3000"));
+        assertNull(RemoteShellPolicy.pairedHttpOrigin("http://user:pw@homeassistant.local:3000"));
+        assertNull(RemoteShellPolicy.pairedHttpOrigin("capacitor://localhost"));
+        assertNull(RemoteShellPolicy.pairedHttpOrigin("javascript:alert(1)"));
+        assertTrue(RemoteShellPolicy.isShellOrigin("beacon://localhost"));
+        assertFalse(RemoteShellPolicy.isShellOrigin("beacon://evil.example"));
+    }
+
+    @Test
+    public void injectsTheBridgeOnceAfterHead() {
+        String html = "<html><head><title>Beacon</title></head><body></body></html>";
+        String once = RemoteShellPolicy.injectBridgeScript(html, "window.Capacitor={};");
+        assertTrue(once.contains("<head><script"));
+        assertTrue(once.contains("__beaconBridgeInjected"));
+        assertTrue(once.contains("window.Capacitor={}"));
+        String escaped = RemoteShellPolicy.injectBridgeScript(html, "var s='</script>';");
+        assertFalse(escaped.contains("'</script>'"));
+        assertTrue(escaped.contains("<\\/script>"));
+    }
+}

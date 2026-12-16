@@ -67,8 +67,11 @@ import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
 import { demoInitialView } from './demo/location';
 import { normalizeNavigateView } from './voice/assist';
+import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
 import { useDevicePairing } from './hooks/useDevicePairing';
+import { isRemoteUiPreferenceOff, setRemoteUiPreference, useRemoteUiGate } from './hooks/useRemoteUiGate';
+import { RemoteUiConnecting, RemoteUiFallback } from './components/RemoteUiFallback';
 import { clearAddonConnection, getAddonBaseUrl, saveAddonConnection } from './api/addon-connection';
 import { clearDeviceSession } from './api/device-session';
 import { removeSecureItem, StorageKeys } from './api/secure-storage';
@@ -114,24 +117,8 @@ function BootScreen() {
 export function App() {
   const demoMode = import.meta.env.VITE_DEMO === 'true';
   const pairing = useDevicePairing(!demoMode);
-  const [runtimeReady, setRuntimeReady] = useState(demoMode);
 
-  useEffect(() => {
-    if (demoMode) return;
-    if (pairing.status !== 'ready') {
-      setRuntimeReady(false);
-      return;
-    }
-    let cancelled = false;
-    loadProtectedRuntimeConfig().finally(() => {
-      if (!cancelled) setRuntimeReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [demoMode, pairing.status]);
-
-  if (!demoMode && (pairing.status === 'checking' || (pairing.status === 'ready' && !runtimeReady))) {
+  if (!demoMode && pairing.status === 'checking') {
     return <BootScreen />;
   }
 
@@ -146,10 +133,66 @@ export function App() {
     );
   }
 
-  return <BeaconApp />;
+  return <PairedApp demoMode={demoMode} />;
 }
 
-function BeaconApp() {
+/**
+ * Pairing succeeded (or this build has no pairing endpoint). A native shell
+ * that is paired to Beacon may leave the bundled UI for the server's UI.
+ * The bundled copy stays mounted when that navigation is off or fails.
+ */
+function PairedApp({ demoMode }: { demoMode: boolean }) {
+  const gate = useRemoteUiGate();
+  const [runtimeReady, setRuntimeReady] = useState(demoMode);
+
+  useEffect(() => {
+    if (demoMode || gate.phase !== 'bundled') return;
+    let cancelled = false;
+    setRuntimeReady(false);
+    loadProtectedRuntimeConfig().finally(() => {
+      if (!cancelled) setRuntimeReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [demoMode, gate.phase]);
+
+  if (gate.phase === 'checking' || gate.phase === 'opening') {
+    return (
+      <I18nContext.Provider value={createI18n(bootLocale())}>
+        <RemoteUiConnecting />
+      </I18nContext.Provider>
+    );
+  }
+
+  if (gate.phase === 'fallback') {
+    return (
+      <I18nContext.Provider value={createI18n(bootLocale())}>
+        <RemoteUiFallback
+          reason={gate.reason}
+          onRetry={gate.retry}
+          onUseBundled={gate.useBundled}
+          onServerSettings={getAddonBaseUrl() ? switchConnectionMode : undefined}
+        />
+      </I18nContext.Provider>
+    );
+  }
+
+  if (!demoMode && !runtimeReady) return <BootScreen />;
+
+  return <BeaconApp usingBundledThisLaunch={gate.bypassed} />;
+}
+
+function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean }) {
+  const [remoteOn, setRemoteOn] = useState(() => !isRemoteUiPreferenceOff());
+  const remoteUi = isNative() && getAddonBaseUrl() ? {
+    enabled: remoteOn,
+    usingBundledThisLaunch,
+    onChange: (enabled: boolean) => {
+      setRemoteOn(enabled);
+      void setRemoteUiPreference(enabled);
+    },
+  } : undefined;
   const auth = useHaAuth();
   const { client, connected } = useHomeAssistant();
   const { isIngress, compact } = useIngressDetect();
@@ -1009,6 +1052,7 @@ function BeaconApp() {
             haUrl={getConfig().ha_url}
             addonUrl={getAddonBaseUrl() ?? ''}
             onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
+            remoteUi={remoteUi}
             calendars={calendars}
             onEnterFocusMode={handleEnterFocusMode}
           />

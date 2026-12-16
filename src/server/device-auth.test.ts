@@ -102,6 +102,7 @@ describe('route classification', () => {
   it('leaves health, pairing, and the static shell public', () => {
     const publicPaths = [
       '/health',
+      '/beacon-api/native-bridge',
       '/beacon-auth/pair',
       '/beacon-auth/session',
       '/',
@@ -136,6 +137,7 @@ describe('route classification', () => {
     expect(credentialRequired('/api/states', true)).toBe(false);
     expect(credentialRequired('/assets/index.js', false)).toBe(false);
     expect(credentialRequired('/health', false)).toBe(false);
+    expect(credentialRequired('/beacon-api/native-bridge', false)).toBe(false);
     expect(credentialRequired('/beacon-auth/pair', false)).toBe(false);
     expect(credentialRequired('/beacon-auth/session', false)).toBe(false);
   });

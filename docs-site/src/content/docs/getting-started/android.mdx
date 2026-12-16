@@ -88,6 +88,30 @@ You can also open the same address in the phone's browser and pair there instead
 
 ---
 
+## Show the add-on's interface
+
+After this device is paired, the app loads the interface from the Beacon server you paired, instead of the copy that was packed into the APK. You do not turn this on. It is the default for a paired install.
+
+That is how a wall tablet stays current. Update the Beacon add-on (or the standalone container) and the tablet shows that version the next time the app opens. You do not install a new APK for an interface change. Home Assistant add-on auto-update does the same thing: once the add-on has updated, the tablets pick up that interface on their own.
+
+The first time you want this, install an APK that includes it. Later add-on updates do not need another APK. A direct Home Assistant connection (URL and token, no Beacon server) keeps the interface that is built into the app.
+
+If the tablet cannot reach the server within a few seconds, it stays on a screen with three choices:
+
+- **Try again**
+- **Use built-in version**, which is the interface packed into the app, for this launch only
+- **Connection settings**, which forgets the pairing and returns to the first screen
+
+The next cold start tries the server again. To stay on the built-in interface every time, open **Settings → About** and turn off **Load interface from the Beacon server**. Turn it back on and the app reloads from the server.
+
+Kid Display still follows `?display=` on that server address, and the choice survives an app restart.
+
+The app only opens the address you paired. It does not follow a link, a query parameter, or another host into the WebView. Plain `http://` is limited to that one host. Other `https://` links leave the app and open in the system browser. The version check that decides whether the server interface is safe to show is described in [Native bridge](/docs/reference/native-bridge/).
+
+On iOS, plain HTTP works for `homeassistant.local`, a single-label name, or an IP address. A public hostname such as `http://beacon.example.com` needs HTTPS.
+
+---
+
 ## Point Beacon at your Home Assistant URL
 
 This is the **Connect directly to Home Assistant** setup, for people who don't run the Beacon add-on. The APK already contains the Beacon UI, and in this mode it keeps Beacon's own data on the device.
