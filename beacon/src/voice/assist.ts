@@ -1,4 +1,5 @@
 import type { SidebarView } from '../components/Sidebar';
+import { getPlatform } from '../native';
 
 const VIEWS: SidebarView[] = [
   'dashboard',
@@ -104,6 +105,28 @@ export function speechRecognitionAvailable(scope?: {
   if (!scope || scope.isSecureContext === false) return false;
   return typeof scope.SpeechRecognition === 'function'
     || typeof scope.webkitSpeechRecognition === 'function';
+}
+
+/**
+ * Hold-to-talk Assist is omitted from the Android app so Play data safety
+ * can stay "no data collected." Web, Home Assistant ingress, and iOS keep it.
+ * Capacitor reports `web` for a browser and for ingress.
+ */
+export function holdToTalkAvailable(): boolean {
+  try {
+    return getPlatform() !== 'android';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * The type-a-command control stays on Android even when hold-to-talk is
+ * hidden, including when a saved voiceButton value is true.
+ */
+export function voiceAssistVisible(voiceButton: boolean): boolean {
+  if (!holdToTalkAvailable()) return true;
+  return voiceButton;
 }
 
 function findSpeech(value: unknown, depth = 0): string {

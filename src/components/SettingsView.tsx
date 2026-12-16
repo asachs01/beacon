@@ -56,6 +56,7 @@ import { IntercomSettings } from './IntercomSettings';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
 import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
 import { VoiceSetupSettings } from './VoiceSetupSettings';
+import { holdToTalkAvailable } from '../voice/assist';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1994,16 +1995,18 @@ export function SettingsView({
       <p className="settings-section-desc">{t('settings.display.desc')}</p>
 
       <div className="settings-group">
-        <div className="settings-row">
-          <div>
-            <div className="settings-row-label">{t('settings.display.voiceButtonLabel')}</div>
-            <div className="settings-row-sublabel">{t('settings.display.voiceButtonSublabel')}</div>
+        {holdToTalkAvailable() && (
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.display.voiceButtonLabel')}</div>
+              <div className="settings-row-sublabel">{t('settings.display.voiceButtonSublabel')}</div>
+            </div>
+            <Toggle
+              checked={settings.voiceButton}
+              onChange={(v) => onUpdateSettings({ voiceButton: v })}
+            />
           </div>
-          <Toggle
-            checked={settings.voiceButton}
-            onChange={(v) => onUpdateSettings({ voiceButton: v })}
-          />
-        </div>
+        )}
         <div className="settings-row">
           <div>
             <div className="settings-row-label">{t('settings.display.magicImportLabel')}</div>
