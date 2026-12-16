@@ -270,25 +270,31 @@ export function VoiceAssist({
             type="button"
             className={`voice-assist-mic ${phase === 'listening' ? 'voice-assist-mic--hot' : ''}`}
             aria-label={t('voice.holdToTalk')}
+            title={t('voice.holdToTalk')}
             aria-pressed={phase === 'listening'}
             onPointerDown={startHold}
             onPointerUp={endHold}
             onPointerCancel={endHold}
             onContextMenu={(event) => event.preventDefault()}
           >
-            <Mic size={22} strokeWidth={1.75} />
+            <span className="voice-assist-icon">
+              <Mic size={22} strokeWidth={1.75} />
+            </span>
           </button>
         )}
         <button
           type="button"
           className="voice-assist-type"
           aria-label={t('voice.typeCommand')}
+          title={t('voice.typeCommand')}
           onClick={() => {
             setOpen(true);
             setPhase((current) => (current === 'listening' || current === 'working' ? current : 'idle'));
           }}
         >
-          <Keyboard size={22} strokeWidth={1.75} />
+          <span className="voice-assist-icon">
+            <Keyboard size={22} strokeWidth={1.75} />
+          </span>
         </button>
       </div>
     </div>
