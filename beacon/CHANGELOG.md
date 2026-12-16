@@ -1,3 +1,10 @@
+## [1.67.1](https://github.com/asachs01/beacon/compare/v1.67.0...v1.67.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* keep http pairings on the built-in secure page ([#311](https://github.com/asachs01/beacon/issues/311)) ([c04b220](https://github.com/asachs01/beacon/commit/c04b2205e67654635de2249901866e010d379756))
+
 # [1.67.0](https://github.com/asachs01/beacon/compare/v1.66.0...v1.67.0) (2026-12-16)
 
 
