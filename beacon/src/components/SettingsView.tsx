@@ -803,6 +803,16 @@ export function SettingsView({
             onChange={(v) => onUpdateSettings({ sidebarPosition: v })}
           />
         </div>
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.appearance.hideSidebarLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.appearance.hideSidebarSublabel')}</div>
+          </div>
+          <Toggle
+            checked={settings.hideDashboardSidebar}
+            onChange={(v) => onUpdateSettings({ hideDashboardSidebar: v })}
+          />
+        </div>
       </div>
 
       <div className="settings-group">
