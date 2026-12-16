@@ -90,13 +90,15 @@ You can also open the same address in the phone's browser and pair there instead
 
 ## Show the add-on's interface
 
-After this device is paired, the app loads the interface from the Beacon server you paired, instead of the copy that was packed into the APK. You do not turn this on. It is the default for a paired install.
+After this device is paired to an `https://` Beacon server address, such as the add-on on port 3443, the app loads the interface from that server instead of the copy that was packed into the APK. You do not turn this on. It is the default for an https pairing. See [HTTPS](/docs/customization/configuration/#https) to set up the add-on's 3443 port.
 
-That is how a wall tablet stays current. Update the Beacon add-on (or the standalone container) and the tablet shows that version the next time the app opens. You do not install a new APK for an interface change. Home Assistant add-on auto-update does the same thing: once the add-on has updated, the tablets pick up that interface on their own.
+An `http://` pairing, such as `http://homeassistant.local:3000`, stays on the interface built into the app. A page loaded from a plain `http://` address on your network can't use the camera or microphone, so Calls and Pop In wouldn't work there. The built-in interface still talks to the `http://` server for your family's data, and Calls and Pop In keep working. **Settings → About** shows "This pairing is http, so this tablet keeps the built-in app."
 
-The first time you want this, install an APK that includes it. Later add-on updates do not need another APK. A direct Home Assistant connection (URL and token, no Beacon server) keeps the interface that is built into the app.
+With an https pairing, that is how a wall tablet stays current. Update the Beacon add-on (or the standalone container) and the tablet shows that version the next time the app opens. You do not install a new APK for an interface change. Home Assistant add-on auto-update does the same thing: once the add-on has updated, the tablets pick up that interface on their own.
 
-If the tablet cannot reach the server within a few seconds, it stays on a screen with three choices:
+The first time you want this, install an APK that includes it. Later add-on updates do not need another APK. An http pairing gets a newer interface only from a newer APK. A direct Home Assistant connection (URL and token, no Beacon server) keeps the interface that is built into the app.
+
+If a tablet with an https pairing cannot reach the server within a few seconds, it stays on a screen with three choices:
 
 - **Try again**
 - **Use built-in version**, which is the interface packed into the app, for this launch only
@@ -106,7 +108,7 @@ The next cold start tries the server again. To stay on the built-in interface ev
 
 Kid Display still follows `?display=` on that server address, and the choice survives an app restart.
 
-The app only opens the address you paired. It does not follow a link, a query parameter, or another host into the WebView. Plain `http://` is limited to that one host. Other `https://` links leave the app and open in the system browser. The version check that decides whether the server interface is safe to show is described in [Native bridge](/docs/reference/native-bridge/).
+The app only opens the https address you paired. It does not follow a link, a query parameter, or another host into the WebView. It doesn't open any `http://` page in the WebView, including the paired one. The built-in interface reaches a paired `http://` server for data only. Other `https://` links leave the app and open in the system browser. The version check that decides whether the server interface can be shown is described in [Native bridge](/docs/reference/native-bridge/).
 
 On iOS, plain HTTP works for `homeassistant.local`, a single-label name, or an IP address. A public hostname such as `http://beacon.example.com` needs HTTPS.
 
