@@ -283,7 +283,11 @@ export function pictureGlyph(icon: string | undefined, name: string): string {
 const KID_PHOTO_ID = /^[a-f0-9]{16}$/;
 const KID_PHOTO_DATA = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
-/** A stored photo is a server id or a same-origin image data URL. Anything else is dropped. */
+/**
+ * A stored photo is a server id or a same-origin image data URL. Anything else is dropped.
+ * This is the path or data URL only. Rendering uses kidPhotoImageUrl, which
+ * points a native app at the paired server.
+ */
 export function kidPhotoSrc(photo: string | undefined): string | undefined {
   if (!photo) return undefined;
   const value = photo.trim();
