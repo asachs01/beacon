@@ -1,3 +1,10 @@
+# [1.68.0](https://github.com/asachs01/beacon/compare/v1.67.4...v1.68.0) (2026-12-17)
+
+
+### Features
+
+* keep timers running across views and add custom lengths ([#326](https://github.com/asachs01/beacon/issues/326)) ([573dc10](https://github.com/asachs01/beacon/commit/573dc103f0005de6f13816cc962f50178b015409))
+
 ## [1.67.4](https://github.com/asachs01/beacon/compare/v1.67.3...v1.67.4) (2026-12-17)
 
 
