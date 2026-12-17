@@ -612,6 +612,7 @@ export const de: Record<TranslationKey, string> = {
   'settings.about.remoteUiLabel': 'Oberfläche vom Beacon-Server laden',
   'settings.about.remoteUiSublabel': 'Nach dem Koppeln mit einem https-Beacon-Server an, zum Beispiel dem Add-on auf Port 3443. Ein Update erscheint dann auf diesem Tablet ohne neue App. Eine reine http-Adresse bleibt bei der eingebauten App, damit Anrufe und Pop In Kamera und Mikrofon nutzen können. Ausschalten behält die eingebaute Version auch bei https.',
   'settings.about.remoteUiHttpNote': 'Diese Kopplung ist http, daher bleibt dieses Tablet bei der eingebauten App.',
+  'settings.about.remoteUiPausedNote': 'Dieses Tablet bleibt vorerst bei der eingebauten App. Die Oberfläche vom Server kommt in einem späteren Update zurück.',
   'settings.about.remoteUiBundledNote': 'Für diesen Start wird die eingebaute Version verwendet.',
   'remoteUi.connecting': 'Beacon-Server wird geöffnet…',
   'remoteUi.unreachableTitle': 'Beacon-Server nicht erreichbar',

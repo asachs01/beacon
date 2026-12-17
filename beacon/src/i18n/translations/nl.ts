@@ -612,6 +612,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.about.remoteUiLabel': 'Interface laden van de Beacon-server',
   'settings.about.remoteUiSublabel': 'Aan na het koppelen met een https-Beacon-server, bijvoorbeeld de add-on op poort 3443. Een update verschijnt dan op deze tablet zonder een nieuwe app. Een gewoon http-adres blijft op de ingebouwde app, zodat bellen en Pop In de camera en microfoon kunnen gebruiken. Zet uit om de ingebouwde versie ook bij https te houden.',
   'settings.about.remoteUiHttpNote': 'Deze koppeling is http, dus deze tablet houdt de ingebouwde app.',
+  'settings.about.remoteUiPausedNote': 'Deze tablet blijft voorlopig op de ingebouwde app. De interface van de server komt terug in een latere update.',
   'settings.about.remoteUiBundledNote': 'Ingebouwde versie voor deze start.',
   'remoteUi.connecting': 'Beacon-server openen…',
   'remoteUi.unreachableTitle': 'Beacon-server onbereikbaar',

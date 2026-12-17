@@ -612,6 +612,7 @@ export const pt: Record<TranslationKey, string> = {
   'settings.about.remoteUiLabel': 'Carregar a interface do servidor Beacon',
   'settings.about.remoteUiSublabel': 'Ligado depois de emparelhar com um servidor Beacon https, como o add-on na porta 3443. Uma atualização chega a este tablet sem instalar uma app nova. Um endereço http simples fica na app incluída, para que chamadas e Pop In possam usar a câmara e o microfone. Desligue para manter a versão incluída mesmo com https.',
   'settings.about.remoteUiHttpNote': 'Este emparelhamento é http, por isso este tablet fica na app incluída.',
+  'settings.about.remoteUiPausedNote': 'Este tablet fica na app incluída por agora. Carregar a interface do servidor volta numa atualização posterior.',
   'settings.about.remoteUiBundledNote': 'A usar a versão incluída neste arranque.',
   'remoteUi.connecting': 'A abrir o servidor Beacon…',
   'remoteUi.unreachableTitle': 'Servidor Beacon inacessível',

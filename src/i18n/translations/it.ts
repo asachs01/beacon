@@ -612,6 +612,7 @@ export const it: Record<TranslationKey, string> = {
   'settings.about.remoteUiLabel': 'Carica l’interfaccia dal server Beacon',
   'settings.about.remoteUiSublabel': 'Attivo dopo l’associazione a un server Beacon https, per esempio il componente sulla porta 3443. Un aggiornamento arriva su questo tablet senza reinstallare l’app. Un indirizzo http resta sulla versione inclusa, così chiamate e Pop In possono usare fotocamera e microfono. Disattiva per tenere la versione inclusa anche con https.',
   'settings.about.remoteUiHttpNote': 'Questa associazione è http, quindi questo tablet resta sulla versione inclusa.',
+  'settings.about.remoteUiPausedNote': 'Questo tablet resta sulla versione inclusa per ora. L’interfaccia del server tornerà in un aggiornamento successivo.',
   'settings.about.remoteUiBundledNote': 'Versione inclusa per questo avvio.',
   'remoteUi.connecting': 'Apertura del server Beacon…',
   'remoteUi.unreachableTitle': 'Server Beacon irraggiungibile',

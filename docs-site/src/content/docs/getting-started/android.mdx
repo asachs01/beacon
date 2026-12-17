@@ -90,23 +90,13 @@ You can also open the same address in the phone's browser and pair there instead
 
 ## Show the add-on's interface
 
-After this device is paired, the app loads the interface from the Beacon server you paired, instead of the copy that was packed into the APK. You do not turn this on. It is the default for a paired install.
+The app keeps the interface that was packed into the APK. It does not switch to the page the Beacon server is serving. Lists, chores, photos, and the rest still come from the add-on you paired. An add-on update changes that data, and it does not change the screen on the tablet. A direct Home Assistant connection (URL and token, no Beacon server) also keeps the built-in interface.
 
-That is how a wall tablet stays current. Update the Beacon add-on (or the standalone container) and the tablet shows that version the next time the app opens. You do not install a new APK for an interface change. Home Assistant add-on auto-update does the same thing: once the add-on has updated, the tablets pick up that interface on their own.
+**Settings → About** shows **Load interface from the Beacon server** switched off. The switch cannot be turned on yet. The note under it says the built-in app stays for now and that loading the server's interface is coming back in a later update.
 
-The first time you want this, install an APK that includes it. Later add-on updates do not need another APK. A direct Home Assistant connection (URL and token, no Beacon server) keeps the interface that is built into the app.
+A tablet that was already showing the server page, from Beacon 1.67, returns to the built-in interface the next time the app starts or comes back to the foreground. You do not change a setting. That return is described in [Native bridge](/docs/reference/native-bridge/).
 
-If the tablet cannot reach the server within a few seconds, it stays on a screen with three choices:
-
-- **Try again**
-- **Use built-in version**, which is the interface packed into the app, for this launch only
-- **Connection settings**, which forgets the pairing and returns to the first screen
-
-The next cold start tries the server again. To stay on the built-in interface every time, open **Settings → About** and turn off **Load interface from the Beacon server**. Turn it back on and the app reloads from the server.
-
-Kid Display still follows `?display=` on that server address, and the choice survives an app restart.
-
-The app only opens the address you paired. It does not follow a link, a query parameter, or another host into the WebView. Plain `http://` is limited to that one host. Other `https://` links leave the app and open in the system browser. The version check that decides whether the server interface is safe to show is described in [Native bridge](/docs/reference/native-bridge/).
+The app does not follow a link, a query parameter, or another host into the WebView. Plain `http://` is limited to API calls from the built-in page. Other `https://` links leave the app and open in the system browser.
 
 On iOS, plain HTTP works for `homeassistant.local`, a single-label name, or an IP address. A public hostname such as `http://beacon.example.com` needs HTTPS.
 

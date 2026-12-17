@@ -713,6 +713,7 @@ export const en = {
   'settings.about.remoteUiLabel': 'Load interface from the Beacon server',
   'settings.about.remoteUiSublabel': 'On after you pair to an https Beacon server, such as the add-on on port 3443. An update then shows up on this tablet without a new app. A plain http address stays on the built-in app, so Calls and Pop In can use the camera and microphone. Turn off to keep the built-in copy even for https.',
   'settings.about.remoteUiHttpNote': 'This pairing is http, so this tablet keeps the built-in app.',
+  'settings.about.remoteUiPausedNote': 'This tablet stays on the built-in app for now. Loading the server\'s interface is coming back in a later update.',
   'settings.about.remoteUiBundledNote': 'Using the built-in version for this launch.',
   'remoteUi.connecting': 'Opening the Beacon server…',
   'remoteUi.unreachableTitle': 'Beacon server unreachable',

@@ -149,4 +149,44 @@ public final class RemoteShellPolicy {
     private static int indexOfIgnoreCase(String haystack, String needle) {
         return haystack.toLowerCase(Locale.ROOT).indexOf(needle.toLowerCase(Locale.ROOT));
     }
+
+    /**
+     * Remote documents stay off until {@code androidBridge} exists on the
+     * paired origin. Keep equal to {@code REMOTE_UI_ENABLED} in
+     * {@code src/native/remote-ui.ts} and {@code RemoteShellPlugin.swift}.
+     */
+    public static final boolean REMOTE_UI_ENABLED = false;
+
+    /** Capacitor Preferences file. Keys match the JavaScript storage keys. */
+    public static final String CAPACITOR_PREFERENCES = "CapacitorStorage";
+    public static final String ADDON_BASE_URL_KEY = "beacon_addon_base_url";
+    public static final String REMOTE_UI_PREFERENCE_KEY = "beacon_remote_ui";
+
+    /**
+     * {@code off} while remote UI is disabled, so a later re-enable does not
+     * inherit a stuck {@code on}. {@code null} means leave the stored value.
+     */
+    public static String storedRemoteUiPreference(boolean remoteUiEnabled) {
+        return remoteUiEnabled ? null : "off";
+    }
+
+    /**
+     * True when startup or resume must load the bundled UI. The current
+     * document is the paired origin and remote UI is off. The bundled page,
+     * a missing pairing, and an enabled remote UI stay where they are.
+     */
+    public static boolean shouldReturnToBundled(
+        String currentUrl,
+        String pairedOrigin,
+        String bundledOrigin,
+        boolean remoteUiEnabled
+    ) {
+        if (remoteUiEnabled) return false;
+        String current = originKey(currentUrl);
+        String paired = pairedHttpOrigin(pairedOrigin);
+        if (current == null || paired == null || !current.equals(paired)) return false;
+        String bundled = originKey(bundledOrigin);
+        if (bundled != null && bundled.equals(current)) return false;
+        return true;
+    }
 }

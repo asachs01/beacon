@@ -2,16 +2,24 @@
  * Decide when the Capacitor shell shows the paired Beacon server's UI.
  *
  * The APK always boots the bundled SPA. That copy is the pairing screen and
- * the offline fallback. After a device is paired to an https Beacon server,
- * the shell may navigate the WebView to that server's origin so an add-on
- * update reaches the tablet without a new APK. An http pairing stays on the
- * bundled https://localhost page: a LAN http document is not a secure context,
- * so Calls and Pop In would have no camera or microphone.
+ * the offline fallback. `REMOTE_UI_ENABLED` is false until the paired page
+ * has the Capacitor bridge (`androidBridge` on Android is registered only
+ * for https://localhost). While it is false, http and https pairings both
+ * stay on the built-in UI. The probe and the navigation rules below stay
+ * in place so turning the constant on is the whole switch.
+ *
+ * An http pairing stays on the bundled https://localhost page even after
+ * that: a LAN http document is not a secure context, so Calls and Pop In
+ * would have no camera or microphone.
  *
  * The only remote origin is the URL the user stored while pairing
  * (`beacon_addon_base_url`). Launch URLs, deep links, and query parameters
  * cannot choose it. See docs-site `reference/native-bridge`.
+ *
+ * Keep this constant equal to `REMOTE_UI_ENABLED` in
+ * `RemoteShellPolicy.java` and `RemoteShellPlugin.swift`.
  */
+export const REMOTE_UI_ENABLED = false;
 
 export const NATIVE_BRIDGE_VERSION = 1;
 /** Inclusive range of server `bridge` values this shell can host. */
@@ -45,6 +53,7 @@ export interface ProbeResponse {
 export type RemoteUiSkipReason =
   | 'not-native'
   | 'no-addon'
+  | 'bridge'
   | 'insecure'
   | 'preference-off'
   | 'already-remote'
@@ -61,6 +70,11 @@ export interface RemoteUiContext {
   preferenceOff: boolean;
   pageOrigin: string;
   bypassThisLaunch: boolean;
+  /**
+   * Defaults to {@link REMOTE_UI_ENABLED}. Tests pass true to exercise the
+   * probe without flipping the constant the shell ships with.
+   */
+  remoteUiEnabled?: boolean;
 }
 
 function readBridgeValue(data: unknown): number | null {
@@ -240,8 +254,10 @@ export function resolveNavigationTarget(input: {
 }
 
 export function planRemoteUi(ctx: RemoteUiContext): RemoteUiPlan {
+  const enabled = ctx.remoteUiEnabled ?? REMOTE_UI_ENABLED;
   if (!ctx.native) return { action: 'skip', reason: 'not-native' };
   if (!ctx.addonBase || !addonOriginKey(ctx.addonBase)) return { action: 'skip', reason: 'no-addon' };
+  if (!enabled) return { action: 'skip', reason: 'bridge' };
   if (!remoteUiSchemeAllowed(ctx.addonBase)) return { action: 'skip', reason: 'insecure' };
   if (pageIsRemoteUi(ctx.pageOrigin, ctx.addonBase)) return { action: 'skip', reason: 'already-remote' };
   if (ctx.preferenceOff) return { action: 'skip', reason: 'preference-off' };
@@ -252,4 +268,12 @@ export function planRemoteUi(ctx: RemoteUiContext): RemoteUiPlan {
 /** Missing preference is on. Only the explicit value `off` stays on the bundled UI. */
 export function remoteUiPreferenceOff(stored: string | null | undefined): boolean {
   return stored === 'off';
+}
+
+/**
+ * `off` while remote UI is disabled, so a later re-enable does not inherit a
+ * stuck `on` from 1.67. `null` means leave the stored value alone.
+ */
+export function remoteUiPreferenceToStore(enabled = REMOTE_UI_ENABLED): 'off' | null {
+  return enabled ? null : 'off';
 }

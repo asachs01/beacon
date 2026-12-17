@@ -2,6 +2,8 @@ package com.sachshaus.beacon;
 
 import android.net.Uri;
 import android.util.Log;
+import android.webkit.WebView;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -17,6 +19,26 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class RemoteShellPlugin extends Plugin {
 
     private static final String TAG = "BeaconRemoteShell";
+
+    @Override
+    public void load() {
+        // Cold start. Posted so it runs after Capacitor's own loadUrl, and
+        // again on resume in case the WebView restored the paired page.
+        returnToBundledIfNeeded();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        returnToBundledIfNeeded();
+    }
+
+    private void returnToBundledIfNeeded() {
+        Bridge bridge = getBridge();
+        if (bridge == null || bridge.getWebView() == null || getContext() == null) return;
+        WebView webView = bridge.getWebView();
+        String bundled = bridge.getLocalUrl();
+        webView.post(() -> RemoteShellRecovery.apply(getContext(), webView, bundled));
+    }
 
     @PluginMethod
     public void prepare(PluginCall call) {

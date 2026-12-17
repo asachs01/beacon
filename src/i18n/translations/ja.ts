@@ -612,6 +612,7 @@ export const ja: Record<TranslationKey, string> = {
   'settings.about.remoteUiLabel': 'Beaconサーバーから画面を読み込む',
   'settings.about.remoteUiSublabel': 'https の Beacon サーバー（アドオンのポート 3443 など）とペアリングするとオンになります。更新すると、アプリを入れ直さずにこのタブレットへ届きます。http のアドレスでは内蔵の画面のままなので、通話と Pop In がカメラとマイクを使えます。オフにすると https でも内蔵の画面を使います。',
   'settings.about.remoteUiHttpNote': 'このペアリングは http のため、このタブレットは内蔵の画面を使います。',
+  'settings.about.remoteUiPausedNote': 'このタブレットは当面、内蔵の画面を使います。サーバーの画面を読み込む機能は、後のアップデートで戻します。',
   'settings.about.remoteUiBundledNote': 'この起動では内蔵の画面を使っています。',
   'remoteUi.connecting': 'Beaconサーバーを開いています…',
   'remoteUi.unreachableTitle': 'Beaconサーバーに届きません',

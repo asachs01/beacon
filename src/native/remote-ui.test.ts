@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
   NATIVE_BRIDGE_MAX,
   NATIVE_BRIDGE_MIN,
   NATIVE_BRIDGE_VERSION,
+  REMOTE_UI_ENABLED,
   addonOriginKey,
   buildRemoteUiUrl,
   canonicalOrigin,
@@ -13,6 +16,7 @@ import {
   pageIsRemoteUi,
   planRemoteUi,
   remoteUiPreferenceOff,
+  remoteUiPreferenceToStore,
   remoteUiSchemeAllowed,
   resolveNavigationTarget,
 } from './remote-ui';
@@ -132,20 +136,48 @@ describe('remote UI origin', () => {
 });
 
 describe('remote UI fallback decisions', () => {
+  it('keeps every pairing on the built-in UI until the bridge constant is on', () => {
+    expect(REMOTE_UI_ENABLED).toBe(false);
+    expect(planRemoteUi(ctx())).toEqual({ action: 'skip', reason: 'bridge' });
+    expect(planRemoteUi(ctx({ preferenceOff: false }))).toEqual({ action: 'skip', reason: 'bridge' });
+    expect(planRemoteUi(ctx({ addonBase: HTTP_PAIRED }))).toEqual({ action: 'skip', reason: 'bridge' });
+    expect(planRemoteUi(ctx({ addonBase: 'http://192.168.1.20:3000' }))).toEqual({ action: 'skip', reason: 'bridge' });
+    expect(planRemoteUi(ctx({ pageOrigin: PAIRED }))).toEqual({ action: 'skip', reason: 'bridge' });
+    expect(remoteUiPreferenceToStore()).toBe('off');
+    expect(remoteUiPreferenceToStore(false)).toBe('off');
+    expect(remoteUiPreferenceToStore(true)).toBeNull();
+  });
+
   it('probes only a paired native shell that is still on the bundled UI', () => {
-    expect(planRemoteUi(ctx())).toEqual({ action: 'probe', base: PAIRED });
-    expect(planRemoteUi(ctx({ addonBase: HTTP_PAIRED }))).toEqual({ action: 'skip', reason: 'insecure' });
-    expect(planRemoteUi(ctx({ addonBase: 'http://192.168.1.20:3000' }))).toEqual({ action: 'skip', reason: 'insecure' });
-    expect(planRemoteUi(ctx({ addonBase: 'http://localhost:3000', pageOrigin: 'http://localhost:3000' }))).toEqual({
+    const on = { remoteUiEnabled: true as const };
+    expect(planRemoteUi(ctx(on))).toEqual({ action: 'probe', base: PAIRED });
+    expect(planRemoteUi(ctx({ ...on, addonBase: HTTP_PAIRED }))).toEqual({ action: 'skip', reason: 'insecure' });
+    expect(planRemoteUi(ctx({ ...on, addonBase: 'http://192.168.1.20:3000' }))).toEqual({ action: 'skip', reason: 'insecure' });
+    expect(planRemoteUi(ctx({ ...on, addonBase: 'http://localhost:3000', pageOrigin: 'http://localhost:3000' }))).toEqual({
       action: 'skip',
       reason: 'insecure',
     });
-    expect(planRemoteUi(ctx({ native: false }))).toEqual({ action: 'skip', reason: 'not-native' });
-    expect(planRemoteUi(ctx({ addonBase: null }))).toEqual({ action: 'skip', reason: 'no-addon' });
-    expect(planRemoteUi(ctx({ addonBase: 'not a url' }))).toEqual({ action: 'skip', reason: 'no-addon' });
-    expect(planRemoteUi(ctx({ pageOrigin: PAIRED }))).toEqual({ action: 'skip', reason: 'already-remote' });
-    expect(planRemoteUi(ctx({ preferenceOff: true }))).toEqual({ action: 'skip', reason: 'preference-off' });
-    expect(planRemoteUi(ctx({ bypassThisLaunch: true }))).toEqual({ action: 'skip', reason: 'bypass' });
+    expect(planRemoteUi(ctx({ ...on, native: false }))).toEqual({ action: 'skip', reason: 'not-native' });
+    expect(planRemoteUi(ctx({ ...on, addonBase: null }))).toEqual({ action: 'skip', reason: 'no-addon' });
+    expect(planRemoteUi(ctx({ ...on, addonBase: 'not a url' }))).toEqual({ action: 'skip', reason: 'no-addon' });
+    expect(planRemoteUi(ctx({ ...on, pageOrigin: PAIRED }))).toEqual({ action: 'skip', reason: 'already-remote' });
+    expect(planRemoteUi(ctx({ ...on, preferenceOff: true }))).toEqual({ action: 'skip', reason: 'preference-off' });
+    expect(planRemoteUi(ctx({ ...on, bypassThisLaunch: true }))).toEqual({ action: 'skip', reason: 'bypass' });
+  });
+
+  it('ships the same REMOTE_UI_ENABLED flag in the native shells', () => {
+    const root = path.resolve(__dirname, '../..');
+    const java = readFileSync(
+      path.join(root, 'android/app/src/main/java/com/sachshaus/beacon/RemoteShellPolicy.java'),
+      'utf8',
+    );
+    const swift = readFileSync(path.join(root, 'ios/App/App/RemoteShellPlugin.swift'), 'utf8');
+    expect(java).toContain('REMOTE_UI_ENABLED = false');
+    expect(swift).toContain('REMOTE_UI_ENABLED = false');
+    expect(java).toContain('beacon_remote_ui');
+    expect(java).toContain('beacon_addon_base_url');
+    expect(java).toContain('shouldReturnToBundled');
+    expect(swift).toContain('shouldReturnToBundled');
   });
 
   it('treats a missing preference as on and only off as bundled', () => {
@@ -172,7 +204,7 @@ describe('remote UI fallback decisions', () => {
       );
       expect(result.ok, reason).toBe(false);
       if (!result.ok) {
-        expect(planRemoteUi(ctx())).toEqual({ action: 'probe', base: PAIRED });
+        expect(planRemoteUi(ctx({ remoteUiEnabled: true }))).toEqual({ action: 'probe', base: PAIRED });
         expect(result.reason).toBe(reason === 'incompatible' ? 'too-old' : reason);
       }
     }
