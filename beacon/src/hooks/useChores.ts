@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useSyncExternalStore } from 
 import { FamilyStore } from '../api/family';
 import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-time';
 import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
-import { choreDayStatus, coveringCompletions } from '../api/chore-due';
+import { choreDayStatus, coveringCompletions, isOnChart, isScheduledOn, normalizeDaysOfWeek } from '../api/chore-due';
 import { choreDayKey } from '../api/date-keys';
 import { Chore, ChoreCompletion, Streak, MemberEarnings, UNCREDITED_MEMBER_ID } from '../types/family';
 
@@ -114,7 +114,7 @@ export function useChores() {
     (choreId: string, memberId: string | null): boolean => {
       const chore = chores.find((entry) => entry.id === choreId);
       if (!chore) return false;
-      return statusFor(chore, memberId).state !== 'retired';
+      return isOnChart(statusFor(chore, memberId).state);
     },
     [chores, statusFor]
   );
@@ -153,7 +153,7 @@ export function useChores() {
   const getChoresForMember = useCallback(
     (memberId: string): Chore[] => {
       return chores.filter((chore) => (
-        chore.assigned_to.includes(memberId) && statusFor(chore, memberId).state !== 'retired'
+        chore.assigned_to.includes(memberId) && isOnChart(statusFor(chore, memberId).state)
       ));
     },
     [chores, statusFor]
@@ -162,7 +162,7 @@ export function useChores() {
   const getMemberProgress = useCallback(
     (memberId: string): { completed: number; total: number } => {
       const memberChores = chores.filter((chore) => (
-        chore.assigned_to.includes(memberId) && statusFor(chore, memberId).state !== 'retired'
+        chore.assigned_to.includes(memberId) && isOnChart(statusFor(chore, memberId).state)
       ));
       const completed = memberChores.filter((chore) => statusFor(chore, memberId).state === 'done').length;
       return { completed, total: memberChores.length };
@@ -171,9 +171,14 @@ export function useChores() {
   );
 
   const chartChores = useMemo(() => chores.filter((chore) => {
-    if (chore.assigned_to.length === 0) return statusFor(chore, null).state !== 'retired';
-    return chore.assigned_to.some((memberId) => statusFor(chore, memberId).state !== 'retired');
+    if (chore.assigned_to.length === 0) return isOnChart(statusFor(chore, null).state);
+    return chore.assigned_to.some((memberId) => isOnChart(statusFor(chore, memberId).state));
   }), [chores, statusFor]);
+
+  /** Chores with days of the week that do not run today, for editing (#319). */
+  const offDayChores = useMemo(() => chores.filter((chore) => (
+    normalizeDaysOfWeek(chore.daysOfWeek).length > 0 && !isScheduledOn(chore, today)
+  )), [chores, today]);
 
   const getEarningsForPeriod = useCallback(
     async (startDate: string, endDate: string): Promise<MemberEarnings[]> => {
@@ -206,6 +211,8 @@ export function useChores() {
   return {
     chores,
     chartChores,
+    offDayChores,
+    weekStartsOn,
     completions,
     completionsToday,
     streaks,

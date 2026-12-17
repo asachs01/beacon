@@ -1,5 +1,17 @@
 export function normalizeWeekStartsOn(value: unknown): 0 | 1;
 
+export function normalizeDaysOfWeek(value: unknown): number[];
+
+export function choreDayWeekday(choreDay: string): number;
+
+export function isScheduledOn(chore: { daysOfWeek?: unknown } | null | undefined, choreDay: string): boolean;
+
+export function isRestDayFor(
+  chores: ReadonlyArray<{ assigned_to?: readonly string[]; frequency?: string; daysOfWeek?: unknown }> | null | undefined,
+  memberId: string | null | undefined,
+  choreDay: string,
+): boolean;
+
 export function frequencyOf(chore: unknown): 'daily' | 'weekly' | 'once';
 
 export function choreWeekStart(choreDay: string, weekStartsOn?: unknown): string;
@@ -15,7 +27,7 @@ export function resolveWeekStartsOn(deps?: {
 }): Promise<0 | 1>;
 
 export interface ChoreDayStatus {
-  state: 'due' | 'done' | 'retired';
+  state: 'due' | 'done' | 'retired' | 'unscheduled';
   due: boolean;
 }
 

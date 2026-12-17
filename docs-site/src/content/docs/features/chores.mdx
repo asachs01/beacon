@@ -51,6 +51,19 @@ The week follows **Settings → General → Week Starts On**. Sunday is the defa
 
 The chore chart, "what chores are left," voice completion, privilege switches, and the chores MCP tools all use this same rule.
 
+### Days
+Pick the days of the week a chore runs on, any mix of Sun through Sat: trash on Tuesday, piano practice on Monday, Wednesday and Friday, or cleaning a room on Saturday. Leave every day off (or turn all seven on) for a chore that runs every day. That is the default, so existing chores do not change. The buttons follow **Settings → General → Week Starts On**.
+
+On a day the chore does not run:
+
+- It is not on the Chores page, the dashboard's task list, or the [Kid Display](/docs/features/kid-display/), and it does not count as left or toward a [privilege switch](/docs/features/chore-privileges/).
+- It does not break a streak (see [Streak tracking](#streak-tracking)).
+- Voice ("I finished…") and the chores MCP tools say it is not scheduled today instead of checking it off.
+
+Days work with every frequency. A Weekly chore set to Saturday is due on Saturdays and stays done until the next week; a check-off made on a day the chore does not run does not count for one of its days.
+
+Chores that are not on today's chart are listed under **Scheduled on other days** at the bottom of the Chores page, so a parent can still edit them. Guests do not see that list.
+
 ### Assign To
 Select one or more family members. Tap a member's name to toggle them on/off. Selected members show a colored border. At least one member must be assigned (the Add Chore button is disabled otherwise).
 
@@ -104,7 +117,7 @@ Streaks reward consistency. Here is how they work:
 1. When a family member completes any chore, the system checks the last chore day that already counted toward their streak
 2. If that was the **previous chore day**, the streak increments by 1
 3. If that was **this chore day** (already counted), the streak stays the same
-4. If that was **more than one chore day ago**, the streak resets to 1
+4. If that was **more than one chore day ago**, the streak resets to 1, unless every chore day in between was a rest day (see below)
 5. The **longest streak** is updated whenever the current streak exceeds it
 
 "Today" and "yesterday" here are chore days, the same day the chore chart uses (set by Daily Reset Time, from **1.46.4**). Past streaks are unchanged.
@@ -120,6 +133,8 @@ The streak badge appears next to each member's name in the Chores panel and Lead
 ### Streak reset
 
 Streaks reset to 1 when a member misses a day. There is no grace period — if no chore is completed on a given day, the streak resets the next time a chore is completed.
+
+A **rest day** does not count as a miss. It is a chore day when none of that person's Daily or Weekly chores runs, because every one of them has [days](#days) set and that weekday is not among them. One-time chores are left out of this check, and a person with no assigned chores has no rest days. For example, if Sam's only chores run on Monday, Wednesday and Friday, finishing them on Monday and again on Wednesday keeps the streak going over Tuesday.
 
 ---
 
