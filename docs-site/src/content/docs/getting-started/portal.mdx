@@ -23,7 +23,7 @@ Beacon on the Meta Portal is new, and these steps are still being checked on rea
 
 Open Beacon in Portal Browser using an `https://` address. Without HTTPS, the camera, microphone, [Pop In, Call](/docs/features/pop-in-and-calls/) and [hold-to-talk](/docs/features/press-to-talk/) won't work, and you get the dashboard only.
 
-There are two ways in:
+There are a few ways in:
 
 - **Your HTTPS Home Assistant URL.** Open it in Portal Browser, sign in to Home Assistant once on the Meta Portal, and choose the **Beacon** panel in the sidebar. This way skips pairing.
 - **The add-on's mapped port, `:3000`.** Plain `http://YOUR_HA_IP:3000` loads the dashboard, but the browser treats it as not secure, so calls stay off unless you put HTTPS in front of it. Step 2 below covers mapping the port.
@@ -151,6 +151,8 @@ The [Android app](/docs/getting-started/android/#connect-to-the-beacon-add-on) p
 ### 6. Turn on calls
 
 On each Meta Portal, open **Settings → Devices**, find **Pop In and Call**, and turn on **Camera**. Allow camera and microphone access when Android asks. Turn on **Allow Pop In** only on the screens where you want it. Open the physical camera slider. Then test calls the same way as in [Option A, step 5](#5-test-it).
+
+The Android app has no hold-to-talk button, so test Calls and Pop In only.
 
 ### Optional: boot straight into Beacon
 
