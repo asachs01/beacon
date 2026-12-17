@@ -1,3 +1,10 @@
+## [1.67.4](https://github.com/asachs01/beacon/compare/v1.67.3...v1.67.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* advance dashboard date at midnight when viewing today ([#325](https://github.com/asachs01/beacon/issues/325)) ([746576a](https://github.com/asachs01/beacon/commit/746576ac8e4182d3546f64ae4a24c1a70c6df838)), closes [#315](https://github.com/asachs01/beacon/issues/315)
+
 ## [1.67.3](https://github.com/asachs01/beacon/compare/v1.67.2...v1.67.3) (2026-12-17)
 
 
