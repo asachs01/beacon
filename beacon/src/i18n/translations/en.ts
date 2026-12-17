@@ -498,6 +498,8 @@ export const en = {
   'settings.integrations.slideshowIntervalLabel': 'Slideshow Interval',
   'settings.integrations.slideshowIntervalSublabel': 'Seconds between photo changes',
   'settings.integrations.transitionStyleLabel': 'Transition Style',
+  'settings.integrations.photoWeatherLabel': 'Show weather on photos',
+  'settings.integrations.photoWeatherSublabel': 'Show current weather below the clock in Photo Frame and the photo screensaver.',
   'settings.integrations.fade': 'Fade',
   'settings.integrations.slide': 'Slide',
   'settings.integrations.browseMedia': 'Browse',

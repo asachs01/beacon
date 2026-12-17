@@ -62,12 +62,29 @@
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
 }
 
+/* Stack the weather above the music bar at its actual height. */
+.photo-frame--weather {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.photo-frame--weather .photo-frame-overlay,
+.photo-frame--weather .photo-frame-music {
+  position: relative;
+  bottom: auto;
+}
+
+.photo-frame--weather .photo-frame-overlay {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.5) 52%, transparent);
+}
+
 .photo-frame-weather {
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.7);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
-  margin-top: 4px;
+  color: white;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+  margin-top: 6px;
 }
 
 /* Controls overlay */
@@ -223,6 +240,10 @@
   /* Keep the photo music bar above the mobile tab bar */
   .photo-frame-music {
     bottom: var(--mobile-tab-bar-height, 0px);
+  }
+
+  .photo-frame--weather .now-playing-bar {
+    margin-bottom: var(--mobile-tab-bar-height, 0px);
   }
 }
 

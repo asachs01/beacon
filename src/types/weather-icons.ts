@@ -1,4 +1,5 @@
 import type { TranslationKey } from '../i18n';
+import type { WeatherData } from '../types';
 
 /** Maps HA weather conditions to translation keys */
 const WEATHER_CONDITION_KEYS: Record<string, TranslationKey> = {
@@ -40,6 +41,14 @@ const WEATHER_ICONS: Record<string, string> = {
 
 export function weatherIcon(condition: string): string {
   return WEATHER_ICONS[condition] || '\u{1F324}\uFE0F';
+}
+
+export function photoWeatherText(weather: WeatherData | null, t: (key: TranslationKey) => string): string | undefined {
+  if (!weather || !Number.isFinite(weather.temperature)) return;
+  const condition = weather.condition?.trim();
+  const unit = weather.temperatureUnit?.replace('°', '').trim();
+  if (!unit || !condition || condition === 'unavailable' || condition === 'unknown') return;
+  return `${weatherIcon(condition)} ${Math.round(weather.temperature)}°${unit} · ${conditionLabel(condition, t)}`;
 }
 
 export function conditionLabel(condition: string, t: (key: TranslationKey) => string): string {

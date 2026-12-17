@@ -25,6 +25,8 @@ interface ScreenSaverProps {
   photoDirectory?: string;
   photoInterval?: number;
   photoTransition?: PhotoTransition;
+  showWeather?: boolean;
+  weatherText?: string;
 }
 
 export function ScreenSaver({
@@ -35,6 +37,8 @@ export function ScreenSaver({
   photoDirectory,
   photoInterval = 30,
   photoTransition = 'fade',
+  showWeather = false,
+  weatherText,
 }: ScreenSaverProps) {
   const requestedMode = normalizeScreenSaverMode(mode);
   const [phase, setPhase] = useState<Phase>('awake');
@@ -125,6 +129,7 @@ export function ScreenSaver({
   }
 
   const visibleMode = showPhotos ? requestedMode : 'clock';
+  const photoWeather = visibleMode === 'photos_clock' && showWeather && weatherText;
 
   return (
     <div
@@ -143,12 +148,18 @@ export function ScreenSaver({
       )}
       {showClock && (
         <div
-          className="screensaver-clock"
+          className={`screensaver-clock${photoWeather ? ' screensaver-clock--weather' : ''}`}
           data-testid="screensaver-clock"
-          style={{ left: `${position.x}%`, top: `${position.y}%` }}
+          style={{
+            left: `${position.x}%`,
+            top: `${position.y}%`,
+            // Move within the space left after accounting for the entire clock and weather.
+            transform: photoWeather ? `translate(-${position.x}%, -${position.y}%)` : undefined,
+          }}
         >
           <div className="screensaver-time">{format(now, 'h:mm')}</div>
           <div className="screensaver-date">{format(now, 'EEEE, MMMM d')}</div>
+          {photoWeather && <div className="photo-frame-weather">{photoWeather}</div>}
         </div>
       )}
     </div>

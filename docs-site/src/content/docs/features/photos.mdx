@@ -130,7 +130,11 @@ When the controls are hidden, a gradient overlay appears at the bottom of the ph
 
 - **Time**: Current time in localized format (e.g., "2:45 PM")
 - **Date**: Full date (e.g., "Wednesday, March 28")
-- **Weather** (optional): Weather text if configured
+- **Weather** (optional): An icon, the current temperature, and the condition
+
+Turn on **Settings → Integrations → Photos → Show weather on photos** to add weather below the date. This setting is off by default. It also applies to the [Photo slideshow with clock screensaver](/docs/features/screensaver/).
+
+Beacon uses the same weather reading as the dashboard, in the unit supplied by Home Assistant (°C or °F). When the reading is unavailable, the clock and date stay visible on their own.
 
 The clock updates every 30 seconds (not every second, to minimize UI updates during photo viewing).
 

@@ -457,6 +457,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.integrations.slideshowIntervalLabel': '슬라이드쇼 간격',
   'settings.integrations.slideshowIntervalSublabel': '사진 전환 사이의 초 수',
   'settings.integrations.transitionStyleLabel': '전환 스타일',
+  'settings.integrations.photoWeatherLabel': '사진에 날씨 표시',
+  'settings.integrations.photoWeatherSublabel': '디지털 액자와 사진 화면 보호기에서 시계 아래에 현재 날씨를 표시합니다.',
   'settings.integrations.fade': '페이드',
   'settings.integrations.slide': '슬라이드',
   'settings.integrations.browseMedia': '찾아보기',
