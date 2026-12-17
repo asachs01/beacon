@@ -1,0 +1,54 @@
+---
+title: "Background image"
+description: "Put a photo behind Beacon's screens, with a strength slider and blur so the calendar stays readable in every theme."
+order: 4
+---
+
+# Background image
+
+Beacon can show a picture behind the dashboard and its other screens. It is off until you choose one, so an existing install looks the same.
+
+Open **Settings → Appearance → Background image**. There are two pictures, and each has its own **Choose image** button. Pick a JPEG, PNG, WebP or GIF.
+
+| Picture | Used on |
+| --- | --- |
+| **Landscape** | Screens wider than they are tall. Also portrait screens when no portrait picture is set, cropped to fit. |
+| **Portrait** (optional) | Screens taller than they are wide, such as a wall panel mounted on its side or a phone held upright. |
+
+The choice follows the screen's shape (the CSS `orientation` media query), so a tablet that is rotated switches pictures straight away.
+
+---
+
+## Where the picture is stored
+
+The browser shrinks the picture so its longest edge is at most 2560 px, saves it as a JPEG, and uploads it to the Beacon server. The server keeps one picture per orientation, up to 2.5 MB each, in its data folder (`/data/background-image/landscape` and `/data/background-image/portrait` in the Home Assistant add-on). Settings store only the pictures' ids.
+
+So the pictures follow your settings: every paired screen shows the same backgrounds, unlike an [uploaded font](/docs/customization/fonts/), which stays in the browser that uploaded it. **Replace image** uploads a new picture and deletes the old file for that orientation. **Remove** clears that picture and deletes its file.
+
+---
+
+## Keeping text readable
+
+The picture sits on top of the theme's background colour, and cards keep their own surface colour. Two sliders appear once a picture is set. They apply to both pictures:
+
+| Setting | Range | Default | What it does |
+| --- | --- | --- | --- |
+| **Image strength** | 10–100% | 35% | How much of the picture shows over the theme background. Lower values blend it in. |
+| **Blur** | 0–20 px | 0 | Softens the picture so it does not compete with events. |
+
+Because the picture blends with the theme colour, it follows the theme: a light theme washes it out toward white, a dark theme toward black. [Night mode](/docs/features/night-mode/) switches to the Beacon Dark theme as usual, and the picture follows that too. The [screen saver](/docs/features/screensaver/) and Kid Display draw their own full screens and do not show the background.
+
+A calm, low-detail photo at 25–40% with a little blur is easiest to read from across a room. Busy pictures work better with more blur.
+
+---
+
+## Settings reference
+
+| Key | Type | Default |
+| --- | --- | --- |
+| `backgroundImage` | string, the landscape picture's id | empty (no picture) |
+| `backgroundImagePortrait` | string, the portrait picture's id | empty (use the landscape picture) |
+| `backgroundImageStrength` | number, 10–100 | 35 |
+| `backgroundImageBlur` | number, 0–20 | 0 |
+
+See the [settings reference](/docs/reference/settings/) for every setting.

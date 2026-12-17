@@ -34,6 +34,10 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `fontScale` | Font Size | `'normal' / 'large' / 'extra-large'` | normal | Adjust for viewing distance on wall displays |
 | `headingFont` | Heading font | `FontSelection` | builtin: fraunces | Heading face. Defaults to Fraunces, the face Beacon shipped with. |
 | `bodyFont` | Body font | `FontSelection` | builtin: inter | Body face. Defaults to Inter, the face Beacon shipped with. |
+| `backgroundImage` | Background image | `string` | (empty) | Id of the uploaded landscape picture shown behind the screens, stored on the Beacon server so every paired screen shows it. Portrait screens use it too when no portrait picture is set. Empty shows the plain theme background. |
+| `backgroundImagePortrait` | Portrait | `string` | (empty) | Id of an optional uploaded picture for portrait screens (taller than wide). Empty uses the landscape picture, cropped to fit. |
+| `backgroundImageStrength` | Image strength | `number` | 35 | Percent of the picture shown over the theme background, 10 to 100. |
+| `backgroundImageBlur` | Blur | `number` | 0 | Blur on the picture in px, 0 to 20. |
 | `sidebarPosition` | Sidebar Position | `'left' / 'right' / 'bottom'` | left | Which edge the navigation sits on. |
 | `hiddenTabs` | Sidebar Tabs | `HideableTab[]` | [] | Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. Only the menus change: the page of a hidden tab still opens by number key or a beacon_navigate event, so automations keep working. |
 

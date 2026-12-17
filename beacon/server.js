@@ -49,6 +49,7 @@ const {
   toPublicMembers,
 } = require('./lib/family-pins.cjs');
 const { saveKidPhoto, readKidPhoto, deleteKidPhoto } = require('./lib/kid-photos.cjs');
+const { saveBackgroundImage, readBackgroundImage, deleteBackgroundImage } = require('./lib/background-image.cjs');
 const { handleVerifyPin } = require('./lib/verify-pin.cjs');
 const {
   credentialRequired,
@@ -850,6 +851,56 @@ async function handleKidPhoto(req, res) {
     }
     if (req.method === 'DELETE' && id) {
       const ok = await deleteKidPhoto(DATA_DIR, id);
+      res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok }));
+      return;
+    }
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+  } catch (err) {
+    const status = err.status || 400;
+    if (!res.headersSent) {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+  }
+}
+
+/**
+ * Dashboard background images. Same session gate as /beacon-data.
+ * One image per orientation (landscape, portrait), 2.5 MB each.
+ */
+async function handleBackgroundImage(req, res) {
+  const pathname = (req.url || '').split('?')[0];
+  const prefix = '/beacon-data/background-image/';
+  const id = pathname.startsWith(prefix) ? decodeURIComponent(pathname.slice(prefix.length)) : '';
+  try {
+    if (req.method === 'POST' && pathname === '/beacon-data/background-image') {
+      const bodyBuf = await collectBody(req, 4 * 1024 * 1024);
+      const payload = JSON.parse((bodyBuf || '{}').toString('utf8'));
+      const saved = await saveBackgroundImage(DATA_DIR, payload);
+      res.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(saved));
+      return;
+    }
+    if (req.method === 'GET' && id) {
+      const file = await readBackgroundImage(DATA_DIR, id);
+      if (!file) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Not found' }));
+        return;
+      }
+      // A new upload gets a new id, so a long cache is safe.
+      res.writeHead(200, {
+        'Content-Type': file.contentType,
+        'Cache-Control': 'private, max-age=604800, immutable',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(file.body);
+      return;
+    }
+    if (req.method === 'DELETE' && id) {
+      const ok = await deleteBackgroundImage(DATA_DIR, id);
       res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok }));
       return;
@@ -1712,6 +1763,10 @@ function handleRequest(req, res) {
   // Persistent data API. Photos are files, not a JSON document.
   if ((req.url || '').split('?')[0] === '/beacon-data/kid-photo' || (req.url || '').split('?')[0].startsWith('/beacon-data/kid-photo/')) {
     handleKidPhoto(req, res);
+    return;
+  }
+  if ((req.url || '').split('?')[0] === '/beacon-data/background-image' || (req.url || '').split('?')[0].startsWith('/beacon-data/background-image/')) {
+    handleBackgroundImage(req, res);
     return;
   }
   if (req.url.startsWith('/beacon-data/')) {

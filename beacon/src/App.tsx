@@ -30,6 +30,7 @@ import { musicFeatureEnabled } from './display/now-playing';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
 import { ScreenSaver } from './components/ScreenSaver';
+import { BackgroundImage } from './components/BackgroundImage';
 import { NightMode } from './components/NightMode';
 import { GroceryView } from './components/GroceryView';
 import { MealsView } from './components/MealsView';
@@ -948,7 +949,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   return (
     <I18nContext.Provider value={i18n}>
     <TimerProvider>
-    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}`}>
+    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''} ${settings.backgroundImage || settings.backgroundImagePortrait ? 'beacon--with-background' : ''}`}>
+      <BackgroundImage
+        imageId={settings.backgroundImage}
+        portraitImageId={settings.backgroundImagePortrait}
+        strength={settings.backgroundImageStrength}
+        blur={settings.backgroundImageBlur}
+      />
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
       {(offerKioskGesture || offerGuestGesture) && (
         <HiddenCornerGesture
