@@ -62,6 +62,13 @@
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
 }
 
+/* Photo contrast stays independent of the dashboard theme. */
+.photo-frame--weather,
+.screensaver-clock--weather {
+  --photo-overlay-text: white;
+  --photo-overlay-shadow-rgb: 0, 0, 0;
+}
+
 /* Stack the weather above the music bar at its actual height. */
 .photo-frame--weather {
   display: flex;
@@ -76,14 +83,14 @@
 }
 
 .photo-frame--weather .photo-frame-overlay {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.5) 52%, transparent);
+  background: linear-gradient(to top, rgba(var(--photo-overlay-shadow-rgb), 0.75), rgba(var(--photo-overlay-shadow-rgb), 0.5) 52%, transparent);
 }
 
 .photo-frame-weather {
   font-size: 1rem;
   font-weight: 400;
-  color: white;
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+  color: var(--photo-overlay-text);
+  text-shadow: 0 1px 5px rgba(var(--photo-overlay-shadow-rgb), 0.9);
   margin-top: 6px;
 }
 
