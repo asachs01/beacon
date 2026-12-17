@@ -41,13 +41,15 @@ Set a dollar value for the chore. The default is $1.00. Use the step control (in
 ### Frequency
 | Option | Description |
 |--------|-------------|
-| **Daily** | Must be completed every day |
-| **Weekly** | Must be completed once per week |
-| **One-time** | Only needs to be done once, then disappears |
+| **Daily** | Due every chore day. Checking it off keeps it done until the next daily reset, then it comes back. |
+| **Weekly** | Due once per week. After it is checked off, it stays done for the rest of that week and comes back at the first chore reset of the next week. |
+| **One-time** | Due until it is checked off. It stays done for the rest of that chore day (so it can be undone), then it leaves the chart. The chore definition and the completion stay saved, including any value already earned. Beacon does not delete the chore. |
 
-:::caution[Known issue]
-For now, Weekly and One-time chores show up every day, like Daily chores. That's tracked in [#314](https://github.com/asachs01/beacon/issues/314). Until it's fixed, delete a one-time chore once it's done.
-:::
+A chore with no completion yet stays due, including Weekly and One-time.
+
+The week follows **Settings → General → Week Starts On**. Sunday is the default; choose Monday to start the week on Monday. The week rolls at **Daily Reset Time** in the household's local time zone: the display's zone on the wall, and Home Assistant's time zone for the add-on (chores left, voice completion, and privilege switches). It does not use UTC. A Sunday evening that is already Monday in UTC is still the previous week.
+
+The chore chart, "what chores are left," voice completion, privilege switches, and the chores MCP tools all use this same rule.
 
 ### Assign To
 Select one or more family members. Tap a member's name to toggle them on/off. Selected members show a colored border. At least one member must be assigned (the Add Chore button is disabled otherwise).
@@ -68,7 +70,7 @@ Each chore card displays:
 - The member's avatar (left side)
 - The chore icon and name
 - The dollar value (if > $0)
-- A checkbox (right side) — checked if completed today
+- A checkbox (right side) — checked when the chore is done for this chore day. A weekly chore stays checked for the rest of its week. A one-time chore stays checked until the next daily reset, then leaves the list.
 
 ---
 

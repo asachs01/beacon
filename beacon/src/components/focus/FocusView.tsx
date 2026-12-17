@@ -118,7 +118,7 @@ export function FocusView({
   }, []);
 
   const [earnedCents, setEarnedCents] = useState(0);
-  const { getEarningsForPeriod, completionsToday } = choresApi;
+  const { getEarningsForPeriod, completions } = choresApi;
   useEffect(() => {
     let cancelled = false;
     getEarningsForPeriod('1970-01-01', '2999-12-31').then((rows) => {
@@ -128,7 +128,7 @@ export function FocusView({
     return () => {
       cancelled = true;
     };
-  }, [getEarningsForPeriod, memberId, completionsToday]);
+  }, [getEarningsForPeriod, memberId, completions]);
 
   useEffect(() => {
     loadKidDisplayFonts().catch(() => {});
@@ -145,16 +145,16 @@ export function FocusView({
   const dismissParty = useCallback(() => setParty(null), []);
 
   const memberChores = useMemo(
-    () => choresApi.chores.filter((c) => c.assigned_to.includes(memberId)),
-    [choresApi.chores, memberId]
+    () => choresApi.getChoresForMember(memberId),
+    [choresApi.getChoresForMember, memberId],
   );
   const completedChoreIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const completion of choresApi.completionsToday) {
-      if (completion.member_id === memberId) ids.add(completion.chore_id);
+    for (const chore of memberChores) {
+      if (choresApi.isChoreCompletedToday(chore.id, memberId)) ids.add(chore.id);
     }
     return ids;
-  }, [choresApi.completionsToday, memberId]);
+  }, [memberChores, choresApi.isChoreCompletedToday, memberId]);
 
   if (!member) return null;
 

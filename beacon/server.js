@@ -102,6 +102,7 @@ homeSensorGate.load().catch((err) => {
 const { createGooglePhotoCache, REFRESH_MS } = require('./lib/google-photos-cache.cjs');
 const { acceptedChoreEvents, createPrivilegeScheduler } = require('./lib/chore-privileges.cjs');
 const { readStoredResetTime } = require('./lib/chore-day.cjs');
+const { readStoredWeekStartsOn } = require('./lib/chore-due.cjs');
 const { parseIntent, resolveTodoEntity } = require('./lib/voice-intents.cjs');
 const { completeStoredChore, handleCompleteChore } = require('./lib/complete-chore.cjs');
 const { listStoredChores, handleChoresLeft } = require('./lib/chores-left.cjs');
@@ -1263,6 +1264,7 @@ const privilegeTick = createPrivilegeScheduler({
   now: () => new Date(),
   getTimeZone: readHaTimeZone,
   getResetTime: () => readStoredResetTime(DATA_DIR),
+  getWeekStartsOn: () => readStoredWeekStartsOn(DATA_DIR),
   readSnapshot: readPrivilegeSnapshot,
   apply: applyStoredPrivileges,
   hasToken: () => !!HA_ACCESS_TOKEN,

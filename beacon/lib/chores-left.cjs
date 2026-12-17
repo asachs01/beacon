@@ -4,14 +4,17 @@
  * GET /beacon-action/chores-left?member=
  *
  * Reads remaining chores from FamilyStore for the household's chore day.
- * A chore is left when that assignment has no completion in that day.
- * The day starts at the configured chore reset time (local midnight when
- * unset) in Home Assistant's time zone when the server knows it. An
- * optional member name limits the list to one person.
+ * A chore is left when that assignment is due on the chore day. Daily,
+ * weekly, and one-time chores share lib/chore-due.cjs with the chart and
+ * privilege switches. The day starts at the configured chore reset time
+ * (local midnight when unset) in Home Assistant's time zone when the
+ * server knows it. The week starts on Settings → General → Week Starts On
+ * (Sunday when unset). An optional member name limits the list to one person.
  */
 
 const { dayKey } = require('./chore-privileges.cjs');
 const { resolveResetTime } = require('./chore-day.cjs');
+const { choreDayStatus, resolveWeekStartsOn } = require('./chore-due.cjs');
 const { assignmentPairs, matchMembers } = require('./chore-match.cjs');
 const { readList, FILES } = require('./complete-chore.cjs');
 
@@ -21,13 +24,16 @@ function joinNames(names) {
   return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
 }
 
-function doneToday(completions, choreId, memberId, today, timeZone, resetTime) {
-  return (Array.isArray(completions) ? completions : []).some((entry) => (
-    entry
-    && entry.chore_id === choreId
-    && entry.member_id === memberId
-    && dayKey(entry.completed_at, timeZone || null, resetTime) === today
-  ));
+function pairDue(pair, completions, today, timeZone, resetTime, weekStartsOn) {
+  return choreDayStatus({
+    chore: pair.chore,
+    choreDay: today,
+    completions,
+    memberId: pair.member ? pair.member.id : null,
+    timeZone: timeZone || null,
+    resetTime,
+    weekStartsOn,
+  }).due;
 }
 
 function item(pair) {
@@ -62,7 +68,7 @@ function memberSpeech(person, assigned, left) {
  * Remaining assignments for the local day.
  * Returns a reply. Does not write.
  */
-function listChoresLeft({ members, chores, completions, name, now, timeZone, resetTime }) {
+function listChoresLeft({ members, chores, completions, name, now, timeZone, resetTime, weekStartsOn }) {
   const today = dayKey(now || new Date(), timeZone || null, resetTime);
   const pairs = assignmentPairs(chores, members);
   const memberQuery = String(name || '').trim();
@@ -97,10 +103,7 @@ function listChoresLeft({ members, chores, completions, name, now, timeZone, res
     pool = pairs.filter((pair) => pair.member && pair.member.id === person.id);
   }
 
-  const left = pool.filter((pair) => {
-    if (!pair.member) return true;
-    return !doneToday(completions, pair.chore.id, pair.member.id, today, timeZone, resetTime);
-  });
+  const left = pool.filter((pair) => pairDue(pair, completions, today, timeZone, resetTime, weekStartsOn));
 
   if (!person && pairs.length === 0) {
     return {
@@ -139,12 +142,13 @@ async function listStoredChores(deps, name) {
     }
   }
   const resetTime = await resolveResetTime(deps);
+  const weekStartsOn = await resolveWeekStartsOn(deps);
   const [members, chores, completions] = await Promise.all([
     readList(dataDir, FILES.members),
     readList(dataDir, FILES.chores),
     readList(dataDir, FILES.completions),
   ]);
-  return listChoresLeft({ members, chores, completions, name, now, timeZone, resetTime });
+  return listChoresLeft({ members, chores, completions, name, now, timeZone, resetTime, weekStartsOn });
 }
 
 function readBody(req, maxSize = 1024 * 1024) {
