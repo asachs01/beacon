@@ -42,6 +42,7 @@ export function ScreenSaver({
   const [now, setNow] = useState(new Date());
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const lastActivityRef = useRef(Date.now());
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   const dimAfterMs = dimTimeoutMin * 60 * 1000;
   const screenSaverAfterMs = screenSaverTimeoutMin * 60 * 1000;
@@ -68,10 +69,18 @@ export function ScreenSaver({
 
   // Listen for user interaction globally
   useEffect(() => {
-    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'];
+    const events = ['mousemove', 'click', 'keydown', 'scroll'];
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.target instanceof Node && overlayRef.current?.contains(event.target)) {
+        event.preventDefault();
+      }
+      wake();
+    };
     events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    window.addEventListener('touchstart', onTouchStart, { passive: false });
     return () => {
       events.forEach((e) => window.removeEventListener(e, wake));
+      window.removeEventListener('touchstart', onTouchStart);
     };
   }, [wake]);
 
@@ -120,18 +129,24 @@ export function ScreenSaver({
 
   if (!enabled || phase === 'awake') return null;
 
+  const onOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    wake();
+  };
+
   if (phase === 'dim') {
-    return <div className="screensaver-dim" data-testid="screensaver-dim" onClick={wake} />;
+    return <div ref={overlayRef} className="screensaver-dim" data-testid="screensaver-dim" onClick={onOverlayClick} />;
   }
 
   const visibleMode = showPhotos ? requestedMode : 'clock';
 
   return (
     <div
+      ref={overlayRef}
       className="screensaver-overlay"
       data-testid="screensaver-overlay"
       data-screensaver-mode={visibleMode}
-      onClick={wake}
+      onClick={onOverlayClick}
     >
       {showPhotos && (
         <ScreenSaverSlideshow
