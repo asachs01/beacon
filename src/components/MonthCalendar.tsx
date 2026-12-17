@@ -4,6 +4,7 @@ import { addMonths, format, isSameDay, parseISO, startOfMonth } from 'date-fns';
 import type { Locale } from 'date-fns/locale';
 import { CalendarEvent, getFullColor, getPastelColor, type CalendarLayout } from '../types';
 import { localDayKey } from '../api/date-keys';
+import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
 import {
   MONTH_VISIBLE_CHIPS,
   bucketEventsByLocalDay,
@@ -47,11 +48,13 @@ export function MonthCalendar({
   const [monthOffset, setMonthOffset] = useState(0);
   const [openDayKey, setOpenDayKey] = useState<string | null>(null);
 
-  const todayKey = localDayKey(new Date());
+  // Offset 0 is the month that contains today. A month the user opened
+  // keeps its anchor so midnight does not slide it forward another month.
+  const today = useLocalCalendarDay();
+  const anchor = useTodayAnchor(monthOffset === 0);
   const grid = useMemo(() => {
-    const anchor = addMonths(startOfMonth(new Date()), monthOffset);
-    return buildMonthGrid(anchor, weekStartsOn);
-  }, [monthOffset, weekStartsOn, todayKey]);
+    return buildMonthGrid(addMonths(startOfMonth(anchor), monthOffset), weekStartsOn);
+  }, [anchor, monthOffset, weekStartsOn]);
 
   const gridStartMs = grid.days[0]?.getTime();
   useLayoutEffect(() => {
@@ -78,7 +81,6 @@ export function MonthCalendar({
   const monthLabel = format(grid.monthStart, 'MMMM yyyy', { locale: dateLocale });
   const isCurrentMonth = monthOffset === 0;
   const gridLoading = grid.days.some((day) => isDayLoaded && !isDayLoaded(day));
-  const today = new Date();
 
   const openDay = openDayKey ? grid.days.find((day) => localDayKey(day) === openDayKey) ?? null : null;
   const openEvents = openDayKey ? buckets.get(openDayKey) ?? [] : [];

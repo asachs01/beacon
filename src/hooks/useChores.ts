@@ -4,6 +4,7 @@ import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-t
 import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
 import { choreDayStatus, coveringCompletions } from '../api/chore-due';
 import { choreDayKey } from '../api/date-keys';
+import { useTickingNow } from './useLocalCalendarDay';
 import { Chore, ChoreCompletion, Streak, MemberEarnings, UNCREDITED_MEMBER_ID } from '../types/family';
 
 export function useChores() {
@@ -14,12 +15,10 @@ export function useChores() {
   const [completions, setCompletions] = useState<ChoreCompletion[]>(() => store.getCompletionsSync());
   const [streaks, setStreaks] = useState<Streak[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
+  // 30s keeps a custom chore-reset time (not just midnight). The tick also
+  // jumps on local midnight and when the page wakes, so a wall display does
+  // not wait out a suspended timer.
+  const now = useTickingNow(30_000);
 
   const today = choreDayKey(now, null, resetTime);
 

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { format } from 'date-fns';
 import { WeekCalendar } from './WeekCalendar';
+import { msUntilNextLocalMidnight } from '../utils/local-midnight';
+import { resetLocalCalendarDayForTests } from '../hooks/useLocalCalendarDay';
 
 vi.mock('../hooks/useWeatherForecast', () => ({
   useWeatherForecast: () => [],
@@ -62,5 +64,66 @@ describe('WeekCalendar weekStartsOn', () => {
 
     rerenderWith(1);
     expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-21');
+  });
+});
+
+describe('WeekCalendar midnight rollover', () => {
+  beforeEach(() => {
+    resetLocalCalendarDayForTests();
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+    vi.useFakeTimers();
+    // Saturday night. Sunday-start week rolls at the coming midnight.
+    vi.setSystemTime(new Date(2026, 8, 26, 23, 50, 0));
+  });
+
+  afterEach(() => {
+    resetLocalCalendarDayForTests();
+    vi.useRealTimers();
+  });
+
+  function renderCalendar(onVisibleWeekChange = vi.fn()) {
+    const props = {
+      events: [],
+      hiddenCalendars: new Set<string>(),
+      onEventClick: vi.fn(),
+      onSlotClick: vi.fn(),
+      onVisibleWeekChange,
+    };
+    const utils = render(<WeekCalendar {...props} weekStartsOn={0} />);
+    return { ...utils, onVisibleWeekChange };
+  }
+
+  async function reachNextMidnight() {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(msUntilNextLocalMidnight());
+    });
+  }
+
+  it('moves the current week forward when today leaves it', async () => {
+    const { onVisibleWeekChange } = renderCalendar();
+    expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-20');
+    expect(screen.getByText('26').closest('.week-header-day')).toHaveClass('week-header-day--today');
+
+    await reachNextMidnight();
+
+    expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-27');
+    expect(screen.getByText('27').closest('.week-header-day')).toHaveClass('week-header-day--today');
+  });
+
+  it('keeps a week the user opened when midnight passes', async () => {
+    const { onVisibleWeekChange } = renderCalendar();
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+    expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-27');
+    expect(document.querySelector('.week-header-day--today')).toBeNull();
+
+    await reachNextMidnight();
+
+    // That week is now the current week, but the grid must not slide to the one after it.
+    expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-27');
+    expect(screen.getByText('27').closest('.week-header-day')).toHaveClass('week-header-day--today');
   });
 });

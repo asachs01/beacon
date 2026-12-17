@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { format, parseISO, isSameDay, startOfDay } from 'date-fns';
+import { useLocalCalendarDay } from '../hooks/useLocalCalendarDay';
 import { CalendarEvent } from '../types';
 import { Chore, FamilyMember } from '../types/family';
 import { TaskChecklist } from './TaskChecklist';
@@ -28,7 +29,7 @@ export function CalendarSidebar({
   members = [],
 }: CalendarSidebarProps) {
   const { t, dateLocale } = useTranslation();
-  const today = startOfDay(new Date());
+  const today = useLocalCalendarDay();
 
   const todayEvents = useMemo(() => {
     return events
