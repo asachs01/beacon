@@ -11,6 +11,7 @@ import {
   dayKey,
   privilegeDecisions,
 } from '../../lib/chore-privileges.cjs';
+import { choreDayStatus } from './chore-due';
 import type { Chore, ChoreCompletion, FamilyMember } from '../types/family';
 
 /** 18:00 America/Phoenix on 2026-11-20 is 2026-11-21 01:00 UTC. */
@@ -101,6 +102,64 @@ describe('privilege switch decisions', () => {
       service: 'turn_off',
       reason: 'no_chores',
       progress: { completed: 0, total: 0 },
+    });
+  });
+
+  it('uses the same due filter as the chart for weekly and one-time chores', () => {
+    const weekly: Chore = { ...chore('trash'), name: 'Trash', frequency: 'weekly' };
+    const once: Chore = { ...chore('garage'), id: 'garage', name: 'Garage', frequency: 'once' };
+    const daily = chore('dishes');
+    const chores = [daily, weekly, once];
+    const completions = [
+      done('dishes', '2026-03-09T05:00:00.000Z'),
+      done('trash', '2026-03-09T05:00:00.000Z'),
+    ];
+    const zone = 'America/Phoenix';
+    const open = (day: string) => chores.filter((entry) => choreDayStatus({
+      chore: entry,
+      choreDay: day,
+      completions,
+      memberId: 'ada',
+      timeZone: zone,
+      weekStartsOn: 1,
+    }).due).length;
+
+    const sunday = privilegeDecision(child(), chores, completions, '2026-03-08', zone, null, 1);
+    expect(sunday).toMatchObject({
+      service: 'turn_off',
+      reason: 'incomplete',
+      progress: { completed: 2, total: 3 },
+    });
+    expect(sunday && sunday.progress.total - sunday.progress.completed).toBe(open('2026-03-08'));
+
+    const monday = privilegeDecision(child(), chores, completions, '2026-03-09', zone, null, 1);
+    expect(monday).toMatchObject({
+      service: 'turn_off',
+      reason: 'incomplete',
+      progress: { completed: 0, total: 3 },
+    });
+    expect(monday && monday.progress.total - monday.progress.completed).toBe(open('2026-03-09'));
+
+    const onlyOnce = privilegeDecision(
+      child(),
+      [once],
+      [done('garage', '2026-03-08T17:00:00.000Z')],
+      '2026-03-10',
+      zone,
+      null,
+      1,
+    );
+    expect(onlyOnce).toMatchObject({
+      service: 'turn_off',
+      reason: 'no_chores',
+      progress: { completed: 0, total: 0 },
+    });
+
+    const untouched = privilegeDecision(child(), [weekly], [], '2026-03-08', zone, null, 1);
+    expect(untouched).toMatchObject({
+      service: 'turn_off',
+      reason: 'incomplete',
+      progress: { completed: 0, total: 1 },
     });
   });
 

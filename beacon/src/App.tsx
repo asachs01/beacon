@@ -315,7 +315,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const musicOn = musicFeatureEnabled(settings.hiddenTabs);
   const {
     chores,
-    completionsToday,
+    chartChores,
+    completions,
     loaded: choresLoaded,
     completeChore,
     uncompleteChore,
@@ -755,11 +756,11 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   // check-off uses the chore's assignee and the same `by: 'guest'` marker
   // as the Chores screen. An unassigned guest check-off has no member.
   const checklistScope = useMemo(() => ({
-    chores,
+    chores: chartChores,
     members,
-    completions: completionsToday,
+    completions,
     guestActive: guest.active,
-  }), [chores, members, completionsToday, guest.active]);
+  }), [chartChores, members, completions, guest.active]);
   const completedChoreIds = useMemo(
     () => checklistCompletedIds(checklistScope),
     [checklistScope],
@@ -974,7 +975,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             <DashboardView
               events={dashboardEvents}
               weather={weather}
-              chores={settings.choresEnabled ? chores : []}
+              chores={settings.choresEnabled ? chartChores : []}
               completedChoreIds={completedChoreIds}
               onToggleChore={handleToggleChore}
               guestCheckedChoreIds={guestCheckedChoreIds}
@@ -1167,7 +1168,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               </div>
               <CalendarSidebar
                 events={calendarEvents}
-                chores={settings.choresEnabled ? chores : []}
+                chores={settings.choresEnabled ? chartChores : []}
                 completedChoreIds={completedChoreIds}
                 onToggleChore={handleToggleChore}
                 guestCheckedChoreIds={guestCheckedChoreIds}

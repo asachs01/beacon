@@ -36,6 +36,11 @@ const readline = require('readline');
 // server is CommonJS, so it loads the shared .cjs implementation directly.
 const { addCalendarDays, localDayKey } = require('./src/api/local-day-key.cjs');
 const { choreDayKey, resetTimeFromSettings } = require('./src/api/chore-day.cjs');
+const {
+  choreDayStatus,
+  countCompletionsInPeriod,
+  weekStartsOnFromSettings,
+} = require('./lib/chore-due.cjs');
 const { applyMealMigration, mergeMealPlan, writeMealPlan } = require('./lib/meal-plan-files.cjs');
 const { migrateFamilyPins, migrateKidDisplayStyles, toPublicMembers } = require('./lib/family-pins.cjs');
 const {
@@ -174,18 +179,20 @@ async function resolveCalendarEntityId(calendarName) {
 // Chore data helpers (reads/writes JSON files in DATA_DIR)
 // ---------------------------------------------------------------------------
 
-function readChoreResetTime() {
+function readChoreSettings() {
   try {
-    const raw = fs.readFileSync(path.join(DATA_DIR, 'beacon-settings.json'), 'utf8');
-    return resetTimeFromSettings(JSON.parse(raw));
+    return JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'beacon-settings.json'), 'utf8'));
   } catch {
     return null;
   }
 }
 
-function completionDayKey(completedAt, resetTime, daily) {
-  if (!daily) return localDayKey(completedAt);
-  return choreDayKey(completedAt, null, resetTime);
+function readChoreResetTime() {
+  return resetTimeFromSettings(readChoreSettings());
+}
+
+function readChoreWeekStartsOn() {
+  return weekStartsOnFromSettings(readChoreSettings());
 }
 
 function loadJson(filename) {
@@ -651,33 +658,35 @@ async function handleTool(name, args) {
       }
 
       if (action === 'complete') {
-        // Enforce max_completions per period
-        if (chore.max_completions) {
-          const now = new Date();
-          const resetTime = readChoreResetTime();
-          const daily = chore.frequency === 'daily';
-          let periodStart;
-          if (daily) {
-            periodStart = choreDayKey(now, null, resetTime);
-          } else if (chore.frequency === 'weekly') {
-            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
-            periodStart = localDayKey(d);
+        const resetTime = readChoreResetTime();
+        const weekStartsOn = readChoreWeekStartsOn();
+        const choreDay = choreDayKey(undefined, null, resetTime);
+        const periodInput = {
+          chore,
+          choreDay,
+          completions,
+          memberId: member.id,
+          timeZone: null,
+          resetTime,
+          weekStartsOn,
+        };
+        // max_completions is an extra cap inside the same period. Without it,
+        // one covering completion is enough: the chart, chores-left, and
+        // privileges all use choreDayStatus.
+        if (chore.max_completions && chore.frequency !== 'once') {
+          const periodCount = countCompletionsInPeriod(periodInput);
+          if (periodCount >= chore.max_completions) {
+            return {
+              success: false,
+              error: `${member.name} has already completed "${chore.name}" ${periodCount}/${chore.max_completions} times this ${chore.frequency === 'daily' ? 'day' : 'week'}`,
+            };
           }
-          if (periodStart) {
-            const periodCount = completions.filter(
-              (c) =>
-                c.chore_id === chore.id &&
-                c.member_id === member.id &&
-                c.completed_at &&
-                completionDayKey(c.completed_at, resetTime, daily) >= periodStart
-            ).length;
-            if (periodCount >= chore.max_completions) {
-              return {
-                success: false,
-                error: `${member.name} has already completed "${chore.name}" ${periodCount}/${chore.max_completions} times this ${chore.frequency === 'daily' ? 'day' : 'week'}`,
-              };
-            }
-          }
+        } else if (!choreDayStatus(periodInput).due) {
+          return {
+            success: true,
+            already: true,
+            message: `${member.name} has already completed "${chore.name}"`,
+          };
         }
 
         const completion = {
@@ -811,39 +820,45 @@ async function handleTool(name, args) {
       const members = loadJson('beacon_family_members.json');
       const completions = loadJson('beacon_completions.json');
 
-      // Today's completions, on the chore day (reset time, or local midnight).
       const resetTime = readChoreResetTime();
+      const weekStartsOn = readChoreWeekStartsOn();
       const todayStr = choreDayKey(undefined, null, resetTime);
-      const todayCompletions = completions.filter(
-        (c) => c.completed_at && choreDayKey(c.completed_at, null, resetTime) === todayStr
-      );
-
-      // Also compute period completions for chores with max_completions
-      const now = new Date();
-      const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
-      const weekStartStr = localDayKey(weekStart);
+      const memberName = (memberId) => members.find((m) => m.id === memberId)?.name || memberId;
 
       const result = chores.map((chore) => {
+        const statusFor = (memberId) => choreDayStatus({
+          chore,
+          choreDay: todayStr,
+          completions,
+          memberId,
+          timeZone: null,
+          resetTime,
+          weekStartsOn,
+        });
+        const assigned = Array.isArray(chore.assigned_to) ? chore.assigned_to : [];
         const entry = {
           ...chore,
-          assigned_to_names: chore.assigned_to
-            .map((id) => members.find((m) => m.id === id)?.name || id),
-          completed_today_by: todayCompletions
-            .filter((c) => c.chore_id === chore.id)
-            .map((c) => members.find((m) => m.id === c.member_id)?.name || c.member_id),
+          assigned_to_names: assigned.map((id) => memberName(id)),
+          completed_today_by: assigned
+            .filter((id) => statusFor(id).state === 'done')
+            .map((id) => memberName(id)),
+          due_for: assigned
+            .filter((id) => statusFor(id).due)
+            .map((id) => memberName(id)),
         };
-        // Add period completion counts when max_completions is set
         if (chore.max_completions) {
-          const daily = chore.frequency === 'daily';
-          const periodStart = daily ? todayStr : weekStartStr;
-          const periodCompletions = completions.filter(
-            (c) => c.chore_id === chore.id && c.completed_at && completionDayKey(c.completed_at, resetTime, daily) >= periodStart
-          );
           entry.period_completions = {};
-          for (const memberId of chore.assigned_to) {
-            const name = members.find((m) => m.id === memberId)?.name || memberId;
-            const count = periodCompletions.filter((c) => c.member_id === memberId).length;
-            entry.period_completions[name] = `${count}/${chore.max_completions}`;
+          for (const memberId of assigned) {
+            const count = countCompletionsInPeriod({
+              chore,
+              choreDay: todayStr,
+              completions,
+              memberId,
+              timeZone: null,
+              resetTime,
+              weekStartsOn,
+            });
+            entry.period_completions[memberName(memberId)] = `${count}/${chore.max_completions}`;
           }
         }
         return entry;

@@ -15,6 +15,7 @@ export function memberProgress(
   localDate: string,
   timeZone?: string | null,
   resetTime?: string | null,
+  weekStartsOn?: 0 | 1 | null,
 ): { completed: number; total: number };
 
 export function isMemberDayComplete(
@@ -28,6 +29,7 @@ export function privilegeDecision(
   localDate: string,
   timeZone?: string | null,
   resetTime?: string | null,
+  weekStartsOn?: 0 | 1 | null,
 ): {
   memberId: string;
   entityId: string;
@@ -44,6 +46,7 @@ export function privilegeDecisions(
   localDate: string,
   timeZone?: string | null,
   resetTime?: string | null,
+  weekStartsOn?: 0 | 1 | null,
 ): Array<{
   memberId: string;
   entityId: string;
@@ -67,6 +70,7 @@ export function createPrivilegeScheduler(deps: {
   now?: () => Date;
   getTimeZone?: () => Promise<string | null>;
   getResetTime?: () => Promise<string | null>;
+  getWeekStartsOn?: () => Promise<unknown>;
   readSnapshot?: () => Promise<{ members: unknown; chores: unknown; completions: unknown }>;
   apply?: (decisions: unknown, info: { reason: string; localDate: string; timeZone: string | null }) => Promise<void>;
   hasToken?: () => boolean;

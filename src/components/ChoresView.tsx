@@ -7,7 +7,7 @@ import { useChores } from '../hooks/useChores';
 import { useFamily } from '../hooks/useFamily';
 import { useSettings } from '../hooks/useSettings';
 import { useTranslation } from '../i18n';
-import { completionCheckedByGuest, guestCompletionBy } from '../display/guest-mode';
+import { guestCompletionBy } from '../display/guest-mode';
 import { KidTaskFields } from './focus/KidTaskFields';
 
 const EMPTY_CHORE_FORM = {
@@ -183,10 +183,11 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
     addChore,
     updateChore,
     removeChore,
-    completionsToday,
     completeChore,
     uncompleteChore,
     isChoreCompletedToday,
+    isChoreOnChart,
+    isChoreCheckedByGuest,
     getStreakForMember,
     getChoresForMember,
     getMemberProgress,
@@ -278,7 +279,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
     streak: getStreakForMember(member.id),
   }));
 
-  const unassignedChores = chores.filter((c) => c.assigned_to.length === 0);
+  const unassignedChores = chores.filter((c) => c.assigned_to.length === 0 && isChoreOnChart(c.id, null));
 
   const handleClaimChore = (choreId: string, memberId: string) => {
     const chore = chores.find((c) => c.id === choreId);
@@ -291,11 +292,6 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
   const handleCompleteUnassigned = (choreId: string, memberId: string) => {
     completeChore(choreId, memberId, guestCompletionBy(guestActive));
   };
-  const checkedByGuest = (choreId: string, memberId: string) => completionsToday.some(
-    (completion) => completion.chore_id === choreId
-      && completion.member_id === memberId
-      && completionCheckedByGuest(completion),
-  );
 
   return (
     <div className="chores-view">
@@ -333,11 +329,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                     onEdit={guestActive ? undefined : () => handleStartEdit(chore)}
                     onDelete={guestActive ? undefined : () => handleDeleteChore(chore.id)}
                     allowClaim={!guestActive}
-                    checkedOffByGuest={completionsToday.some(
-                      (completion) => completion.chore_id === chore.id
-                        && completion.member_id === UNCREDITED_MEMBER_ID
-                        && completionCheckedByGuest(completion),
-                    )}
+                    checkedOffByGuest={isChoreCheckedByGuest(chore.id, UNCREDITED_MEMBER_ID)}
                     currencySymbol={settings.currencySymbol}
                   />
                 ))}
@@ -396,7 +388,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                         onUncomplete={() => uncompleteChore(chore.id, member.id)}
                         onEdit={guestActive ? undefined : () => handleStartEdit(chore)}
                         onDelete={guestActive ? undefined : () => handleDeleteChore(chore.id)}
-                        checkedOffByGuest={checkedByGuest(chore.id, member.id)}
+                        checkedOffByGuest={isChoreCheckedByGuest(chore.id, member.id)}
                         currencySymbol={settings.currencySymbol}
                       />
                     ))}

@@ -10,6 +10,7 @@ import {
 import { normalizeCalendarLayout, type CalendarLayout } from '../types';
 import { isAddOn } from '../utils/ha-env';
 import { publishChoreResetTime } from '../api/chore-reset-time';
+import { publishChoreWeekStart } from '../api/chore-week-start';
 import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensors/settings';
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
@@ -503,7 +504,8 @@ export function useSettings() {
   useEffect(() => {
     if (!loaded) return;
     publishChoreResetTime(settings.choresResetTime);
-  }, [loaded, settings.choresResetTime]);
+    publishChoreWeekStart(settings.weekStartsOn);
+  }, [loaded, settings.choresResetTime, settings.weekStartsOn]);
 
   /** Update one or more settings fields. Changes apply immediately. */
   const updateSettings = useCallback(
