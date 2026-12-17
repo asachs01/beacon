@@ -1277,7 +1277,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       {voiceControl}
       <ActiveTimerChip
         showRunning={activeView !== 'timer'}
-        onOpen={() => setActiveView('timer')}
+        onOpen={() => handleChangeView('timer')}
       />
       <ToastHost />
     </div>

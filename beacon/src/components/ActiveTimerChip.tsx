@@ -69,7 +69,7 @@ export function ActiveTimerChip({ showRunning, onOpen }: ActiveTimerChipProps) {
   if (!showRunning || running.length === 0) return null;
 
   const next = soonestRunning(running, now) ?? running[0];
-  const time = formatTimerMs(remainingOf(next, now));
+  const time = formatTimerMs(remainingOf(next, now), 'up');
   const label = running.length === 1
     ? t('timer.chipRunningOne', { name: next.name, time })
     : t('timer.chipRunningMany', { count: running.length, time });

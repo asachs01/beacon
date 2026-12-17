@@ -8,6 +8,7 @@ import {
   adjustCountdown,
   createCountdown,
   durationFromParts,
+  formatTimerMs,
   loadTimers,
   parseStoredTimers,
   parseTimePart,
@@ -43,6 +44,21 @@ describe('custom timer lengths', () => {
     expect(createCountdown('Pasta', -5000, T0)).toBeNull();
     expect(createCountdown('Pasta', Number.NaN, T0)).toBeNull();
     expect(createCountdown('Pasta', MAX_DURATION_MS + 1, T0)).toBeNull();
+  });
+});
+
+describe('formatTimerMs', () => {
+  it('rounds a countdown up and stopwatch time down', () => {
+    expect(formatTimerMs(5 * 60_000, 'up')).toBe('05:00');
+    expect(formatTimerMs(5 * 60_000 - 250, 'up')).toBe('05:00');
+    expect(formatTimerMs(999, 'up')).toBe('00:01');
+    expect(formatTimerMs(1, 'up')).toBe('00:01');
+    expect(formatTimerMs(0, 'up')).toBe('00:00');
+    expect(formatTimerMs(60 * 60_000 - 1, 'up')).toBe('1:00:00');
+
+    expect(formatTimerMs(5 * 60_000 - 250, 'down')).toBe('04:59');
+    expect(formatTimerMs(250)).toBe('00:00');
+    expect(formatTimerMs(1499)).toBe('00:01');
   });
 });
 

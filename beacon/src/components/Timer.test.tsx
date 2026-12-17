@@ -75,6 +75,7 @@ describe('Timer view', () => {
 
     expect(screen.getByText('Pasta')).toBeInTheDocument();
     expect(screen.getByText('07:00')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Timer name (optional)')).toHaveValue('');
     expect(storedEndsAt()).toBe(T0 + 7 * 60_000);
   });
 

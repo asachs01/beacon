@@ -86,8 +86,17 @@ export function parseTimePart(raw: string, max: number): number | null {
   return n;
 }
 
-export function formatTimerMs(totalMs: number): string {
-  const totalSec = Math.max(0, Math.floor(totalMs / 1000));
+/**
+ * Format milliseconds as `m:ss` or `h:mm:ss`.
+ *
+ * Countdowns pass `'up'` so a 5:00 timer stays `05:00` until a full second
+ * has elapsed, and the last second stays `00:01` until the timer finishes.
+ * The stopwatch passes `'down'` (the default) so partial seconds do not
+ * tick early.
+ */
+export function formatTimerMs(totalMs: number, rounding: 'down' | 'up' = 'down'): string {
+  const round = rounding === 'up' ? Math.ceil : Math.floor;
+  const totalSec = Math.max(0, round(totalMs / 1000));
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;

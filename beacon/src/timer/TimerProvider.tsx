@@ -68,6 +68,8 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [timers, setTimers] = useState<CountdownTimer[]>(() => loadTimers(storageOrNull(), Date.now()));
   const [now, setNow] = useState(() => Date.now());
   const [sound, setSoundState] = useState<SoundName>(getStoredSound);
+  const timersRef = useRef(timers);
+  timersRef.current = timers;
   const soundRef = useRef(sound);
   soundRef.current = sound;
   const alarmRef = useRef<number | null>(null);
@@ -157,15 +159,19 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const startedAt = Date.now();
     const created = createCountdown(name, durationMs, startedAt);
     if (!created) return false;
-    let accepted = false;
+    // React 19 runs setState updaters asynchronously, so the accept/reject
+    // decision has to be made from the latest committed list, not inside
+    // the updater. The updater keeps the same guard in case the ref is stale.
+    if (timersRef.current.length >= MAX_TIMERS) return false;
+    if (timersRef.current.some((timer) => timer.id === created.id)) return false;
     setNow(startedAt);
     setTimers((prev) => {
       if (prev.length >= MAX_TIMERS) return prev;
       if (prev.some((timer) => timer.id === created.id)) return prev;
-      accepted = true;
       return [...prev, created];
     });
-    return accepted;
+    timersRef.current = [...timersRef.current, created];
+    return true;
   }, []);
 
   const pauseTimer = useCallback((id: string) => {

@@ -77,7 +77,7 @@ export function Timer({ compact = false }: TimerProps) {
   };
 
   const addTimer = () => {
-    if (durationMs == null) return;
+    if (!canStart || durationMs == null) return;
     const name = newName.trim() || t('timer.defaultName', { n: timers.length + 1 });
     if (startTimer(name, durationMs)) setNewName('');
   };
@@ -258,7 +258,7 @@ export function Timer({ compact = false }: TimerProps) {
                         −1m
                       </button>
                       <div className={`timer-card-time ${timerItem.status === 'finished' ? 'timer-display--finished' : ''}`}>
-                        {formatTimerMs(remaining)}
+                        {formatTimerMs(remaining, 'up')}
                       </div>
                       <button
                         type="button"
