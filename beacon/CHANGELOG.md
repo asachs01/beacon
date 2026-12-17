@@ -1,3 +1,11 @@
+## [1.67.2](https://github.com/asachs01/beacon/compare/v1.67.1...v1.67.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* hide hold-to-talk when the Android shell marker is present ([#310](https://github.com/asachs01/beacon/issues/310)) ([d0ed7fd](https://github.com/asachs01/beacon/commit/d0ed7fd9d56f144fd9d6d3b6df3445e6cfea3161))
+* keep every pairing on the built-in UI until the remote page has the bridge ([#313](https://github.com/asachs01/beacon/issues/313)) ([411ea2b](https://github.com/asachs01/beacon/commit/411ea2b30f173f03f695076b8c22c2c62ecf3e41))
+
 ## [1.67.1](https://github.com/asachs01/beacon/compare/v1.67.0...v1.67.1) (2026-12-16)
 
 
