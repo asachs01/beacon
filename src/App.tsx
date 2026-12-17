@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { startOfWeek, startOfDay, addDays, format } from 'date-fns';
+import { startOfWeek, addDays, format } from 'date-fns';
+import { useFollowToday, useLocalCalendarDay } from './hooks/useLocalCalendarDay';
 import { useHomeAssistant } from './hooks/useHomeAssistant';
 import { useCalendarEvents, CalendarNotSupportedError } from './hooks/useCalendarEvents';
 import { useEnsureEventRange } from './hooks/useEnsureEventRange';
@@ -448,8 +449,12 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     ));
   }, []);
 
-  // Day currently selected on the Dashboard's day view
-  const [dashboardDate, setDashboardDate] = useState<Date>(() => startOfDay(new Date()));
+  // Day currently selected on the Dashboard. Starts on today and moves forward
+  // at local midnight (and when the page wakes after midnight) only while the
+  // user is still looking at that previous today. A day they opened themselves
+  // stays where they left it.
+  const calendarToday = useLocalCalendarDay();
+  const [dashboardDate, setDashboardDate] = useFollowToday();
 
   // Which windows to load. The calendar week follows visibleWeekStart; the
   // month grid follows visibleMonthStart (including adjacent-month days);
@@ -1101,7 +1106,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               <div className="header-left">
                 <span className="header-family-name">{settings.familyName}</span>
                 <span className="header-separator" />
-                <span className="header-date">{format(new Date(), 'EEEE, MMMM d, yyyy', { locale: i18n.dateLocale })}</span>
+                <span className="header-date">{format(calendarToday, 'EEEE, MMMM d, yyyy', { locale: i18n.dateLocale })}</span>
                 {!connected && !demoMode && (
                   <div className="connection-status">
                     <span className="connection-dot" />

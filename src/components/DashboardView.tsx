@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { isSameDay, startOfDay, addDays, parseISO } from 'date-fns';
+import { useLocalCalendarDay, useTickingNow } from '../hooks/useLocalCalendarDay';
 import { CalendarEvent, WeatherData } from '../types';
 import { Chore, FamilyMember } from '../types/family';
 import { useFamilyEvents } from '../hooks/useFamilyEvents';
@@ -108,7 +109,8 @@ export function DashboardView({
   connected = false,
 }: DashboardViewProps) {
   const { t } = useTranslation();
-  const [now, setNow] = useState(new Date());
+  const now = useTickingNow(1000);
+  const today = useLocalCalendarDay();
   const [selectedMemberFilter, setSelectedMemberFilter] = useState<string | null>(null);
   const [editMode, setEditMode] = useState(false);
 
@@ -119,21 +121,16 @@ export function DashboardView({
   const goToPreviousDay = () => onSelectedDateChange(addDays(selectedDate, -1));
   const goToNextDay = () => onSelectedDateChange(addDays(selectedDate, 1));
   const goToToday = () => onSelectedDateChange(startOfDay(new Date()));
-  const isViewingToday = isSameDay(selectedDate, startOfDay(now));
+  const isViewingToday = isSameDay(selectedDate, today);
 
   const filteredChores = selectedMemberFilter
     ? chores.filter((c) => c.assigned_to.includes(selectedMemberFilter))
     : chores;
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   const { byMember, other } = useFamilyEvents(events, members, selectedDate);
   const mealPlans = useMealPlans();
   const { todaysMenu } = mealPlans;
-  const todayKey = localDayKey();
+  const todayKey = localDayKey(today);
   const mealie = useMealieMeals(todayKey, todayKey);
   const addIngredients = useCallback(async (ingredients: string[]) => {
     await addIngredientsToGroceryList(ingredients, groceryListId);
@@ -154,7 +151,7 @@ export function DashboardView({
   // Group the next 7 days of events for the Classic "This Week" column
   // (starts tomorrow — today is covered by the Today column)
   const weekEvents = useMemo(() => {
-    const start = addDays(startOfDay(new Date()), 1);
+    const start = addDays(today, 1);
     return Array.from({ length: 7 }, (_, i) => {
       const day = addDays(start, i);
       const dayEvents = events
@@ -162,7 +159,7 @@ export function DashboardView({
         .sort((a, b) => a.start.localeCompare(b.start));
       return { day, events: dayEvents };
     });
-  }, [events]);
+  }, [events, today]);
 
   const context: DashboardCardContext = {
     now,

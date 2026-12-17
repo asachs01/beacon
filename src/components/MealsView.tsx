@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { addDays, startOfDay } from 'date-fns';
+import { addDays } from 'date-fns';
+import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
 import { addCalendarDays, localDayKey } from '../api/date-keys';
 import { addIngredientsToGroceryList } from '../api/grocery-write';
 import { useMealPlans } from '../hooks/useMealPlans';
@@ -42,14 +43,16 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
   } = useMealPlans();
   const [weekOffset, setWeekOffset] = useState(0);
   const [selection, setSelection] = useState<{ date: string; mealType: MealType } | null>(null);
+  // Offset 0 is this week and follows today. Next/previous week stays put overnight.
+  const todayDate = useLocalCalendarDay();
+  const anchor = useTodayAnchor(weekOffset === 0);
 
   const dates = useMemo(() => {
-    const anchor = addDays(startOfDay(new Date()), weekOffset * 7);
-    return weekDateKeys(anchor, weekStartsOn);
-  }, [weekOffset, weekStartsOn]);
+    return weekDateKeys(addDays(anchor, weekOffset * 7), weekStartsOn);
+  }, [anchor, weekOffset, weekStartsOn]);
 
   const mealie = useMealieMeals(dates[0] ?? '', dates[dates.length - 1] ?? '');
-  const today = localDayKey();
+  const today = localDayKey(todayDate);
   const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
 
   const selectedEntry = selection

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback, CSSProperties } from 'react';
+import { useTickingNow } from '../../hooks/useLocalCalendarDay';
 import { format } from 'date-fns';
 import { useFamily } from '../../hooks/useFamily';
 import { useChores } from '../../hooks/useChores';
@@ -76,11 +77,7 @@ export function FocusView({
 
   const member = members.find((m) => m.id === memberId);
 
-  const [now, setNow] = useState(new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useTickingNow(1000);
 
   const { refresh: refreshRoutines } = routinesApi;
   const { refresh: refreshChores } = choresApi;
