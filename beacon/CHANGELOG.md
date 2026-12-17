@@ -1,3 +1,10 @@
+## [1.67.3](https://github.com/asachs01/beacon/compare/v1.67.2...v1.67.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* honor weekly and one-time chore frequency ([#321](https://github.com/asachs01/beacon/issues/321)) ([1caf526](https://github.com/asachs01/beacon/commit/1caf5266b133662d6c366953599531dfe3a7deae)), closes [#314](https://github.com/asachs01/beacon/issues/314)
+
 ## [1.67.2](https://github.com/asachs01/beacon/compare/v1.67.1...v1.67.2) (2026-12-17)
 
 
