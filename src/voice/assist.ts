@@ -1,5 +1,6 @@
 import type { SidebarView } from '../components/Sidebar';
 import { getPlatform } from '../native';
+import { androidShellMarkerPresent, type AndroidShellScope } from '../native/android-shell';
 
 const VIEWS: SidebarView[] = [
   'dashboard',
@@ -111,13 +112,20 @@ export function speechRecognitionAvailable(scope?: {
  * Hold-to-talk Assist is omitted from the Android app so Play data safety
  * can stay "no data collected." Web, Home Assistant ingress, and iOS keep it.
  * Capacitor reports `web` for a browser and for ingress.
+ *
+ * A paired server page can also report `web`: WebMessageListener only exposes
+ * `window.androidBridge` on https://localhost. The shell marker (user-agent
+ * suffix, or the flag the injected script sets before the app bundle) hides
+ * the mic in that case too.
  */
-export function holdToTalkAvailable(): boolean {
+export function holdToTalkAvailable(scope?: AndroidShellScope): boolean {
   try {
-    return getPlatform() !== 'android';
+    if (getPlatform() === 'android') return false;
   } catch {
-    return true;
+    // Capacitor is absent in some tests. The shell marker still counts.
   }
+  if (androidShellMarkerPresent(scope)) return false;
+  return true;
 }
 
 /**

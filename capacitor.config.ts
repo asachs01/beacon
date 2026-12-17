@@ -52,6 +52,12 @@ const config: CapacitorConfig = {
     // the WebView blocks those requests as mixed content unless this is on.
     // An http pairing stays on this page and still calls the server over http.
     allowMixedContent: true,
+    // On every page this WebView loads, including a paired server origin.
+    // Capacitor's WebMessageListener does not expose window.androidBridge
+    // there, so Capacitor.getPlatform() can return "web". holdToTalkAvailable()
+    // treats this suffix as the Android shell. Keep it equal to
+    // ANDROID_SHELL_UA_TOKEN in src/native/android-shell.ts.
+    appendUserAgent: 'BeaconAndroidShell',
   },
 };
 

@@ -79,4 +79,18 @@ public class RemoteShellPolicyTest {
         assertFalse(escaped.contains("'</script>'"));
         assertTrue(escaped.contains("<\\/script>"));
     }
+
+    @Test
+    public void setsTheShellFlagBeforeTheDeferredAppModule() {
+        String html = "<html><head><meta charset=\"utf-8\"></head><body>"
+            + "<script type=\"module\" src=\"/assets/index.js\"></script></body></html>";
+        String injected = RemoteShellPolicy.injectBridgeScript(html, "window.Capacitor={};");
+        int flag = injected.indexOf("window.__beaconAndroidShell=1");
+        int bridge = injected.indexOf("window.Capacitor={}");
+        int module = injected.toLowerCase().indexOf("type=\"module\"");
+        assertTrue(flag >= 0);
+        assertTrue(bridge > flag);
+        assertTrue(module > flag);
+        assertEquals(injected.toLowerCase().indexOf("<head>"), injected.indexOf("<head><script"));
+    }
 }

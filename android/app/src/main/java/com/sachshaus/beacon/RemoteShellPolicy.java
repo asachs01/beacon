@@ -107,14 +107,33 @@ public final class RemoteShellPolicy {
     }
 
     /**
+     * Set on {@code window} by the bridge script before the app bundle runs.
+     * Keep equal to {@code ANDROID_SHELL_FLAG} in {@code src/native/android-shell.ts}.
+     */
+    public static final String ANDROID_SHELL_FLAG = "__beaconAndroidShell";
+
+    /**
+     * Opens the one-shot guard and sets the shell flag before the Capacitor
+     * script. The caller closes the {@code if} with {@code }}.
+     */
+    public static String bridgeScriptPrefix() {
+        return "if(!window.__beaconBridgeInjected){window.__beaconBridgeInjected=1;window."
+            + ANDROID_SHELL_FLAG
+            + "=1;";
+    }
+
+    /**
      * Insert the bridge script after {@code <head>}. Escapes {@code </} so the
      * script cannot close the HTML tag. A second injection is a no-op.
+     * The shell flag is assigned before the Capacitor script, and the script
+     * tag is the first child of {@code <head>} when that tag exists, so it
+     * runs before a deferred module in the app bundle.
      */
     public static String injectBridgeScript(String html, String script) {
         if (html == null || script == null || script.isEmpty()) return html;
         String escaped = script.replace("</", "<\\/");
         String tag = "<script type=\"text/javascript\">"
-            + "if(!window.__beaconBridgeInjected){window.__beaconBridgeInjected=1;"
+            + bridgeScriptPrefix()
             + escaped
             + "}</script>";
         int head = indexOfIgnoreCase(html, "<head>");
