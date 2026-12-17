@@ -39,6 +39,8 @@ import { voiceAssistVisible } from './voice/assist';
 import { MagicImportModal } from './components/MagicImportModal';
 import { CalendarSidebar } from './components/CalendarSidebar';
 import { Timer } from './components/Timer';
+import { ActiveTimerChip } from './components/ActiveTimerChip';
+import { TimerProvider } from './timer/TimerProvider';
 import { WeatherView } from './components/WeatherView';
 import { useIngressDetect } from './hooks/useIngressDetect';
 import { useHaAuth } from './hooks/useHaAuth';
@@ -945,6 +947,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   return (
     <I18nContext.Provider value={i18n}>
+    <TimerProvider>
     <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}`}>
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
       {(offerKioskGesture || offerGuestGesture) && (
@@ -1277,8 +1280,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         <div className="demo-badge">{t('app.demoMode')}</div>
       )}
       {voiceControl}
+      <ActiveTimerChip
+        showRunning={activeView !== 'timer'}
+        onOpen={() => handleChangeView('timer')}
+      />
       <ToastHost />
     </div>
+    </TimerProvider>
     </I18nContext.Provider>
   );
 }
