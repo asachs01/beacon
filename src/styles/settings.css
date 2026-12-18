@@ -887,6 +887,36 @@ a.settings-btn {
   gap: 8px;
 }
 
+.settings-background-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  padding: 0 20px 12px;
+}
+
+.settings-background-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settings-background-preview {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.settings-background-picker--portrait .settings-background-preview {
+  max-width: 120px;
+  aspect-ratio: 9 / 16;
+}
+
 .settings-font-notice {
   margin: 4px 20px 12px;
   padding: 10px 12px;

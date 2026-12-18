@@ -106,6 +106,8 @@ async function deleteKidPhoto(dataDir, id) {
 
 module.exports = {
   MAX_BYTES,
+  TYPES,
+  sniff,
   saveKidPhoto,
   readKidPhoto,
   deleteKidPhoto,
