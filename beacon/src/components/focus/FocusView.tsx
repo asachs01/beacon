@@ -5,7 +5,6 @@ import { useFamily } from '../../hooks/useFamily';
 import { useChores } from '../../hooks/useChores';
 import { useRoutines } from '../../hooks/useRoutines';
 import { BeaconSettings } from '../../hooks/useSettings';
-import { ScreenSaver } from '../ScreenSaver';
 import { FocusAgenda } from './FocusAgenda';
 import { FocusBoard } from './FocusBoard';
 import { FocusBuddy, type BuddyMood } from './FocusBuddy';
@@ -354,16 +353,6 @@ export function FocusView({
         onEnterGuest={onEnterGuest}
         onExitGuest={onExitGuest}
         onGrantedChange={handleExitGranted}
-      />
-
-      <ScreenSaver
-        enabled={settings.screenSaverEnabled}
-        dimTimeoutMin={settings.dimTimeout}
-        screenSaverTimeoutMin={settings.screenSaverTimeout}
-        mode={settings.screenSaverMode}
-        photoDirectory={settings.photoDirectory}
-        photoInterval={settings.photoInterval}
-        photoTransition={settings.photoTransition}
       />
     </div>
   );
