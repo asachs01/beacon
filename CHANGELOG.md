@@ -1,3 +1,10 @@
+## [1.68.2](https://github.com/asachs01/beacon/compare/v1.68.1...v1.68.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* restore intercom calls on older Android WebViews ([#334](https://github.com/asachs01/beacon/issues/334)) ([2f5aee7](https://github.com/asachs01/beacon/commit/2f5aee7d88902997b1f97b73cecfd20ae370fb81)), closes [#328](https://github.com/asachs01/beacon/issues/328)
+
 ## [1.68.1](https://github.com/asachs01/beacon/compare/v1.68.0...v1.68.1) (2026-12-18)
 
 
