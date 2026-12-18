@@ -1,3 +1,10 @@
+## [1.68.1](https://github.com/asachs01/beacon/compare/v1.68.0...v1.68.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* keep dark-mode voice controls readable and enlarge the Kid Display Call button ([#330](https://github.com/asachs01/beacon/issues/330)) ([27ebb6a](https://github.com/asachs01/beacon/commit/27ebb6ab3197e32e3f91779d052bb62867e21fab)), closes [#327](https://github.com/asachs01/beacon/issues/327)
+
 # [1.68.0](https://github.com/asachs01/beacon/compare/v1.67.4...v1.68.0) (2026-12-17)
 
 
