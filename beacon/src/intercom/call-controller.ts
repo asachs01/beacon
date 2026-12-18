@@ -15,6 +15,10 @@ import { callMediaConstraints, outboundIceAllowed, sanitizeStunUrls } from './ic
 import type { IceCandidateSignal, IntercomServerMessage } from './messages';
 import { cameraIsLive, openOutgoingPreview, playPopInChime, POP_IN_PREVIEW_MS, type OutgoingPreview } from './pop-in-preview';
 
+function warnIntercom(scope: string, error: unknown) {
+  console.warn(`[beacon] intercom ${scope} failed`, error);
+}
+
 function outgoingCarrier(tracks: MediaStreamTrack[], fallback: MediaStream): MediaStream {
   if (typeof MediaStream !== 'function') return fallback;
   try {
@@ -196,7 +200,8 @@ export function createCallController(options: {
         } else {
           held.camera.enabled = true;
         }
-      } catch {
+      } catch (error) {
+        warnIntercom('preview', error);
         outgoing = held;
         previewRevealed = false;
         receivingPopIn = true;
@@ -277,7 +282,8 @@ export function createCallController(options: {
       if (!peer || !state.callId) return;
       const sdp = await peer.createOffer();
       options.transport.offer(state.callId, sdp);
-    } catch {
+    } catch (error) {
+      warnIntercom('offer', error);
       failMedia();
     }
   }
@@ -295,7 +301,8 @@ export function createCallController(options: {
         state = reduceCall(state, { type: 'answer', callId: state.callId });
         publish();
       }
-    } catch {
+    } catch (error) {
+      warnIntercom('answer', error);
       failMedia();
     }
   }
@@ -334,11 +341,14 @@ export function createCallController(options: {
         remoteStream = null;
         try {
           playChime();
-        } catch {
-          /* The preview still runs when the chime cannot play. */
+        } catch (error) {
+          warnIntercom('chime', error);
         }
         publish();
-        void ensureMedia().catch(() => failMedia());
+        void ensureMedia().catch((error) => {
+          warnIntercom('media', error);
+          failMedia();
+        });
         return;
       }
       publish();
@@ -361,7 +371,10 @@ export function createCallController(options: {
       void peer.setRemoteDescription('answer', message.sdp).then(async () => {
         remoteSet = true;
         await flushIce();
-      }).catch(() => failMedia());
+      }).catch((error) => {
+        warnIntercom('remote description', error);
+        failMedia();
+      });
       const event = signalToEvent(message, localDeviceId);
       if (event) state = reduceCall(state, event);
       publish();
@@ -406,7 +419,10 @@ export function createCallController(options: {
       previewRevealed = false;
       previewArmed = false;
       mediaError = false;
-      options.transport.invite(callId, targetDeviceId, dropIn);
+      const invited = options.transport.invite(callId, targetDeviceId, dropIn);
+      if (!invited) {
+        state = reduceCall(state, { type: 'fail', callId, reason: 'unavailable' });
+      }
       publish();
     },
     answer() {
@@ -417,7 +433,10 @@ export function createCallController(options: {
       const sdp = pendingOffer;
       pendingOffer = null;
       if (sdp) void sendAnswer(sdp);
-      else void ensureMedia().catch(() => failMedia());
+      else void ensureMedia().catch((error) => {
+        warnIntercom('media', error);
+        failMedia();
+      });
     },
     decline() {
       if (state.phase !== 'ringing' || state.role !== 'callee' || !state.callId) return;

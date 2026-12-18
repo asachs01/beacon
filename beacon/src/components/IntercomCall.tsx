@@ -2,14 +2,21 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Phone } from 'lucide-react';
 import { getIngressBasePath } from '../utils/ha-env';
-import { useTranslation } from '../i18n';
+import { useTranslation, type TranslationKey } from '../i18n';
 import { INTERCOM_SCREEN_EVENT } from './IntercomSettings';
 import { createCallController, type CallController, type CallPeer, type CallSnapshot } from '../intercom/call-controller';
 import { initialCallState } from '../intercom/call-state';
 import { createLanPeer } from '../intercom/lan-peer';
 import { DEVICE_ID_RE, type IntercomServerMessage } from '../intercom/messages';
 import type { OutgoingPreview } from '../intercom/pop-in-preview';
-import { createSignalingClient, intercomWebSocketUrl, newCallId, type SignalingClient } from '../intercom/signaling-client';
+import {
+  createIntercomReconnect,
+  createSignalingClient,
+  intercomWebSocketUrl,
+  newCallId,
+  type IntercomCloseInfo,
+  type SignalingClient,
+} from '../intercom/signaling-client';
 import '../styles/intercom.css';
 
 interface Room {
@@ -72,7 +79,10 @@ export function callButtonDock(doc: Document = document): HTMLElement | null {
 }
 
 export interface IntercomServices {
-  connect(onMessage: (message: IntercomServerMessage) => void): Promise<SignalingClient>;
+  connect(
+    onMessage: (message: IntercomServerMessage) => void,
+    onClose?: (info: IntercomCloseInfo) => void,
+  ): Promise<SignalingClient>;
   createPeer(stunUrls: readonly string[]): CallPeer;
   getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
   loadRooms(): Promise<Room[]>;
@@ -82,11 +92,12 @@ export interface IntercomServices {
 }
 
 const defaultServices: IntercomServices = {
-  connect(onMessage) {
+  connect(onMessage, onClose) {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
     const client = createSignalingClient({
       url: intercomWebSocketUrl(origin),
       onMessage,
+      onClose,
     });
     return client.connect().then(() => client);
   },
@@ -94,7 +105,11 @@ const defaultServices: IntercomServices = {
     return createLanPeer(stunUrls);
   },
   getUserMedia(constraints) {
-    return navigator.mediaDevices.getUserMedia(constraints);
+    const media = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+    if (!media || typeof media.getUserMedia !== 'function') {
+      return Promise.reject(new Error('media devices are unavailable outside a secure context'));
+    }
+    return media.getUserMedia(constraints);
   },
   async loadRooms() {
     const base = getIngressBasePath();
@@ -122,9 +137,48 @@ function emptySnapshot(): CallSnapshot {
 function RemoteVideo({ stream }: { stream: MediaStream | null }) {
   const ref = useRef<HTMLVideoElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) ref.current.srcObject = stream;
+    const el = ref.current;
+    if (!el) return;
+    el.srcObject = stream;
+    if (!stream) return;
+    // play() returns a promise in browsers. jsdom's stub does not.
+    try {
+      void Promise.resolve(el.play()).catch((error: unknown) => {
+        console.warn('[beacon] intercom remote video play failed', error);
+      });
+    } catch (error) {
+      console.warn('[beacon] intercom remote video play failed', error);
+    }
   }, [stream]);
   return <video ref={ref} autoPlay playsInline />;
+}
+
+/** Why the call screen closed, including a plain-HTTP page with no mediaDevices. */
+export function intercomEndedMessageKey(
+  snapshot: Pick<CallSnapshot, 'mediaError' | 'state'>,
+  hasMediaDevices: boolean,
+): TranslationKey {
+  if (snapshot.mediaError) {
+    return hasMediaDevices ? 'intercom.mediaFailed' : 'intercom.insecureContext';
+  }
+  switch (snapshot.state.endReason) {
+    case 'unavailable':
+      return 'intercom.unavailable';
+    case 'busy':
+      return 'intercom.busy';
+    case 'camera_off':
+      return 'intercom.rejectedCamera';
+    case 'timeout':
+      return 'intercom.timeout';
+    case 'decline':
+      return 'intercom.declined';
+    case 'disconnect':
+      return 'intercom.disconnected';
+    case 'rejected':
+      return 'intercom.rejected';
+    default:
+      return 'intercom.ended';
+  }
 }
 
 /**
@@ -148,12 +202,9 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   useEffect(() => {
     let socket: SignalingClient | null = null;
     let stopped = false;
-    const queued: Array<(client: SignalingClient) => void> = [];
     function send(run: (client: SignalingClient) => boolean): boolean {
-      if (stopped) return false;
-      if (socket) return run(socket);
-      queued.push(run);
-      return true;
+      if (stopped || !socket) return false;
+      return run(socket);
     }
     const call = createCallController({
       transport: {
@@ -176,33 +227,73 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
       },
     });
     setController(call);
-    services.connect((message) => {
-      if (message.type === 'hello') {
-        const id = typeof message.deviceId === 'string' ? message.deviceId : '';
-        deviceIdRef.current = DEVICE_ID_RE.test(id) ? id : '';
-        if (!stopped) {
-          setPaired(deviceIdRef.current !== '');
-          setShowCallButton(message.screen?.showCallButton !== false);
-        }
-      }
-      call.onSignal(message);
-    }).then((connected) => {
-      if (stopped) {
-        connected.close();
-        return;
-      }
-      socket = connected;
-      for (const run of queued.splice(0)) run(connected);
-    }).catch(() => {
-      if (stopped) return;
+
+    function endOpenCall() {
       const snap = call.snapshot();
-      if (snap.state.callId && snap.state.phase !== 'idle' && snap.state.phase !== 'ended') {
-        call.onSignal({ type: 'error', code: 'target_offline', callId: snap.state.callId });
-      }
+      if (!snap.state.callId || snap.state.phase === 'idle' || snap.state.phase === 'ended') return;
+      call.onSignal({
+        type: 'hangup',
+        callId: snap.state.callId,
+        fromDeviceId: null,
+        reason: 'disconnect',
+      });
+    }
+
+    const bridge: { noteClose: (info: IntercomCloseInfo) => void } = {
+      noteClose: () => {},
+    };
+    let generation = 0;
+    const reconnect = createIntercomReconnect({
+      async open() {
+        const gen = ++generation;
+        let sawClose = false;
+        const connected = await services.connect((message) => {
+          if (gen !== generation) return;
+          if (message.type === 'hello') {
+            const id = typeof message.deviceId === 'string' ? message.deviceId : '';
+            deviceIdRef.current = DEVICE_ID_RE.test(id) ? id : '';
+            if (!stopped) {
+              setPaired(deviceIdRef.current !== '');
+              setShowCallButton(message.screen?.showCallButton !== false);
+            }
+          }
+          call.onSignal(message);
+        }, (info) => {
+          if (gen !== generation) return;
+          sawClose = true;
+          const hadSocket = socket != null;
+          socket = null;
+          if (hadSocket) endOpenCall();
+          bridge.noteClose(info);
+        });
+        if (stopped || gen !== generation) {
+          connected.close();
+          if (stopped) throw new Error('intercom signaling stopped');
+          return;
+        }
+        if (sawClose) return;
+        socket = connected;
+      },
     });
+    bridge.noteClose = (info) => reconnect.noteClose(info);
+
+    function onVisibility() {
+      if (document.visibilityState === 'visible') reconnect.wake();
+    }
+    function onOnline() {
+      reconnect.wake();
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    reconnect.start();
+
     return () => {
       stopped = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+      reconnect.stop();
       socket?.close();
+      socket = null;
     };
   }, [services]);
 
@@ -383,7 +474,10 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
             {stage}
             {phase === 'ended' && (
               <>
-                <h2>{snapshot.mediaError ? t('intercom.mediaFailed') : t('intercom.ended')}</h2>
+                <h2>{t(intercomEndedMessageKey(
+                  snapshot,
+                  typeof navigator !== 'undefined' && navigator.mediaDevices != null,
+                ))}</h2>
                 <div className="intercom-actions">
                   <button type="button" className="intercom-quiet" onClick={() => controller?.dismiss()}>
                     {t('intercom.close')}

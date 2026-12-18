@@ -18,7 +18,13 @@ function mediaStream(constraints: MediaStreamConstraints) {
   } as unknown as MediaStream;
 }
 
-function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false, previewMode: 'canvas' | 'disabled' = 'canvas') {
+function setup(
+  cameraEnabled = false,
+  stunUrls: string[] = [],
+  kid = false,
+  previewMode: 'canvas' | 'disabled' = 'canvas',
+  inviteOk = true,
+) {
   const sent = {
     invite: [] as Array<[string, string, boolean]>,
     accept: [] as string[],
@@ -70,7 +76,7 @@ function setup(cameraEnabled = false, stunUrls: string[] = [], kid = false, prev
     transport: {
       invite: (callId, targetDeviceId, dropIn) => {
         sent.invite.push([callId, targetDeviceId, dropIn]);
-        return true;
+        return inviteOk;
       },
       accept: (callId) => {
         sent.accept.push(callId);
@@ -184,6 +190,14 @@ describe('LAN call controller', () => {
     await vi.waitFor(() => {
       expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: { facingMode: 'user' } });
     });
+  });
+
+  it('does not stay in ringing when invite returns false', () => {
+    const { controller, sent, getUserMedia } = setup(false, [], false, 'canvas', false);
+    controller.place(B, 'Den');
+    expect(sent.invite).toEqual([[CALL, B, false]]);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(controller.snapshot().state).toMatchObject({ phase: 'ended', endReason: 'unavailable' });
   });
 
   it('hangs up a ringing call without opening the camera', () => {

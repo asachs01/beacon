@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { IntercomCall, bottomNavInUse, kidDisplayActive, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
+import { IntercomCall, bottomNavInUse, intercomEndedMessageKey, kidDisplayActive, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
+import { initialCallState, type CallEndReason } from '../intercom/call-state';
 import type { IntercomServerMessage } from '../intercom/messages';
 import type { SignalingClient } from '../intercom/signaling-client';
 
@@ -36,7 +37,10 @@ async function flushIntercom() {
 }
 
 function services(options: {
-  onConnect?: (onMessage: (message: IntercomServerMessage) => void) => void;
+  onConnect?: (
+    onMessage: (message: IntercomServerMessage) => void,
+    onClose?: (info: { code: number; reason: string }) => void,
+  ) => void;
   getUserMedia?: IntercomServices['getUserMedia'];
   invite?: SignalingClient['invite'];
   accept?: SignalingClient['accept'];
@@ -49,8 +53,8 @@ function services(options: {
   openOutgoingPreview?: IntercomServices['openOutgoingPreview'];
 }): IntercomServices {
   return {
-    connect(onMessage) {
-      options.onConnect?.(onMessage);
+    connect(onMessage, onClose) {
+      options.onConnect?.(onMessage, onClose);
       return Promise.resolve(client({
         invite: options.invite,
         accept: options.accept,
@@ -112,7 +116,7 @@ describe('Call screen', () => {
     await user.click(screen.getByRole('button', { name: 'Decline' }));
     expect(decline).toHaveBeenCalledWith('call-ring01');
     expect(getUserMedia).not.toHaveBeenCalled();
-    expect(await screen.findByRole('heading', { name: 'Call ended' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'The call was declined.' })).toBeInTheDocument();
   });
 
   it('opens the microphone only after Answer, and only audio when the camera is off', async () => {
@@ -528,5 +532,141 @@ describe('Call screen', () => {
       { id: 'not-a-device', label: 'Bad' },
     ])).toEqual([{ id: B, label: 'Den' }]);
     expect(roomsFromDeviceList(null)).toEqual([]);
+  });
+
+  it('names each end reason and a non-secure page', () => {
+    const key = (endReason: CallEndReason | null, mediaError = false, hasMediaDevices = true) => (
+      intercomEndedMessageKey({
+        mediaError,
+        state: { ...initialCallState(), phase: 'ended', endReason },
+      }, hasMediaDevices)
+    );
+    expect(key('unavailable')).toBe('intercom.unavailable');
+    expect(key('busy')).toBe('intercom.busy');
+    expect(key('camera_off')).toBe('intercom.rejectedCamera');
+    expect(key('timeout')).toBe('intercom.timeout');
+    expect(key('decline')).toBe('intercom.declined');
+    expect(key('disconnect')).toBe('intercom.disconnected');
+    expect(key('rejected')).toBe('intercom.rejected');
+    expect(key('hangup')).toBe('intercom.ended');
+    expect(key(null, true, true)).toBe('intercom.mediaFailed');
+    expect(key(null, true, false)).toBe('intercom.insecureContext');
+  });
+
+  it('does not stay on Calling when invite returns false', async () => {
+    const user = userEvent.setup();
+    const invite = vi.fn(() => false);
+    render(<IntercomCall services={services({
+      invite,
+      rooms: [{ id: B, label: 'Den' }],
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Call' }));
+    await user.click(await screen.findByRole('button', { name: 'Den' }));
+    expect(invite).toHaveBeenCalled();
+    expect(await screen.findByRole('heading', {
+      name: 'This display is not connected, or that screen is offline.',
+    })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Calling Den' })).not.toBeInTheDocument();
+  });
+
+  it('reconnects the signaling socket after it closes', async () => {
+    vi.useFakeTimers();
+    try {
+      let connects = 0;
+      const closes: Array<(info: { code: number; reason: string }) => void> = [];
+      render(<IntercomCall services={services({
+        onConnect(onMessage, onClose) {
+          connects += 1;
+          if (onClose) closes.push(onClose);
+          onMessage({
+            type: 'hello',
+            deviceId: A,
+            label: 'Kitchen',
+            stunUrls: [],
+            screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+          });
+        },
+      })} />);
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(connects).toBe(1);
+      const close = closes.at(-1);
+      if (!close) throw new Error('socket close was not wired');
+      act(() => { close({ code: 1006, reason: '' }); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(999); });
+      expect(connects).toBe(1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(connects).toBe(2);
+
+      act(() => { closes.at(-1)?.({ code: 4001, reason: 'not_a_device' }); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(connects).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reconnects when the page becomes visible or the browser comes online', async () => {
+    let connects = 0;
+    const closes: Array<(info: { code: number; reason: string }) => void> = [];
+    render(<IntercomCall services={services({
+      onConnect(onMessage, onClose) {
+        connects += 1;
+        if (onClose) closes.push(onClose);
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+        });
+      },
+    })} />);
+    await flushIntercom();
+    expect(connects).toBe(1);
+    act(() => { closes.at(-1)?.({ code: 1006, reason: '' }); });
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await flushIntercom();
+    expect(connects).toBe(2);
+    act(() => { closes.at(-1)?.({ code: 1006, reason: '' }); });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await flushIntercom();
+    expect(connects).toBe(3);
+  });
+
+  it('does not reconnect after the call screen unmounts', async () => {
+    vi.useFakeTimers();
+    try {
+      let connects = 0;
+      const closes: Array<(info: { code: number; reason: string }) => void> = [];
+      const view = render(<IntercomCall services={services({
+        onConnect(_onMessage, onClose) {
+          connects += 1;
+          if (onClose) closes.push(onClose);
+        },
+      })} />);
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      const close = closes.at(-1);
+      view.unmount();
+      act(() => { close?.({ code: 1006, reason: '' }); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(connects).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

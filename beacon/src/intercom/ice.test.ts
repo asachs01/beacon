@@ -78,6 +78,71 @@ describe('intercom ICE config', () => {
     expect(sdpHasActiveVideo('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n')).toBe(false);
   });
 
+  it('treats only outbound video directions as an active camera', () => {
+    const video = (direction?: string, port = 9) => {
+      const lines = [
+        'v=0',
+        'o=- 1 1 IN IP4 127.0.0.1',
+        's=-',
+        't=0 0',
+        `m=video ${port} UDP/TLS/RTP/SAVPF 96`,
+        'c=IN IP4 0.0.0.0',
+        'a=rtpmap:96 VP8/90000',
+      ];
+      if (direction) lines.push(`a=${direction}`);
+      return lines.join('\r\n');
+    };
+    const mixed = (videoDirection: string) => [
+      'v=0',
+      'm=audio 9 UDP/TLS/RTP/SAVPF 111',
+      'a=sendrecv',
+      'a=rtpmap:111 opus/48000/2',
+      'm=video 9 UDP/TLS/RTP/SAVPF 96',
+      'a=rtpmap:96 VP8/90000',
+      `a=${videoDirection}`,
+    ].join('\r\n');
+
+    expect(sdpHasActiveVideo(video('recvonly'))).toBe(false);
+    expect(sdpHasActiveVideo(video('inactive'))).toBe(false);
+    expect(sdpHasActiveVideo(video('sendrecv'))).toBe(true);
+    expect(sdpHasActiveVideo(video('sendonly'))).toBe(true);
+    expect(sdpHasActiveVideo(video())).toBe(true);
+    expect(sdpHasActiveVideo(video('sendrecv', 0))).toBe(false);
+    expect(sdpHasActiveVideo(video('recvonly', 0))).toBe(false);
+    expect(sdpHasActiveVideo(video('SENDONLY'))).toBe(true);
+    expect(sdpHasActiveVideo(mixed('recvonly'))).toBe(false);
+    expect(sdpHasActiveVideo(mixed('inactive'))).toBe(false);
+    expect(sdpHasActiveVideo(mixed('sendrecv'))).toBe(true);
+    expect(sdpHasActiveVideo(mixed('sendonly'))).toBe(true);
+    expect(sdpHasActiveVideo([
+      'v=0',
+      'm=video 9 UDP/TLS/RTP/SAVPF 96',
+      'a=recvonly',
+      'm=audio 9 UDP/TLS/RTP/SAVPF 111',
+      'a=sendrecv',
+    ].join('\r\n'))).toBe(false);
+    expect(sdpHasActiveVideo([
+      'v=0',
+      'm=audio 9 UDP/TLS/RTP/SAVPF 111',
+      'a=recvonly',
+      'm=video 9 UDP/TLS/RTP/SAVPF 96',
+      'a=sendonly',
+    ].join('\r\n'))).toBe(true);
+    expect(sdpHasActiveVideo([
+      'v=0',
+      'm=video 9 UDP/TLS/RTP/SAVPF 96',
+      'a=recvonly',
+      'm=video 9 UDP/TLS/RTP/SAVPF 97',
+      'a=sendrecv',
+    ].join('\r\n'))).toBe(true);
+    expect(sdpHasActiveVideo([
+      'v=0',
+      'm=video 9 UDP/TLS/RTP/SAVPF 96',
+      'a=sendrecv',
+      'a=recvonly',
+    ].join('\r\n'))).toBe(false);
+  });
+
   it('asks for audio only when the camera switch is off and never sends a relay candidate', () => {
     expect(callMediaConstraints(false)).toEqual({ audio: true, video: false });
     expect(callMediaConstraints(true).video).toEqual({ facingMode: 'user' });

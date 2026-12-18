@@ -19,5 +19,9 @@ public class MainActivity extends BridgeActivity {
         }
         bridge.setWebViewClient(new BeaconWebViewClient(bridge));
         bridge.getWebView().setWebChromeClient(new BeaconMediaWebChromeClient(bridge));
+        // Remote audio and video arrive on pc.ontrack, after the tap that
+        // started the call. Without this, WebView blocks play() on that
+        // async path (outgoing answers and incoming Pop Ins).
+        bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
     }
 }

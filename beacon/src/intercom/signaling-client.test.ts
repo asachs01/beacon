@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setAddonBaseUrl } from '../api/addon-connection';
 import { setDeviceSessionToken } from '../api/device-session';
-import { createSignalingClient, intercomWebSocketUrl, newCallId } from './signaling-client';
+import {
+  createIntercomReconnect,
+  createSignalingClient,
+  intercomCloseShouldReconnect,
+  intercomReconnectDelay,
+  INTERCOM_RECONNECT_MAX_MS,
+  intercomWebSocketUrl,
+  newCallId,
+} from './signaling-client';
 import { CALL_ID_RE, MAX_SDP_CHARS } from './messages';
 
 const A = 'a'.repeat(32);
@@ -127,5 +135,97 @@ describe('intercom signaling client', () => {
 
     client.close();
     expect(client.invite('call-client', B)).toBe(false);
+  });
+
+  it('prefixes the Home Assistant ingress path on the intercom socket', () => {
+    window.__BEACON_CONFIG__ = { family_name: 'Ingress' };
+    window.history.pushState({}, '', '/api/hassio_ingress/token/');
+    expect(intercomWebSocketUrl('https://ha.local')).toBe(
+      'wss://ha.local/api/hassio_ingress/token/beacon-ws/intercom',
+    );
+    delete window.__BEACON_CONFIG__;
+    window.history.pushState({}, '', '/');
+    expect(intercomWebSocketUrl('https://ha.local')).toBe('wss://ha.local/beacon-ws/intercom');
+  });
+
+  it('caps reconnect backoff and treats auth failure as terminal', () => {
+    expect(intercomReconnectDelay(0)).toBe(1000);
+    expect(intercomReconnectDelay(1)).toBe(2000);
+    expect(intercomReconnectDelay(2)).toBe(4000);
+    expect(intercomReconnectDelay(20)).toBe(INTERCOM_RECONNECT_MAX_MS);
+    expect(intercomCloseShouldReconnect({ code: 1006, reason: '' })).toBe(true);
+    expect(intercomCloseShouldReconnect({ code: 1000, reason: '' })).toBe(true);
+    expect(intercomCloseShouldReconnect({ code: 4001, reason: 'not_a_device' })).toBe(false);
+    expect(intercomCloseShouldReconnect({ code: 4003, reason: 'revoked' })).toBe(false);
+    expect(intercomCloseShouldReconnect({ code: 4002, reason: 'replaced' })).toBe(false);
+    expect(intercomCloseShouldReconnect({ code: 1006, reason: 'revoked' })).toBe(false);
+  });
+
+  it('reconnects after the socket closes and does not hang on a terminal close', async () => {
+    vi.useFakeTimers();
+    try {
+      let opens = 0;
+      let failNext = false;
+      const reconnect = createIntercomReconnect({
+        open: async () => {
+          opens += 1;
+          if (failNext) throw new Error('socket down');
+        },
+      });
+      reconnect.start();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(opens).toBe(1);
+
+      reconnect.noteClose({ code: 1006, reason: '' });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(opens).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(opens).toBe(2);
+
+      failNext = true;
+      reconnect.noteClose({ code: 1006, reason: '' });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(opens).toBe(3);
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(opens).toBe(3);
+      failNext = false;
+      await vi.advanceTimersByTimeAsync(1);
+      expect(opens).toBe(4);
+
+      reconnect.noteClose({ code: 1006, reason: '' });
+      reconnect.wake();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(opens).toBe(5);
+
+      reconnect.noteClose({ code: 4001, reason: 'not_a_device' });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(opens).toBe(5);
+
+      reconnect.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not reconnect after stop', async () => {
+    vi.useFakeTimers();
+    try {
+      let opens = 0;
+      const reconnect = createIntercomReconnect({
+        open: async () => { opens += 1; },
+      });
+      reconnect.start();
+      await Promise.resolve();
+      await Promise.resolve();
+      reconnect.stop();
+      reconnect.noteClose({ code: 1006, reason: '' });
+      reconnect.wake();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(opens).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
