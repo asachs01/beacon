@@ -1,34 +1,39 @@
-# Forwards each new discussion and each new discussion comment on this repo
-# to Harbor's webhook routine, so Harbor can reply within minutes. The 9am
-# issue sweep still checks Discussions as a backup.
+# Forwards each new discussion, discussion comment, newly opened issue, and
+# issue comment on this repo to Harbor's webhook routine, so Harbor can triage
+# and reply within minutes. The 9am sweep still runs as a backup.
 #
-# The raw event payload is sent from $GITHUB_EVENT_PATH. Discussion titles and
-# bodies are never interpolated into the shell. Events from asachs01 (the
-# account Harbor's replies post as) are skipped so Harbor doesn't wake on its
-# own replies. If either secret is missing, the step exits cleanly.
+# The raw event payload is sent from $GITHUB_EVENT_PATH. Titles and bodies are
+# never interpolated into the shell. Events from asachs01 (the account Harbor's
+# replies post as) and bots (ending in [bot]) are skipped so Harbor doesn't
+# wake on its own or bot replies. Pull request comments are skipped because
+# Forge owns PRs. If either secret is missing, the step exits cleanly.
 #
-# Bursts: each run waits 90 seconds in a per-discussion concurrency group
-# with cancel-in-progress, so a newer comment on the same discussion cancels
-# the waiting run. Only the last event of a burst is forwarded; Harbor rereads
-# the whole thread before replying, so earlier comments in the burst are not
-# lost.
-name: Forward discussions to Harbor
+# Bursts: each run waits 90 seconds in a per-thread concurrency group with
+# cancel-in-progress, so a newer comment on the same discussion or issue
+# cancels the waiting run. Only the last event of a burst is forwarded; Harbor
+# rereads the whole thread before replying, so earlier comments in the burst
+# are not lost.
+name: Forward discussions and issues to Harbor
 
 on:
   discussion:
     types: [created]
   discussion_comment:
     types: [created]
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
 
 permissions: {}
 
 jobs:
   forward:
-    if: github.actor != 'asachs01'
+    if: github.actor != 'asachs01' && !endsWith(github.actor, '[bot]') && (github.event_name != 'issue_comment' || !github.event.issue.pull_request)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
-      group: harbor-discussion-${{ github.event.discussion.number }}
+      group: harbor-${{ (github.event_name == 'discussion' || github.event_name == 'discussion_comment') && format('discussion-{0}', github.event.discussion.number) || format('issue-{0}', github.event.issue.number) }}
       cancel-in-progress: true
     steps:
       - name: Wait for the rest of a comment burst
