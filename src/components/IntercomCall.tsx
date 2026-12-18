@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Phone } from 'lucide-react';
 import { getIngressBasePath } from '../utils/ha-env';
 import { useTranslation } from '../i18n';
 import { INTERCOM_SCREEN_EVENT } from './IntercomSettings';
@@ -47,6 +48,11 @@ export function bottomNavInUse(doc: Document = document): boolean {
   }
   const display = doc.defaultView?.getComputedStyle(bar).display ?? '';
   return display !== 'none' && display !== '';
+}
+
+/** Kid Display replaces the shell, so the Call button is the floating one. */
+export function kidDisplayActive(doc: Document = document): boolean {
+  return doc.querySelector('.focus-view') instanceof HTMLElement;
 }
 
 /** Dock above the bottom nav, reusing the slot the sidebar rendered. */
@@ -300,13 +306,19 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
     </>
   );
 
+  const kidLaunch = showLaunch && !dock && kidDisplayActive();
   const launchButton = showLaunch ? (
     <button
       type="button"
-      className={`settings-btn settings-btn--primary intercom-launch${dock ? ' intercom-launch--docked' : ''}`}
+      className={`settings-btn settings-btn--primary intercom-launch${dock ? ' intercom-launch--docked' : ''}${kidLaunch ? ' intercom-launch--kid' : ''}`}
       onClick={() => { void openPicker(); }}
     >
-      {t('intercom.call')}
+      {kidLaunch && (
+        <span className="intercom-launch-icon" aria-hidden="true">
+          <Phone size={28} strokeWidth={2.25} />
+        </span>
+      )}
+      <span className="intercom-launch-label">{t('intercom.call')}</span>
     </button>
   ) : null;
 

@@ -25,6 +25,10 @@ function applyThemeToDOM(theme: Theme): void {
 
   root.style.setProperty('--bg-primary', colors.background);
   root.style.setProperty('--bg-surface', colors.surface);
+  // Voice bubbles, weather, and focus cards read --bg-secondary. Themes only
+  // have a surface token, so map it here. These properties live on :root, so
+  // Kid Display (rendered outside .beacon) resolves them too.
+  root.style.setProperty('--bg-secondary', colors.surface);
   root.style.setProperty('--bg-header', colors.headerBg);
   root.style.setProperty('--bg-sidebar', colors.headerBg);
   root.style.setProperty('--bg-today', colors.todayHighlight);

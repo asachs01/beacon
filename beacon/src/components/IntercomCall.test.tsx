@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { IntercomCall, bottomNavInUse, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
+import { IntercomCall, bottomNavInUse, kidDisplayActive, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
 import type { IntercomServerMessage } from '../intercom/messages';
 import type { SignalingClient } from '../intercom/signaling-client';
 
@@ -435,7 +437,44 @@ describe('Call screen', () => {
       rooms: [{ id: B, label: 'Den' }],
       onConnect(onMessage) { onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true })); },
     })} />);
-    expect(await screen.findByRole('button', { name: 'Call' })).toBeInTheDocument();
+    const call = await screen.findByRole('button', { name: 'Call' });
+    expect(call).toBeInTheDocument();
+    expect(call.className).not.toContain('intercom-launch--kid');
+    expect(call.querySelector('.intercom-launch-icon')).toBeNull();
+  });
+
+  it('enlarges the Kid Display Call button without covering the voice bubbles', async () => {
+    render(
+      <>
+        <div className="focus-view" />
+        <IntercomCall services={services({
+          rooms: [{ id: B, label: 'Den' }],
+          onConnect(onMessage) { onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true })); },
+        })} />
+      </>,
+    );
+    expect(kidDisplayActive()).toBe(true);
+    const call = await screen.findByRole('button', { name: 'Call' });
+    expect(call.className).toContain('intercom-launch--kid');
+    expect(call.className).not.toContain('intercom-launch--docked');
+    const icon = call.querySelector('.intercom-launch-icon');
+    expect(icon).not.toBeNull();
+    expect(icon?.querySelector('svg')).not.toBeNull();
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+
+    const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
+    const kid = css.match(/\.intercom-launch\.intercom-launch--kid\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(kid).toMatch(/min-height:\s*56px/);
+    expect(kid).toMatch(/min-width:\s*56px/);
+    expect(kid).toMatch(/padding:\s*10px 22px/);
+    expect(kid).toMatch(/font-size:\s*1\.2rem/);
+    expect(kid).toMatch(/background:\s*var\(--accent,\s*#3b82f6\)/);
+    expect(kid).toMatch(/color:\s*var\(--color-on-accent,\s*#fff\)/);
+    expect(kid).toMatch(/max-width:\s*calc\(100vw - var\(--fab-left, 16px\) - var\(--voice-assist-size, 52px\)/);
+    const iconCss = css.match(/\.intercom-launch\.intercom-launch--kid \.intercom-launch-icon\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(iconCss).toMatch(/width:\s*28px/);
+    expect(iconCss).toMatch(/height:\s*28px/);
+    expect(css).toMatch(/@media \(max-width: 420px\)[\s\S]*min-height:\s*56px/);
   });
 
   it('docks the Call button above the bottom nav so it does not cover Settings', async () => {
