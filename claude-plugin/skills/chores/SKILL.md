@@ -26,6 +26,7 @@ Use `beacon_create_chore` with:
 - `name` (required) — e.g., "Make bed", "Feed the dog". A chore with the same name (any case) already existing is rejected
 - `assigned_to` — array of family member names (case-insensitive exact match; an unknown name returns an error that lists the available members)
 - `frequency` — `daily` (default), `weekly`, or `once`. Weekly stays done until the next week. One-time leaves the chart after the chore day it was completed. A chore with no completion is still due. The week follows Settings → General → Week Starts On (Sunday by default) and rolls at Daily Reset Time in the household time zone, not UTC.
+- `days_of_week` — the weekdays the chore runs on, as names (`"Tue"`, `"Saturday"`) or numbers 0 (Sunday) to 6 (Saturday). Omit, `[]`, or all seven for every day. On other days the chore is off the chart, is not due, and does not break a streak
 - `max_completions` — how many times a member can complete it per period (daily or weekly). Omit for unlimited
 - `value_cents` — payout in cents (e.g., 100 = $1.00; default 0)
 - `icon` — emoji (default: 🧹)
@@ -51,7 +52,7 @@ Use `beacon_manage_chore` with `action` (`complete` or `uncomplete`), `chore_nam
 
 ## Updating and Deleting
 
-- `beacon_update_chore` — pass `chore_name` (the name or the ID) plus any of `name`, `assigned_to`, `frequency`, `max_completions` (0 or null removes the limit), `value_cents`, `icon`. `assigned_to` replaces the whole list
+- `beacon_update_chore` — pass `chore_name` (the name or the ID) plus any of `name`, `assigned_to`, `frequency`, `days_of_week` (`[]` back to every day), `max_completions` (0 or null removes the limit), `value_cents`, `icon`. `assigned_to` replaces the whole list
 - `beacon_delete_chore` — by name or ID. This also deletes all of that chore's completions
 
 ## Balances and Payouts
@@ -67,13 +68,14 @@ Use `beacon_manage_chore` with `action` (`complete` or `uncomplete`), `chore_nam
 | `name` | string | Display name |
 | `assigned_to` | string[] | Member IDs |
 | `frequency` | string | daily, weekly, or once |
+| `daysOfWeek` | number[] | Optional weekdays, 0 Sunday–6 Saturday. Missing means every day |
 | `max_completions` | number | Optional limit per period |
 | `value_cents` | number | Payout value in cents |
 | `icon` | string | Emoji icon |
 
 ## Querying
 
-- `beacon_list_chores` — Returns all chore definitions with `assigned_to_names`, `completed_today_by` (done for the current period), and `due_for` (still needs doing, including chores with no completions). A finished one-time chore stays in the list but is in neither of those name lists. Chores with `max_completions` also get `period_completions` (for example `"1/3"` per member). The result also has `member_balances` for children with a balance above zero
+- `beacon_list_chores` — Returns all chore definitions with `assigned_to_names`, `completed_today_by` (done for the current period), and `due_for` (still needs doing, including chores with no completions). A finished one-time chore stays in the list but is in neither of those name lists. Each chore also has `days_of_week` (for example `"Mon, Wed, Fri"` or `"Every day"`) and `scheduled_today`. A chore that is not scheduled today is in neither name list. Chores with `max_completions` also get `period_completions` (for example `"1/3"` per member). The result also has `member_balances` for children with a balance above zero
 - Call `beacon_list_family_members` first if you need to resolve member names or roles
 
 ## Tips

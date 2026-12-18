@@ -7,6 +7,7 @@ import { useChores } from '../hooks/useChores';
 import { useFamily } from '../hooks/useFamily';
 import { useSettings } from '../hooks/useSettings';
 import { useTranslation } from '../i18n';
+import { choreDaysToSave, formatChoreDays, weekdayName, weekdayOrder } from '../display/chore-days';
 import { guestCompletionBy } from '../display/guest-mode';
 import { KidTaskFields } from './focus/KidTaskFields';
 
@@ -14,6 +15,7 @@ const EMPTY_CHORE_FORM = {
   name: '',
   value_cents: 100,
   frequency: 'daily' as Chore['frequency'],
+  daysOfWeek: [] as number[],
   assigned_to: [] as string[],
   icon: '🧹',
   photo: '',
@@ -175,7 +177,7 @@ function UnassignedChoreCard({
 }
 
 export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
-  const { t } = useTranslation();
+  const { t, dateLocale } = useTranslation();
   const { members } = useFamily();
   const { settings } = useSettings();
   const {
@@ -191,6 +193,8 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
     getStreakForMember,
     getChoresForMember,
     getMemberProgress,
+    offDayChores,
+    weekStartsOn,
   } = useChores();
 
   const [showForm, setShowForm] = useState(false);
@@ -213,6 +217,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
       name: chore.name,
       value_cents: chore.value_cents,
       frequency: chore.frequency,
+      daysOfWeek: [...(chore.daysOfWeek ?? [])],
       assigned_to: [...chore.assigned_to],
       icon: chore.icon || '🧹',
       photo: chore.photo || '',
@@ -236,6 +241,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
         name: newChore.name.trim(),
         value_cents: newChore.value_cents,
         frequency: newChore.frequency,
+        daysOfWeek: choreDaysToSave(newChore.daysOfWeek),
         assigned_to: newChore.assigned_to,
         icon: newChore.icon,
         photo: newChore.photo || undefined,
@@ -246,6 +252,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
         name: newChore.name.trim(),
         value_cents: newChore.value_cents,
         frequency: newChore.frequency,
+        daysOfWeek: choreDaysToSave(newChore.daysOfWeek),
         assigned_to: newChore.assigned_to,
         icon: newChore.icon,
         photo: newChore.photo || undefined,
@@ -409,6 +416,34 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
             </section>
           ))}
         </div>
+
+          {!guestActive && offDayChores.length > 0 && (
+            <details className="chores-other-days">
+              <summary className="chores-section-title">
+                {t('chores.otherDaysTitle', { count: String(offDayChores.length) })}
+              </summary>
+              <p className="chores-other-days-hint">{t('chores.otherDaysHint')}</p>
+              <ul className="chores-other-days-list">
+                {offDayChores.map((chore) => (
+                  <li key={chore.id} className="chores-other-days-row">
+                    <span className="chore-card-name">
+                      {chore.icon && <span className="chore-card-icon">{chore.icon}</span>}
+                      <span className="chore-card-title">{chore.name}</span>
+                    </span>
+                    <span className="chores-other-days-days">{formatChoreDays(chore.daysOfWeek, dateLocale, weekStartsOn)}</span>
+                    <button
+                      type="button"
+                      className="chore-card-action-btn"
+                      aria-label={t('chores.editChoreAria', { name: chore.name })}
+                      onClick={() => handleStartEdit(chore)}
+                    >
+                      <Pencil size={15} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </>
       )}
 
@@ -488,6 +523,37 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                   <option value="weekly">{t('chores.weekly')}</option>
                   <option value="once">{t('chores.oneTime')}</option>
                 </select>
+              </div>
+
+              <div className="form-field">
+                <span className="form-label" id="chore-days-label">{t('chores.days')}</span>
+                <div className="chores-days-grid" role="group" aria-labelledby="chore-days-label">
+                  {weekdayOrder(weekStartsOn).map((day) => {
+                    const active = newChore.daysOfWeek.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        className={`chores-assign-btn chores-day-btn ${active ? 'chores-assign-btn--active' : ''}`}
+                        aria-pressed={active}
+                        aria-label={weekdayName(day, dateLocale, 'long')}
+                        onClick={() =>
+                          setNewChore((f) => ({
+                            ...f,
+                            daysOfWeek: active ? f.daysOfWeek.filter((d) => d !== day) : [...f.daysOfWeek, day],
+                          }))
+                        }
+                      >
+                        {weekdayName(day, dateLocale)}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="chores-days-hint">
+                  {formatChoreDays(newChore.daysOfWeek, dateLocale, weekStartsOn)
+                    ? t('chores.daysHintSome', { days: formatChoreDays(newChore.daysOfWeek, dateLocale, weekStartsOn) })
+                    : t('chores.daysHintEvery')}
+                </p>
               </div>
 
               <div className="form-field">

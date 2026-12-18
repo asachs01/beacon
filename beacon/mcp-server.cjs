@@ -38,6 +38,8 @@ const { addCalendarDays, localDayKey } = require('./src/api/local-day-key.cjs');
 const { choreDayKey, resetTimeFromSettings } = require('./src/api/chore-day.cjs');
 const {
   choreDayStatus,
+  isScheduledOn,
+  normalizeDaysOfWeek,
   countCompletionsInPeriod,
   weekStartsOnFromSettings,
 } = require('./lib/chore-due.cjs');
@@ -193,6 +195,38 @@ function readChoreResetTime() {
 
 function readChoreWeekStartsOn() {
   return weekStartsOnFromSettings(readChoreSettings());
+}
+
+const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * days_of_week from an MCP call: weekday names or 0–6. Returns sorted
+ * numbers, [] for every day, or null when an entry is not a weekday.
+ */
+function parseDaysOfWeekArg(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) return null;
+  const days = [];
+  for (const entry of value) {
+    if (typeof entry === 'number' || /^\d$/.test(String(entry).trim())) {
+      const day = Number(entry);
+      if (!Number.isInteger(day) || day < 0 || day > 6) return null;
+      days.push(day);
+      continue;
+    }
+    const name = String(entry).trim().toLowerCase();
+    const day = name.length >= 2 ? WEEKDAY_NAMES.findIndex((full) => full.startsWith(name)) : -1;
+    if (day === -1) return null;
+    days.push(day);
+  }
+  const normalized = normalizeDaysOfWeek(days);
+  return normalized.length === 7 ? [] : normalized;
+}
+
+function daysOfWeekLabel(chore) {
+  const days = normalizeDaysOfWeek(chore && chore.daysOfWeek);
+  return days.length === 0 ? 'Every day' : days.map((day) => WEEKDAY_LABELS[day]).join(', ');
 }
 
 function loadJson(filename) {
@@ -369,6 +403,11 @@ const TOOLS = [
           description: 'Family member names to assign this chore to',
         },
         frequency: { type: 'string', enum: ['daily', 'weekly', 'once'], description: 'How often (default: daily)' },
+        days_of_week: {
+          type: 'array',
+          items: { type: ['string', 'number'] },
+          description: 'Days the chore runs: weekday names ("Tue", "Saturday") or numbers 0 Sunday–6 Saturday. On other days it is off the chart and does not break a streak. Omit, [] or all seven for every day.',
+        },
         max_completions: { type: 'number', description: 'Max times per frequency period (e.g. 3 = can earn up to 3x/week). Omit or null for unlimited.' },
         value_cents: { type: 'number', description: 'Payout value in cents (default: 0)' },
         icon: { type: 'string', description: 'Emoji icon (default: 🧹)' },
@@ -386,6 +425,11 @@ const TOOLS = [
         name: { type: 'string', description: 'New name' },
         assigned_to: { type: 'array', items: { type: 'string' }, description: 'New assigned member names' },
         frequency: { type: 'string', enum: ['daily', 'weekly', 'once'] },
+        days_of_week: {
+          type: 'array',
+          items: { type: ['string', 'number'] },
+          description: 'Days the chore runs: weekday names ("Tue", "Saturday") or numbers 0 Sunday–6 Saturday. On other days it is off the chart and does not break a streak. [] or all seven for every day; omit to leave unchanged.',
+        },
         max_completions: { type: 'number', description: 'Max times per frequency period. Set to 0 or null to remove limit.' },
         value_cents: { type: 'number' },
         icon: { type: 'string' },
@@ -670,6 +714,12 @@ async function handleTool(name, args) {
           resetTime,
           weekStartsOn,
         };
+        if (!isScheduledOn(chore, choreDay)) {
+          return {
+            success: false,
+            error: `"${chore.name}" is not scheduled today. It runs on: ${daysOfWeekLabel(chore)}.`,
+          };
+        }
         // max_completions is an extra cap inside the same period. Without it,
         // one covering completion is enough: the chart, chores-left, and
         // privileges all use choreDayStatus.
@@ -739,11 +789,17 @@ async function handleTool(name, args) {
         assignedIds.push(member.id);
       }
 
+      const daysOfWeek = parseDaysOfWeekArg(args.days_of_week);
+      if (daysOfWeek === null) {
+        return { success: false, error: 'days_of_week must be weekday names (e.g. "Tue") or numbers 0 (Sunday) to 6 (Saturday)' };
+      }
+
       const newChore = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         name: args.name,
         assigned_to: assignedIds,
         frequency: args.frequency || 'daily',
+        ...(daysOfWeek.length > 0 ? { daysOfWeek } : {}),
         max_completions: args.max_completions || undefined,
         value_cents: args.value_cents || 0,
         icon: args.icon || '🧹',
@@ -767,6 +823,14 @@ async function handleTool(name, args) {
         };
       }
 
+      if (args.days_of_week !== undefined) {
+        const daysOfWeek = parseDaysOfWeekArg(args.days_of_week);
+        if (daysOfWeek === null) {
+          return { success: false, error: 'days_of_week must be weekday names (e.g. "Tue") or numbers 0 (Sunday) to 6 (Saturday)' };
+        }
+        if (daysOfWeek.length > 0) chores[idx].daysOfWeek = daysOfWeek;
+        else delete chores[idx].daysOfWeek;
+      }
       if (args.name) chores[idx].name = args.name;
       if (args.frequency) chores[idx].frequency = args.frequency;
       if (args.max_completions !== undefined) {
@@ -839,6 +903,8 @@ async function handleTool(name, args) {
         const entry = {
           ...chore,
           assigned_to_names: assigned.map((id) => memberName(id)),
+          days_of_week: daysOfWeekLabel(chore),
+          scheduled_today: isScheduledOn(chore, todayStr),
           completed_today_by: assigned
             .filter((id) => statusFor(id).state === 'done')
             .map((id) => memberName(id)),

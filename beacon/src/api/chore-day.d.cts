@@ -14,6 +14,7 @@ export function advanceStreak<T extends {
   now?: string | number | Date | null,
   timeZone?: string | null,
   resetTime?: string | null,
+  isRestDay?: (choreDay: string) => boolean,
 ): T;
 
 export function normalizeResetTime(resetTime?: string | null): string;
