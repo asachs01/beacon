@@ -35,7 +35,9 @@ Both screens need to be paired with the Beacon add-on. The **Call** button shows
 
 On both screens, the camera and microphone stay off until someone taps **Answer**. If the other side taps **Decline**, they never turn on. During the call, use **Mute** (or **Unmute**) and **Hang up**. Either side can hang up at any time.
 
-If a screen's **Camera** setting is off, its calls are audio only, and the call shows **Camera is off. This call is audio only.** A closed physical camera slider always wins over the setting.
+If a screen's **Camera** setting is off, its calls are audio only, and the call shows **Camera is off. This call is audio only.** That screen can still answer: it sends audio only and can still show the other screen's video. A closed physical camera slider always wins over the setting.
+
+If a call cannot continue, the screen says why: this display is not connected or the other screen is offline, that screen is already on a call, the camera is off, nobody answered, the call was declined, or the connection dropped. A plain `http://` page in a browser has no camera or microphone. Use the Beacon app, HTTPS, or the Home Assistant ingress page. On ingress, call signaling uses the ingress path in front of `/beacon-ws/intercom`.
 
 Kid screens can place and answer Calls too. They still can't start a Pop In.
 

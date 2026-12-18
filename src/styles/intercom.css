@@ -75,7 +75,12 @@
 
 .intercom-overlay {
   position: fixed;
-  inset: 0;
+  /* Chromium < 87 ignores `inset` and leaves a fixed box in normal flow,
+     below the dashboard. Longhand edges cover Android 9 WebView. */
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 10050;
   display: flex;
   align-items: center;
@@ -111,6 +116,24 @@
   border-radius: 16px;
   overflow: hidden;
   background: #020617;
+}
+
+/* aspect-ratio is Chrome 88+. The padding box keeps 16:10 when it is ignored. */
+@supports not (aspect-ratio: 16 / 10) {
+  .intercom-stage {
+    height: 0;
+    padding-bottom: 62.5%;
+  }
+
+  .intercom-stage > video:not(.intercom-local) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .intercom-stage video {
@@ -149,6 +172,9 @@
   right: 12px;
   bottom: 12px;
   width: 28%;
+  /* 4:3 of a 28% width tile inside a 16:10 stage (0.28 * 0.75 / 0.625).
+     Chromium < 88 ignores aspect-ratio and uses this height. */
+  height: 33.6%;
   aspect-ratio: 4 / 3;
   border-radius: 10px;
   object-fit: cover;
@@ -213,4 +239,46 @@
 
 .intercom-room button:first-child {
   flex: 1;
+}
+
+/* Flex `gap` is Chrome 84+. Android 9 WebView ignores it and collapses
+   controls together. aspect-ratio arrived later (Chrome 88), so this gate
+   stays off on current Chrome and on for the Portal Mini WebView.
+   Chrome 84–87 get both gap and these margins. */
+@supports not (aspect-ratio: 1 / 1) {
+  .intercom-launch.intercom-launch--kid .intercom-launch-icon {
+    margin-right: 10px;
+  }
+
+  .intercom-card > * + * {
+    margin-top: 16px;
+  }
+
+  .intercom-live-camera::before {
+    margin-right: 10px;
+  }
+
+  .intercom-actions {
+    margin: -6px;
+  }
+
+  .intercom-actions > * {
+    margin: 6px;
+  }
+
+  .intercom-rooms > * + * {
+    margin-top: 8px;
+  }
+
+  .intercom-room > * + * {
+    margin-left: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  @supports not (aspect-ratio: 1 / 1) {
+    .intercom-launch.intercom-launch--kid .intercom-launch-icon {
+      margin-right: 8px;
+    }
+  }
 }

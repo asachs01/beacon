@@ -24,7 +24,8 @@ export type CallEndReason =
   | 'disconnect'
   | 'busy'
   | 'unavailable'
-  | 'rejected';
+  | 'rejected'
+  | 'camera_off';
 
 export interface CallState {
   phase: CallPhase;
@@ -45,7 +46,7 @@ export type CallEvent =
   | { type: 'timeout'; callId: string }
   | { type: 'disconnect'; callId: string }
   | { type: 'answer'; callId: string }
-  | { type: 'fail'; callId: string; reason: 'busy' | 'unavailable' | 'rejected' }
+  | { type: 'fail'; callId: string; reason: 'busy' | 'unavailable' | 'rejected' | 'camera_off' }
   | { type: 'reset' };
 
 export function initialCallState(): CallState {
@@ -155,10 +156,12 @@ export function signalToEvent(message: IntercomServerMessage, localDeviceId: str
       if (message.code === 'target_offline' || message.code === 'invalid_target' || message.code === 'unknown_device') {
         return { type: 'fail', callId: message.callId, reason: 'unavailable' };
       }
+      if (message.code === 'camera_off') {
+        return { type: 'fail', callId: message.callId, reason: 'camera_off' };
+      }
       if (
         message.code === 'call_id_taken'
         || message.code === 'kid_cannot_pop_in'
-        || message.code === 'camera_off'
         || message.code === 'relay_forbidden'
         || message.code === 'lan_only'
       ) {
