@@ -40,6 +40,10 @@ interface FocusViewProps {
   memberId: string;
   settings: BeaconSettings;
   onExit: () => void;
+  /** Opens Beacon Settings in place. Kid Display stays assigned. */
+  onOpenSettings?: () => void;
+  /** Settings overlay is covering Kid Display. */
+  settingsOpen?: boolean;
   /** Family events for the older Kid Display calendar. Read-only. */
   events?: CalendarEvent[];
   weather?: WeatherData | null;
@@ -63,6 +67,8 @@ export function FocusView({
   memberId,
   settings,
   onExit,
+  onOpenSettings,
+  settingsOpen = false,
   events = [],
   weather = null,
   guestActive = false,
@@ -98,9 +104,25 @@ export function FocusView({
       exitGestureRef.current?.request();
     }
   };
+  const [parentMenuOpen, setParentMenuOpen] = useState(false);
   const handleExitGranted = useCallback((granted: boolean) => {
-    if (granted && !guestActive) onExit();
-  }, [guestActive, onExit]);
+    if (!granted || guestActive) return;
+    setParentMenuOpen(true);
+    exitGestureRef.current?.reset();
+  }, [guestActive]);
+
+  const closeParentMenu = useCallback(() => setParentMenuOpen(false), []);
+
+  useEffect(() => {
+    if (!parentMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+      event.preventDefault();
+      setParentMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [parentMenuOpen]);
 
   const [speechReady, setSpeechReady] = useState(false);
   useEffect(() => {
@@ -342,18 +364,64 @@ export function FocusView({
       ) : null}
 
       {guestActive && <GuestBadge />}
-      <HiddenCornerGesture
-        ref={exitGestureRef}
-        purpose="kid-display"
-        memberName={member.name}
-        corner={kioskHotCorner(settings.sidebarPosition || 'left')}
-        members={members}
-        guestPin={settings.guestPin}
-        guestActive={guestActive}
-        onEnterGuest={onEnterGuest}
-        onExitGuest={onExitGuest}
-        onGrantedChange={handleExitGranted}
-      />
+      {parentMenuOpen ? (
+        <div className="kiosk-reveal-backdrop" onClick={closeParentMenu}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="focus-parent-title"
+            className="kiosk-reveal-dialog focus-parent-dialog"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="focus-parent-title" className="kiosk-reveal-title">{t('focus.parentTitle')}</h2>
+            <p className="kiosk-reveal-copy">{t('focus.parentBody', { name: member.name })}</p>
+            <div className="kiosk-reveal-actions focus-parent-actions">
+              <button
+                type="button"
+                className="settings-btn settings-btn--primary"
+                onClick={() => {
+                  closeParentMenu();
+                  onOpenSettings?.();
+                }}
+              >
+                {t('focus.openSettings')}
+              </button>
+              <button
+                type="button"
+                className="settings-btn"
+                onClick={() => {
+                  closeParentMenu();
+                  onExit();
+                }}
+              >
+                {t('focus.exitKidDisplay')}
+              </button>
+              <button
+                type="button"
+                className="settings-btn"
+                onClick={closeParentMenu}
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {!parentMenuOpen && !settingsOpen ? (
+        <HiddenCornerGesture
+          ref={exitGestureRef}
+          purpose="kid-display"
+          memberName={member.name}
+          corner={kioskHotCorner(settings.sidebarPosition || 'left')}
+          members={members}
+          guestPin={settings.guestPin}
+          guestActive={guestActive}
+          onEnterGuest={onEnterGuest}
+          onExitGuest={onExitGuest}
+          onGrantedChange={handleExitGranted}
+          parentMenu
+        />
+      ) : null}
     </div>
   );
 }

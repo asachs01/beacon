@@ -1437,3 +1437,84 @@ html[data-theme="light"] .focus-view--winddown .focus-buddy .buddy-body {
   }
   .focus-member .focus-buddy { display: none; }
 }
+
+/* Parent unlock menu and in-place Settings on Kid Display. */
+.focus-parent-dialog {
+  max-width: 380px;
+  width: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  text-align: center;
+}
+
+.focus-parent-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.focus-parent-actions .settings-btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.focus-settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.focus-settings-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.focus-settings-bar .settings-btn {
+  min-height: 44px;
+}
+
+.focus-settings-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.focus-settings-body .settings-view {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+@media (max-height: 640px) {
+  .focus-parent-dialog {
+    padding: 16px;
+  }
+
+  .focus-settings-bar {
+    padding: 6px 10px;
+  }
+
+  .focus-settings-body .settings-content {
+    padding: 16px 16px 32px;
+  }
+}
+
+@media (max-width: 800px) and (max-height: 640px) {
+  .focus-settings-body .settings-nav-item {
+    padding: 10px 12px;
+  }
+}

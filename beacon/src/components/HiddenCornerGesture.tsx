@@ -20,6 +20,8 @@ import { classifyGesturePin, guestExitWithoutPin, guestPinConfigured } from '../
 export interface HiddenCornerGestureHandle {
   /** Open the same PIN or confirm path the corner gesture uses. */
   request: () => void;
+  /** Return to idle so Kid Display can show the parent menu after unlock. */
+  reset: () => void;
 }
 
 interface HiddenCornerGestureProps {
@@ -34,6 +36,11 @@ interface HiddenCornerGestureProps {
   guestActive?: boolean;
   onEnterGuest?: () => void;
   onExitGuest?: () => void;
+  /**
+   * Kid Display parent unlock. After a PIN (when set) the caller shows
+   * Open Settings / Exit Kid Display. Missing-member lock keeps confirm-to-exit.
+   */
+  parentMenu?: boolean;
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -53,6 +60,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
     guestActive = false,
     onEnterGuest,
     onExitGuest,
+    parentMenu = false,
   }, ref) {
     const { t } = useTranslation();
     const [state, setState] = useState<HiddenGestureState>(initialHiddenGestureState);
@@ -78,7 +86,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       // Guest mode must not fall through to an immediate kiosk or Kid Display grant.
       // With no family PIN and no guest PIN, the gesture itself leaves guest mode.
       pinRequired: exitWithoutPin ? false : (familyConfigured || guestConfigured || guestActive),
-      whenNoPin: exitWithoutPin ? 'grant' : (purpose === 'kid-display' ? 'confirm' : 'grant'),
+      whenNoPin: (exitWithoutPin || parentMenu) ? 'grant' : (purpose === 'kid-display' ? 'confirm' : 'grant'),
     };
     const exitWithoutPinRef = useRef(exitWithoutPin);
     exitWithoutPinRef.current = exitWithoutPin;
@@ -152,6 +160,11 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
 
     useImperativeHandle(ref, () => ({
       request: () => reduce({ type: 'request', now: Date.now() }),
+      reset: () => {
+        clearPressTimer();
+        origin.current = null;
+        setState(initialHiddenGestureState());
+      },
     }), []);
 
     useEffect(() => {
@@ -290,18 +303,18 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       : guestConfigured && purpose === 'kiosk'
         ? t('gesture.pinPromptGuestOrNav')
         : guestConfigured && purpose === 'kid-display'
-          ? t('gesture.pinPromptGuestOrExit')
+          ? (parentMenu ? t('gesture.pinPromptGuestOrParent') : t('gesture.pinPromptGuestOrExit'))
           : purpose === 'guest'
             ? t('gesture.pinPromptGuest')
             : purpose === 'kid-display'
-              ? t('gesture.pinPromptExit')
+              ? (parentMenu ? t('gesture.pinPromptParent') : t('gesture.pinPromptExit'))
               : t('gesture.pinPromptNav');
     const pinSubmit = guestActive
       ? t('gesture.leaveGuest')
       : guestConfigured
         ? t('gesture.continue')
         : purpose === 'kid-display'
-          ? t('gesture.exit')
+          ? (parentMenu ? t('gesture.continue') : t('gesture.exit'))
           : purpose === 'guest'
             ? t('gesture.startGuest')
             : t('gesture.showNavigation');

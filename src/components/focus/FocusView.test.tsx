@@ -45,42 +45,89 @@ describe('FocusView exit', () => {
     vi.unstubAllGlobals();
   });
 
-  it('asks to confirm before leaving Kid Display when no PIN is set', () => {
+  it('offers Open Settings and Exit Kid Display after unlock when no PIN is set', () => {
     seed();
     const onExit = vi.fn();
-    render(<FocusView memberId="kid-1" settings={settings} onExit={onExit} />);
+    const onOpenSettings = vi.fn();
+    render(
+      <FocusView
+        memberId="kid-1"
+        settings={settings}
+        onExit={onExit}
+        onOpenSettings={onOpenSettings}
+      />,
+    );
     const clock = screen.getByRole('button', { name: 'Clock' });
     for (let i = 0; i < 5; i += 1) fireEvent.click(clock);
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sam');
+    const menu = screen.getByRole('dialog');
+    expect(menu).toHaveTextContent('Parent controls');
+    expect(screen.getByRole('button', { name: 'Open Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exit Kid Display' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onExit).not.toHaveBeenCalled();
+    expect(onOpenSettings).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     for (let i = 0; i < 5; i += 1) fireEvent.click(clock);
-    fireEvent.click(screen.getByRole('button', { name: 'Exit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exit Kid Display' }));
     expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onOpenSettings).not.toHaveBeenCalled();
   });
 
-  it('requires a family PIN before the corner gesture can leave Kid Display', async () => {
+  it('opens Settings from the parent menu without leaving Kid Display', () => {
+    seed();
+    const onExit = vi.fn();
+    const onOpenSettings = vi.fn();
+    render(
+      <FocusView
+        memberId="kid-1"
+        settings={settings}
+        onExit={onExit}
+        onOpenSettings={onOpenSettings}
+      />,
+    );
+    const clock = screen.getByRole('button', { name: 'Clock' });
+    for (let i = 0; i < 5; i += 1) fireEvent.click(clock);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(onExit).not.toHaveBeenCalled();
+    expect(screen.getByText('Sam')).toBeInTheDocument();
+  });
+
+  it('requires a family PIN before the parent menu can open Settings or leave Kid Display', async () => {
     vi.useFakeTimers();
     try {
       seed('2468');
       const onExit = vi.fn();
-      render(<FocusView memberId="kid-1" settings={settings} onExit={onExit} />);
+      const onOpenSettings = vi.fn();
+      render(
+        <FocusView
+          memberId="kid-1"
+          settings={settings}
+          onExit={onExit}
+          onOpenSettings={onOpenSettings}
+        />,
+      );
       const zone = screen.getByRole('button', { name: 'Hidden controls' });
       fireEvent.pointerDown(zone, { button: 0, clientX: 6, clientY: 6, pointerId: 1 });
       act(() => { vi.advanceTimersByTime(2000); });
       expect(onExit).not.toHaveBeenCalled();
       expect(screen.getByRole('dialog')).toHaveTextContent('family PIN');
+      expect(screen.queryByRole('button', { name: 'Open Settings' })).not.toBeInTheDocument();
       fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '0000' } });
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Exit' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
       });
       expect(onExit).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Open Settings' })).not.toBeInTheDocument();
       fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '2468' } });
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Exit' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
       });
+      expect(screen.getByRole('button', { name: 'Open Settings' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Exit Kid Display' })).toBeInTheDocument();
+      expect(onExit).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Exit Kid Display' }));
       expect(onExit).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
