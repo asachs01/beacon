@@ -315,6 +315,8 @@ export const de: Record<TranslationKey, string> = {
   'settings.appearance.fontErrorInvalid': 'Diese Datei ist keine gültige .woff2-Schrift.',
   'settings.appearance.fontErrorStorage': 'Die Schrift konnte auf diesem Gerät nicht gespeichert werden.',
   'settings.appearance.sidebarPositionLabel': 'Position der Seitenleiste',
+  'settings.appearance.hideSidebarLabel': 'Seitenleiste ausblenden',
+  'settings.appearance.hideSidebarSublabel': 'Blendet das Dashboard-Seitenmenü mit Mahlzeiten-, Aufgaben- und Einkaufskarten in beiden Dashboard-Layouts aus',
   'settings.appearance.left': 'Links',
   'settings.appearance.right': 'Rechts',
   'settings.appearance.bottom': 'Unten',

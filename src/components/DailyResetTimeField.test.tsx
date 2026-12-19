@@ -89,6 +89,7 @@ const settings = {
   homeSensors: [],
   dashboardLayout: 'default',
   advancedDashboard: false,
+  hideDashboardSidebar: false,
   screenSaverEnabled: true,
   screenSaverMode: 'clock',
   dimTimeout: 5,

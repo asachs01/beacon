@@ -315,6 +315,8 @@ export const fr: Record<TranslationKey, string> = {
   'settings.appearance.fontErrorInvalid': "Ce fichier n'est pas une police .woff2 valide.",
   'settings.appearance.fontErrorStorage': "La police n'a pas pu être enregistrée sur cet appareil.",
   'settings.appearance.sidebarPositionLabel': 'Position de la barre latérale',
+  'settings.appearance.hideSidebarLabel': 'Masquer la barre latérale',
+  'settings.appearance.hideSidebarSublabel': 'Masque le menu latéral du tableau de bord avec les cartes repas, tâches et courses, dans les deux mises en page',
   'settings.appearance.left': 'Gauche',
   'settings.appearance.right': 'Droite',
   'settings.appearance.bottom': 'Bas',

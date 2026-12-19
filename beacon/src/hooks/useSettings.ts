@@ -105,6 +105,14 @@ export interface BeaconSettings {
   // Dashboard
   dashboardLayout: 'default' | 'classic' | 'compact';
   advancedDashboard: boolean;
+  /**
+   * Settings → Appearance → Hide Sidebar, right under Sidebar Position.
+   * Off by default. On removes the dashboard's right sidebar — the Menu,
+   * Tasks and shopping cards — from both the normal and the advanced
+   * dashboard layouts. The cards stay in the layout; turning it back off
+   * brings the sidebar back.
+   */
+  hideDashboardSidebar: boolean;
 
   // Display
   screenSaverEnabled: boolean;
@@ -233,6 +241,7 @@ function buildDefaults(): BeaconSettings {
 
     dashboardLayout: 'default',
     advancedDashboard: false,
+    hideDashboardSidebar: false,
 
     screenSaverEnabled: true,
     screenSaverMode: config.screen_saver_mode,
