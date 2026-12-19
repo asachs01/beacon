@@ -1,3 +1,10 @@
+## [1.68.3](https://github.com/asachs01/beacon/compare/v1.68.2...v1.68.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* wake Kid Display for the screen saver and intercom calls ([#335](https://github.com/asachs01/beacon/issues/335)) ([0349821](https://github.com/asachs01/beacon/commit/034982135c83752b396f51468adbd91811bad2c3)), closes [#333](https://github.com/asachs01/beacon/issues/333)
+
 ## [1.68.2](https://github.com/asachs01/beacon/compare/v1.68.1...v1.68.2) (2026-12-18)
 
 
