@@ -160,6 +160,18 @@ The Android app has no hold-to-talk button, so test Calls and Pop In only.
 [Immortal](https://github.com/starbrightlab/immortal) is a launcher app from a separate project that can make a Meta Portal open straight into Beacon when it starts. It's in use as the home screen on Meta Portal Minis running Beacon. Try it at your own risk, and see that project's own instructions.
 :::
 
+If you use Immortal as the launcher, turn off Immortal's own screensaver too, as described in [Screen saver](#screen-saver).
+
+---
+
+## Screen saver
+
+If the Meta Portal or Immortal runs its own screensaver, turn it off so it doesn't cover Beacon or blank the screen before Beacon does. Then let Beacon handle the idle display.
+
+In Beacon, open **Settings → Display** and choose a **Screen Saver Mode**: **Clock**, **Photo slideshow**, or **Photo slideshow with clock**. **Dim After** and **Screen Saver After** set how long the display waits when idle. See [Screen Saver](/docs/features/screensaver/).
+
+From [Beacon 1.68.3](https://github.com/asachs01/beacon/releases/tag/v1.68.3), the Android app keeps the screen on while Beacon is open, so Android doesn't put the panel to sleep. Beacon's screensaver then runs on both the main dashboard and Kid Display. An incoming or active intercom call wakes the display and keeps it awake until the call ends. In Portal Browser (Option A), the Meta Portal's own sleep timer still applies.
+
 ---
 
 ## Troubleshooting
