@@ -52,6 +52,7 @@ import { useDashboardTasks } from './hooks/useDashboardTasks';
 import OnboardingView from './components/OnboardingView';
 import { FocusView } from './components/focus/FocusView';
 import { FocusMissingMember } from './components/focus/FocusMissingMember';
+import { FocusSettingsOverlay } from './components/focus/FocusSettingsOverlay';
 import { getFocusMemberId, clearFocusMode, setDeviceFocusMember } from './focus';
 import { CalendarEvent, resolveCalendarColor, normalizeCalendarLayout, type CalendarLayout } from './types';
 import { buildMonthGrid } from './utils/month-grid';
@@ -383,6 +384,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
+  const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
   const [intercomActive, setIntercomActive] = useState(false);
   const onIntercomActivity = useCallback((active: boolean) => {
     setIntercomActive(active);
@@ -408,6 +410,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const handleExitFocus = useCallback(() => {
     clearFocusMode();
     setFocusMemberId(null);
+    setFocusSettingsOpen(false);
   }, []);
 
   const handleEnterFocusMode = useCallback((memberId: string) => {
@@ -795,6 +798,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   useEffect(() => {
     if (guest.active && activeView === 'settings') setActiveView('dashboard');
+    if (guest.active) setFocusSettingsOpen(false);
   }, [guest.active, activeView]);
 
   // Handle onboarding completion
@@ -897,6 +901,29 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     />
   ) : null;
 
+  const settingsView = (
+    <SettingsView
+      settings={settings}
+      onUpdateSettings={updateSettings}
+      onResetSettings={resetSettings}
+      onExportSettings={exportSettings}
+      onImportSettings={importSettings}
+      onClearLocalStorage={clearLocalStorage}
+      fontStatus={fontStatus}
+      members={members}
+      onAddMember={addMember}
+      onUpdateMember={updateMember}
+      onRemoveMember={removeMember}
+      connected={connected}
+      haUrl={getConfig().ha_url}
+      addonUrl={getAddonBaseUrl() ?? ''}
+      onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
+      remoteUi={remoteUi}
+      calendars={calendars}
+      onEnterFocusMode={handleEnterFocusMode}
+    />
+  );
+
   // An unknown ?display= id must not fall through to the parent shell.
   if (focusInvalid) {
     return (
@@ -920,10 +947,17 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           events={dashboardEvents}
           weather={weather}
           onExit={handleExitFocus}
+          onOpenSettings={() => setFocusSettingsOpen(true)}
+          settingsOpen={focusSettingsOpen}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
         />
+        {focusSettingsOpen && !guest.active ? (
+          <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
+            {settingsView}
+          </FocusSettingsOverlay>
+        ) : null}
         {showVoiceAssist && (
           <VoiceAssist
             placement="kiosk"
@@ -934,7 +968,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         )}
         <IntercomCall onActivityChange={onIntercomActivity} />
         {nightMode}
-        <DisplayScreenSaver settings={settings} suppressed={intercomActive} />
+        <DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />
       </I18nContext.Provider>
     );
   }
@@ -1054,26 +1088,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onSelectPlayer={music.selectPlayer}
           />
         ) : activeView === 'settings' ? (
-          <SettingsView
-            settings={settings}
-            onUpdateSettings={updateSettings}
-            onResetSettings={resetSettings}
-            onExportSettings={exportSettings}
-            onImportSettings={importSettings}
-            onClearLocalStorage={clearLocalStorage}
-            fontStatus={fontStatus}
-            members={members}
-            onAddMember={addMember}
-            onUpdateMember={updateMember}
-            onRemoveMember={removeMember}
-            connected={connected}
-            haUrl={getConfig().ha_url}
-            addonUrl={getAddonBaseUrl() ?? ''}
-            onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
-            remoteUi={remoteUi}
-            calendars={calendars}
-            onEnterFocusMode={handleEnterFocusMode}
-          />
+          settingsView
         ) : activeView === 'meals' ? (
           <MealsView
             weekStartsOn={settings.weekStartsOn}

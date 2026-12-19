@@ -93,7 +93,7 @@ describe('Kid Display screen saver', () => {
     const app = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../App.tsx'), 'utf8');
     const branch = app.slice(app.indexOf('if (focusMember)'), app.indexOf('Focus member requested'));
     expect(branch).toContain('<FocusView');
-    expect(branch).toContain('<DisplayScreenSaver settings={settings} suppressed={intercomActive} />');
+    expect(branch).toContain('<DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />');
     expect(branch).toContain('<IntercomCall onActivityChange={onIntercomActivity} />');
     expect(app).toContain('<DisplayScreenSaver settings={settings} suppressed={intercomActive} />');
   });

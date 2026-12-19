@@ -260,6 +260,20 @@ describe('HiddenCornerGesture', () => {
     expect(onGrantedChange).toHaveBeenLastCalledWith(true);
   });
 
+  it('grants Kid Display parent unlock immediately when no PIN is set', () => {
+    const { onGrantedChange, ref } = setup({
+      purpose: 'kid-display',
+      memberName: 'Sam',
+      members: [],
+      parentMenu: true,
+    });
+    act(() => { ref.current?.request(); });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onGrantedChange).toHaveBeenLastCalledWith(true);
+    act(() => { ref.current?.reset(); });
+    expect(onGrantedChange).toHaveBeenLastCalledWith(false);
+  });
+
   it('requires a PIN to leave Kid Display when one is configured', async () => {
     const { onGrantedChange, ref } = setup({
       purpose: 'kid-display',
@@ -271,6 +285,22 @@ describe('HiddenCornerGesture', () => {
     fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '4321' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Exit' }));
+    });
+    expect(onGrantedChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('asks for a family PIN before Kid Display parent unlock', async () => {
+    const { onGrantedChange, ref } = setup({
+      purpose: 'kid-display',
+      memberName: 'Sam',
+      members: [{ hasPin: true }],
+      parentMenu: true,
+    });
+    act(() => { ref.current?.request(); });
+    expect(screen.getByRole('dialog')).toHaveTextContent('Enter a family PIN to continue.');
+    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '4321' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     });
     expect(onGrantedChange).toHaveBeenLastCalledWith(true);
   });
