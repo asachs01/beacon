@@ -29,7 +29,7 @@ import { PersistentNowPlaying } from './components/NowPlayingBar';
 import { musicFeatureEnabled } from './display/now-playing';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
-import { ScreenSaver } from './components/ScreenSaver';
+import { DisplayScreenSaver } from './components/ScreenSaver';
 import { NightMode } from './components/NightMode';
 import { GroceryView } from './components/GroceryView';
 import { MealsView } from './components/MealsView';
@@ -383,6 +383,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
+  const [intercomActive, setIntercomActive] = useState(false);
+  const onIntercomActivity = useCallback((active: boolean) => {
+    setIntercomActive(active);
+  }, []);
   const focusMember = focusMemberId ? members.find((m) => m.id === focusMemberId) : undefined;
 
   // Escape hatch: if a display is assigned to a member but the family list
@@ -928,8 +932,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onRefreshChores={() => { void refreshChores(); }}
           />
         )}
-        <IntercomCall />
+        <IntercomCall onActivityChange={onIntercomActivity} />
         {nightMode}
+        <DisplayScreenSaver settings={settings} suppressed={intercomActive} />
       </I18nContext.Provider>
     );
   }
@@ -1262,18 +1267,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         onExpand={() => setActiveView('music')}
       />
 
-      <IntercomCall />
+      <IntercomCall onActivityChange={onIntercomActivity} />
       {/* Screen saver / dim mode */}
       {nightMode}
-      <ScreenSaver
-        enabled={settings.screenSaverEnabled}
-        dimTimeoutMin={settings.dimTimeout}
-        screenSaverTimeoutMin={settings.screenSaverTimeout}
-        mode={settings.screenSaverMode}
-        photoDirectory={settings.photoDirectory}
-        photoInterval={settings.photoInterval}
-        photoTransition={settings.photoTransition}
-      />
+      <DisplayScreenSaver settings={settings} suppressed={intercomActive} />
 
       {/* Demo indicator — only show outside of add-on ingress */}
       {!connected && !isHaManaged && !demoMode && (

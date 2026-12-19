@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
 import { withDeviceSession } from '../api/device-session';
 import {
@@ -6,6 +6,7 @@ import {
   screenSaverModeShowsPhotos,
   type ScreenSaverMode,
 } from '../display/screen-saver-mode';
+import type { BeaconSettings } from '../hooks/useSettings';
 import { usePhotos } from '../hooks/usePhotos';
 import { useTranslation } from '../i18n';
 import type { PhotoTransition } from '../types/photos';
@@ -25,6 +26,44 @@ interface ScreenSaverProps {
   photoDirectory?: string;
   photoInterval?: number;
   photoTransition?: PhotoTransition;
+  /**
+   * Wake immediately and stay awake. An intercom call sets this while it is
+   * ringing, outgoing, or connected. Clearing it restarts the idle timer.
+   */
+  suppressed?: boolean;
+}
+
+type DisplayScreenSaverSettings = Pick<
+  BeaconSettings,
+  | 'screenSaverEnabled'
+  | 'dimTimeout'
+  | 'screenSaverTimeout'
+  | 'screenSaverMode'
+  | 'photoDirectory'
+  | 'photoInterval'
+  | 'photoTransition'
+>;
+
+/** Same display settings on the main dashboard and on Kid Display. */
+export function DisplayScreenSaver({
+  settings,
+  suppressed = false,
+}: {
+  settings: DisplayScreenSaverSettings;
+  suppressed?: boolean;
+}) {
+  return (
+    <ScreenSaver
+      enabled={settings.screenSaverEnabled}
+      dimTimeoutMin={settings.dimTimeout}
+      screenSaverTimeoutMin={settings.screenSaverTimeout}
+      mode={settings.screenSaverMode}
+      photoDirectory={settings.photoDirectory}
+      photoInterval={settings.photoInterval}
+      photoTransition={settings.photoTransition}
+      suppressed={suppressed}
+    />
+  );
 }
 
 export function ScreenSaver({
@@ -35,10 +74,12 @@ export function ScreenSaver({
   photoDirectory,
   photoInterval = 30,
   photoTransition = 'fade',
+  suppressed = false,
 }: ScreenSaverProps) {
   const requestedMode = normalizeScreenSaverMode(mode);
   const [phase, setPhase] = useState<Phase>('awake');
   const [photoFallback, setPhotoFallback] = useState(false);
+  const releasedSuppressionRef = useRef(false);
   const [now, setNow] = useState(new Date());
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const lastActivityRef = useRef(Date.now());
@@ -77,10 +118,7 @@ export function ScreenSaver({
 
   // Idle timer — check every 10 seconds
   useEffect(() => {
-    if (!enabled) {
-      setPhase('awake');
-      return;
-    }
+    if (!enabled || suppressed) return;
 
     const check = () => {
       const idle = Date.now() - lastActivityRef.current;
@@ -93,7 +131,27 @@ export function ScreenSaver({
 
     const interval = setInterval(check, 10_000);
     return () => clearInterval(interval);
-  }, [enabled, dimAfterMs, screenSaverAfterMs]);
+  }, [enabled, suppressed, dimAfterMs, screenSaverAfterMs]);
+
+  // Wake before paint so a call does not flash the saver. Clearing the hold
+  // restarts the idle window; a long call must not count as idle time.
+  useLayoutEffect(() => {
+    if (!enabled) {
+      setPhase('awake');
+      return;
+    }
+    if (suppressed) {
+      lastActivityRef.current = Date.now();
+      setPhase('awake');
+      releasedSuppressionRef.current = true;
+      return;
+    }
+    if (releasedSuppressionRef.current) {
+      lastActivityRef.current = Date.now();
+      setPhase('awake');
+      releasedSuppressionRef.current = false;
+    }
+  }, [enabled, suppressed]);
 
   // Clock tick for screensaver
   useEffect(() => {

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { IntercomCall, bottomNavInUse, intercomEndedMessageKey, kidDisplayActive, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
+import { IntercomCall, bottomNavInUse, callSuppressesScreenSaver, intercomEndedMessageKey, kidDisplayActive, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
 import { initialCallState, type CallEndReason } from '../intercom/call-state';
 import type { IntercomServerMessage } from '../intercom/messages';
 import type { SignalingClient } from '../intercom/signaling-client';
@@ -83,6 +83,47 @@ function services(options: {
     loadRooms: async () => options.rooms ?? [],
   };
 }
+
+describe('screen saver hold', () => {
+  it('holds for ringing, connecting, and in-call, and releases when the call ends', () => {
+    expect(callSuppressesScreenSaver('idle')).toBe(false);
+    expect(callSuppressesScreenSaver('ringing')).toBe(true);
+    expect(callSuppressesScreenSaver('connecting')).toBe(true);
+    expect(callSuppressesScreenSaver('in-call')).toBe(true);
+    expect(callSuppressesScreenSaver('ended')).toBe(false);
+  });
+
+  it('reports an incoming call immediately and clears the hold when it ends', async () => {
+    const user = userEvent.setup();
+    const onActivityChange = vi.fn();
+    render(<IntercomCall onActivityChange={onActivityChange} services={services({
+      decline: () => true,
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+        });
+        onMessage({
+          type: 'invite',
+          callId: 'call-ring01',
+          fromDeviceId: B,
+          fromLabel: 'Den',
+          dropIn: false,
+        });
+      },
+    })} />);
+
+    expect(await screen.findByRole('heading', { name: 'Den is calling' })).toBeInTheDocument();
+    expect(onActivityChange).toHaveBeenCalledWith(true);
+
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    expect(await screen.findByRole('heading', { name: 'The call was declined.' })).toBeInTheDocument();
+    expect(onActivityChange).toHaveBeenLastCalledWith(false);
+  });
+});
 
 describe('Call screen', () => {
   it('rings with Answer and Decline and leaves the camera closed on Decline', async () => {
