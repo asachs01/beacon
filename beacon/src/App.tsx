@@ -7,6 +7,7 @@ import { useEnsureEventRange } from './hooks/useEnsureEventRange';
 import { rangesForView } from './utils/event-fetch-range';
 import { useFamily } from './hooks/useFamily';
 import { useWeather } from './hooks/useWeather';
+import { photoWeatherText } from './types/weather-icons';
 import { useChores } from './hooks/useChores';
 import { useChorePrivileges } from './hooks/useChorePrivileges';
 import { Clock } from './components/Clock';
@@ -313,7 +314,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     }
   }, [localCal, deleteHaEvent, guest.active]);
 
-  const { weather } = useWeather(client);
+  const { weather, error: weatherError } = useWeather(client);
+  const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
   const music = useMusic(client, connected, settings.musicDefaultPlayer);
   const musicOn = musicFeatureEnabled(settings.hiddenTabs);
   const {
@@ -915,6 +917,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           settings={settings}
           events={dashboardEvents}
           weather={weather}
+          weatherText={weatherText}
           onExit={handleExitFocus}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
@@ -1092,6 +1095,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           <WeatherView />
         ) : activeView === 'photos' ? (
           <PhotoFrame
+            showWeather={settings.showWeatherOnPhotos}
+            weatherText={weatherText}
             intervalSeconds={settings.photoInterval}
             photoDirectory={settings.photoDirectory}
             musicPlayer={musicOn ? music.activePlayer : null}
@@ -1270,6 +1275,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         dimTimeoutMin={settings.dimTimeout}
         screenSaverTimeoutMin={settings.screenSaverTimeout}
         mode={settings.screenSaverMode}
+        showWeather={settings.showWeatherOnPhotos}
+        weatherText={weatherText}
         photoDirectory={settings.photoDirectory}
         photoInterval={settings.photoInterval}
         photoTransition={settings.photoTransition}

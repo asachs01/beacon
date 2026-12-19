@@ -457,6 +457,8 @@ export const nl: Record<TranslationKey, string> = {
   'settings.integrations.slideshowIntervalLabel': 'Diavoorstellingsinterval',
   'settings.integrations.slideshowIntervalSublabel': 'Seconden tussen fotowisselingen',
   'settings.integrations.transitionStyleLabel': 'Overgangsstijl',
+  'settings.integrations.photoWeatherLabel': 'Weer op foto’s tonen',
+  'settings.integrations.photoWeatherSublabel': 'Toon het actuele weer onder de klok in de fotolijst en de schermbeveiliging met foto’s.',
   'settings.integrations.fade': 'Vervagen',
   'settings.integrations.slide': 'Schuiven',
   'settings.integrations.browseMedia': 'Bladeren',

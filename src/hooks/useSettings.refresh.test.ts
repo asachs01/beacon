@@ -133,6 +133,20 @@ describe('useSettings visibility refresh', () => {
     expect(savedPlayers.slice(kitchenAt + 1)).not.toContain('media_player.living_room');
   });
 
+  it('defaults photo weather to off and restores an opt-in after remount', async () => {
+    const first = renderHook(() => useSettings());
+    await untilLoaded(first.result);
+    expect(first.result.current.settings.showWeatherOnPhotos).toBe(false);
+
+    act(() => first.result.current.updateSettings({ showWeatherOnPhotos: true }));
+    await pump(SETTINGS_SAVE_DELAY_MS);
+    first.unmount();
+
+    const { result } = renderHook(() => useSettings());
+    await untilLoaded(result);
+    expect(result.current.settings.showWeatherOnPhotos).toBe(true);
+  });
+
   it('still applies a visibility refresh when no save is pending', async () => {
     const { result } = renderHook(() => useSettings());
     await untilLoaded(result);

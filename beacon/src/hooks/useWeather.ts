@@ -55,10 +55,10 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
           entity = states.find(s => s.entity_id.startsWith('weather.'));
         }
 
-        if (entity) {
+        if (entity && typeof entity.attributes.temperature === 'number') {
           const attrs = entity.attributes;
           setWeather({
-            temperature: (attrs.temperature as number) ?? 0,
+            temperature: entity.attributes.temperature,
             temperatureUnit: (attrs.temperature_unit as string) ?? '°F',
             condition: entity.state,
             humidity: attrs.humidity as number | undefined,
@@ -66,6 +66,8 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
             forecast: [], // forecast requires a separate service call
           });
           setError(null);
+        } else {
+          setWeather(null);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to fetch weather');

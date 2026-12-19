@@ -44,6 +44,7 @@ interface FocusViewProps {
   /** Family events for the older Kid Display calendar. Read-only. */
   events?: CalendarEvent[];
   weather?: WeatherData | null;
+  weatherText?: string;
   guestActive?: boolean;
   onEnterGuest?: () => void;
   onExitGuest?: () => void;
@@ -66,6 +67,7 @@ export function FocusView({
   onExit,
   events = [],
   weather = null,
+  weatherText,
   guestActive = false,
   onEnterGuest,
   onExitGuest,
@@ -361,6 +363,8 @@ export function FocusView({
         dimTimeoutMin={settings.dimTimeout}
         screenSaverTimeoutMin={settings.screenSaverTimeout}
         mode={settings.screenSaverMode}
+        showWeather={settings.showWeatherOnPhotos}
+        weatherText={weatherText}
         photoDirectory={settings.photoDirectory}
         photoInterval={settings.photoInterval}
         photoTransition={settings.photoTransition}

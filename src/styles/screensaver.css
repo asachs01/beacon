@@ -88,6 +88,30 @@
   margin-top: 12px;
 }
 
+.screensaver-clock--weather {
+  width: max-content;
+  max-width: 94%;
+  transition-property: left, top, transform;
+  text-shadow: 0 1px 4px rgba(var(--photo-overlay-shadow-rgb), 0.8), 0 2px 16px rgba(var(--photo-overlay-shadow-rgb), 0.5);
+}
+
+.screensaver-clock--weather::before {
+  content: '';
+  position: absolute;
+  inset: -65% -70%;
+  z-index: -1;
+  background: radial-gradient(ellipse closest-side, rgba(var(--photo-overlay-shadow-rgb), 0.4) 32%, rgba(var(--photo-overlay-shadow-rgb), 0.08) 75%, transparent);
+}
+
+.screensaver-clock--weather .screensaver-time,
+.screensaver-clock--weather .screensaver-date {
+  color: var(--photo-overlay-text);
+}
+
+.screensaver-clock--weather .photo-frame-weather {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+
 @keyframes screensaver-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

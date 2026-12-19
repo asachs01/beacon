@@ -457,6 +457,8 @@ export const fr: Record<TranslationKey, string> = {
   'settings.integrations.slideshowIntervalLabel': 'Intervalle du diaporama',
   'settings.integrations.slideshowIntervalSublabel': 'Secondes entre les changements de photo',
   'settings.integrations.transitionStyleLabel': 'Style de transition',
+  'settings.integrations.photoWeatherLabel': 'Afficher la météo sur les photos',
+  'settings.integrations.photoWeatherSublabel': 'Affiche la météo actuelle sous l’horloge du cadre photo et de l’économiseur d’écran photo.',
   'settings.integrations.fade': 'Fondu',
   'settings.integrations.slide': 'Glissement',
   'settings.integrations.browseMedia': 'Parcourir',
