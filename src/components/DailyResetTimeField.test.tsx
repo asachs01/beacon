@@ -238,32 +238,37 @@ describe('Settings → Family → member PIN', () => {
     pin: '1234',
   };
 
-  it('does not prefill a stored PIN and can change or remove it', () => {
+  it('does not prefill a stored PIN and can change or remove it', async () => {
     const { onUpdateMember } = renderSettings([ada]);
     fireEvent.click(screen.getByRole('button', { name: 'Family Members' }));
+    expect(screen.getByText(/PIN set/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Ada' }));
 
-    expect(screen.getByText('PIN set')).toBeInTheDocument();
-    expect(screen.queryByLabelText('PIN')).not.toBeInTheDocument();
+    expect(screen.getAllByText('PIN set').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('Family PIN')).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('1234')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(onUpdateMember).toHaveBeenCalledWith('ada', expect.any(Object));
     expect(onUpdateMember.mock.calls.at(-1)?.[1]).not.toHaveProperty('pin');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Ada' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Ada' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
-    const input = screen.getByLabelText('PIN');
+    const input = screen.getByLabelText('Family PIN');
     expect(input).toHaveValue('');
     fireEvent.change(input, { target: { value: '654321' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
-    expect(onUpdateMember).toHaveBeenCalledWith('ada', expect.objectContaining({ pin: '654321' }));
+    await waitFor(() => {
+      expect(onUpdateMember).toHaveBeenCalledWith('ada', expect.objectContaining({ pin: '654321' }));
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Ada' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Ada' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.queryByText('PIN set')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
-    expect(onUpdateMember).toHaveBeenCalledWith('ada', expect.objectContaining({ pin: null }));
+    await waitFor(() => {
+      expect(onUpdateMember).toHaveBeenCalledWith('ada', expect.objectContaining({ pin: null }));
+    });
   });
 });
 

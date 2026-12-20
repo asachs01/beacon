@@ -202,7 +202,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     },
   } : undefined;
   const auth = useHaAuth();
-  const { client, connected } = useHomeAssistant();
+  const { client, connected, haStatus } = useHomeAssistant();
   const { isIngress, compact } = useIngressDetect();
   const {
     settings,
@@ -385,6 +385,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
   const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
+  const [focusChoresTick, setFocusChoresTick] = useState(0);
   const [intercomActive, setIntercomActive] = useState(false);
   const onIntercomActivity = useCallback((active: boolean) => {
     setIntercomActive(active);
@@ -892,12 +893,16 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display mode: replace the entire shell (same pattern as onboarding)
   const showVoiceAssist = voiceAssistVisible(settings.voiceButton);
+  const handleRefreshChores = useCallback(() => {
+    void refreshChores();
+    setFocusChoresTick((tick) => tick + 1);
+  }, [refreshChores]);
   const voiceControl = showVoiceAssist ? (
     <VoiceAssist
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
       getClient={client}
       onNavigate={handleChangeView}
-      onRefreshChores={() => { void refreshChores(); }}
+      onRefreshChores={handleRefreshChores}
     />
   ) : null;
 
@@ -915,6 +920,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       onUpdateMember={updateMember}
       onRemoveMember={removeMember}
       connected={connected}
+      haStatus={haStatus}
       haUrl={getConfig().ha_url}
       addonUrl={getAddonBaseUrl() ?? ''}
       onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
@@ -952,6 +958,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
+          choresTick={focusChoresTick}
         />
         {focusSettingsOpen && !guest.active ? (
           <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
@@ -963,7 +970,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             placement="kiosk"
             getClient={client}
             onNavigate={handleChangeView}
-            onRefreshChores={() => { void refreshChores(); }}
+            onRefreshChores={handleRefreshChores}
           />
         )}
         <IntercomCall onActivityChange={onIntercomActivity} />

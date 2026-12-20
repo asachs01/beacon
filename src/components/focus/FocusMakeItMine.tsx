@@ -24,6 +24,7 @@ export function FocusMakeItMine({ color, avatar, buddy, onChange, onClose }: Foc
         onClick={(event) => event.stopPropagation()}
       >
         <h2>{t('focus.makeItMineTitle')}</h2>
+        <p className="focus-sheet-copy">{t('focus.makeItMineShared')}</p>
         <p className="focus-sheet-label">{t('focus.pickColor')}</p>
         <div className="focus-sheet-swatches">
           {MEMBER_COLORS.map((swatch) => (

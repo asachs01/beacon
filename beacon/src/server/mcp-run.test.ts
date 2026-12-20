@@ -18,7 +18,7 @@ function fixture(): { dir: string; marker: string } {
     'module.exports = { renderRuntimeConfig };',
     '',
   ].join('\n'));
-  writeFileSync(path.join(dir, 'server.js'), 'process.exit(0);\n');
+  writeFileSync(path.join(dir, 'server.cjs'), 'process.exit(0);\n');
   writeFileSync(path.join(dir, 'mcp-server.cjs'), [
     "'use strict';",
     'const fs = require("fs");',
