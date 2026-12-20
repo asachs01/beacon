@@ -482,6 +482,8 @@ export const en = {
   'settings.integrations.mealieLastSync': 'Last sync {when}',
   'settings.integrations.mealieWaiting': 'Waiting for the first sync.',
   'settings.integrations.mealieReadOnly': 'Read-only. Mealie meals are shown on the meal plan and are not saved in Beacon.',
+  'settings.integrations.mealieSkipDuplicatesLabel': 'Skip duplicate meals',
+  'settings.integrations.mealieSkipDuplicatesSublabel': 'Hide a Mealie meal when Beacon already has the same title on that day and meal slot. Matching ignores capital letters and extra spaces. Off keeps both meals.',
   'settings.integrations.groceryTitle': 'Grocery',
   'settings.integrations.defaultGroceryListLabel': 'Default Grocery List',
   'settings.integrations.defaultGroceryListSublabel': 'List shown when opening grocery view',

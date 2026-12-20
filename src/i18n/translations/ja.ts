@@ -441,6 +441,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.integrations.mealieLastSync': '最終同期 {when}',
   'settings.integrations.mealieWaiting': '最初の同期を待っています。',
   'settings.integrations.mealieReadOnly': '読み取り専用です。Mealieの食事は献立に表示され、Beaconには保存されません。',
+  'settings.integrations.mealieSkipDuplicatesLabel': '重複する食事をスキップ',
+  'settings.integrations.mealieSkipDuplicatesSublabel': '同じ日・同じ枠にBeaconが同じ名前の食事をすでに持っている場合、Mealieの食事を隠します。大文字小文字と余分な空白は無視します。オフのときは両方表示します。',
   'settings.integrations.groceryTitle': '買い物',
   'settings.integrations.defaultGroceryListLabel': 'デフォルトの買い物リスト',
   'settings.integrations.defaultGroceryListSublabel': '買い物画面を開いたときに表示されるリスト',

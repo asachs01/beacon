@@ -441,6 +441,8 @@ export const nl: Record<TranslationKey, string> = {
   'settings.integrations.mealieLastSync': 'Laatste synchronisatie {when}',
   'settings.integrations.mealieWaiting': 'Wachten op de eerste synchronisatie.',
   'settings.integrations.mealieReadOnly': 'Alleen-lezen. Mealie-maaltijden staan in het plan en worden niet in Beacon opgeslagen.',
+  'settings.integrations.mealieSkipDuplicatesLabel': 'Dubbele maaltijden overslaan',
+  'settings.integrations.mealieSkipDuplicatesSublabel': 'Verberg een Mealie-maaltijd als Beacon dezelfde titel op die dag en in dat maaltijdvak al heeft. Hoofdletters en extra spaties tellen niet mee. Uit toont beide maaltijden.',
   'settings.integrations.groceryTitle': 'Boodschappen',
   'settings.integrations.defaultGroceryListLabel': 'Standaard boodschappenlijst',
   'settings.integrations.defaultGroceryListSublabel': 'Lijst die wordt getoond bij het openen van de boodschappenweergave',

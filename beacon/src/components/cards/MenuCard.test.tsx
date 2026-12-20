@@ -63,6 +63,52 @@ describe('MenuCard', () => {
     expect(screen.queryByDisplayValue('Mealie tacos')).not.toBeInTheDocument();
   });
 
+  it('keeps a matching Mealie meal beside the Beacon meal when skip duplicates is off', () => {
+    render(
+      <MenuCard
+        config={{}}
+        context={{
+          todaysMenu: {
+            date: '2026-12-01',
+            meals: [{ date: '2026-12-01', meal_type: 'Dinner', name: 'Tacos' }],
+          },
+          mealieMeals: [{
+            date: '2026-12-01',
+            meal_type: 'Dinner',
+            name: ' tacos ',
+          }],
+          mealieSkipDuplicates: false,
+        } as DashboardCardContext}
+      />,
+    );
+    expect(screen.getByText('Tacos')).toBeInTheDocument();
+    expect(screen.getByText('tacos')).toBeInTheDocument();
+    expect(screen.getByText('Mealie')).toBeInTheDocument();
+  });
+
+  it('hides a matching Mealie meal when skip duplicates is on and keeps a different meal', () => {
+    render(
+      <MenuCard
+        config={{}}
+        context={{
+          todaysMenu: {
+            date: '2026-12-01',
+            meals: [{ date: '2026-12-01', meal_type: 'Dinner', name: 'Tacos' }],
+          },
+          mealieMeals: [
+            { date: '2026-12-01', meal_type: 'Dinner', name: ' TACOS ' },
+            { date: '2026-12-01', meal_type: 'Lunch', name: 'Soup' },
+          ],
+          mealieSkipDuplicates: true,
+        } as DashboardCardContext}
+      />,
+    );
+    expect(screen.getByText('Tacos')).toBeInTheDocument();
+    expect(screen.queryByText('TACOS')).not.toBeInTheDocument();
+    expect(screen.getByText('Soup')).toBeInTheDocument();
+    expect(screen.getByText('Mealie')).toBeInTheDocument();
+  });
+
   it('notes when Mealie is unavailable without hiding Beacon meals', () => {
     render(
       <MenuCard

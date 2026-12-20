@@ -441,6 +441,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.integrations.mealieLastSync': '마지막 동기화 {when}',
   'settings.integrations.mealieWaiting': '첫 동기화를 기다리는 중.',
   'settings.integrations.mealieReadOnly': '읽기 전용입니다. Mealie 식사는 식단표에 표시되며 Beacon에 저장되지 않습니다.',
+  'settings.integrations.mealieSkipDuplicatesLabel': '중복 식사 건너뛰기',
+  'settings.integrations.mealieSkipDuplicatesSublabel': '같은 날 같은 식사 칸에 Beacon이 같은 이름의 식사를 이미 가지고 있으면 Mealie 식사를 숨깁니다. 대소문자와 앞뒤 공백은 무시합니다. 끄면 두 식사가 모두 표시됩니다.',
   'settings.integrations.groceryTitle': '장보기',
   'settings.integrations.defaultGroceryListLabel': '기본 장보기 목록',
   'settings.integrations.defaultGroceryListSublabel': '장보기 화면을 열 때 표시되는 목록',

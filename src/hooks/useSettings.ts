@@ -81,6 +81,12 @@ export interface BeaconSettings {
   /** Dashboard card for Grocy missing / low-stock products. Off until enabled. */
   grocyMissingEnabled: boolean;
   anylistEnabled: boolean;
+  /**
+   * Hide a read-only Mealie meal when Beacon already has the same title on
+   * that day and meal slot. Off keeps both meals, which is the previous
+   * planner behavior.
+   */
+  mealieSkipDuplicates: boolean;
   defaultGroceryList: string;
   groceryListIds: string[];
   shoppingEntity: string;
@@ -221,6 +227,7 @@ function buildDefaults(): BeaconSettings {
     grocyExpiringEnabled: false,
     grocyMissingEnabled: false,
     anylistEnabled: false,
+    mealieSkipDuplicates: false,
     defaultGroceryList: '',
     groceryListIds: [],
     shoppingEntity: '',

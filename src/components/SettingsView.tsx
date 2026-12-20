@@ -1898,7 +1898,10 @@ export function SettingsView({
         </div>
       </div>
 
-      <MealieIntegrationStatus />
+      <MealieIntegrationStatus
+        skipDuplicates={settings.mealieSkipDuplicates === true}
+        onSkipDuplicatesChange={(value) => onUpdateSettings({ mealieSkipDuplicates: value })}
+      />
 
       <div className="settings-group">
         <div className="settings-group-title">{t('settings.integrations.groceryTitle')}</div>

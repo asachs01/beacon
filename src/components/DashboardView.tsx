@@ -59,6 +59,8 @@ interface DashboardViewProps {
   grocyEnabled?: boolean;
   /** Home Assistant connection for the shopping card's Grocy list. */
   connected?: boolean;
+  /** Settings → Integrations → Mealie. Hide Mealie rows that duplicate a Beacon meal. */
+  mealieSkipDuplicates?: boolean;
 }
 
 function GrocySidebarCards({ expiring, missing }: { expiring: boolean; missing: boolean }) {
@@ -107,6 +109,7 @@ export function DashboardView({
   homeSensors = [],
   grocyEnabled = false,
   connected = false,
+  mealieSkipDuplicates = false,
 }: DashboardViewProps) {
   const { t } = useTranslation();
   const now = useTickingNow(1000);
@@ -185,6 +188,7 @@ export function DashboardView({
     todaysMenu,
     mealieMeals: mealie.entries,
     mealieUnavailable: mealie.unavailable,
+    mealieSkipDuplicates,
     mealPlan: {
       recipes: mealPlans.recipes,
       upsertMeal: mealPlans.upsertMeal,

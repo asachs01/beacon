@@ -441,6 +441,8 @@ export const fr: Record<TranslationKey, string> = {
   'settings.integrations.mealieLastSync': 'Dernière synchronisation {when}',
   'settings.integrations.mealieWaiting': 'En attente de la première synchronisation.',
   'settings.integrations.mealieReadOnly': 'Lecture seule. Les repas Mealie s’affichent dans le planning et ne sont pas enregistrés dans Beacon.',
+  'settings.integrations.mealieSkipDuplicatesLabel': 'Ignorer les repas en double',
+  'settings.integrations.mealieSkipDuplicatesSublabel': 'Masque un repas Mealie lorsque Beacon a déjà le même titre ce jour-là et dans ce créneau. La correspondance ignore la casse et les espaces en trop. Désactivé, les deux repas restent visibles.',
   'settings.integrations.groceryTitle': 'Courses',
   'settings.integrations.defaultGroceryListLabel': 'Liste de courses par défaut',
   'settings.integrations.defaultGroceryListSublabel': "Liste affichée à l'ouverture de la vue courses",
