@@ -1017,7 +1017,13 @@ export const en = {
 
   // ---- device pairing ----
   'pairing.title': 'Pair this device',
-  'pairing.subtitle': 'Enter a family PIN or the 6-digit pairing code from the Beacon log or from Settings on a paired screen.',
+  'pairing.subtitle': 'Enter a family PIN or the 6-digit pairing code.',
+  'pairing.helpTitle': 'Where to find the pairing code',
+  'pairing.helpAddon': 'Home Assistant add-on: Settings → Add-ons → Beacon → Log',
+  'pairing.helpDockerLabel': 'Docker / standalone:',
+  'pairing.helpDockerCommand': 'docker logs beacon',
+  'pairing.helpPaired': 'Already paired screen: Settings → Devices',
+  'pairing.helpDocs': 'Pairing help',
   'pairing.secretLabel': 'Family PIN or pairing code',
   'pairing.labelLabel': 'Name for this device',
   'pairing.labelPlaceholder': 'Kitchen tablet',
@@ -1026,6 +1032,15 @@ export const en = {
   'pairing.locked': 'Too many tries. Try again in {minutes} min.',
   'pairing.working': 'Pairing…',
   'pairing.network': 'Could not reach Beacon. Check the connection and try again.',
+
+  // ---- first-run setup checklist ----
+  'setupChecklist.title': 'Finish setting up Beacon',
+  'setupChecklist.subtitle': 'A few steps to get your family dashboard ready. You can skip this anytime.',
+  'setupChecklist.family': 'Add family members',
+  'setupChecklist.calendars': 'Connect calendars',
+  'setupChecklist.weather': 'Set weather location',
+  'setupChecklist.pin': 'Set a family PIN (optional)',
+  'setupChecklist.skip': 'Skip for now',
   'settings.nav.voice': 'Voice',
   'settings.nav.devices': 'Devices',
   'settings.devices.title': 'Paired devices',

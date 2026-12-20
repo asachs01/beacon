@@ -945,6 +945,58 @@ a.settings-btn {
   line-height: 1.45;
 }
 
+.pair-device-help {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+}
+
+.pair-device-help-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pair-device-help-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.pair-device-help-list li + li {
+  margin-top: 4px;
+}
+
+.pair-device-help-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.pair-device-help-docs {
+  align-self: flex-start;
+  font-size: 0.82rem;
+  color: var(--color-accent, var(--text-primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pair-device-help-docs:hover {
+  opacity: 0.85;
+}
+
 .pair-device-field {
   display: flex;
   flex-direction: column;

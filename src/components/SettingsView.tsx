@@ -62,7 +62,7 @@ import { holdToTalkAvailable } from '../voice/assist';
 // Types
 // ---------------------------------------------------------------------------
 
-type SettingsSection =
+export type SettingsSection =
   | 'general'
   | 'appearance'
   | 'family'
@@ -111,6 +111,8 @@ interface SettingsViewProps {
   calendars: Array<{ id: string; name: string; color?: string }>;
   // Kid Display
   onEnterFocusMode: (memberId: string) => void;
+  /** Jump to this settings section (e.g. first-run checklist). */
+  focusSection?: SettingsSection | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -326,6 +328,7 @@ export function SettingsView({
   remoteUi,
   calendars,
   onEnterFocusMode,
+  focusSection = null,
 }: SettingsViewProps) {
   const { t } = useTranslation();
   const { setTheme: applyTheme } = useTheme();
@@ -346,6 +349,10 @@ export function SettingsView({
   useEffect(() => {
     setGuestPinDraft(settings.guestPin);
   }, [settings.guestPin]);
+
+  useEffect(() => {
+    if (focusSection) setActiveSection(focusSection);
+  }, [focusSection]);
 
   // ---- Routine editor state ----
   const routinesApi = useRoutines();
