@@ -290,13 +290,58 @@ The server exposes:
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/mcp` | POST | JSON-RPC request → response |
+| `/mcp` | POST | JSON-RPC request → response (classic tools by default; see [Code Mode](#code-mode-search--execute)) |
 | `/mcp` | GET | SSE stream (for clients that need server-sent events) |
+| `/mcp/code` | POST | Code Mode JSON-RPC (`search` + `execute` only) |
+| `/mcp/code` | GET | SSE stream for Code Mode clients |
 | `/health` | GET | Health check (`{"status": "ok"}`) |
 
-All three require the API key.
+All of these require the API key.
 
-**For Open Claw / other HTTP MCP clients**, point them at `http://<host>:<port>/mcp` and configure the same bearer or `X-API-Key` header.
+**For Open Claw / other HTTP MCP clients**, point them at `http://<host>:<port>/mcp` and configure the same bearer or `X-API-Key` header. Agents that prefer fewer tools and multi-step chaining can use `/mcp/code` instead.
+
+### Code Mode (search + execute)
+
+Code Mode is inspired by Cloudflare's MCP Code Mode pattern: instead of advertising every Beacon operation as its own tool, the agent gets two tools and a typed `beacon.*` SDK.
+
+| Tool | Purpose |
+|------|---------|
+| `search` | Search the `beacon.*` API catalog by free-text `query` and/or `domain` (`chores`, `lists`, `calendar`, `meals`, `family`, `weather`, `media`, `settings`, `devices`). Returns method names, signatures, parameter schemas, and examples. |
+| `execute` | Run a short JavaScript async snippet against an injected `beacon` object. Chain several calls in one tool call and return only the data you need. |
+
+**How to enable it**
+
+- **HTTP (recommended for remote agents):** use `POST http://<host>:<port>/mcp/code`. That endpoint always exposes only `search` and `execute`. Classic clients keep using `/mcp`.
+- **stdio:** set `MCP_MODE=code` or pass `--code-mode` so the process advertises only the two Code Mode tools.
+- **`MCP_MODE` on `/mcp` and stdio:** `classic` (default) = the 19 named tools; `code` = `search` + `execute` only; `both` = all of them together. `/mcp/code` ignores this and stays Code Mode only.
+
+**SDK surface.** `execute` injects a frozen `beacon` object whose methods wrap the classic handlers:
+
+- `beacon.lists.*` — add / get / check / uncheck list items
+- `beacon.calendar.*` — get events, create an event
+- `beacon.media.*` — list players, control playback
+- `beacon.weather.get`
+- `beacon.chores.*` — manage, create, update, delete, list, balances, payouts
+- `beacon.family.listMembers`
+- `beacon.meals.getPlan` / `setPlan`
+- `beacon.settings.get` / `update` — read/write `beacon-settings.json` (sensitive keys such as `guestPin` are redacted)
+- `beacon.devices.list` — paired devices and access tokens (no session secrets)
+
+**Sandbox.** Code runs in `node:vm` with `codeGeneration: { strings: false, wasm: false }`, an 8s timeout, an output size cap, and no `process`, `require`, `fs`, or `fetch`. Host credentials never enter the sandbox; only the injected `beacon` methods can reach Home Assistant or Beacon data files. The response is structured JSON plus any captured `console.log` lines.
+
+Example `execute` snippet:
+
+```js
+const { members } = await beacon.family.listMembers();
+const kid = members.find((m) => m.role === "child");
+await beacon.chores.create({
+  name: "Make bed",
+  assigned_to: [kid.name],
+  frequency: "daily",
+  value_cents: 50,
+});
+return await beacon.chores.list();
+```
 
 ### Environment variables
 
@@ -308,6 +353,7 @@ All three require the API key.
 | `MCP_TRANSPORT` | `stdio` | Set to `http` for Streamable HTTP. The add-on sets this only when `mcp_enabled` is on and the key is valid. |
 | `MCP_PORT` | `3001` | HTTP server port (only in HTTP mode) |
 | `MCP_API_KEY` | — | **Required for HTTP.** At least 32 characters. The process does not listen without it. |
+| `MCP_MODE` | `classic` | Tool set for `/mcp` and stdio: `classic`, `code`, or `both`. `--code-mode` forces `code`. `/mcp/code` is always Code Mode. |
 | `BEACON_PLUGIN_ROOT` | `claude-plugin/` next to `mcp-server.cjs` | Optional. Override only when the plugin skills and commands are not beside the server. The add-on image already includes them at `/app/claude-plugin`. |
 
 ### Add-on options
