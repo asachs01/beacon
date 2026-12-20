@@ -10,6 +10,30 @@ import type { SignalingClient } from '../intercom/signaling-client';
 
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
+const C = 'c'.repeat(32);
+
+function fakeTrack(kind: 'audio' | 'video', extras: Partial<MediaStreamTrack> = {}): MediaStreamTrack {
+  return {
+    kind,
+    enabled: true,
+    readyState: 'live',
+    stop: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    ...extras,
+  } as unknown as MediaStreamTrack;
+}
+
+function fakeStream(tracks: MediaStreamTrack[]): MediaStream {
+  return {
+    id: `stream-${tracks.map((track) => track.kind).join('-') || 'empty'}`,
+    getTracks: () => tracks,
+    getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'),
+    getVideoTracks: () => tracks.filter((track) => track.kind === 'video'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  } as unknown as MediaStream;
+}
 
 function client(partial: Partial<SignalingClient> = {}): SignalingClient {
   return {
@@ -56,10 +80,10 @@ function services(options: {
     connect(onMessage, onClose) {
       options.onConnect?.(onMessage, onClose);
       return Promise.resolve(client({
-        invite: options.invite,
-        accept: options.accept,
-        decline: options.decline,
-        hangup: options.hangup,
+        ...(options.invite ? { invite: options.invite } : {}),
+        ...(options.accept ? { accept: options.accept } : {}),
+        ...(options.decline ? { decline: options.decline } : {}),
+        ...(options.hangup ? { hangup: options.hangup } : {}),
       }));
     },
     createPeer: options.createPeer ?? (() => ({
@@ -711,29 +735,6 @@ describe('Call screen', () => {
     }
   });
 
-  function fakeTrack(kind: 'audio' | 'video', extras: Partial<MediaStreamTrack> = {}): MediaStreamTrack {
-    return {
-      kind,
-      enabled: true,
-      readyState: 'live',
-      stop: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      ...extras,
-    } as unknown as MediaStreamTrack;
-  }
-
-  function fakeStream(tracks: MediaStreamTrack[]): MediaStream {
-    return {
-      id: `stream-${tracks.map((track) => track.kind).join('-') || 'empty'}`,
-      getTracks: () => tracks,
-      getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'),
-      getVideoTracks: () => tracks.filter((track) => track.kind === 'video'),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    } as unknown as MediaStream;
-  }
-
   async function answerIntoCall(options: {
     cameraEnabled: boolean;
     remote: MediaStream;
@@ -933,5 +934,117 @@ describe('Call screen', () => {
     expect(local.getVideoTracks()[0]?.enabled).toBe(true);
     expect(document.querySelector('video.intercom-local')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Camera off' })).toBeInTheDocument();
+  });
+});
+
+describe('multi-room Call picker and mesh stage', () => {
+  it('selects multiple rooms and places a multi-room call', async () => {
+    const user = userEvent.setup();
+    const invite = vi.fn(() => true);
+    const hangup = vi.fn(() => true);
+    render(<IntercomCall services={services({
+      invite,
+      hangup,
+      rooms: [
+        { id: B, label: 'Den' },
+        { id: C, label: 'Hall' },
+      ],
+      getUserMedia: vi.fn(async () => fakeStream([fakeTrack('audio'), fakeTrack('video')])),
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+        });
+      },
+    })} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Call' }));
+    expect(await screen.findByRole('heading', { name: 'Call a screen' })).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Select Den' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Select Hall' }));
+    await user.click(screen.getByRole('button', { name: 'Call selected' }));
+    expect(invite).toHaveBeenCalledTimes(2);
+    expect(invite.mock.calls.map((call) => call[1]).sort()).toEqual([B, C].sort());
+    expect(await screen.findByRole('heading', { name: 'Calling Den, Hall' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hang up all' })).toBeInTheDocument();
+  });
+
+  it('shows an All rooms shortcut and a multi-tile stage once rooms connect', async () => {
+    const user = userEvent.setup();
+    const invite = vi.fn(() => true);
+    const hangup = vi.fn(() => true);
+    let deliver: ((message: IntercomServerMessage) => void) | null = null;
+    render(<IntercomCall services={services({
+      invite,
+      hangup,
+      rooms: [
+        { id: B, label: 'Den' },
+        { id: C, label: 'Hall' },
+      ],
+      getUserMedia: vi.fn(async () => fakeStream([fakeTrack('audio'), fakeTrack('video')])),
+      createPeer: () => {
+        let emitRemote: ((stream: MediaStream) => void) | null = null;
+        return {
+          addStream() {},
+          addTrack() {},
+          async replaceTrack() {},
+          async createOffer() { return 'offer'; },
+          async createAnswer() { return 'answer'; },
+          async setRemoteDescription() {},
+          async addIceCandidate() {},
+          onIceCandidate() {},
+          onRemoteStream(handler) {
+            emitRemote = handler;
+          },
+          close() {},
+          // test helper: not part of CallPeer
+          emit(stream: MediaStream) { emitRemote?.(stream); },
+        };
+      },
+      onConnect(onMessage) {
+        deliver = onMessage;
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+        });
+      },
+    })} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Call' }));
+    await user.click(await screen.findByRole('button', { name: 'All rooms' }));
+    expect(screen.getByRole('checkbox', { name: 'Select Den' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select Hall' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Call selected' }));
+
+    const callIds = invite.mock.calls.map((call) => call[0] as string);
+    expect(callIds).toHaveLength(2);
+    await act(async () => {
+      for (let i = 0; i < callIds.length; i += 1) {
+        const callId = callIds[i];
+        deliver?.({
+          type: 'accept',
+          callId,
+          fromDeviceId: i === 0 ? B : C,
+          dropIn: false,
+        });
+      }
+      await flushIntercom();
+    });
+
+    expect(await screen.findByRole('heading', { name: /In call with/ })).toBeInTheDocument();
+    expect(document.querySelector('[data-intercom-mesh]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-intercom-tile]').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('button', { name: 'Hang up all' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Disconnect' }).length).toBeGreaterThanOrEqual(1);
+
+    const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
+    expect(css).toMatch(/\.intercom-stage--tiles-2/);
+    expect(css).toMatch(/\.intercom-tile\s*\{/);
   });
 });
