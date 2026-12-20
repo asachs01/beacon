@@ -1,3 +1,17 @@
+# [1.72.0](https://github.com/asachs01/beacon/compare/v1.71.0...v1.72.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* compact landscape layout for 8-inch tablets (Portal Mini) ([#348](https://github.com/asachs01/beacon/issues/348)) ([b36f280](https://github.com/asachs01/beacon/commit/b36f2803e218b3a559929351a76e5ee99b69e71d)), closes [#329](https://github.com/asachs01/beacon/issues/329)
+* mystery-shopper HA status, Family PIN UX, Kid Display refresh, server.cjs ([#350](https://github.com/asachs01/beacon/issues/350)) ([7fbb6ac](https://github.com/asachs01/beacon/commit/7fbb6acc0c751c7fa881003fb43f03d813b4bf3b)), closes [#338](https://github.com/asachs01/beacon/issues/338) [#340](https://github.com/asachs01/beacon/issues/340) [#342](https://github.com/asachs01/beacon/issues/342) [#343](https://github.com/asachs01/beacon/issues/343)
+* screensaver click propagation ([#331](https://github.com/asachs01/beacon/issues/331)) ([f080771](https://github.com/asachs01/beacon/commit/f0807713be2baac64703fd6f70cb1abfe73cf8f5))
+
+
+### Features
+
+* add a Mealie skip-duplicate meals toggle ([#349](https://github.com/asachs01/beacon/issues/349)) ([e83a926](https://github.com/asachs01/beacon/commit/e83a9263567268df7d91fc17a272b21cc9bddced)), closes [#297](https://github.com/asachs01/beacon/issues/297)
+
 # [1.71.0](https://github.com/asachs01/beacon/compare/v1.70.0...v1.71.0) (2026-12-20)
 
 
