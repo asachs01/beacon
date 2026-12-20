@@ -9,11 +9,9 @@ order: 6.2
 You can run Beacon on a Meta Portal or Meta Portal Mini in two ways:
 
 - **Option A: Portal Browser.** Nothing to install. This is the quickest start.
-- **Option B: the Android app over ADB.** Use this if Portal Browser won't give Beacon the camera or microphone, or if you don't want to sign in to Home Assistant on every Meta Portal.
+- **Option B: the Android app over ADB (recommended).** Use this for full-screen calls, reliable camera and microphone access, built-in screensaver wake, and pairing without signing in to Home Assistant on every Meta Portal.
 
-:::note[Meta Portal support is newly tested]
-Beacon on the Meta Portal is new, and these steps are still being checked on real devices. If something doesn't work as described, please [open an issue on GitHub](https://github.com/asachs01/beacon/issues) and tell us which Meta Portal model you have and what you saw.
-:::
+Beacon [v1.72.0](https://github.com/asachs01/beacon/releases/tag/v1.72.0) and later include an 8-inch display layout tuned for the Meta Portal Mini's `1024×600` screen, [v1.70.0](https://github.com/asachs01/beacon/releases/tag/v1.70.0) adds full-screen FaceTime-style calls with camera on by default, and [v1.69.0](https://github.com/asachs01/beacon/releases/tag/v1.69.0) lets parents open **Settings** from inside Kid Display with their PIN.
 
 ---
 
@@ -47,19 +45,17 @@ From [v1.66.0](https://github.com/asachs01/beacon/releases/tag/v1.66.0), the add
 2. Under **Network**, next to `3443/tcp`, enter a host port such as `3443`. Save and restart the add-on.
 3. On the Meta Portal, open `https://` with a hostname that's on the certificate and the host port you mapped, for example `https://beacon.example.com:3443`. The Meta Portal has to resolve that name to your Home Assistant host. A public certificate doesn't cover `homeassistant.local` or a bare IP address, so those addresses fail the certificate check.
 
-Port `3000` stays plain HTTP, because the Home Assistant sidebar uses it. If `ssl` is on and Beacon can't read the certificate or key, the add-on stops at startup and logs the path instead of serving HTTP only. Check the add-on log if it won't start. See [HTTPS](/docs/customization/configuration/#https) for the full steps.
+### 3. Pair the screen (port route only)
 
-### 3. Pair it (port route only)
-
-If you opened Beacon on the add-on's mapped port, pair the Meta Portal. Enter the family PIN, or the 6-digit pairing code shown under **Pairing code** in **Settings → Devices** on a screen that's already paired. Give it a name you'll recognize, such as "Office Mini". See [Pairing a device](/docs/getting-started/pairing/).
+If you opened Beacon on its mapped port rather than through the Home Assistant sidebar, Beacon asks to pair this screen. Enter your family PIN or the 6-digit pairing code shown in the Beacon add-on log. See [Pairing a device](/docs/getting-started/pairing/).
 
 ### 4. Turn on calls for this screen
 
 Open **Settings → Devices** and find **Pop In and Call**. For this Meta Portal:
 
-- Turn on **Camera**.
+- Turn on **Camera** (on by default for answered calls in `v1.70.0` and later, with automatic audio-only fallback).
 - Turn on **Allow Pop In**, but only on screens where you want other screens to be able to Pop In.
-- Open the physical camera slider on the Meta Portal. A closed slider blocks the camera even when **Camera** is on.
+- Slide the **3-position physical privacy switch** on the top edge all the way open. The middle position turns the camera off while leaving the microphone on, and the closed position blocks both. When the camera is live during a call, the green camera LED on the top bezel lights up.
 
 If the Meta Portal is in a kid's room, turn on **Kid screen** for it from another paired screen. A kid screen can't change that setting itself. See [Pop In and Calls](/docs/features/pop-in-and-calls/#set-up-a-screen).
 
@@ -69,19 +65,20 @@ From another paired screen, call the Meta Portal, then call back the other way. 
 
 ---
 
-## Option B: install the Android app over ADB
+## Option B: install the Android app over ADB (recommended)
 
 Meta Portal devices can install Android apps over ADB, Android's USB debugging connection. Meta documents this on its [Portal device setup page](https://developers.meta.com/vr/documentation/android-apps/portal-setup/). The Meta Portal Mini runs Android 10, and the Beacon app supports Android 7 and newer.
 
 The camera and microphone go through the usual Android permission prompts. Every pairing, `http://` or `https://`, uses the app's built-in interface, so Calls and Pop In work without HTTPS on the add-on.
 
 :::caution[Leave Meta Portal system apps alone]
-Meta warns that removing Meta Portal system apps through ADB can break the device, and that the damage may not be reversible. Only install Beacon. Don't uninstall or disable anything that came with the Meta Portal.
+Meta warns that removing Meta Portal system apps through ADB can break the device, and that the damage may not be reversible. Suspending Meta system packages can also block Android's camera service or lock out the Settings app. Only install Beacon. Don't uninstall or disable anything that came with the Meta Portal.
 :::
 
-### 1. Turn on ADB
+### 1. Turn on ADB and check local DNS
 
-Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabled**. Meta is rolling this setting out gradually. If you don't see it yet, leave the Meta Portal on Wi-Fi for a day and check again.
+1. Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabled**. Meta is rolling this setting out gradually. If you don't see it yet, leave the Meta Portal on Wi-Fi for a day and check again.
+2. In Android **Settings → Network & internet**, turn **Private DNS** off if you plan to connect using a local hostname such as `homeassistant.local` or a local domain. Private DNS bypasses your router's DNS and can prevent local names from resolving.
 
 ### 2. Connect it to a computer
 
@@ -92,7 +89,7 @@ Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabl
    ```
 
    On Windows or Linux, download [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) from Google.
-2. Connect the Meta Portal's USB-C port to the computer with a cable that carries data. Charge-only cables won't work. Power stays on the Meta Portal's barrel-jack power supply.
+2. Connect the Meta Portal's USB-C port to the computer with a cable that carries data. Charge-only cables won't work. Power stays on the Meta Portal's barrel-jack power supply. On the **Meta Portal Mini**, the USB-C port is hidden under the round speaker grille on the back.
 3. Run:
 
    ```bash
@@ -104,7 +101,7 @@ Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabl
 
 ### 3. Install Beacon
 
-1. Open the [latest Beacon release](https://github.com/asachs01/beacon/releases/latest) and download both `beacon-vX.Y.Z.apk` and `beacon-vX.Y.Z.apk.sha256` into the same folder.
+1. Open the [latest Beacon release](https://github.com/asachs01/beacon/releases/latest) and download both `beacon-vX.Y.Z.apk` and `beacon-vX.Y.Z.apk.sha256` into the same folder (a stable `beacon.apk` asset is also published on each release for automated updaters).
 2. Check the download. On macOS:
 
    ```bash
@@ -150,7 +147,7 @@ The [Android app](/docs/getting-started/android/#connect-to-the-beacon-add-on) p
 
 ### 6. Turn on calls
 
-On each Meta Portal, open **Settings → Devices**, find **Pop In and Call**, and turn on **Camera**. Allow camera and microphone access when Android asks. Turn on **Allow Pop In** only on the screens where you want it. Open the physical camera slider. Then test calls the same way as in [Option A, step 5](#5-test-it).
+On each Meta Portal, open **Settings → Devices**, find **Pop In and Call**, and make sure **Camera** is on. Allow camera and microphone access when Android asks (or grant them over ADB—see [Troubleshooting](#camera-isnt-working-during-calls)). Turn on **Allow Pop In** only on the screens where you want it. Slide the top-edge physical camera switch all the way open. Then test calls the same way as in [Option A, step 5](#5-test-it).
 
 The Android app has no hold-to-talk button, so test Calls and Pop In only.
 
@@ -170,7 +167,7 @@ If the Meta Portal or Immortal runs its own screensaver, turn it off so it doesn
 
 In Beacon, open **Settings → Display** and choose a **Screen Saver Mode**: **Clock**, **Photo slideshow**, or **Photo slideshow with clock**. **Dim After** and **Screen Saver After** set how long the display waits when idle. See [Screen Saver](/docs/features/screensaver/).
 
-From [Beacon 1.68.3](https://github.com/asachs01/beacon/releases/tag/v1.68.3), the Android app keeps the screen on while Beacon is open, so Android doesn't put the panel to sleep. Beacon's screensaver then runs on both the main dashboard and Kid Display. An incoming or active intercom call wakes the display and keeps it awake until the call ends. In Portal Browser (Option A), the Meta Portal's own sleep timer still applies.
+From [Beacon 1.68.3](https://github.com/asachs01/beacon/releases/tag/v1.68.3), the Android app keeps the screen on while Beacon is open, so Android doesn't put the panel to sleep. Beacon's screensaver then runs on both the main dashboard and Kid Display (from `v1.69.0`, you can open **Settings** right from Kid Display using your parent PIN). An incoming or active intercom call wakes the display and keeps it awake until the call ends. In Portal Browser (Option A), the Meta Portal's own sleep timer still applies.
 
 ---
 
@@ -187,6 +184,29 @@ Older versions of the app showed a misleading mixed content error instead. Eithe
 - The add-on's port is mapped under **Network** in the add-on's configuration. See [Map the add-on's port](#2-map-the-add-ons-port-port-route-only).
 - The add-on is running. If the host port you picked is already in use, the add-on won't start. Pick a free port such as `3030`, save, and restart the add-on.
 - The address on the Meta Portal uses the same host port you mapped.
+- **Private DNS** is turned off in Android network settings if you're using a local hostname instead of an IP address.
+
+### Camera isn't working during calls
+
+If a Portal joins a call with audio only, shows no self-view picture-in-picture, or shows a blank feed on the other screen:
+
+1. **Check the 3-position top-edge privacy slider.** Slide it all the way closed and then all the way open. The middle detent disables the camera at the OS level (`CAMERA_DISABLED`) even when Beacon has camera permission. When the camera is active, the green LED on the top bezel turns on.
+2. **Verify Android permissions over ADB** if you didn't see the prompt:
+
+   ```bash
+   adb shell pm grant com.sachshaus.beacon android.permission.CAMERA
+   adb shell pm grant com.sachshaus.beacon android.permission.RECORD_AUDIO
+   ```
+
+3. **Check suspended Meta system packages.** If you previously ran a debloat script or suspended Meta system packages over ADB, one of those services may hold the hardware privacy state stuck. Unsuspending those packages restores camera access.
+
+### "Settings isn't available right now. This is managed by shell"
+
+If opening Android Settings on a Meta Portal shows **"Settings isn't available right now. This is managed by shell"**, the Settings package was suspended via ADB (`pm suspend`). Restore it over ADB with:
+
+```bash
+adb shell pm unsuspend com.android.settings
+```
 
 ---
 

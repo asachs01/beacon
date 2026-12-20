@@ -108,7 +108,29 @@ function isActive(href: string, activePrefix: string): boolean {
         </svg>
       </button>
     </div>
-    <nav class="p-4" id="mobile-sidebar-content">
+    <nav class="p-4 border-b border-[var(--td-border)]" aria-label="Primary navigation">
+      <ul class="space-y-1">
+        {navLinks.map(link => (
+          <li>
+            <a
+              href={link.href}
+              class={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${isActive(link.href, link.activePrefix) ? 'bg-[var(--td-border)] text-[var(--td-text)]' : 'text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50'}`}
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <nav class="p-4" id="mobile-sidebar-content" aria-label="Documentation navigation">
+      <div class="space-y-1" data-mobile-nav-fallback>
+        <p class="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--td-text-muted)]">Quick links</p>
+        <a href="/docs/getting-started/installation/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Install Beacon</a>
+        <a href="/docs/getting-started/portal/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Meta Portal Setup</a>
+        <a href="/docs/features/pop-in-and-calls/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Pop In &amp; Calls</a>
+        <a href="/docs/features/kid-display/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Kid Display</a>
+        <a href="/docs/getting-started/compare/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Compare to Skylight Calendar</a>
+      </div>
     </nav>
   </div>
 </div>
