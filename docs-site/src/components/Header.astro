@@ -11,9 +11,22 @@ const navLinks = [
   { href: '/whats-new/', label: "What's New", activePrefix: '/whats-new' },
 ];
 
+/** Compact docs shortcuts for non-docs pages (DocsLayout replaces this on /docs/*). */
+const mobileFallbackLinks = [
+  { href: '/docs/getting-started/welcome/', label: 'Getting Started' },
+  { href: '/docs/getting-started/installation/', label: 'Quick Install' },
+  { href: '/docs/getting-started/compare/', label: 'Compare to Skylight Calendar' },
+  { href: '/docs/getting-started/portal/', label: 'Meta Portal Setup' },
+  { href: 'https://github.com/asachs01/beacon', label: 'GitHub', external: true },
+];
+
 function isActive(href: string, activePrefix: string): boolean {
   if (href === '/') return currentPath === '/';
   return currentPath.startsWith(activePrefix);
+}
+
+function isFallbackActive(href: string): boolean {
+  return currentPath === href || currentPath === href.slice(0, -1);
 }
 ---
 
@@ -108,7 +121,30 @@ function isActive(href: string, activePrefix: string): boolean {
         </svg>
       </button>
     </div>
-    <nav class="p-4" id="mobile-sidebar-content">
+    <nav class="flex flex-col gap-1 p-4 border-b border-[var(--td-border)]" aria-label="Site">
+      {navLinks.map(link => (
+        <a
+          href={link.href}
+          class={`block px-3 py-2 rounded-lg ${isActive(link.href, link.activePrefix) ? 'nav-link-active' : 'nav-link'}`}
+        >
+          {link.label}
+        </a>
+      ))}
+    </nav>
+    <nav class="p-4" id="mobile-sidebar-content" aria-label="Docs">
+      <ul class="flex flex-col gap-1">
+        {mobileFallbackLinks.map(link => (
+          <li>
+            <a
+              href={link.href}
+              class={(!link.external && isFallbackActive(link.href)) ? 'sidebar-link sidebar-link-active' : 'sidebar-link'}
+              {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
     </nav>
   </div>
 </div>
@@ -126,6 +162,10 @@ function isActive(href: string, activePrefix: string): boolean {
   menuButton?.addEventListener('click', openMenu);
   menuClose?.addEventListener('click', closeMenu);
   menuBackdrop?.addEventListener('click', closeMenu);
+  menu?.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('a')) closeMenu();
+  });
 
   // Search
   const searchButton = document.getElementById('search-button');
