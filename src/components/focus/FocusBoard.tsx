@@ -5,6 +5,7 @@ import type { Chore, Routine } from '../../types/family';
 import { formatChoreValue } from '../../types/family';
 import { FocusBuddy } from './FocusBuddy';
 import { KidLighthouse3D } from './KidLighthouse3D';
+import { maxCompletionsOf } from '../../api/chore-due';
 import { FocusChores } from './FocusChores';
 import { FocusProgress } from './FocusProgress';
 import { FocusTask } from './FocusTask';
@@ -24,7 +25,11 @@ interface FocusBoardProps {
   onToggleTask: (taskId: string) => void;
   chores: Chore[];
   completedChoreIds: Set<string>;
+  /** Period completion counts keyed by chore id (for max_completions > 1). */
+  periodCounts?: Record<string, number>;
   onToggleChore: (choreId: string) => void;
+  /** Always removes the latest period completion (used by undo / −1). */
+  onUncompleteChore?: (choreId: string) => void;
   currencySymbol: string;
   timeFormat: '12h' | '24h';
   sounds: boolean;
@@ -59,7 +64,9 @@ export function FocusBoard({
   onToggleTask,
   chores,
   completedChoreIds,
+  periodCounts = {},
   onToggleChore,
+  onUncompleteChore,
   currencySymbol,
   timeFormat,
   sounds,
@@ -129,7 +136,14 @@ export function FocusBoard({
   const runUndo = () => {
     if (!undo) return;
     if (undo.kind === 'task') onToggleTask(undo.id);
+    else if (onUncompleteChore) onUncompleteChore(undo.id);
     else onToggleChore(undo.id);
+    setUndo(null);
+  };
+
+  const decrementChore = (choreId: string) => {
+    if (onUncompleteChore) onUncompleteChore(choreId);
+    else onToggleChore(choreId);
     setUndo(null);
   };
 
@@ -234,7 +248,12 @@ export function FocusBoard({
               />
             </li>
           ))}
-          {openChores.map((chore, index) => (
+          {openChores.map((chore, index) => {
+            const max = maxCompletionsOf(chore);
+            const count = periodCounts[chore.id] ?? 0;
+            const progress = max > 1 ? `${count}/${max}` : null;
+            const showDecrement = max > 1 && count > 0 && count < max;
+            return (
             <li key={chore.id}>
               <FocusTask
                 label={chore.name}
@@ -243,14 +262,17 @@ export function FocusBoard({
                 photo={chore.photo}
                 coins={coinCount(chore.value_cents)}
                 due={formatDueClock(chore.dueBy, timeFormat)}
+                progress={progress}
                 emphasized={openTasks.length === 0 && index === 0}
                 completing={animatingId === chore.id}
                 layout="card"
                 onSpeak={speak ? () => speak(chore.name) : undefined}
                 onClick={() => completeChore(chore.id, chore.name)}
+                onDecrement={showDecrement ? () => decrementChore(chore.id) : undefined}
               />
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : null}
 
@@ -275,11 +297,13 @@ export function FocusBoard({
         <FocusChores
           chores={openChores}
           completedIds={new Set()}
+          periodCounts={periodCounts}
           currencySymbol={currencySymbol}
           onToggle={(choreId) => {
             const chore = openChores.find((item) => item.id === choreId);
             if (chore) completeChore(chore.id, chore.name);
           }}
+          onDecrement={decrementChore}
           layout={younger ? 'card' : 'row'}
           pictureRewards={younger}
           timeFormat={timeFormat}

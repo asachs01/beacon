@@ -4,6 +4,7 @@ import {
   formatChoreFrequencyBadge,
   shouldShowChoreFrequencyBadge,
 } from '../display/chore-frequency';
+import { maxCompletionsOf } from '../api/chore-due';
 import { Chore, FamilyMember, formatChoreValue } from '../types/family';
 import { useTranslation } from '../i18n';
 
@@ -11,6 +12,8 @@ interface ChoreCardProps {
   chore: Chore;
   member: FamilyMember;
   isCompleted: boolean;
+  /** Completions in the current period for this member (for multi-count chores). */
+  periodCount?: number;
   onComplete: () => void;
   onUncomplete: () => void;
   onEdit?: () => void;
@@ -30,6 +33,7 @@ export function ChoreCard({
   chore,
   member,
   isCompleted,
+  periodCount = 0,
   onComplete,
   onUncomplete,
   onEdit,
@@ -44,6 +48,10 @@ export function ChoreCard({
   const [swiped, setSwiped] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const maxCompletions = maxCompletionsOf(chore);
+  const showProgress = maxCompletions > 1;
+  const canDecrement = showProgress && periodCount > 0 && periodCount < maxCompletions;
+
   const handleToggle = () => {
     if (isCompleted) {
       onUncomplete();
@@ -52,6 +60,11 @@ export function ChoreCard({
     setAnimating(true);
     onComplete();
     setTimeout(() => setAnimating(false), 600);
+  };
+
+  const handleDecrement = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    onUncomplete();
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -109,6 +122,11 @@ export function ChoreCard({
         {showFrequency && (
           <span className="chore-card-frequency">{frequencyLabel}</span>
         )}
+        {showProgress && (
+          <span className="chore-card-progress" aria-label={t('chores.periodProgress', { count: String(periodCount), max: String(maxCompletions) })}>
+            {periodCount}/{maxCompletions}
+          </span>
+        )}
         {isCompleted && checkedOffByGuest && (
           <span className="guest-checked-label">{t('chores.checkedOffByGuest')}</span>
         )}
@@ -147,6 +165,17 @@ export function ChoreCard({
         )}
       </div>
 
+      {canDecrement && (
+        <button
+          type="button"
+          className="chore-card-undo"
+          onClick={handleDecrement}
+          aria-label={t('chores.undoOneCompletion', { name: chore.name })}
+        >
+          −1
+        </button>
+      )}
+
       <button
         type="button"
         className={`chore-checkbox ${isCompleted ? 'chore-checkbox--checked' : ''} ${animating ? 'chore-checkbox--bounce' : ''}`}
@@ -157,6 +186,9 @@ export function ChoreCard({
           <svg className="chore-checkmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
             <polyline points="4 12 10 18 20 6" />
           </svg>
+        )}
+        {!isCompleted && showProgress && periodCount > 0 && (
+          <span className="chore-checkbox-count">{periodCount}</span>
         )}
       </button>
 

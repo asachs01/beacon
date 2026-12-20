@@ -550,6 +550,32 @@
 .focus-task--next-up { box-shadow: 0 0 0 4px var(--focus-accent, var(--accent)); }
 .focus-task-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 20px; }
 .focus-task-wrap { position: relative; }
+.focus-task-progress {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--focus-ink, var(--text));
+  background: color-mix(in srgb, var(--focus-accent, var(--accent)) 22%, transparent);
+}
+.focus-decrement {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  min-width: 56px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 3px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  font-weight: 800;
+  z-index: 1;
+}
 .focus-speak {
   position: absolute;
   top: 10px;
