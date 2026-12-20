@@ -187,6 +187,11 @@ function overlaps(a: Box, b: Box, pad = 2): boolean {
   return !(a.right + pad <= b.left || b.right + pad <= a.left || a.bottom + pad <= b.top || b.bottom + pad <= a.top);
 }
 
+/** CSS pixels after layout; Chromium can report 44px as 43.99999. */
+function tapPx(value: number): number {
+  return Math.round(value);
+}
+
 describe('compact landscape 8-inch layout', () => {
   let browser: Browser;
 
@@ -223,12 +228,12 @@ describe('compact landscape 8-inch layout', () => {
     const call = await boxOf(page, '.intercom-launch--kid');
     const done = await boxOf(page, '.focus-done-chip');
 
-    expect(mic.width).toBeGreaterThanOrEqual(44);
-    expect(mic.height).toBeGreaterThanOrEqual(44);
-    expect(type.width).toBeGreaterThanOrEqual(44);
-    expect(type.height).toBeGreaterThanOrEqual(44);
-    expect(call.height).toBeGreaterThanOrEqual(44);
-    expect(done.height).toBeGreaterThanOrEqual(44);
+    expect(tapPx(mic.width)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(mic.height)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(type.width)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(type.height)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(call.height)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(done.height)).toBeGreaterThanOrEqual(44);
 
     expect(overlaps(mic, done), 'mic vs done chip').toBe(false);
     expect(overlaps(type, done), 'type vs done chip').toBe(false);
@@ -256,23 +261,23 @@ describe('compact landscape 8-inch layout', () => {
     expect(clock.height, 'dashboard clock').toBeLessThanOrEqual(40);
 
     const fab = await boxOf(page, '.btn--fab');
-    expect(fab.width).toBeGreaterThanOrEqual(44);
-    expect(fab.height).toBeGreaterThanOrEqual(44);
+    expect(tapPx(fab.width)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(fab.height)).toBeGreaterThanOrEqual(44);
     expect(fab.bottom).toBeLessThanOrEqual(height + 1);
     expect(fab.right).toBeLessThanOrEqual(width + 1);
 
     const nav = await boxOf(page, '.sidebar-icon');
-    expect(nav.width).toBeGreaterThanOrEqual(44);
-    expect(nav.height).toBeGreaterThanOrEqual(44);
+    expect(tapPx(nav.width)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(nav.height)).toBeGreaterThanOrEqual(44);
 
     const checkbox = await boxOf(page, '.task-checkbox');
-    expect(checkbox.width).toBeGreaterThanOrEqual(44);
-    expect(checkbox.height).toBeGreaterThanOrEqual(44);
+    expect(tapPx(checkbox.width)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(checkbox.height)).toBeGreaterThanOrEqual(44);
     expect(overlaps(fab, checkbox), 'FAB vs task checkbox').toBe(false);
 
     const dayNav = await boxOf(page, '.dash-day-nav-btn');
-    expect(dayNav.width).toBeGreaterThanOrEqual(44);
-    expect(dayNav.height).toBeGreaterThanOrEqual(44);
+    expect(tapPx(dayNav.width)).toBeGreaterThanOrEqual(44);
+    expect(tapPx(dayNav.height)).toBeGreaterThanOrEqual(44);
 
     const title = await page.locator('.event-card-title').first().evaluate((el) => {
       const r = el.getBoundingClientRect();
