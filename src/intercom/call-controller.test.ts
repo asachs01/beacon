@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createCallController, type CallPeer } from './call-controller';
+import type { CallSoundPlayer } from './call-sounds';
 import type { IceCandidateSignal } from './messages';
 
 const A = 'a'.repeat(32);
@@ -41,6 +42,14 @@ function setup(
   let emitRemote: (stream: MediaStream) => void = () => {};
   const scheduled: Array<{ fn: () => void | Promise<void>; ms: number }> = [];
   const playChime = vi.fn();
+  const sounds: CallSoundPlayer = {
+    startRinging: vi.fn(),
+    stopRinging: vi.fn(),
+    playConnected: vi.fn(),
+    playPopIn: vi.fn(),
+    playEnded: vi.fn(),
+    dispose: vi.fn(),
+  };
   let previewCamera: MediaStreamTrack | null = null;
   const canvasTrack = {
     kind: 'video',
@@ -110,6 +119,7 @@ function setup(
       scheduled.push({ fn, ms });
     },
     playChime,
+    sounds,
     openOutgoingPreview(camera) {
       previewCamera = camera;
       if (previewMode === 'disabled') {
@@ -151,6 +161,7 @@ function setup(
     emitRemote: (stream: MediaStream) => emitRemote(stream),
     scheduled,
     playChime,
+    sounds,
     addedTracks,
     replacedTracks,
     canvasTrack,
@@ -507,5 +518,68 @@ describe('LAN call controller', () => {
     await vi.waitFor(() => expect(harness.createPeer).toHaveBeenCalledWith([]));
     harness.emitIce(srflx);
     expect(harness.sent.ice).toEqual([]);
+  });
+
+  it('rings while calling, stops on answer, plays connected, then end on hangup', async () => {
+    const { controller, sounds, getUserMedia } = setup(false);
+    controller.place(B, 'Den');
+    expect(sounds.startRinging).toHaveBeenCalledTimes(1);
+    expect(sounds.playConnected).not.toHaveBeenCalled();
+
+    controller.onSignal({ type: 'accept', callId: CALL, fromDeviceId: B, dropIn: false });
+    expect(sounds.stopRinging).toHaveBeenCalled();
+    await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    await vi.waitFor(() => expect(controller.snapshot().localStream).toBeTruthy());
+    controller.onSignal({ type: 'answer', callId: CALL, sdp: 'answer-sdp' });
+    expect(controller.snapshot().state.phase).toBe('in-call');
+    expect(sounds.playConnected).toHaveBeenCalledTimes(1);
+    expect(sounds.playEnded).not.toHaveBeenCalled();
+
+    controller.hangup();
+    expect(sounds.playEnded).toHaveBeenCalledTimes(1);
+    expect(sounds.stopRinging).toHaveBeenCalled();
+  });
+
+  it('stops the ringtone on decline without an end chime', () => {
+    const { controller, sounds } = setup(false);
+    controller.onSignal({
+      type: 'invite',
+      callId: 'call-ring3',
+      fromDeviceId: B,
+      fromLabel: 'Den',
+      dropIn: false,
+    });
+    expect(sounds.startRinging).toHaveBeenCalledTimes(1);
+    controller.decline();
+    expect(sounds.stopRinging).toHaveBeenCalled();
+    expect(sounds.playEnded).not.toHaveBeenCalled();
+    expect(sounds.playConnected).not.toHaveBeenCalled();
+  });
+
+  it('plays Pop In chime without ringtone or connected tone, then end on hangup', async () => {
+    const { controller, sounds, playChime, getUserMedia } = setup(true);
+    controller.onSignal({
+      type: 'invite',
+      callId: 'call-popin-sound',
+      fromDeviceId: B,
+      fromLabel: 'Den',
+      dropIn: true,
+    });
+    expect(playChime).toHaveBeenCalledOnce();
+    expect(sounds.startRinging).not.toHaveBeenCalled();
+    expect(sounds.playConnected).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    expect(controller.snapshot().state.phase).toBe('connecting');
+    expect(sounds.playConnected).not.toHaveBeenCalled();
+    controller.hangup();
+    expect(sounds.playEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops ringing immediately when an invite fails', () => {
+    const { controller, sounds } = setup(false, [], false, 'canvas', false);
+    controller.place(B, 'Den');
+    expect(sounds.startRinging).toHaveBeenCalledTimes(1);
+    expect(sounds.stopRinging).toHaveBeenCalled();
+    expect(sounds.playEnded).not.toHaveBeenCalled();
   });
 });
