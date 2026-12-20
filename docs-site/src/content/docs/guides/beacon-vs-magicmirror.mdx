@@ -1,0 +1,73 @@
+---
+title: "Beacon vs MagicMirror²"
+description: "Compare Beacon with MagicMirror² for a family wall display: a turnkey Home Assistant family dashboard vs an open-source modular smart mirror platform."
+order: 5
+---
+
+# Beacon vs MagicMirror²
+
+Beacon and [MagicMirror²](https://magicmirror.builders/) can both put a useful display on a wall, but they start from different jobs. Beacon is a turnkey Home Assistant family dashboard (calendar, chores, meals, lists, photos, Kid Display, Night mode, Guest mode, Calls/Pop In) that opens in a tablet browser or as a signed Android APK. MagicMirror² is an open-source modular smart mirror platform — built primarily for a display behind a two-way mirror — with a strong module API and a large community of third-party modules.
+
+Competitor facts below were checked against MagicMirror²'s official site, docs, and repository on December 20, 2026 (America/New_York). They can change. Every competitor claim is linked to its source. Claims that could not be verified are left out. For commercial displays, see [Beacon vs Skylight Calendar, Hearth, and DAKboard](/docs/getting-started/compare/). For another self-hosted family board, see [Beacon vs Tiedenwerk](/docs/guides/beacon-vs-tiedenwerk-kinboard/).
+
+## Quick comparison
+
+| | [Beacon](https://github.com/asachs01/beacon) | [MagicMirror²](https://magicmirror.builders/) |
+|---|---|---|
+| Cost / license | Free ([MIT license](https://github.com/asachs01/beacon/blob/main/LICENSE)) | Free ([MIT license](https://github.com/MagicMirrorOrg/MagicMirror)); [open source, community-driven](https://magicmirror.builders/) |
+| Purpose | Family command center / wall tablet dashboard for Home Assistant homes | [Modular smart mirror platform](https://magicmirror.builders/), [designed primarily for a display behind a two-way mirror](https://docs.magicmirror.builders/), though it can run on any screen |
+| Architecture | React SPA + Node server; Home Assistant add-on or standalone Docker | [Node.js backend + Electron application wrapper](https://docs.magicmirror.builders/), with [server-only and client-only modes](https://github.com/MagicMirrorOrg/MagicMirror) |
+| Configuration | In-app Settings (themes, family, calendars, integrations) | Configured via a [`config.js` file](https://docs.magicmirror.builders/) (and [`custom.css`](https://docs.magicmirror.builders/)) mapping modules to display regions such as [`top_bar`, `top_left`, `middle_center`, `bottom_bar`, `fullscreen_above`](https://docs.magicmirror.builders/modules/configuration.html) |
+| Defaults out of the box | Shared calendar, chores, meals, lists, photos, Kid Display, Night mode, Guest mode, timers, Calls/Pop In | Default modules: [Clock, Calendar, Weather, News Feed, Compliments, Hello World, Alert](https://docs.magicmirror.builders/modules/introduction.html) (plus [Update Notification](https://github.com/MagicMirrorOrg/MagicMirror)) |
+| Extensibility | Home Assistant entities, optional Grocy/AnyList/Mealie, Magic Import | [Strong module API](https://magicmirror.builders/) with [hundreds of third-party community modules](https://docs.magicmirror.builders/modules/introduction.html) (calendars, chores, Home Assistant, photos, and more — maintained separately by community authors) |
+| Interaction model | Touch-first family workflows: chore check-offs, Kid Display PIN, meal planning, grocery lists, Magic Import, screen-to-screen Calls/Pop In | [Built primarily as a glanceable mirror display](https://docs.magicmirror.builders/); touch family workflows like chore check-offs, Kid Display PIN locks, meal planning, grocery lists, and screen-to-screen intercom calls are not built into core |
+| Clients | Any tablet's browser, or a [signed Android APK from GitHub releases](/docs/getting-started/android/) (sideload; not on Play Store yet). No iOS app. | Electron window on the mirror host, or [server-only / client-only](https://github.com/MagicMirrorOrg/MagicMirror) browser setups |
+| Home Assistant | First-class add-on (or standalone with `HA_URL`/`HA_TOKEN`) | Not built into core; available through [community modules](https://docs.magicmirror.builders/modules/introduction.html) maintained separately |
+
+## Beacon
+
+Beacon is free and open source under the [MIT license](https://github.com/asachs01/beacon/blob/main/LICENSE). It installs as a [one-click Home Assistant add-on](/docs/getting-started/installation/), and it also runs standalone in Docker. You can open it in any tablet's browser, or install a [signed Android APK from GitHub releases](/docs/getting-started/android/) (sideload; not on Play Store yet). There is no iOS app.
+
+It includes a shared calendar (local and Home Assistant calendars), chores with streaks and a leaderboard, [Kid Display](/docs/features/kid-display/), [Magic Import](/docs/features/magic-import/), an [in-app meal planner](/docs/features/meals/) with optional read-only Mealie sync, grocery lists (Home Assistant to-do, AnyList, local, or optional HACS Grocy), photos from a Home Assistant media folder (up to 1,000 photos in a top-level folder), [Night mode](/docs/features/night-mode/) (a web dim overlay), [Guest mode](/docs/features/guest-mode/), screen-to-screen LAN [Calls and Pop In](/docs/features/pop-in-and-calls/), persistent timers, and translations in nine languages. See the [installation guide](/docs/getting-started/installation/).
+
+## MagicMirror²
+
+[MagicMirror²](https://magicmirror.builders/) is [open source under the MIT license](https://github.com/MagicMirrorOrg/MagicMirror), [free and community-driven](https://magicmirror.builders/). The [docs](https://docs.magicmirror.builders/) describe it as an open-source modular smart mirror platform: a regular display placed behind a two-way mirror so the screen shines through while everything else stays reflective — though the software can run on any screen.
+
+Architecture is a [Node.js backend with Electron as the application wrapper](https://docs.magicmirror.builders/), including [server-only and client-only modes](https://github.com/MagicMirrorOrg/MagicMirror). You configure it with a [`config.js` file](https://docs.magicmirror.builders/) (and [`custom.css`](https://docs.magicmirror.builders/)), placing modules in regions such as [`top_bar`, `top_left`, `middle_center`, `bottom_bar`, and `fullscreen_above`](https://docs.magicmirror.builders/modules/configuration.html).
+
+[Default modules](https://docs.magicmirror.builders/modules/introduction.html) are Clock, Calendar, Weather, News Feed, Compliments, Hello World, and Alert; the sample install also includes [Update Notification](https://github.com/MagicMirrorOrg/MagicMirror). Beyond the defaults, MagicMirror² has a [strong module API](https://magicmirror.builders/) and [third-party community modules](https://docs.magicmirror.builders/modules/introduction.html) — calendars, chores, Home Assistant, photos, and many other integrations maintained separately by community authors.
+
+Core MagicMirror² is built primarily as a [glanceable mirror display](https://docs.magicmirror.builders/). Touch family workflows such as chore check-offs, Kid Display PIN locks, meal planning, grocery lists, and screen-to-screen intercom calls are not built into core; those kinds of features, when available, come from third-party modules rather than the default install.
+
+## Who should pick MagicMirror²
+
+- You are building (or already run) a [two-way-mirror smart mirror](https://docs.magicmirror.builders/) and want a [modular, config.js-driven layout](https://docs.magicmirror.builders/modules/configuration.html).
+- You want to assemble the display from [default modules plus community modules](https://docs.magicmirror.builders/modules/introduction.html), and you are comfortable maintaining those modules yourself.
+- Glanceable clock, calendar, weather, and news on a mirror matter more than turnkey family touch workflows.
+
+## Who should pick Beacon
+
+- You want a turnkey family wall dashboard that installs as a [Home Assistant add-on](/docs/getting-started/installation/) (or standalone Docker), without assembling a module stack.
+- You need built-in touch workflows: chores with streaks/leaderboard and Kid Display, meal planning, grocery lists, Magic Import, Night mode, Guest mode, and screen-to-screen Calls/Pop In.
+- You want a [signed Android APK from GitHub releases](/docs/getting-started/android/) (sideload; not on Play Store yet) in addition to the browser UI.
+
+## Sources
+
+Facts were taken from these pages on December 20, 2026 (America/New_York):
+
+- [MagicMirror² website](https://magicmirror.builders/)
+- [MagicMirror² docs](https://docs.magicmirror.builders/)
+- [Modules introduction](https://docs.magicmirror.builders/modules/introduction.html)
+- [Module configuration](https://docs.magicmirror.builders/modules/configuration.html)
+- [MagicMirrorOrg/MagicMirror](https://github.com/MagicMirrorOrg/MagicMirror)
+- [Beacon MIT license](https://github.com/asachs01/beacon/blob/main/LICENSE)
+
+## Related guides
+
+- [Beacon vs Skylight Calendar, Hearth, and DAKboard](/docs/getting-started/compare/)
+- [Beacon vs Tiedenwerk (formerly Kinboard)](/docs/guides/beacon-vs-tiedenwerk-kinboard/)
+- [Beacon vs Skylight Calendar](/docs/getting-started/skylight-alternative/)
+- [Installation guide](/docs/getting-started/installation/)
+- [Set up a wall tablet as a family calendar](/docs/guides/wall-tablet-family-calendar/)
+- [Home Assistant family calendar dashboard](/docs/guides/home-assistant-family-calendar/)
