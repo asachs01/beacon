@@ -123,9 +123,10 @@ function emptySnapshot(): CallSnapshot {
   return {
     state: initialCallState(),
     peerLabel: '',
-    cameraEnabled: false,
+    cameraEnabled: true,
     kid: false,
     muted: false,
+    cameraMuted: false,
     localStream: null,
     remoteStream: null,
     receivingPopIn: false,
@@ -515,6 +516,11 @@ export function IntercomCall({
         <button type="button" className="intercom-quiet" onClick={() => controller?.toggleMute()}>
           {snapshot.muted ? t('intercom.unmute') : t('intercom.mute')}
         </button>
+        {snapshot.cameraEnabled && (snapshot.localStream?.getVideoTracks().length ?? 0) > 0 && (
+          <button type="button" className="intercom-quiet" onClick={() => controller?.toggleCamera()}>
+            {snapshot.cameraMuted ? t('intercom.cameraOn') : t('intercom.cameraOffAction')}
+          </button>
+        )}
         <button type="button" className="intercom-hangup" onClick={() => controller?.hangup()}>
           {t('intercom.hangup')}
         </button>

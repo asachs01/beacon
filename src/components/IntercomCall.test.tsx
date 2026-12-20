@@ -812,6 +812,7 @@ describe('Call screen', () => {
     expect(document.querySelector('.intercom-card')).toBeNull();
     expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hang up' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Camera off' })).not.toBeInTheDocument();
 
     const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
     const callCss = css.match(/\.intercom-call\s*\{([^}]+)\}/s)?.[1] ?? '';
@@ -874,6 +875,9 @@ describe('Call screen', () => {
     expect(localVideo).not.toBeNull();
     expect(localVideo?.srcObject).toBe(local);
     expect(screen.getByRole('status')).toHaveTextContent('Camera is live');
+    expect(screen.getByRole('button', { name: 'Camera off' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hang up' })).toBeInTheDocument();
 
     const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
     const remoteCss = css.match(/\.intercom-remote\s*\{([^}]+)\}/s)?.[1] ?? '';
@@ -883,5 +887,51 @@ describe('Call screen', () => {
     const pip = css.match(/\.intercom-local\s*\{([^}]+)\}/s)?.[1] ?? '';
     expect(pip).toMatch(/position:\s*absolute/);
     expect(pip).toMatch(/border-radius:\s*16px/);
+  });
+
+  it('requests video on Answer when the camera default is on', async () => {
+    const user = userEvent.setup();
+    const getUserMedia = vi.fn(async () => fakeStream([fakeTrack('audio'), fakeTrack('video')]));
+    render(<IntercomCall services={services({
+      accept: () => true,
+      getUserMedia,
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: true, kid: false },
+        });
+        onMessage({
+          type: 'invite',
+          callId: 'call-answer1',
+          fromDeviceId: B,
+          fromLabel: 'Den',
+          dropIn: false,
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Answer' }));
+    await vi.waitFor(() => {
+      expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: { facingMode: 'user' } });
+    });
+  });
+
+  it('toggles the in-call camera button and hides the local PiP', async () => {
+    const user = userEvent.setup();
+    const remote = fakeStream([fakeTrack('audio'), fakeTrack('video')]);
+    const local = fakeStream([fakeTrack('audio'), fakeTrack('video')]);
+    await answerIntoCall({ cameraEnabled: true, remote, local });
+    expect(document.querySelector('video.intercom-local')).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Camera off' }));
+    expect(local.getVideoTracks()[0]?.enabled).toBe(false);
+    expect(document.querySelector('video.intercom-local')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Camera on' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Camera on' }));
+    expect(local.getVideoTracks()[0]?.enabled).toBe(true);
+    expect(document.querySelector('video.intercom-local')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Camera off' })).toBeInTheDocument();
   });
 });
