@@ -187,6 +187,7 @@ description: >
       'name',
       'assigned_to',
       'frequency',
+      'days',
       'value',
       'icon',
     ]);

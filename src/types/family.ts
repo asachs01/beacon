@@ -76,6 +76,11 @@ export interface Chore {
   name: string;
   assigned_to: string[]; // member IDs
   frequency: 'daily' | 'weekly' | 'once';
+  /**
+   * Weekdays the chore runs on, 0 Sunday–6 Saturday. Missing or empty means
+   * every day. On other days it is off the chart and does not break a streak.
+   */
+  daysOfWeek?: number[];
   value_cents: number;
   icon?: string; // emoji
   /** Kid Display photo: a server id or a data URL. */
