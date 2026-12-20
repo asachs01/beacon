@@ -20,6 +20,10 @@
  *   MCP_API_KEY       — required for HTTP. At least 32 characters, or the
  *                       process refuses to listen. Compared in constant time.
  *   MCP_PORT          — HTTP port (default 3001)
+ *   MCP_MODE          — `classic` (default), `code`, or `both`. Controls which
+ *                       tools `/mcp` and stdio advertise. `/mcp/code` always
+ *                       exposes Code Mode (`search` + `execute`) only.
+ *                       `--code-mode` forces code mode for stdio.
  *   BEACON_PLUGIN_ROOT — directory that contains skills/ and commands/.
  *                       Default: claude-plugin/ next to this file.
  */
@@ -53,6 +57,14 @@ const {
   readSkillResource,
   resolvePluginRoot,
 } = require('./lib/plugin-catalog.cjs');
+const {
+  CODE_MODE_TOOLS,
+  resolveMcpMode,
+  toolsForMode,
+  handleCodeModeTool,
+  isCodeModeTool,
+  createBeaconSdk,
+} = require('./lib/mcp-code-mode.cjs');
 
 // ---------------------------------------------------------------------------
 // Config
@@ -1064,15 +1076,27 @@ function catalogError(err) {
   return err instanceof CatalogError || err?.name === 'CatalogError';
 }
 
-async function handleMessage(msg) {
+/**
+ * @param {object} msg JSON-RPC message
+ * @param {{ mode?: 'classic'|'code'|'both' }} [options]
+ *   `mode` selects which tools this connection advertises and accepts.
+ *   HTTP `/mcp/code` always passes `code`. Default follows MCP_MODE / --code-mode.
+ */
+async function handleMessage(msg, options = {}) {
   const { id, method, params } = msg;
+  const mode = options.mode || resolveMcpMode();
+  const availableTools = toolsForMode(mode, TOOLS);
+  const availableNames = new Set(availableTools.map((tool) => tool.name));
 
   switch (method) {
     case 'initialize':
       return makeResponse(id, {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {}, resources: {}, prompts: {} },
-        serverInfo: MCP_SERVER_INFO,
+        serverInfo: {
+          ...MCP_SERVER_INFO,
+          ...(mode === 'code' ? { title: 'beacon-code-mode' } : {}),
+        },
       });
 
     case 'notifications/initialized':
@@ -1080,7 +1104,7 @@ async function handleMessage(msg) {
       return null;
 
     case 'tools/list':
-      return makeResponse(id, { tools: TOOLS });
+      return makeResponse(id, { tools: availableTools });
 
     case 'resources/list':
       return makeResponse(id, { resources: listSkillResources(pluginRoot()) });
@@ -1112,8 +1136,23 @@ async function handleMessage(msg) {
       const toolName = params?.name;
       const toolArgs = params?.arguments || {};
 
+      if (!availableNames.has(toolName)) {
+        return makeResponse(id, {
+          content: [{ type: 'text', text: `Error: Unknown tool: ${toolName}` }],
+          isError: true,
+        });
+      }
+
       try {
-        const result = await handleTool(toolName, toolArgs);
+        let result;
+        if (isCodeModeTool(toolName)) {
+          result = await handleCodeModeTool(toolName, toolArgs, {
+            handleTool,
+            dataDir: DATA_DIR,
+          });
+        } else {
+          result = await handleTool(toolName, toolArgs);
+        }
         return makeResponse(id, {
           content: [
             {
@@ -1234,11 +1273,21 @@ function createMcpHttpServer(options = {}) {
 
     if (pathOnly === '/health' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status: 'ok', server: MCP_SERVER_INFO }));
+      res.end(JSON.stringify({
+        status: 'ok',
+        server: MCP_SERVER_INFO,
+        mcpMode: resolveMcpMode(),
+        endpoints: ['/mcp', '/mcp/code', '/health'],
+      }));
       return;
     }
 
-    if (pathOnly === '/mcp' || pathOnly === '/v1/mcp') {
+    const isClassicMcp = pathOnly === '/mcp' || pathOnly === '/v1/mcp';
+    const isCodeMcp = pathOnly === '/mcp/code' || pathOnly === '/v1/mcp/code';
+
+    if (isClassicMcp || isCodeMcp) {
+      const messageMode = isCodeMcp ? 'code' : resolveMcpMode();
+
       if (req.method === 'GET') {
         const sessionId = Math.random().toString(36).slice(2);
         res.writeHead(200, {
@@ -1246,8 +1295,9 @@ function createMcpHttpServer(options = {}) {
           'Cache-Control': 'no-cache',
           'Connection': 'keep-alive',
           'X-Session-Id': sessionId,
+          'X-MCP-Mode': messageMode,
         });
-        res.write(`data: ${JSON.stringify({ type: 'session', sessionId })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'session', sessionId, mode: messageMode })}\n\n`);
         sseClients.set(sessionId, res);
         req.on('close', () => sseClients.delete(sessionId));
         return;
@@ -1257,7 +1307,7 @@ function createMcpHttpServer(options = {}) {
         try {
           const body = await collectBody(req);
           const msg = JSON.parse(body);
-          const response = await handleMessage(msg);
+          const response = await handleMessage(msg, { mode: messageMode });
 
           if (response) {
             res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1287,6 +1337,11 @@ module.exports = {
   apiKeyMatches,
   MIN_MCP_API_KEY_LENGTH,
   MCP_CONFIG_EXIT,
+  TOOLS,
+  CODE_MODE_TOOLS,
+  resolveMcpMode,
+  toolsForMode,
+  createBeaconSdk,
 };
 
 // Tests require this file. Only the CLI process should listen on stdio or HTTP.
@@ -1296,9 +1351,11 @@ function startMcpServer() {
   // ---------------------------------------------------------------------------
   // Transport selection: --http or MCP_TRANSPORT=http → Streamable HTTP
   //                      otherwise → stdio (default, local process, no API key)
+  // Tool mode: MCP_MODE=classic|code|both, or --code-mode (forces code)
   // ---------------------------------------------------------------------------
 
   const USE_HTTP = process.argv.includes('--http') || process.env.MCP_TRANSPORT === 'http';
+  const MCP_MODE = resolveMcpMode();
 
   if (USE_HTTP) {
     const MCP_PORT = parseInt(process.env.MCP_PORT || '3001', 10);
@@ -1310,7 +1367,8 @@ function startMcpServer() {
 
     mcpHttpServer.listen(MCP_PORT, () => {
       log(`Beacon MCP server (HTTP) listening on port ${MCP_PORT}`);
-      log('Endpoints: POST /mcp, GET /mcp (SSE), GET /health');
+      log(`MCP mode for /mcp: ${MCP_MODE} (/mcp/code is always Code Mode)`);
+      log('Endpoints: POST /mcp, POST /mcp/code, GET /mcp (SSE), GET /health');
       log(`HA URL: ${HA_URL}`);
       log(`Token: ${SUPERVISOR_TOKEN ? 'configured' : 'NOT configured'}`);
       log('API key: required');
@@ -1342,7 +1400,7 @@ function startMcpServer() {
       }
 
       try {
-        const response = await handleMessage(msg);
+        const response = await handleMessage(msg, { mode: MCP_MODE });
         if (response) {
           send(response);
         }
@@ -1359,7 +1417,7 @@ function startMcpServer() {
       process.exit(0);
     });
 
-    log('Beacon MCP server (stdio) started');
+    log(`Beacon MCP server (stdio) started in ${MCP_MODE} mode`);
     log(`HA URL: ${HA_URL}`);
     log(`Token: ${SUPERVISOR_TOKEN ? 'configured' : 'NOT configured'}`);
   }
