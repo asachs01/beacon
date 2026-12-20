@@ -73,13 +73,17 @@ import { demoInitialView } from './demo/location';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
+import { SetupChecklist } from './components/SetupChecklist';
 import { useDevicePairing } from './hooks/useDevicePairing';
+import { useSetupChecklist } from './hooks/useSetupChecklist';
 import { isRemoteUiPreferenceOff, setRemoteUiPreference, useRemoteUiGate } from './hooks/useRemoteUiGate';
 import { REMOTE_UI_ENABLED, remoteUiSchemeAllowed } from './native/remote-ui';
 import { RemoteUiConnecting, RemoteUiFallback } from './components/RemoteUiFallback';
 import { clearAddonConnection, getAddonBaseUrl, saveAddonConnection } from './api/addon-connection';
 import { clearDeviceSession } from './api/device-session';
 import { removeSecureItem, StorageKeys } from './api/secure-storage';
+import { familyPinConfigured } from './display/hidden-gesture';
+import type { SettingsSection } from './components/SettingsView';
 
 function bootLocale(): string {
   try {
@@ -236,6 +240,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     removeMember,
   } = useFamily();
 
+  const [settingsFocusSection, setSettingsFocusSection] = useState<SettingsSection | null>(null);
+
   const {
     calendars: haCalendars,
     events: haEvents,
@@ -381,6 +387,21 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const [activeView, setActiveView] = useState<SidebarView>(() =>
     demoInitialView((settings.defaultView as SidebarView) || 'dashboard')
   );
+
+  const setupChecklist = useSetupChecklist({
+    loaded: familyLoaded && settingsLoaded,
+    memberCount: members.length,
+    haCalendarCount: haCalendars.length,
+    weatherEntity: settings.weatherEntity,
+    hasFamilyPin: familyPinConfigured(members),
+    demoMode,
+    guestActive: guest.active,
+  });
+
+  const openSettingsSection = useCallback((section: SettingsSection) => {
+    setSettingsFocusSection(section);
+    setActiveView('settings');
+  }, []);
 
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
@@ -927,6 +948,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       remoteUi={remoteUi}
       calendars={calendars}
       onEnterFocusMode={handleEnterFocusMode}
+      focusSection={settingsFocusSection}
     />
   );
 
@@ -1012,6 +1034,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         />
       )}
       {guest.active && <GuestBadge />}
+      {setupChecklist.show && !focusMemberId && activeView !== 'settings' && (
+        <SetupChecklist
+          progress={setupChecklist.progress}
+          onOpenSection={openSettingsSection}
+          onSkip={setupChecklist.dismiss}
+        />
+      )}
       {showNav && (
         <Sidebar
           activeView={activeView}

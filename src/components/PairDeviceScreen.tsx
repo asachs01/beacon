@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { PAIRING_DOCS_URL } from '../about-links';
 import { getAddonBaseUrl } from '../api/addon-connection';
 import { getIngressBasePath } from '../utils/ha-env';
 import { saveDeviceSession } from '../api/device-session';
@@ -60,6 +61,25 @@ export function PairDeviceScreen({ onPaired, onSwitchMode }: PairDeviceScreenPro
       <form className="pair-device-card" onSubmit={submit}>
         <h1 className="pair-device-title">{t('pairing.title')}</h1>
         <p className="pair-device-subtitle">{t('pairing.subtitle')}</p>
+        <div className="pair-device-help">
+          <p className="pair-device-help-title">{t('pairing.helpTitle')}</p>
+          <ul className="pair-device-help-list">
+            <li>{t('pairing.helpAddon')}</li>
+            <li>
+              <span>{t('pairing.helpDockerLabel')}</span>{' '}
+              <code className="pair-device-help-code">{t('pairing.helpDockerCommand')}</code>
+            </li>
+            <li>{t('pairing.helpPaired')}</li>
+          </ul>
+          <a
+            className="pair-device-help-docs"
+            href={PAIRING_DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t('pairing.helpDocs')}
+          </a>
+        </div>
         <label className="pair-device-field">
           <span>{t('pairing.secretLabel')}</span>
           <input

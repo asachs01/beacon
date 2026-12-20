@@ -24,6 +24,12 @@ describe('Pair this device screen', () => {
     render(<PairDeviceScreen onPaired={onPaired} />);
     expect(screen.getByRole('heading', { name: 'Pair this device' })).toBeInTheDocument();
     expect(screen.getByText(/family PIN or the 6-digit pairing code/i)).toBeInTheDocument();
+    expect(screen.getByText(/Where to find the pairing code/i)).toBeInTheDocument();
+    expect(screen.getByText(/Settings → Add-ons → Beacon → Log/i)).toBeInTheDocument();
+    expect(screen.getByText('docker logs beacon')).toBeInTheDocument();
+    expect(screen.getByText(/Settings → Devices/i)).toBeInTheDocument();
+    const docs = screen.getByRole('link', { name: 'Pairing help' });
+    expect(docs).toHaveAttribute('href', 'https://beaconfamily.app/docs/getting-started/pairing/');
 
     await userEvent.type(screen.getByLabelText('Family PIN or pairing code'), '1234');
     await userEvent.type(screen.getByLabelText('Name for this device'), 'Kitchen tablet');
