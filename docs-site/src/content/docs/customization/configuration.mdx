@@ -98,7 +98,7 @@ The mobile app and a browser use `https://<hostname>:3443`. Set `BEACON_SSL=fals
 
 ## Mealie
 
-Optional. Beacon reads a Mealie meal plan into the meal planner when both values are set. The token stays on the Beacon server. It is not written into `runtime-config.js`, not returned to the browser, and not logged. Settings → Integrations shows only whether Mealie is connected. See [Meals](/docs/features/meals/#mealie) for how to create the token and how to hide Home Assistant's Mealie calendar entities.
+Optional. Beacon reads a Mealie meal plan into the meal planner when both values are set. The token stays on the Beacon server. It is not written into `runtime-config.js`, not returned to the browser, and not logged. Settings → Integrations shows whether Mealie is connected, and **Skip duplicate meals** hides a Mealie row that already matches a Beacon meal on that day and slot. The toggle is off until you turn it on. See [Meals](/docs/features/meals/#mealie) for how to create the token and how to hide Home Assistant's Mealie calendar entities.
 
 | Add-on option | Environment variable | Schema |
 |---------------|----------------------|--------|

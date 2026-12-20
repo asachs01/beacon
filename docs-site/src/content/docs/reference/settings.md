@@ -59,6 +59,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `grocyExpiringEnabled` | Expiring products | `boolean` | false | Show products nearing their best-before date. Hidden if the Grocy sensor is missing. |
 | `grocyMissingEnabled` | Low stock | `boolean` | false | Show products below their minimum stock. Hidden if the Grocy sensor is missing. |
 | `anylistEnabled` | AnyList Integration | `boolean` | false | Shared shopping lists |
+| `mealieSkipDuplicates` | Skip duplicate meals | `boolean` | false | Hide a Mealie meal when Beacon already has the same title on that day and meal slot. Matching ignores capital letters and extra spaces. Off keeps both meals. |
 | `defaultGroceryList` | Default Grocery List | `string` | (empty) | List shown when opening grocery view |
 | `groceryListIds` | Grocery Lists | `string[]` | [] | Select which HA todo entities are grocery/shopping lists |
 | `shoppingEntity` | Shopping Card Entity | `string` | (empty) | HA todo list for sidebar shopping card |
