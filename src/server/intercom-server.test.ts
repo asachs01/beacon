@@ -216,12 +216,22 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
       deviceId: kitchen.device.id,
       label: 'Kitchen',
       stunUrls: ['stun:stun.example:19302'],
-      screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+      screen: { allowPopIn: false, cameraEnabled: true, kid: false },
     });
     expect(JSON.stringify(hello)).not.toContain('turn:');
     expect(JSON.stringify(hello)).not.toContain('credential');
     await until(() => denWs.messages.find((message) => message.type === 'hello'), 'den hello');
     await until(() => hallWs.messages.find((message) => message.type === 'hello'), 'hall hello');
+
+    const closeKitchenCamera = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kitchen.token}`,
+      },
+      body: JSON.stringify({ cameraEnabled: false }),
+    });
+    expect(closeKitchenCamera.status).toBe(200);
 
     kitchenWs.ws.send(JSON.stringify({
       type: 'invite',

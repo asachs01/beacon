@@ -2,6 +2,7 @@ package com.sachshaus.beacon;
 
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.util.Log;
 import android.webkit.PermissionRequest;
@@ -41,6 +42,16 @@ public class BeaconMediaWebChromeClient extends BridgeWebChromeClient {
             new ActivityResultContracts.RequestMultiplePermissions(),
             this::onRuntimePermissionsResult
         );
+    }
+
+    /**
+     * Android 9 WebView paints a giant default play-button poster on a
+     * {@code <video>} until the first frame. A 1×1 transparent bitmap keeps
+     * audio-only and connecting calls from flashing that graphic.
+     */
+    @Override
+    public Bitmap getDefaultVideoPoster() {
+        return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
     }
 
     @Override
