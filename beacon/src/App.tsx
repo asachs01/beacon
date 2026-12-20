@@ -70,6 +70,7 @@ import { attachDirectHaClient } from './api/home-sensor-stream';
 import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
 import { demoInitialView } from './demo/location';
+import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
@@ -94,6 +95,7 @@ function bootLocale(): string {
 
 /** Drop the stored connection and return to the onboarding choice. */
 async function switchConnectionMode(): Promise<void> {
+  exitDemoMode();
   await clearAddonConnection();
   await clearDeviceSession();
   await Promise.all([
@@ -102,6 +104,23 @@ async function switchConnectionMode(): Promise<void> {
     removeSecureItem(StorageKeys.HA_TOKEN),
     removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
   ]);
+  window.location.reload();
+}
+
+/**
+ * App Review / try-before-pairing path: clear any server connection, seed
+ * fictional family data, and reload into the dashboard without a server.
+ */
+async function startDemoMode(): Promise<void> {
+  await clearAddonConnection();
+  await clearDeviceSession();
+  await Promise.all([
+    removeSecureItem(StorageKeys.ONBOARDED),
+    removeSecureItem(StorageKeys.HA_URL),
+    removeSecureItem(StorageKeys.HA_TOKEN),
+    removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
+  ]);
+  enterDemoMode();
   window.location.reload();
 }
 
@@ -120,7 +139,7 @@ function BootScreen() {
  * falls through to ready — and before the dashboard reads them.
  */
 export function App() {
-  const demoMode = import.meta.env.VITE_DEMO === 'true';
+  const demoMode = isDemoMode();
   const pairing = useDevicePairing(!demoMode);
 
   if (!demoMode && pairing.status === 'checking') {
@@ -133,6 +152,7 @@ export function App() {
         <PairDeviceScreen
           onPaired={pairing.markReady}
           onSwitchMode={getAddonBaseUrl() ? switchConnectionMode : undefined}
+          onTryDemo={() => { void startDemoMode(); }}
         />
       </I18nContext.Provider>
     );
@@ -258,7 +278,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     defaultColor: localCal.calendar.color,
   });
 
-  const demoMode = import.meta.env.VITE_DEMO === 'true';
+  const demoMode = isDemoMode();
 
   // Merge HA + local calendars and events. The screenshot build substitutes
   // the fictional Rivera calendars so each family column has its own color.
@@ -895,6 +915,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         onComplete={handleOnboardingComplete}
         onOAuthStart={handleOAuthStart}
         onAddonConnect={handleAddonConnect}
+        onTryDemo={() => { void startDemoMode(); }}
       />
     );
   }
@@ -927,8 +948,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       haStatus={haStatus}
       haUrl={getConfig().ha_url}
       addonUrl={getAddonBaseUrl() ?? ''}
-      onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
+      onDisconnectAddon={getAddonBaseUrl() || demoMode ? switchConnectionMode : undefined}
       remoteUi={remoteUi}
+      demoMode={demoMode}
       calendars={calendars}
       onEnterFocusMode={handleEnterFocusMode}
     />

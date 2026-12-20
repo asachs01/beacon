@@ -2,6 +2,7 @@ import { Photo } from '../types/photos';
 import { getConfig } from '../config';
 import { callBeaconAction, hasToken } from './ha-rest';
 import { DEMO_PHOTOS } from '../demo/fixtures';
+import { isDemoMode } from '../demo/mode';
 import { getIngressBasePath, isAddOn } from '../utils/ha-env';
 
 /**
@@ -172,7 +173,7 @@ export async function getPhotos(
   sources: Array<'local' | 'google_photos' | 'ha_media'> = ['ha_media', 'local', 'google_photos'],
   photoDirectory?: string,
 ): Promise<Photo[]> {
-  if (import.meta.env.VITE_DEMO === 'true') return DEMO_PHOTOS;
+  if (isDemoMode()) return DEMO_PHOTOS;
 
   const fetchers: Promise<Photo[]>[] = [];
 

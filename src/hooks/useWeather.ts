@@ -4,11 +4,12 @@ import { WeatherData } from '../types';
 import { getConfig } from '../config';
 import { haFetch, hasToken } from '../api/ha-rest';
 import { DEMO_WEATHER } from '../demo/fixtures';
+import { isDemoMode } from '../demo/mode';
 
 const REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutes
 
 export function useWeather(getClient: () => HomeAssistantClient | null) {
-  const demo = import.meta.env.VITE_DEMO === 'true';
+  const demo = isDemoMode();
   const [weather, setWeather] = useState<WeatherData | null>(demo ? DEMO_WEATHER : null);
   const [error, setError] = useState<string | null>(null);
 

@@ -95,6 +95,8 @@ interface SettingsViewProps {
   /** Set when this device is paired to a Beacon add-on. Empty otherwise. */
   addonUrl?: string;
   onDisconnectAddon?: () => void;
+  /** Runtime Try Demo / screenshot demo — About shows Exit demo. */
+  demoMode?: boolean;
   /** Native shell paired to Beacon. Omitted in the browser and in direct Home Assistant mode. */
   remoteUi?: {
     enabled: boolean;
@@ -320,6 +322,7 @@ export function SettingsView({
   haUrl,
   addonUrl = '',
   onDisconnectAddon,
+  demoMode = false,
   remoteUi,
   calendars,
   onEnterFocusMode,
@@ -2590,16 +2593,19 @@ export function SettingsView({
             />
           </div>
         )}
-        {addonUrl && onDisconnectAddon && (
+        {((addonUrl && onDisconnectAddon) || (demoMode && onDisconnectAddon)) && (
           <div style={{ padding: '4px 20px 16px' }}>
             <button
               type="button"
               className="settings-btn settings-btn--danger"
               onClick={() => {
-                if (window.confirm(t('settings.about.disconnectConfirm'))) onDisconnectAddon();
+                const confirmKey = demoMode
+                  ? 'settings.about.exitDemoConfirm'
+                  : 'settings.about.disconnectConfirm';
+                if (window.confirm(t(confirmKey))) onDisconnectAddon();
               }}
             >
-              {t('settings.about.disconnect')}
+              {t(demoMode ? 'settings.about.exitDemo' : 'settings.about.disconnect')}
             </button>
           </div>
         )}

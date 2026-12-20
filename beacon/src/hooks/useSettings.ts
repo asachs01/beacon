@@ -15,6 +15,7 @@ import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensor
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
+import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -404,7 +405,7 @@ function initialSettings(): BeaconSettings {
   const defaults = buildDefaults();
   // The screenshot build writes fixtures before React starts. Read them on
   // the first paint so views don't flash the empty defaults.
-  if (import.meta.env.VITE_DEMO !== 'true') return withUnstoredDefaults(defaults, null);
+  if (!isDemoMode()) return withUnstoredDefaults(defaults, null);
   const stored = loadDataSync<Partial<BeaconSettings>>(STORAGE_KEY, {});
   return withUnstoredDefaults(withNormalizedFonts({ ...defaults, ...stored }), stored);
 }
