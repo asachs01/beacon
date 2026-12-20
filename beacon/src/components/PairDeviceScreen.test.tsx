@@ -67,4 +67,12 @@ describe('Pair this device screen', () => {
       expect.objectContaining({ method: 'POST' }),
     );
   });
+
+  it('offers Try Demo when a reviewer has no server to pair with', async () => {
+    const onTryDemo = vi.fn();
+    render(<PairDeviceScreen onPaired={() => {}} onTryDemo={onTryDemo} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Try Demo' }));
+    expect(onTryDemo).toHaveBeenCalledOnce();
+  });
 });
+

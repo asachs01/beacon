@@ -7,6 +7,7 @@ import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-t
 import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
 import type { Chore } from '../types/family';
 import type { FamilyMember } from '../types/family';
+import { isDemoMode } from '../demo/mode';
 
 function memberPrivilegeKey(members: FamilyMember[]): string {
   return members
@@ -59,7 +60,7 @@ export function useChorePrivileges(members: FamilyMember[], chores: Chore[], rea
 
   useEffect(() => {
     if (!ready) return;
-    if (import.meta.env.VITE_DEMO === 'true') return;
+    if (isDemoMode()) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -86,7 +87,7 @@ export function useChorePrivileges(members: FamilyMember[], chores: Chore[], rea
 
   useEffect(() => {
     if (!ready) return;
-    if (import.meta.env.VITE_DEMO === 'true') return;
+    if (isDemoMode()) return;
     let day = choreDayKey(undefined, null, resetTime);
     const timer = setInterval(() => {
       const next = choreDayKey(undefined, null, resetTime);
