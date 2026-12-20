@@ -952,6 +952,7 @@ export const ja: Record<TranslationKey, string> = {
   'intercom.close': '閉じる',
   'intercom.cancel': 'キャンセル',
   'intercom.cameraOff': 'カメラはオフです。この通話は音声のみです。',
+  'intercom.audioOnly': '音声のみ',
   'intercom.mediaFailed': 'カメラまたはマイクを開けませんでした。',
   'intercom.unavailable': 'このディスプレイは接続されていないか、相手の画面がオフラインです。',
   'intercom.busy': '相手の画面はすでに通話中です。',

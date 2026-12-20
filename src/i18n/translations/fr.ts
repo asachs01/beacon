@@ -952,6 +952,7 @@ export const fr: Record<TranslationKey, string> = {
   'intercom.close': 'Fermer',
   'intercom.cancel': 'Annuler',
   'intercom.cameraOff': 'La caméra est désactivée. Cet appel est audio seulement.',
+  'intercom.audioOnly': 'Audio seulement',
   'intercom.mediaFailed': 'Impossible d’ouvrir la caméra ou le micro.',
   'intercom.unavailable': 'Cet écran n’est pas connecté, ou l’autre écran est hors ligne.',
   'intercom.busy': 'Cet écran est déjà en appel.',

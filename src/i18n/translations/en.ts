@@ -1072,6 +1072,7 @@ export const en = {
   'intercom.close': 'Close',
   'intercom.cancel': 'Cancel',
   'intercom.cameraOff': 'Camera is off. This call is audio only.',
+  'intercom.audioOnly': 'Audio only',
   'intercom.mediaFailed': 'The camera or microphone could not be opened.',
   'intercom.unavailable': 'This display is not connected, or that screen is offline.',
   'intercom.busy': 'That screen is already on a call.',

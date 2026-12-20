@@ -33,9 +33,11 @@ Both screens need to be paired with the Beacon add-on. The **Call** button shows
 2. Under **Call a screen**, choose the screen you want. Choose **Cancel** to go back.
 3. The other screen rings and shows who's calling, with **Answer** and **Decline**. While it rings, your screen shows **Hang up** in case you want to stop.
 
-On both screens, the camera and microphone stay off until someone taps **Answer**. If the other side taps **Decline**, they never turn on. During the call, use **Mute** (or **Unmute**) and **Hang up**. Either side can hang up at any time.
+On both screens, the camera and microphone stay off until someone taps **Answer**. If the other side taps **Decline**, they never turn on.
 
-If a screen's **Camera** setting is off, its calls are audio only, and the call shows **Camera is off. This call is audio only.** That screen can still answer: it sends audio only and can still show the other screen's video. A closed physical camera slider always wins over the setting.
+While a call is connecting or in progress, the call fills the whole screen. The other room's video covers the display. If this screen's camera is live, a small picture-in-picture preview sits in a corner above the controls. The room name stays at the top, and **Mute** (or **Unmute**) and **Hang up** sit in large buttons at the bottom. Either side can hang up at any time.
+
+If a screen's **Camera** setting is off, its calls are audio only, and the call shows **Camera is off. This call is audio only.** If the other screen is not sending video, the call shows a full-screen audio-only stage with **Audio only** instead of an empty video box. That screen can still answer: it sends audio only and can still show the other screen's video. A closed physical camera slider always wins over the setting.
 
 If a call cannot continue, the screen says why: this display is not connected or the other screen is offline, that screen is already on a call, the camera is off, nobody answered, the call was declined, or the connection dropped. A plain `http://` page in a browser has no camera or microphone. Use the Beacon app, HTTPS, or the Home Assistant ingress page. On ingress, call signaling uses the ingress path in front of `/beacon-ws/intercom`.
 

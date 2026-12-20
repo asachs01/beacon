@@ -952,6 +952,7 @@ export const nl: Record<TranslationKey, string> = {
   'intercom.close': 'Sluiten',
   'intercom.cancel': 'Annuleren',
   'intercom.cameraOff': 'De camera staat uit. Dit gesprek is alleen geluid.',
+  'intercom.audioOnly': 'Alleen geluid',
   'intercom.mediaFailed': 'De camera of microfoon kon niet worden geopend.',
   'intercom.unavailable': 'Dit scherm is niet verbonden, of het andere scherm is offline.',
   'intercom.busy': 'Dat scherm is al in gesprek.',

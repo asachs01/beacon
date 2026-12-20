@@ -952,6 +952,7 @@ export const ko: Record<TranslationKey, string> = {
   'intercom.close': '닫기',
   'intercom.cancel': '취소',
   'intercom.cameraOff': '카메라가 꺼져 있습니다. 이 통화는 음성만 사용합니다.',
+  'intercom.audioOnly': '음성만',
   'intercom.mediaFailed': '카메라나 마이크를 열 수 없습니다.',
   'intercom.unavailable': '이 디스플레이가 연결되지 않았거나 상대 화면이 오프라인입니다.',
   'intercom.busy': '그 화면은 이미 통화 중입니다.',
