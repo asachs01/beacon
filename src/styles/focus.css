@@ -1518,3 +1518,298 @@ html[data-theme="light"] .focus-view--winddown .focus-buddy .buddy-body {
     padding: 10px 12px;
   }
 }
+
+/* ============================================================
+   Compact landscape: 8-inch wall tablets (Portal Mini ~800×531
+   to 1024×600). Height-gated so 1280×800+ wall displays keep
+   the large Kid Display proportions.
+   ============================================================ */
+@media (orientation: landscape) and (max-height: 700px) {
+  .focus-sky .focus-header {
+    padding: 4px 12px;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .focus-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 1.35rem;
+    border-width: 2px;
+  }
+
+  .focus-greeting {
+    font-size: 0.8rem;
+    line-height: 1.15;
+  }
+
+  .focus-name {
+    font-size: 1.2rem;
+    line-height: 1.1;
+  }
+
+  .focus-time {
+    font-size: 1.25rem;
+  }
+
+  .focus-date {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+
+  .focus-mine,
+  .focus-sky .focus-mine {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+    flex: 0 0 44px;
+  }
+
+  .focus-mine-glyph {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .focus-mine-glyph svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .focus-member .focus-buddy {
+    display: none;
+  }
+
+  .focus-sky-mark {
+    width: 72px;
+    height: 56px;
+    flex: 0 0 72px;
+    margin-right: 4px;
+  }
+
+  .focus-sky .kid-lighthouse--header,
+  .focus-sky .kid-lighthouse--winddown {
+    left: 140px;
+    right: 120px;
+    width: auto;
+    height: 64px;
+    top: 0;
+  }
+
+  .focus-view .focus-body {
+    /* Clear the horizontal voice cluster + Call chip on short screens. */
+    padding: 4px 12px calc(12px + var(--voice-assist-cluster-height, 48px) + 12px);
+    gap: 6px;
+  }
+
+  .focus-view .focus-primary,
+  .focus-view .focus-board {
+    gap: 6px;
+  }
+
+  .focus-view .focus-weather {
+    padding: 4px 10px;
+    margin: 0;
+    font-size: 0.95rem;
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  .focus-view .focus-weather-art {
+    font-size: 1.35rem;
+  }
+
+  .focus-view .focus-path {
+    min-height: 24px;
+    margin: 0;
+    gap: 8px;
+  }
+
+  .focus-view .focus-light {
+    width: 22px;
+    height: 22px;
+  }
+
+  .focus-view .focus-kicker {
+    margin: 0 0 2px;
+    font-size: 0.9rem;
+  }
+
+  .focus-now-row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(120px, 0.55fr);
+    gap: 10px;
+  }
+
+  .focus-view .focus-task--now {
+    min-height: 0;
+    max-height: none;
+    padding: 6px 12px 8px;
+    gap: 2px;
+    box-shadow: 0 0 0 2px var(--color-brand), 0 0 16px var(--color-brand);
+  }
+
+  .focus-view .focus-task--now .focus-pill-icon {
+    font-size: 3.75rem;
+  }
+
+  .focus-view .focus-task--now .focus-task-photo {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+  }
+
+  .focus-view .focus-task--now .focus-pill-label {
+    font-size: 1.35rem;
+  }
+
+  .focus-view .focus-next-preview {
+    min-height: 0;
+    padding: 6px 8px;
+    border-radius: 16px;
+    font-size: 1.05rem;
+    gap: 4px;
+  }
+
+  .focus-view .focus-next-preview .focus-pill-icon {
+    font-size: 2.75rem;
+  }
+
+  .focus-view .focus-task--card {
+    min-height: 112px;
+    padding: 8px;
+    gap: 4px;
+  }
+
+  .focus-view .focus-task--card .focus-pill-icon {
+    font-size: 3.5rem;
+  }
+
+  .focus-view .focus-task--card .focus-task-photo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .focus-view .focus-pill {
+    min-height: 72px;
+    padding: 10px 14px;
+    font-size: 1.15rem;
+    border-radius: 16px;
+  }
+
+  .focus-view .focus-pill-icon {
+    font-size: 2.75rem;
+  }
+
+  .focus-did-it {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    font-size: 0.95rem;
+    min-height: 44px;
+  }
+
+  .focus-speak {
+    width: 44px;
+    height: 44px;
+    top: 6px;
+    right: 6px;
+    font-size: 1.15rem;
+    border-width: 2px;
+  }
+
+  .focus-jar {
+    font-size: 1.15rem;
+  }
+
+  .focus-view .focus-later {
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 1.05rem;
+    border-radius: 16px;
+  }
+
+  .focus-done-tray {
+    /* Leave the bottom-left voice cluster clear of Done chips. */
+    padding-left: calc(var(--voice-assist-cluster-width, 104px) + 12px);
+    margin-top: 2px;
+  }
+
+  .focus-done-tray h2,
+  .focus-view .focus-done-tray h2 {
+    font-size: 0.85rem;
+    margin: 0 0 2px;
+  }
+
+  .focus-done-list {
+    gap: 8px;
+  }
+
+  .focus-done-chip {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+  }
+
+  .focus-all-done {
+    min-height: 240px;
+    gap: 2px;
+  }
+
+  .focus-all-done .kid-lighthouse--winddown {
+    height: 140px;
+  }
+
+  .focus-all-done-title {
+    font-size: 1.7rem;
+  }
+
+  .focus-all-done-soon {
+    font-size: 1.05rem;
+  }
+
+  .focus-oops {
+    min-height: 56px;
+    bottom: calc(8px + var(--voice-assist-cluster-height, 48px));
+  }
+
+  .focus-party-title {
+    font-size: 2rem;
+  }
+
+  .focus-party-stars {
+    font-size: 1.5rem;
+  }
+}
+
+/* Tighter still on the shortest Portal Mini CSS heights. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .focus-view .focus-weather {
+    display: none;
+  }
+
+  .focus-sky .kid-lighthouse--header,
+  .focus-sky .kid-lighthouse--winddown {
+    height: 52px;
+  }
+
+  .focus-sky-mark {
+    width: 56px;
+    height: 48px;
+    flex: 0 0 56px;
+  }
+
+  .focus-view .focus-task--now .focus-pill-icon {
+    font-size: 3rem;
+  }
+
+  .focus-view .focus-task--now .focus-pill-label {
+    font-size: 1.2rem;
+  }
+
+  .focus-now-row {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 0.4fr);
+    gap: 8px;
+  }
+}
