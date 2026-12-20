@@ -253,6 +253,38 @@ The production build outputs to the `dist/` directory. Serve it with any static 
 npx serve dist -l 3000 -s
 ```
 
+### Step 6: Run the Beacon server from source (optional)
+
+`npm run dev` is the Vite UI only. Pairing, stored family data, and the Home Assistant proxy need Beacon's Node server (`server.cjs`). The repo's `package.json` sets `"type": "module"`, so the server file is CommonJS (`server.cjs`). Docker and the Home Assistant add-on run the same file.
+
+```bash
+npm run build
+mkdir -p ./data
+# Optional: public runtime-config for the pairing screen (family name / theme only).
+# Or open the UI after pairing; GET /beacon-api/runtime-config loads the rest.
+node -e "const {renderRuntimeConfig}=require('./lib/runtime-config.cjs'); require('fs').writeFileSync('dist/runtime-config.js', renderRuntimeConfig(process.env));"
+
+BEACON_PORT=3000 \
+BEACON_DATA=./data \
+BEACON_DIST=./dist \
+HA_URL=http://YOUR_HA_IP:8123 \
+HA_TOKEN=YOUR_HA_LONG_LIVED_TOKEN \
+FAMILY_NAME="My Family" \
+npm start
+```
+
+Or: `node server.cjs` / `node server.js` (the `.js` file is a thin launcher that loads `server.cjs`).
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `BEACON_PORT` | `3000` | HTTP listen port |
+| `BEACON_DATA` | `/data` | JSON data directory (use a local folder in a checkout) |
+| `BEACON_DIST` | `/app/dist` | Built SPA directory from `npm run build` |
+| `HA_URL` | _(empty)_ | Home Assistant base URL in standalone mode |
+| `HA_TOKEN` | _(empty)_ | Long-lived access token (server-side only) |
+
+The server also needs `lib/`, `src/api/local-day-key.cjs`, `src/api/chore-day.cjs`, and the `ws` package from `node_modules`. For a supported standalone install, prefer Docker; this path is for contributors debugging the real server.
+
 ---
 
 ## First-Time Setup

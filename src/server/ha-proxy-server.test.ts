@@ -93,12 +93,12 @@ describe('Home Assistant proxy allowlist on the server', () => {
     haPort = address.port;
 
     // The repo package.json marks .js files as ESM. The add-on image runs
-    // server.js with no package.json, so it stays CommonJS. Match that here.
+    // server.cjs with no package.json, so it stays CommonJS. Match that here.
     runDir = await mkdtemp(path.join(tmpdir(), 'beacon-server-'));
-    await cp(path.join(root, 'server.js'), path.join(runDir, 'server.js'));
+    await cp(path.join(root, 'server.cjs'), path.join(runDir, 'server.cjs'));
     await cp(path.join(root, 'lib'), path.join(runDir, 'lib'), { recursive: true });
 
-    child = spawn(process.execPath, ['server.js'], {
+    child = spawn(process.execPath, ['server.cjs'], {
       cwd: runDir,
       env: {
         ...process.env,

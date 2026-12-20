@@ -337,7 +337,7 @@ describe('server selection', () => {
   });
 });
 
-describe('server.js TLS startup', () => {
+describe('server.cjs TLS startup', () => {
   const children: ChildProcess[] = [];
   const dirs: string[] = [];
 
@@ -353,9 +353,9 @@ describe('server.js TLS startup', () => {
     dirs.push(dir);
     const dataDir = path.join(dir, 'data');
     await mkdir(dataDir, { recursive: true });
-    await cp(path.join(root, 'server.js'), path.join(dir, 'server.js'));
+    await cp(path.join(root, 'server.cjs'), path.join(dir, 'server.cjs'));
     await cp(path.join(root, 'lib'), path.join(dir, 'lib'), { recursive: true });
-    const child = spawn(process.execPath, ['server.js'], {
+    const child = spawn(process.execPath, ['server.cjs'], {
       cwd: dir,
       env: {
         ...process.env,
@@ -418,7 +418,7 @@ describe('server.js TLS startup', () => {
     });
     const httpPort = Number((await waitFor(logs, /Beacon server listening on port (\d+)/))[1]);
     const httpsPort = Number((await waitFor(logs, /Beacon HTTPS server listening on port (\d+)/))[1]);
-    // server.js prints this on the next console.log, so it can arrive after the listen line.
+    // server.cjs prints this on the next console.log, so it can arrive after the listen line.
     await waitFor(logs, /ingress keeps working/);
     expect(httpPort).not.toBe(httpsPort);
 
@@ -474,7 +474,7 @@ describe('run.sh ssl options', () => {
     await cp(path.join(root, 'lib', 'runtime-config.cjs'), path.join(dir, 'lib', 'runtime-config.cjs'));
     await cp(path.join(root, 'lib', 'tls-listen.cjs'), path.join(dir, 'lib', 'tls-listen.cjs'));
     const marker = path.join(dir, 'ssl-env.json');
-    await writeFile(path.join(dir, 'server.js'), `
+    await writeFile(path.join(dir, 'server.cjs'), `
       const fs = require('fs');
       fs.writeFileSync(process.env.BEACON_SSL_MARKER, JSON.stringify({
         ssl: process.env.BEACON_SSL || '',

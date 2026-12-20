@@ -2,7 +2,7 @@
  * Shared helpers for HA REST API calls.
  *
  * In add-on mode (proxy), API calls go through the ingress path to the
- * add-on's server.js, which forwards allowlisted /api/* requests to
+ * add-on's server.cjs, which forwards allowlisted /api/* requests to
  * http://supervisor/core with SUPERVISOR_TOKEN. No browser-side auth needed.
  *
  * In standalone mode, API calls go directly to the HA instance with a

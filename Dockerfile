@@ -29,7 +29,7 @@ WORKDIR /app
 COPY --from=builder /app/dist /app/dist
 COPY --from=builder /app/node_modules/ws /app/node_modules/ws
 COPY run.sh /etc/services.d/beacon/run
-COPY server.js /app/server.js
+COPY server.cjs /app/server.cjs
 COPY mcp-server.cjs /app/mcp-server.cjs
 # Plugin skills and slash commands. The MCP server reads this directory at
 # runtime. claude-plugin/ is the source of truth; do not copy the markdown

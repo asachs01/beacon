@@ -24,10 +24,10 @@ async function startBeacon(): Promise<Running> {
   await mkdir(dataDir, { recursive: true });
   await mkdir(join(dist, 'assets'), { recursive: true });
   await writeFile(join(dist, 'index.html'), '<!doctype html><title>Beacon</title>');
-  await cp(join(root, 'server.js'), join(dir, 'server.js'));
+  await cp(join(root, 'server.cjs'), join(dir, 'server.cjs'));
   await cp(join(root, 'lib'), join(dir, 'lib'), { recursive: true });
 
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.cjs'], {
     cwd: dir,
     env: {
       ...process.env,

@@ -729,6 +729,7 @@
   padding: 24px;
 }
 .focus-sheet h2 { margin: 0 0 12px; font-size: 2rem; }
+.focus-sheet-copy { margin: 0 0 8px; font-size: 1rem; line-height: 1.35; opacity: 0.85; }
 .focus-sheet-label { font-size: 1.25rem; font-weight: 700; margin: 16px 0 8px; }
 .focus-sheet-swatches, .focus-sheet-emojis { display: flex; flex-wrap: wrap; gap: 12px; }
 .focus-swatch, .focus-emoji-pick, .focus-sheet-close {

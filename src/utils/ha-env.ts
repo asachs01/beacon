@@ -3,9 +3,13 @@
 import { getAddonBaseUrl } from '../api/addon-connection';
 
 /**
- * Is this talking to a Beacon server?
- * True when the add-on injected runtime config, and when the native app
- * has stored an add-on base URL.
+ * Is this talking to a Beacon server (add-on, standalone Docker, or native
+ * shell pointed at Beacon)?
+ *
+ * True when runtime-config was injected, and when the native app has stored
+ * an add-on base URL. Standalone containers also write __BEACON_CONFIG__, so
+ * this is not "Home Assistant add-on only" and must not be treated as proof
+ * that Home Assistant is configured or reachable.
  */
 export function isAddOn(): boolean {
   return !!window.__BEACON_CONFIG__ || getAddonBaseUrl() !== null;

@@ -76,6 +76,7 @@ describe('route classification', () => {
     '/beacon-api/google-photos/refresh',
     '/beacon-api/google-photos/file/abc/one.jpg',
     '/beacon-api/home-sensors/entities',
+    '/beacon-api/ha-status',
     '/beacon-api/runtime-config',
     '/beacon-auth/devices',
     '/beacon-auth/devices/revoke',
@@ -85,12 +86,13 @@ describe('route classification', () => {
     '/v1/admin',
     '/beacon-export',
     '/.env',
+    '/server.cjs',
     '/server.js',
     '/health/live',
     '/beacon-auth/pair/extra',
     '/assets',
-    '/assets/../server.js',
-    '/assets/%2e%2e/server.js',
+    '/assets/../server.cjs',
+    '/assets/%2e%2e/server.cjs',
   ];
 
   it('protects Home Assistant, Beacon data, media, settings, and unknown routes', () => {

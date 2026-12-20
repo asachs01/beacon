@@ -132,7 +132,7 @@ describe('home sensor entity catalog', () => {
   });
 
   it('is wired to settings saves without a server-side PIN check', () => {
-    const server = readFileSync('server.js', 'utf8');
+    const server = readFileSync('server.cjs', 'utf8');
     expect(server).toContain('/beacon-api/home-sensors/entities');
     expect(server).toContain('homeSensorGate.applySettings');
     expect(server).toContain('allowedEntityIds: () => homeSensorGate.allowedEntityIds()');
