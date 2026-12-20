@@ -19,7 +19,8 @@
     "cap:run:ios": "npm run build && npx cap sync ios && npx cap run ios",
     "cap:run:android": "npm run build && npx cap sync android && npx cap run android",
     "docs:screenshots": "tsc --noEmit && vite build --mode demo && node scripts/capture-docs-screenshots.mjs",
-    "docs:settings": "node scripts/generate-settings-reference.mjs"
+    "docs:settings": "node scripts/generate-settings-reference.mjs",
+    "ui:audit": "node scripts/ui-audit.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.0",

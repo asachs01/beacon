@@ -3,6 +3,7 @@ dist
 .env
 .env.local
 *.log
+artifacts/
 
 # Local Netlify folder
 .netlify

@@ -169,6 +169,11 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
     expect(home.status).toBe(200);
     expect(await home.text()).toContain('Beacon');
 
+    // Kid Display deep links keep the SPA query string on "/".
+    const kidDisplay = await fetch(`${base}/?display=audit-kid`);
+    expect(kidDisplay.status).toBe(200);
+    expect(await kidDisplay.text()).toContain('Beacon');
+
     const session = await fetch(`${base}/beacon-auth/session`);
     expect(await session.json()).toEqual({ paired: false, ingress: false });
 
