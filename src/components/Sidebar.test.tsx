@@ -22,6 +22,15 @@ function mobileTabLabels(mobile: HTMLElement): string[] {
 }
 
 describe('Sidebar hidden tabs', () => {
+  it('shows visible labels on desktop icons (not hover-only titles)', () => {
+    const { desktop } = renderSidebar();
+    const labels = Array.from(desktop.querySelectorAll('.sidebar-icon-label')).map(
+      (el) => el.textContent ?? '',
+    );
+    expect(labels).toEqual(expect.arrayContaining(['Dashboard', 'Leaderboard', 'Settings']));
+    expect(within(desktop).getByRole('button', { name: 'Leaderboard' })).toHaveTextContent('Leaderboard');
+  });
+
   it('shows every tab when nothing is hidden', () => {
     const { desktop, mobile } = renderSidebar();
     expect(within(desktop).getByRole('button', { name: 'Music' })).toBeInTheDocument();

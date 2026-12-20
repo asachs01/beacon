@@ -45,6 +45,7 @@ import { useTranslation, type TranslationKey } from '../i18n';
 import { demoSettingsSection } from '../demo/location';
 import { ABOUT_LEGAL_LINKS } from '../about-links';
 import { DailyResetTimeField } from './DailyResetTimeField';
+import { FamilyNameField } from './FamilyNameField';
 import { PhotoSourceSettings } from './PhotoSourceSettings';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
 import { EntityPicker } from './cards/EntityPicker';
@@ -601,18 +602,10 @@ export function SettingsView({
       <p className="settings-section-desc">{t('settings.general.desc')}</p>
 
       <div className="settings-group">
-        <div className="settings-row">
-          <div>
-            <div className="settings-row-label">{t('settings.general.familyNameLabel')}</div>
-            <div className="settings-row-sublabel">{t('settings.general.familyNameSublabel')}</div>
-          </div>
-          <input
-            type="text"
-            className="settings-input"
-            value={settings.familyName}
-            onChange={(e) => onUpdateSettings({ familyName: e.target.value })}
-          />
-        </div>
+        <FamilyNameField
+          value={settings.familyName}
+          onChange={(familyName) => onUpdateSettings({ familyName })}
+        />
         <div className="settings-row">
           <div>
             <div className="settings-row-label">{t('settings.general.defaultViewLabel')}</div>

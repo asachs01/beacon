@@ -43,6 +43,12 @@ interface MagicImportModalProps {
   grocyEnabled: boolean;
   /** Off forces the local parser. Defaults to asking Home Assistant. */
   useHaAgent?: boolean;
+  /**
+   * False when Home Assistant is not configured (standalone without HA).
+   * Controls paste-hint copy so we do not mention a conversation agent that
+   * is not available.
+   */
+  haConfigured?: boolean;
   getClient: () => HomeAssistantClient | null;
   onCreateEvent: (calendarId: string, event: {
     summary: string;
@@ -171,6 +177,7 @@ export function MagicImportModal({
   locale,
   grocyEnabled,
   useHaAgent = true,
+  haConfigured = true,
   getClient,
   onCreateEvent,
   onClose,
@@ -575,7 +582,9 @@ export function MagicImportModal({
                 <p className="magic-import-hint">{t('import.fileSelected', { name: fileName })}</p>
               )}
               <label className="magic-import-label" htmlFor="magic-import-text">{t('import.pasteLabel')}</label>
-              <p className="magic-import-hint">{t('import.pasteHint')}</p>
+              <p className="magic-import-hint">
+                {t(useHaAgent && haConfigured ? 'import.pasteHint' : 'import.pasteHintLocal')}
+              </p>
               {!fileBlocked && prepared?.kind === 'image' && taskAgent && (
                 <p className="magic-import-hint">
                   {t(taskKey(taskAgent, false), { name: taskAgent.name, id: taskAgent.id })}

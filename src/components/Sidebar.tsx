@@ -100,6 +100,7 @@ export function Sidebar({
               aria-label={t(item.labelKey)}
             >
               {item.icon}
+              <span className="sidebar-icon-label">{t(item.labelKey)}</span>
             </button>
           ))}
         </div>
@@ -118,6 +119,7 @@ export function Sidebar({
             aria-label={t('nav.settings')}
           >
             <Settings size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />
+            <span className="sidebar-icon-label">{t('nav.settings')}</span>
           </button>
         </div>
         )}
