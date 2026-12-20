@@ -1,3 +1,16 @@
+# [1.73.0](https://github.com/asachs01/beacon/compare/v1.72.0...v1.73.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* polish dashboard and settings UX feedback ([#341](https://github.com/asachs01/beacon/issues/341)) ([#353](https://github.com/asachs01/beacon/issues/353)) ([0564710](https://github.com/asachs01/beacon/commit/0564710fb81aeb88947cd3e7779f3630e8ce4f64))
+
+
+### Features
+
+* guide pairing code location and offer first-run setup checklist ([#354](https://github.com/asachs01/beacon/issues/354)) ([6f083cf](https://github.com/asachs01/beacon/commit/6f083cf18f84ba403c1974a36f543a59890a9d8f)), closes [#339](https://github.com/asachs01/beacon/issues/339)
+* prepare iOS for TestFlight and App Review ([#356](https://github.com/asachs01/beacon/issues/356)) ([1200ea0](https://github.com/asachs01/beacon/commit/1200ea0f7e8ad9c095025a7fe2b3025e6f87dc98))
+
 # [1.72.0](https://github.com/asachs01/beacon/compare/v1.71.0...v1.72.0) (2026-12-20)
 
 
