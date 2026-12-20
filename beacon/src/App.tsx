@@ -814,6 +814,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     window.location.reload();
   }, []);
 
+  // Must stay above the loading/onboarding returns. Calling this hook only
+  // after those early exits changes the hook count between renders and
+  // React tears the tree down (minified error #310) once pairing finishes.
+  const handleRefreshChores = useCallback(() => {
+    void refreshChores();
+    setFocusChoresTick((tick) => tick + 1);
+  }, [refreshChores]);
+
   const handleOAuthStart = useCallback((haUrl: string) => {
     auth.startOAuth(haUrl);
   }, [auth]);
@@ -893,10 +901,6 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display mode: replace the entire shell (same pattern as onboarding)
   const showVoiceAssist = voiceAssistVisible(settings.voiceButton);
-  const handleRefreshChores = useCallback(() => {
-    void refreshChores();
-    setFocusChoresTick((tick) => tick + 1);
-  }, [refreshChores]);
   const voiceControl = showVoiceAssist ? (
     <VoiceAssist
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}

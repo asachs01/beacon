@@ -443,7 +443,12 @@ function handlePairingCodeRotate(req, res) {
 }
 
 async function serveStatic(req, res) {
-  let filePath = path.join(DIST, req.url === '/' ? '/index.html' : req.url.split('?')[0]);
+  // Query strings (for example /?display=<memberId>) must still serve the SPA.
+  // Comparing req.url to '/' alone 404s those deep links: path.join(DIST, '/')
+  // resolves to the dist directory, stat succeeds, and readFile then fails.
+  const rawPath = decodeURIComponent(String(req.url || '/').split('?')[0].split('#')[0] || '/');
+  const requestPath = rawPath === '/' ? '/index.html' : rawPath;
+  let filePath = path.join(DIST, requestPath);
 
   // Path traversal guard
   const resolved = path.resolve(filePath);
@@ -454,7 +459,10 @@ async function serveStatic(req, res) {
   }
 
   try {
-    await fsp.stat(filePath);
+    const st = await fsp.stat(filePath);
+    if (st.isDirectory()) {
+      filePath = path.join(DIST, 'index.html');
+    }
   } catch {
     filePath = path.join(DIST, 'index.html');
   }
