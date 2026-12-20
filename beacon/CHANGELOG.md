@@ -1,3 +1,10 @@
+# [1.70.0](https://github.com/asachs01/beacon/compare/v1.69.0...v1.70.0) (2026-12-20)
+
+
+### Features
+
+* full-screen FaceTime-style intercom calls ([#346](https://github.com/asachs01/beacon/issues/346)) ([dd575f1](https://github.com/asachs01/beacon/commit/dd575f1fb912757f2365812a500b5468c9d1e922)), closes [#344](https://github.com/asachs01/beacon/issues/344)
+
 # [1.69.0](https://github.com/asachs01/beacon/compare/v1.68.3...v1.69.0) (2026-12-19)
 
 
