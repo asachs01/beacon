@@ -490,6 +490,15 @@
   color: var(--color-green-full);
 }
 
+.chore-card-frequency {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
 .chore-card-actions {
   display: flex;
   gap: 2px;

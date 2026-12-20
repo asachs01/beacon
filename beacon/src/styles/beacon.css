@@ -128,7 +128,8 @@ a:focus:not(:focus-visible) {
 
 /* --- Sidebar width variable --- */
 :root {
-  --sidebar-width: 64px;
+  /* Wide enough for icon + short visible label (touch screens have no hover titles). */
+  --sidebar-width: 76px;
   --mobile-tab-bar-height: 72px;
 }
 
@@ -437,16 +438,35 @@ a:focus:not(:focus-visible) {
 }
 
 .sidebar-icon {
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
   transition: all var(--transition);
   position: relative;
   flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.sidebar-icon-label {
+  display: block;
+  max-width: 100%;
+  font-size: 0.55rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-icon:hover {
@@ -2316,7 +2336,8 @@ a:focus:not(:focus-visible) {
    The ingress iframe already gets the space after HA's sidebar,
    so Beacon's sidebar just needs to be slightly narrower. */
 .beacon--ingress {
-  --sidebar-width: 52px;
+  /* Slightly narrower than the desktop rail; labels stay visible via ellipsis. */
+  --sidebar-width: 64px;
 }
 
 .beacon--ingress.beacon--sidebar-left {
@@ -2710,10 +2731,12 @@ a:focus:not(:focus-visible) {
   }
 
   .sidebar-icon {
-    width: 44px;
-    height: 44px;
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .sidebar-icon-label {
+    font-size: 0.5rem;
   }
 }
 

@@ -268,6 +268,18 @@
   width: 300px;
 }
 
+.settings-family-name-control {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.settings-saved-indicator {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-green-full, #16a34a);
+  white-space: nowrap;
+}
+
 /* --- Slider --- */
 .settings-slider-wrapper {
   display: flex;

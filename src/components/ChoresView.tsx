@@ -8,6 +8,10 @@ import { useFamily } from '../hooks/useFamily';
 import { useSettings } from '../hooks/useSettings';
 import { useTranslation } from '../i18n';
 import { choreDaysToSave, formatChoreDays, weekdayName, weekdayOrder } from '../display/chore-days';
+import {
+  formatChoreFrequencyBadge,
+  shouldShowChoreFrequencyBadge,
+} from '../display/chore-frequency';
 import { guestCompletionBy } from '../display/guest-mode';
 import { KidTaskFields } from './focus/KidTaskFields';
 
@@ -33,6 +37,7 @@ interface UnassignedChoreCardProps {
   /** Guest check-off of this open chore, stored with no family member. */
   checkedOffByGuest?: boolean;
   currencySymbol?: string;
+  weekStartsOn?: number;
 }
 
 function UnassignedChoreCard({
@@ -45,8 +50,9 @@ function UnassignedChoreCard({
   allowClaim = true,
   checkedOffByGuest = false,
   currencySymbol = '$',
+  weekStartsOn = 0,
 }: UnassignedChoreCardProps) {
-  const { t } = useTranslation();
+  const { t, dateLocale } = useTranslation();
   const [showMemberPicker, setShowMemberPicker] = useState(false);
   const [pickerAction, setPickerAction] = useState<'claim' | 'complete'>('claim');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -71,6 +77,7 @@ function UnassignedChoreCard({
   };
 
   const value = formatChoreValue(chore.value_cents, currencySymbol);
+  const showFrequency = shouldShowChoreFrequencyBadge(chore);
 
   return (
     <div className="unassigned-chore-card">
@@ -79,6 +86,11 @@ function UnassignedChoreCard({
           {chore.icon && <span className="chore-card-icon">{chore.icon}</span>}
           <span className="chore-card-title">{chore.name}</span>
         </span>
+        {showFrequency && (
+          <span className="chore-card-frequency">
+            {formatChoreFrequencyBadge(chore, t, dateLocale, weekStartsOn)}
+          </span>
+        )}
         {value && <span className="chore-card-value">{value}</span>}
         {checkedOffByGuest && (
           <span className="guest-checked-label">{t('chores.checkedOffByGuest')}</span>
@@ -338,6 +350,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                     allowClaim={!guestActive}
                     checkedOffByGuest={isChoreCheckedByGuest(chore.id, UNCREDITED_MEMBER_ID)}
                     currencySymbol={settings.currencySymbol}
+                    weekStartsOn={weekStartsOn}
                   />
                 ))}
               </div>
@@ -397,6 +410,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                         onDelete={guestActive ? undefined : () => handleDeleteChore(chore.id)}
                         checkedOffByGuest={isChoreCheckedByGuest(chore.id, member.id)}
                         currencySymbol={settings.currencySymbol}
+                        weekStartsOn={weekStartsOn}
                       />
                     ))}
                   </div>

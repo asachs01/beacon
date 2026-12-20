@@ -1310,6 +1310,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           locale={settings.locale}
           grocyEnabled={settings.grocyEnabled}
           useHaAgent={settings.magicImportUseHaAgent}
+          haConfigured={haStatus !== 'not_configured'}
           aiTaskEntityId={settings.magicImportAiTaskEntity}
           getClient={client}
           onCreateEvent={createEvent}

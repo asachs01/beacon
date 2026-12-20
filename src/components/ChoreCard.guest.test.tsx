@@ -58,4 +58,51 @@ describe('Checked off by Guest', () => {
     );
     expect(screen.queryByText('Checked off by Guest')).toBeNull();
   });
+
+  it('shows a Weekly badge and day-limited Daily badge on chore cards', () => {
+    const weekly: Chore = { ...chore, id: 'lawn', name: 'Mow lawn', frequency: 'weekly' };
+    const { rerender } = render(
+      <ChoreCard
+        chore={weekly}
+        member={member}
+        isCompleted={false}
+        onComplete={() => {}}
+        onUncomplete={() => {}}
+      />,
+    );
+    expect(screen.getByText('Weekly')).toBeInTheDocument();
+    expect(screen.queryByText('Daily')).toBeNull();
+
+    const dayLimited: Chore = {
+      ...chore,
+      id: 'trash',
+      name: 'Trash',
+      frequency: 'daily',
+      daysOfWeek: [1, 3],
+    };
+    rerender(
+      <ChoreCard
+        chore={dayLimited}
+        member={member}
+        isCompleted={false}
+        onComplete={() => {}}
+        onUncomplete={() => {}}
+      />,
+    );
+    expect(screen.getByText('Daily · Mon, Wed')).toBeInTheDocument();
+  });
+
+  it('hides the frequency badge for plain daily chores', () => {
+    render(
+      <ChoreCard
+        chore={chore}
+        member={member}
+        isCompleted={false}
+        onComplete={() => {}}
+        onUncomplete={() => {}}
+      />,
+    );
+    expect(screen.queryByText('Daily')).toBeNull();
+    expect(screen.queryByText('Weekly')).toBeNull();
+  });
 });
