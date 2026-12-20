@@ -146,7 +146,7 @@ async function fetchLocalPhotos(photoDirectory?: string): Promise<Photo[]> {
 
 /**
  * Photos already downloaded from link-shared Google Photos albums.
- * The browser never talks to Google; server.js serves the local cache.
+ * The browser never talks to Google; server.cjs serves the local cache.
  */
 async function fetchCachedGooglePhotos(): Promise<Photo[]> {
   try {

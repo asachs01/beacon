@@ -7,7 +7,7 @@
  * This file is that same `localDayKey` so both the SPA and the server share
  * one implementation (src/api/local-day-key.cjs and date-keys.ts re-export it).
  *
- * It lives in lib/ because the add-on runtime image copies lib/ and server.js,
+ * It lives in lib/ because the add-on runtime image copies lib/ and server.cjs,
  * not src/. The add-on privilege scheduler requires it from here.
  *
  * How the zone is chosen (same resolution as the local-day fix for meals and

@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Family command center for wall-mounted displays — a Home Assistant add-on",
   "scripts": {
+    "start": "node server.cjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",

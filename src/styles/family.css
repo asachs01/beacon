@@ -703,6 +703,74 @@
   font-weight: 600;
 }
 
+/* Days of the week (#319) */
+.chores-days-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chores-day-btn {
+  justify-content: center;
+  min-width: 52px;
+  padding: 8px 10px;
+}
+
+.chores-day-btn.chores-assign-btn--active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
+}
+
+.chores-days-hint {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.chores-other-days {
+  margin-top: 20px;
+}
+
+.chores-other-days > summary {
+  cursor: pointer;
+}
+
+.chores-other-days-hint {
+  margin: 4px 0 10px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.chores-other-days-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chores-other-days-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.chores-other-days-row .chore-card-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.chores-other-days-days {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 .chores-add-actions {
   display: flex;
   gap: 8px;

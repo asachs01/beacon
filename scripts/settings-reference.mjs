@@ -56,6 +56,7 @@ const COPY = {
   grocyExpiringEnabled: { labelKey: 'settings.integrations.grocyExpiringLabel', descriptionKey: 'settings.integrations.grocyExpiringSublabel' },
   grocyMissingEnabled: { labelKey: 'settings.integrations.grocyMissingLabel', descriptionKey: 'settings.integrations.grocyMissingSublabel' },
   anylistEnabled: { labelKey: 'settings.integrations.anylistLabel', descriptionKey: 'settings.integrations.anylistSublabel' },
+  mealieSkipDuplicates: { labelKey: 'settings.integrations.mealieSkipDuplicatesLabel', descriptionKey: 'settings.integrations.mealieSkipDuplicatesSublabel' },
   defaultGroceryList: { labelKey: 'settings.integrations.defaultGroceryListLabel', descriptionKey: 'settings.integrations.defaultGroceryListSublabel' },
   groceryListIds: { labelKey: 'settings.integrations.groceryListsLabel', descriptionKey: 'settings.integrations.groceryListsSublabel' },
   shoppingEntity: { labelKey: 'settings.integrations.shoppingEntityLabel', descriptionKey: 'settings.integrations.shoppingEntitySublabel' },

@@ -37,7 +37,7 @@
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
   right: calc(16px + env(safe-area-inset-right, 0px));
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  max-width: calc(100vw - var(--fab-left, 16px) - var(--voice-assist-size, 52px) - 16px - 24px);
+  max-width: calc(100vw - var(--fab-left, 16px) - var(--voice-assist-cluster-width, var(--voice-assist-size, 52px)) - 16px - 24px);
   overflow: hidden;
 }
 
@@ -417,6 +417,28 @@
     .intercom-launch.intercom-launch--kid .intercom-launch-icon {
       margin-right: 8px;
     }
+  }
+}
+
+/* Portal Mini / short landscape Call chip: keep a 48px tap, sit on the
+   shared FAB baseline, and leave the horizontal voice cluster clear. */
+@media (orientation: landscape) and (max-height: 700px) {
+  .intercom-launch.intercom-launch--kid {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 8px 16px;
+    font-size: 1.05rem;
+    gap: 8px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - var(--fab-left, 16px) - var(--voice-assist-cluster-width, 104px) - 12px - 16px);
+  }
+
+  .intercom-launch.intercom-launch--kid .intercom-launch-icon,
+  .intercom-launch.intercom-launch--kid .intercom-launch-icon svg {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
   }
 }
 

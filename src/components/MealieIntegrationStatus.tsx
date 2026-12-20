@@ -12,7 +12,13 @@ function formatSync(iso: string, locale: string): string | null {
  * Connected / last sync / error only. There is no URL or token field:
  * those live in the add-on options or MEALIE_URL / MEALIE_TOKEN.
  */
-export function MealieIntegrationStatus() {
+export function MealieIntegrationStatus({
+  skipDuplicates = false,
+  onSkipDuplicatesChange,
+}: {
+  skipDuplicates?: boolean;
+  onSkipDuplicatesChange?: (value: boolean) => void;
+} = {}) {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : lang;
   const [status, setStatus] = useState<MealieStatus | null>(null);
@@ -73,6 +79,24 @@ export function MealieIntegrationStatus() {
       <div className="settings-row">
         <div className="settings-row-sublabel">{t('settings.integrations.mealieReadOnly')}</div>
       </div>
+      {onSkipDuplicatesChange && (
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.integrations.mealieSkipDuplicatesLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.integrations.mealieSkipDuplicatesSublabel')}</div>
+          </div>
+          <label className="settings-toggle">
+            <input
+              type="checkbox"
+              checked={skipDuplicates}
+              aria-label={t('settings.integrations.mealieSkipDuplicatesLabel')}
+              onChange={(event) => onSkipDuplicatesChange(event.target.checked)}
+            />
+            <span className="settings-toggle-track" />
+            <span className="settings-toggle-thumb" />
+          </label>
+        </div>
+      )}
     </div>
   );
 }

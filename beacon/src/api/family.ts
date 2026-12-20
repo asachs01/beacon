@@ -13,7 +13,7 @@ import {
 import { loadData, loadDataSync, saveData } from './beacon-store';
 import { advanceStreak, choreDayKey, localDayKey } from './date-keys';
 import { applyPrivilegeDecision, publishChoreEvents } from './chore-bridge';
-import { choreDayStatus, coveringCompletions } from './chore-due';
+import { choreDayStatus, coveringCompletions, isRestDayFor } from './chore-due';
 import { getChoreWeekStart } from './chore-week-start';
 import {
   eventsForChoreChange,
@@ -240,7 +240,7 @@ export class FamilyStore {
     if (uncredited) return completion;
 
     // Count the streak on this chore day. Older streak rows are not rewritten.
-    await this.updateStreakForMember(creditedMemberId, resetTime);
+    await this.updateStreakForMember(creditedMemberId, resetTime, chores);
 
     const progressAfter = memberProgress(creditedMemberId, chores, completions, today, null, resetTime, weekStartsOn);
     void this.emitChoreChange({
@@ -347,13 +347,18 @@ export class FamilyStore {
    * A row that already counted this chore day is left untouched, including
    * rows saved before streaks stored `last_chore_day`.
    */
-  private async updateStreakForMember(memberId: string, resetTime?: string | null): Promise<void> {
+  private async updateStreakForMember(
+    memberId: string,
+    resetTime?: string | null,
+    chores: readonly Chore[] = [],
+  ): Promise<void> {
     const streaks = await this.getStreaks();
     const index = streaks.findIndex((streak) => streak.member_id === memberId);
     const existing: Streak = index === -1
       ? { member_id: memberId, current: 0, longest: 0, last_completed: '' }
       : streaks[index];
-    const updated = advanceStreak(existing, new Date(), null, resetTime);
+    // Days with none of this person's chores scheduled do not break the streak (#319).
+    const updated = advanceStreak(existing, new Date(), null, resetTime, (day) => isRestDayFor(chores, memberId, day));
     if (updated === existing) return;
     if (index === -1) streaks.push(updated);
     else streaks[index] = updated;

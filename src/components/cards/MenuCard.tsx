@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { mealieEntryCoversDay } from '../../api/mealie';
+import { filterMealieDuplicates, mealieEntryCoversDay } from '../../api/mealie';
 import { DashboardCardProps } from '../../types/dashboard-cards';
 import { MEAL_TYPES, MealType } from '../../types/meals';
 import { useTranslation } from '../../i18n';
@@ -16,7 +16,14 @@ const MEAL_ICONS: Record<MealType, string> = {
 /** Sidebar "Menu" section — today's meal plan, including empty days. */
 export function MenuCard({ context }: DashboardCardProps) {
   const { t } = useTranslation();
-  const { todaysMenu, mealPlan, onPlanMeals, mealieMeals = [], mealieUnavailable = false } = context;
+  const {
+    todaysMenu,
+    mealPlan,
+    onPlanMeals,
+    mealieMeals = [],
+    mealieUnavailable = false,
+    mealieSkipDuplicates = false,
+  } = context;
   const [editing, setEditing] = useState<MealType | null>(null);
 
   const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
@@ -27,9 +34,14 @@ export function MenuCard({ context }: DashboardCardProps) {
       <ul className="dash-menu-list">
         {MEAL_TYPES.map((mealType) => {
           const meal = todaysMenu.meals.find((entry) => entry.meal_type === mealType);
-          const overlays = mealieMeals.filter((entry) => (
-            entry.meal_type === mealType && mealieEntryCoversDay(entry, todaysMenu.date)
-          ));
+          const overlays = filterMealieDuplicates(
+            mealieMeals.filter((entry) => (
+              entry.meal_type === mealType && mealieEntryCoversDay(entry, todaysMenu.date)
+            )),
+            todaysMenu.meals,
+            todaysMenu.date,
+            mealieSkipDuplicates,
+          );
           const open = editing === mealType;
           return (
             <li key={mealType} className="dash-menu-item">

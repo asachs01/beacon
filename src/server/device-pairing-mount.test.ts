@@ -19,7 +19,7 @@ describe('pairing UI and middleware are mounted in both trees', () => {
       expect(main).toContain('loadDeviceSession');
     }
 
-    for (const file of ['server.js', 'beacon/server.js']) {
+    for (const file of ['server.cjs', 'beacon/server.cjs']) {
       const server = readFileSync(file, 'utf8');
       expect(server).toContain('requireSession');
       expect(server).toContain('isTrustedIngress');

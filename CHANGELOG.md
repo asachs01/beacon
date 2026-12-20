@@ -1,3 +1,10 @@
+# [1.71.0](https://github.com/asachs01/beacon/compare/v1.70.0...v1.71.0) (2026-12-20)
+
+
+### Features
+
+* schedule chores on specific days of the week ([#323](https://github.com/asachs01/beacon/issues/323)) ([2112381](https://github.com/asachs01/beacon/commit/2112381b7a523563c4d1d4908cb10ebf9b76557c)), closes [#319](https://github.com/asachs01/beacon/issues/319)
+
 # [1.70.0](https://github.com/asachs01/beacon/compare/v1.69.0...v1.70.0) (2026-12-20)
 
 

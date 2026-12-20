@@ -178,6 +178,47 @@ describe('screen saver mode', () => {
   });
 
   it.each([
+    ['clock', 'clock', 1, 'screensaver-overlay'],
+    ['photos', 'photos', 1, 'screensaver-overlay'],
+    ['photos with clock', 'photos_clock', 1, 'screensaver-overlay'],
+    ['dim', 'clock', 10, 'screensaver-dim'],
+  ] as const)('consumes the mouse click used to wake %s', async (_label, mode, timeout, overlayId) => {
+    const onParentClick = vi.fn();
+    const onViewClick = vi.fn();
+    render(<div onClick={onParentClick}><Host mode={mode} screenSaverTimeoutMin={timeout} /></div>);
+    const view = screen.getByTestId('prior-view');
+    view.addEventListener('click', onViewClick);
+    await idleFor(60_000);
+
+    fireEvent.mouseDown(screen.getByTestId(overlayId));
+    const clickTarget = screen.queryByTestId(overlayId) ?? view;
+    fireEvent.mouseUp(clickTarget);
+    fireEvent.click(clickTarget);
+
+    expect(screen.queryByTestId(overlayId)).not.toBeInTheDocument();
+    expect(onViewClick).not.toHaveBeenCalled();
+    expect(onParentClick).not.toHaveBeenCalled();
+
+    fireEvent.click(view);
+    expect(onViewClick).toHaveBeenCalledTimes(1);
+    expect(onParentClick).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['clock', 'clock', 1, 'screensaver-overlay'],
+    ['photos', 'photos', 1, 'screensaver-overlay'],
+    ['photos with clock', 'photos_clock', 1, 'screensaver-overlay'],
+    ['dim', 'clock', 10, 'screensaver-dim'],
+  ] as const)('cancels the touch that wakes %s to prevent a synthesized click', async (_label, mode, timeout, overlayId) => {
+    render(<Host mode={mode} screenSaverTimeoutMin={timeout} />);
+    await idleFor(60_000);
+
+    expect(fireEvent.touchStart(screen.getByTestId(overlayId), { cancelable: true })).toBe(false);
+    expect(screen.queryByTestId(overlayId)).not.toBeInTheDocument();
+    expect(fireEvent.touchStart(screen.getByTestId('prior-view'), { cancelable: true })).toBe(true);
+  });
+
+  it.each([
     ['key press', () => fireEvent.keyDown(window, { key: 'a' })],
     ['touch', () => fireEvent.touchStart(window)],
     ['mouse move', () => fireEvent.mouseMove(window)],

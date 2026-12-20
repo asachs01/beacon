@@ -1,6 +1,6 @@
 /**
  * Nightly / manual Playwright UI & setup audit against a fresh production
- * Beacon server (built dist/ + server.js) with an empty data directory.
+ * Beacon server (built dist/ + server.cjs) with an empty data directory.
  *
  * Usage (from repo root, after `npm run build`):
  *   node scripts/ui-audit.mjs
@@ -161,13 +161,13 @@ async function startBeacon({ dataDir, haUrl, portHint }) {
     throw new Error(`Missing production build at ${DIST}. Run npm run build first.`);
   }
 
-  // Root package.json sets "type": "module". The add-on image runs server.js
-  // without that, so copy into a clean directory like the server vitest harness.
+  // server.cjs is the production server (CommonJS). Copy it with lib/ so the
+  // audit matches how the add-on image and server vitest harness start Beacon.
   const runDir = mkdtempSync(path.join(tmpdir(), 'beacon-ui-audit-run-'));
-  cpSync(path.join(root, 'server.js'), path.join(runDir, 'server.js'));
+  cpSync(path.join(root, 'server.cjs'), path.join(runDir, 'server.cjs'));
   cpSync(path.join(root, 'lib'), path.join(runDir, 'lib'), { recursive: true });
 
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.cjs'], {
     cwd: runDir,
     env: {
       ...process.env,

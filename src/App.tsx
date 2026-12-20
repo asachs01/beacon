@@ -202,7 +202,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     },
   } : undefined;
   const auth = useHaAuth();
-  const { client, connected } = useHomeAssistant();
+  const { client, connected, haStatus } = useHomeAssistant();
   const { isIngress, compact } = useIngressDetect();
   const {
     settings,
@@ -385,6 +385,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
   const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
+  const [focusChoresTick, setFocusChoresTick] = useState(0);
   const [intercomActive, setIntercomActive] = useState(false);
   const onIntercomActivity = useCallback((active: boolean) => {
     setIntercomActive(active);
@@ -813,6 +814,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     window.location.reload();
   }, []);
 
+  // Must stay above the loading/onboarding returns. Calling this hook only
+  // after those early exits changes the hook count between renders and
+  // React tears the tree down (minified error #310) once pairing finishes.
+  const handleRefreshChores = useCallback(() => {
+    void refreshChores();
+    setFocusChoresTick((tick) => tick + 1);
+  }, [refreshChores]);
+
   const handleOAuthStart = useCallback((haUrl: string) => {
     auth.startOAuth(haUrl);
   }, [auth]);
@@ -897,7 +906,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
       getClient={client}
       onNavigate={handleChangeView}
-      onRefreshChores={() => { void refreshChores(); }}
+      onRefreshChores={handleRefreshChores}
     />
   ) : null;
 
@@ -915,6 +924,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       onUpdateMember={updateMember}
       onRemoveMember={removeMember}
       connected={connected}
+      haStatus={haStatus}
       haUrl={getConfig().ha_url}
       addonUrl={getAddonBaseUrl() ?? ''}
       onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
@@ -952,6 +962,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
+          choresTick={focusChoresTick}
         />
         {focusSettingsOpen && !guest.active ? (
           <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
@@ -963,7 +974,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             placement="kiosk"
             getClient={client}
             onNavigate={handleChangeView}
-            onRefreshChores={() => { void refreshChores(); }}
+            onRefreshChores={handleRefreshChores}
           />
         )}
         <IntercomCall onActivityChange={onIntercomActivity} />
@@ -1048,6 +1059,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               homeSensors={settings.homeSensors}
               grocyEnabled={settings.grocyEnabled}
               connected={connected}
+              mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
             />
             <OmniAdd
               onAddEvent={handleAddEvent}
@@ -1093,6 +1105,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           <MealsView
             weekStartsOn={settings.weekStartsOn}
             groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
+            mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
           />
         ) : activeView === 'grocery' ? (
           <GroceryView

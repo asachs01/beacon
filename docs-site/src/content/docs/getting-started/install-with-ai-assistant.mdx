@@ -128,7 +128,27 @@ If the app says it could not reach Home Assistant, check that the add-on is runn
 
 ### Meta Portal
 
-A Meta Portal guide is coming soon.
+Full page: [Meta Portal](/docs/getting-started/portal/). A Meta Portal or Portal Mini can run Beacon in Portal Browser (nothing to install) or as the Android app over ADB.
+
+**Option A: Portal Browser (quickest start)**
+
+1. Do Route 1 first. For Calls, Pop In and hold-to-talk, open Beacon over `https://` (Home Assistant sidebar, or the add-on's HTTPS port `:3443` when `ssl` is on). Plain `http://` on the mapped port loads the dashboard only.
+2. For the port route, map `3000/tcp` under **Network** as in Route 1, then open that address on the Meta Portal and pair it.
+3. Under **Settings → Devices → Pop In and Call**, turn on **Camera** (and **Allow Pop In** only where you want it). Open the physical camera slider on the Meta Portal.
+
+**Option B: Android app over ADB**
+
+1. Update the Meta Portal, then open **Settings → Debug** and turn on **ADB Enabled**.
+2. Install Android platform tools (`adb`), connect the Meta Portal's USB-C port with a data cable, and run `adb devices`. When the prompt appears, tap **Always allow**. If the device isn't listed, turn **ADB Enabled** off and back on while the cable is still connected, then run `adb devices` again.
+3. Download `beacon-vX.Y.Z.apk` and its `.sha256` from [GitHub releases](https://github.com/asachs01/beacon/releases/latest), check the hash, then install:
+
+   ```bash
+   adb install -r beacon-vX.Y.Z.apk
+   ```
+
+4. Map the add-on port (Route 1), open Beacon, choose **I run the Beacon add-on**, enter the mapped URL, and pair. Then turn on **Camera** under **Settings → Devices → Pop In and Call**.
+
+Leave Meta Portal system apps alone — only install Beacon. See the [Meta Portal](/docs/getting-started/portal/) page for HTTPS details, Immortal, screensaver notes, and troubleshooting.
 
 ---
 
@@ -143,5 +163,6 @@ A Meta Portal guide is coming soon.
 - [Getting Started](/docs/getting-started/installation/)
 - [Deployment](/docs/getting-started/deployment/)
 - [Android app](/docs/getting-started/android/)
+- [Meta Portal](/docs/getting-started/portal/)
 - [Pairing a device](/docs/getting-started/pairing/)
 - [FAQ](/docs/reference/faq/)

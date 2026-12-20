@@ -6,7 +6,7 @@ import { addIngredientsToGroceryList } from '../api/grocery-write';
 import { useMealPlans } from '../hooks/useMealPlans';
 import { useTranslation } from '../i18n';
 import { useMealieMeals } from '../hooks/useMealieMeals';
-import { mealieEntryCoversDay } from '../api/mealie';
+import { filterMealieDuplicates, mealieEntryCoversDay } from '../api/mealie';
 import { MEAL_TYPES, type MealType } from '../types/meals';
 import { MealSlotEditor } from './meals/MealSlotEditor';
 import { MealieMealRow } from './meals/MealieMealRow';
@@ -14,6 +14,8 @@ import { MealieMealRow } from './meals/MealieMealRow';
 interface MealsViewProps {
   weekStartsOn?: 0 | 1;
   groceryListId?: string;
+  /** Hide Mealie rows that duplicate a Beacon meal on the same day and slot. */
+  mealieSkipDuplicates?: boolean;
 }
 
 function weekDateKeys(anchor: Date, weekStartsOn: 0 | 1): string[] {
@@ -31,7 +33,11 @@ function formatDayKey(dayKey: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 }
 
-export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' }: MealsViewProps) {
+export function MealsView({
+  weekStartsOn = 0,
+  groceryListId = 'beacon-shopping',
+  mealieSkipDuplicates = false,
+}: MealsViewProps) {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : lang;
   const {
@@ -93,9 +99,14 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
                 <th scope="row">{mealTypeLabel(mealType)}</th>
                 {dates.map((date) => {
                   const meal = entries.find((entry) => entry.date === date && entry.meal_type === mealType);
-                  const overlays = mealie.entries.filter((entry) => (
-                    entry.meal_type === mealType && mealieEntryCoversDay(entry, date)
-                  ));
+                  const overlays = filterMealieDuplicates(
+                    mealie.entries.filter((entry) => (
+                      entry.meal_type === mealType && mealieEntryCoversDay(entry, date)
+                    )),
+                    entries,
+                    date,
+                    mealieSkipDuplicates,
+                  );
                   const selected = selection?.date === date && selection.mealType === mealType;
                   return (
                     <td key={date}>

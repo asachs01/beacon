@@ -84,11 +84,13 @@ interface SettingsViewProps {
   fontStatus: FontApplyStatus;
   // Family
   members: FamilyMember[];
-  onAddMember: (member: Omit<FamilyMember, 'id'>) => void;
-  onUpdateMember: (id: string, data: Partial<Omit<FamilyMember, 'id'>>) => void;
-  onRemoveMember: (id: string) => void;
+  onAddMember: (member: Omit<FamilyMember, 'id'>) => void | Promise<void>;
+  onUpdateMember: (id: string, data: Partial<Omit<FamilyMember, 'id'>>) => void | Promise<void>;
+  onRemoveMember: (id: string) => void | Promise<void>;
   // HA connection
   connected: boolean;
+  /** Settings label for Home Assistant: Connected / Not configured / Not reachable / Disconnected. */
+  haStatus?: 'connected' | 'disconnected' | 'not_configured' | 'not_reachable';
   haUrl: string;
   /** Set when this device is paired to a Beacon add-on. Empty otherwise. */
   addonUrl?: string;
@@ -314,6 +316,7 @@ export function SettingsView({
   onUpdateMember,
   onRemoveMember,
   connected,
+  haStatus = 'disconnected',
   haUrl,
   addonUrl = '',
   onDisconnectAddon,
@@ -327,6 +330,7 @@ export function SettingsView({
   const [editingMember, setEditingMember] = useState<string | null>(null);
   const [memberForm, setMemberForm] = useState<MemberForm>(EMPTY_FORM);
   const [memberFormMode, setMemberFormMode] = useState<'list' | 'add' | 'edit'>('list');
+  const [savingMember, setSavingMember] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [kidDisplayMemberId, setKidDisplayMemberId] = useState('');
   const [copiedFocusUrl, setCopiedFocusUrl] = useState(false);
@@ -395,6 +399,8 @@ export function SettingsView({
 
   // ---- Family member handlers ----
   const handleStartAdd = useCallback(() => {
+    setMemberPinError(null);
+    setConfirmDelete(null);
     setMemberForm(EMPTY_FORM);
     setEditingMember(null);
     setMemberFormMode('add');
@@ -402,6 +408,7 @@ export function SettingsView({
 
   const handleStartEdit = useCallback((member: FamilyMember) => {
     setMemberPinError(null);
+    setConfirmDelete(null);
     setMemberForm({
       name: member.name,
       avatar: member.avatar,
@@ -426,8 +433,8 @@ export function SettingsView({
     setMemberFormMode('edit');
   }, []);
 
-  const handleSaveMember = useCallback(() => {
-    if (!memberForm.name.trim()) return;
+  const handleSaveMember = useCallback(async () => {
+    if (!memberForm.name.trim() || savingMember) return;
     let pinUpdate: string | null | undefined;
     if (memberForm.pinMode === 'keep') pinUpdate = undefined;
     else if (memberForm.pin) pinUpdate = memberForm.pin;
@@ -439,6 +446,7 @@ export function SettingsView({
       return;
     }
     setMemberPinError(null);
+    setSavingMember(true);
     const data: Omit<FamilyMember, 'id'> = {
       name: memberForm.name.trim(),
       avatar: memberForm.avatar,
@@ -466,24 +474,30 @@ export function SettingsView({
         : undefined,
     };
     if (pinUpdate !== undefined) data.pin = pinUpdate;
-    if (memberFormMode === 'edit' && editingMember) {
-      onUpdateMember(editingMember, data);
-    } else {
-      onAddMember(data);
+    try {
+      if (memberFormMode === 'edit' && editingMember) {
+        await onUpdateMember(editingMember, data);
+      } else {
+        await onAddMember(data);
+      }
+      setMemberFormMode('list');
+      setMemberForm(EMPTY_FORM);
+      setEditingMember(null);
+      setConfirmDelete(null);
+    } finally {
+      setSavingMember(false);
     }
-    setMemberFormMode('list');
-    setMemberForm(EMPTY_FORM);
-    setEditingMember(null);
-  }, [memberForm, memberFormMode, editingMember, onAddMember, onUpdateMember, settings.guestPin, t]);
+  }, [memberForm, memberFormMode, editingMember, onAddMember, onUpdateMember, savingMember, settings.guestPin, t]);
 
   const handleDeleteMember = useCallback(
     (id: string) => {
       if (confirmDelete === id) {
-        onRemoveMember(id);
+        void onRemoveMember(id);
         setConfirmDelete(null);
       } else {
+        // Stay on "Sure?" until confirmed or another action clears it.
+        // A 3s timeout was too short on wall tablets.
         setConfirmDelete(id);
-        setTimeout(() => setConfirmDelete(null), 3000);
       }
     },
     [confirmDelete, onRemoveMember],
@@ -493,7 +507,17 @@ export function SettingsView({
     setMemberFormMode('list');
     setMemberForm(EMPTY_FORM);
     setEditingMember(null);
+    setSavingMember(false);
+    setConfirmDelete(null);
   }, []);
+
+  const haStatusLabel = (): TranslationKey => {
+    if (haStatus === 'not_configured') return 'settings.integrations.notConfigured';
+    if (haStatus === 'not_reachable') return 'settings.integrations.notReachable';
+    if (haStatus === 'connected' || connected) return 'settings.integrations.connected';
+    return 'settings.integrations.disconnected';
+  };
+  const haStatusConnected = haStatus === 'connected' || (haStatus === 'disconnected' && connected);
 
   // ---- Export/Import ----
   const handleExport = useCallback(() => {
@@ -1164,24 +1188,34 @@ export function SettingsView({
                 </div>
                 <div className="settings-fm-info">
                   <div className="settings-fm-name">{member.name}</div>
-                  <div className="settings-fm-role">{member.role === 'parent' ? t('settings.family.parent') : t('settings.family.child')}</div>
+                  <div className="settings-fm-role">
+                    {member.role === 'parent' ? t('settings.family.parent') : t('settings.family.child')}
+                    {familyPinConfigured([member]) ? (
+                      <span className="settings-fm-pin-badge"> · {t('settings.family.pinSet')}</span>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="settings-fm-actions">
-                  <div className="settings-fm-style">
-                    <span className="settings-fm-style-label">{t('settings.family.kidDisplayStyleLabel')}</span>
-                    <KidDisplayStyleControl
-                      value={normalizeKidDisplayStyle(member.kidDisplayStyle)}
-                      name={member.name}
-                      onChange={(style) => {
-                        if (style === normalizeKidDisplayStyle(member.kidDisplayStyle)) return;
-                        onUpdateMember(member.id, { kidDisplayStyle: style });
-                      }}
-                    />
-                  </div>
+                  {member.role === 'child' ? (
+                    <div className="settings-fm-style">
+                      <span className="settings-fm-style-label">{t('settings.family.kidDisplayStyleLabel')}</span>
+                      <KidDisplayStyleControl
+                        value={normalizeKidDisplayStyle(member.kidDisplayStyle)}
+                        name={member.name}
+                        onChange={(style) => {
+                          if (style === normalizeKidDisplayStyle(member.kidDisplayStyle)) return;
+                          void onUpdateMember(member.id, { kidDisplayStyle: style });
+                        }}
+                      />
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     className="settings-fm-btn"
-                    onClick={() => setRoutinesFor(member)}
+                    onClick={() => {
+                      setConfirmDelete(null);
+                      setRoutinesFor(member);
+                    }}
                     aria-label={t('settings.family.routinesFor', { name: member.name })}
                   >
                     <ListChecks size={16} />
@@ -1256,17 +1290,19 @@ export function SettingsView({
               onChange={(v) => setMemberForm((f) => ({ ...f, role: v }))}
             />
           </div>
-          <div className="settings-row" style={{ alignItems: 'flex-start' }}>
-            <div>
-              <div className="settings-row-label">{t('settings.family.kidDisplayStyleLabel')}</div>
-              <div className="settings-row-sublabel">{t('settings.family.kidDisplayStyleSublabel')}</div>
+          {memberForm.role === 'child' ? (
+            <div className="settings-row" style={{ alignItems: 'flex-start' }}>
+              <div>
+                <div className="settings-row-label">{t('settings.family.kidDisplayStyleLabel')}</div>
+                <div className="settings-row-sublabel">{t('settings.family.kidDisplayStyleSublabel')}</div>
+              </div>
+              <KidDisplayStyleControl
+                value={memberForm.kidDisplayStyle}
+                name={memberForm.name.trim() || t('settings.family.namePlaceholder')}
+                onChange={(style) => setMemberForm((f) => ({ ...f, kidDisplayStyle: style }))}
+              />
             </div>
-            <KidDisplayStyleControl
-              value={memberForm.kidDisplayStyle}
-              name={memberForm.name.trim() || t('settings.family.namePlaceholder')}
-              onChange={(style) => setMemberForm((f) => ({ ...f, kidDisplayStyle: style }))}
-            />
-          </div>
+          ) : null}
           <div className="settings-row">
             <div>
               <div className="settings-row-label">{t('settings.family.kidNowNext')}</div>
@@ -1563,8 +1599,8 @@ export function SettingsView({
             <button
               type="button"
               className="settings-btn settings-btn--primary"
-              onClick={handleSaveMember}
-              disabled={!memberForm.name.trim()}
+              onClick={() => { void handleSaveMember(); }}
+              disabled={!memberForm.name.trim() || savingMember}
             >
               {memberFormMode === 'edit' ? t('settings.family.saveChanges') : t('settings.family.addMemberBtn')}
             </button>
@@ -1773,12 +1809,12 @@ export function SettingsView({
         <div className="settings-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span
-              className={`settings-status-dot ${connected ? 'settings-status-dot--connected' : 'settings-status-dot--disconnected'}`}
+              className={`settings-status-dot ${haStatusConnected ? 'settings-status-dot--connected' : 'settings-status-dot--disconnected'}`}
             />
             <div>
               <div className="settings-row-label">{t('settings.integrations.connectionStatusLabel')}</div>
               <div className="settings-row-sublabel">
-                {connected ? t('settings.integrations.connected') : t('settings.integrations.disconnected')} &middot; {haUrl}
+                {t(haStatusLabel())}{haUrl ? <> &middot; {haUrl}</> : null}
               </div>
             </div>
           </div>
@@ -1862,7 +1898,10 @@ export function SettingsView({
         </div>
       </div>
 
-      <MealieIntegrationStatus />
+      <MealieIntegrationStatus
+        skipDuplicates={settings.mealieSkipDuplicates === true}
+        onSkipDuplicatesChange={(value) => onUpdateSettings({ mealieSkipDuplicates: value })}
+      />
 
       <div className="settings-group">
         <div className="settings-group-title">{t('settings.integrations.groceryTitle')}</div>
@@ -2511,10 +2550,10 @@ export function SettingsView({
           <span className="settings-about-label">{t('settings.about.homeAssistant')}</span>
           <span className="settings-about-value">
             <span
-              className={`settings-status-dot ${connected ? 'settings-status-dot--connected' : 'settings-status-dot--disconnected'}`}
+              className={`settings-status-dot ${haStatusConnected ? 'settings-status-dot--connected' : 'settings-status-dot--disconnected'}`}
               style={{ display: 'inline-block', marginRight: 6, verticalAlign: 'middle' }}
             />
-            {connected ? t('settings.integrations.connected') : t('settings.integrations.disconnected')}
+            {t(haStatusLabel())}
           </span>
         </div>
         <div className="settings-about-row">

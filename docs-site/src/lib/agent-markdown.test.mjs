@@ -110,7 +110,12 @@ The header is \`Authorization: Bearer <token>\`.
     );
     const markdown = toAgentMarkdown(source, site);
     assert.match(markdown, /title: "Install Beacon with an AI assistant"/);
-    assert.match(markdown, /A Meta Portal guide is coming soon\./);
+    assert.match(markdown, /Full page: \[Meta Portal\]\(https:\/\/docs\.example\/docs\/getting-started\/portal\/\)\./);
+    assert.match(markdown, /adb install -r beacon-vX\.Y\.Z\.apk/);
+    assert.match(
+      markdown,
+      /turn \*\*ADB Enabled\*\* off and back on while the cable is still connected/,
+    );
     assert.match(
       markdown,
       /https:\/\/docs\.example\/docs\/getting-started\/installation\/#installation-method-1-home-assistant-add-on-recommended/,

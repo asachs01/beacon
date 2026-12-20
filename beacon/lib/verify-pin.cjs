@@ -3,7 +3,7 @@
 /**
  * POST /beacon-auth/verify-pin { pin, memberId? } -> { ok, memberId? }
  *
- * The session gate in server.js runs before this handler. Failures are
+ * The session gate in server.cjs runs before this handler. Failures are
  * counted on a pairing-limiter instance of their own (IP + beacon_pair_attempt
  * cookie, plus the per-IP ceiling) so PIN guesses do not lock pairing and
  * one device behind a shared IP does not lock the others.
