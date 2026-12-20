@@ -515,7 +515,7 @@ describe('Call screen', () => {
     expect(kid).toMatch(/font-size:\s*1\.2rem/);
     expect(kid).toMatch(/background:\s*var\(--accent,\s*#3b82f6\)/);
     expect(kid).toMatch(/color:\s*var\(--color-on-accent,\s*#fff\)/);
-    expect(kid).toMatch(/max-width:\s*calc\(100vw - var\(--fab-left, 16px\) - var\(--voice-assist-size, 52px\)/);
+    expect(kid).toMatch(/max-width:\s*calc\(100vw - var\(--fab-left, 16px\) - var\(--voice-assist-cluster-width, var\(--voice-assist-size, 52px\)\)/);
     const iconCss = css.match(/\.intercom-launch\.intercom-launch--kid \.intercom-launch-icon\s*\{([^}]+)\}/s)?.[1] ?? '';
     expect(iconCss).toMatch(/width:\s*28px/);
     expect(iconCss).toMatch(/height:\s*28px/);
