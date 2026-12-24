@@ -1,0 +1,38 @@
+/* Dashboard background picture (Settings → Appearance → Background image).
+   The layer paints the theme background, then the picture on top at the
+   chosen strength, so text keeps the theme's contrast in every theme and in
+   night mode. Cards keep their own surface colour. */
+.beacon-background {
+  position: fixed;
+  inset: 0;
+  /* Behind every child of .beacon; the body colour still paints the canvas under it. */
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+.beacon-background-image {
+  position: absolute;
+  /* Bleed past the edges so a blur does not leave a soft frame. */
+  inset: calc(var(--beacon-background-blur, 0px) * -2);
+  background-image: var(--beacon-background-landscape, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: var(--beacon-background-strength, 0.35);
+  filter: blur(var(--beacon-background-blur, 0px));
+}
+
+@media (orientation: portrait) {
+  .beacon-background-image {
+    background-image: var(--beacon-background-portrait, none);
+  }
+}
+
+/* Doubled class so this wins over .beacon / .beacon-main in beacon.css,
+   whatever order the stylesheets load in. */
+.beacon.beacon--with-background,
+.beacon.beacon--with-background .beacon-main {
+  background: transparent;
+}

@@ -1,3 +1,10 @@
+# [1.75.0](https://github.com/asachs01/beacon/compare/v1.74.0...v1.75.0) (2026-12-24)
+
+
+### Features
+
+* **dashboard:** add Hide Sidebar setting under Sidebar Position ([#307](https://github.com/asachs01/beacon/issues/307)) ([a77d00c](https://github.com/asachs01/beacon/commit/a77d00cb2428e6ea12d08acaeb48437291066b5e))
+
 # [1.74.0](https://github.com/asachs01/beacon/compare/v1.73.0...v1.74.0) (2026-12-20)
 
 

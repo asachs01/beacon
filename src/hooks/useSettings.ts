@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { normalizeBackgroundImageSettings } from '../display/background-image';
 import { getConfig } from '../config';
 import { loadDataSync, loadServerData, saveData } from '../api/beacon-store';
 import {
@@ -40,6 +41,18 @@ export interface BeaconSettings {
   headingFont: FontSelection;
   /** Body face. Defaults to Inter, the face Beacon shipped with. */
   bodyFont: FontSelection;
+  /**
+   * Uploaded background picture, by its id on the Beacon server. Used on
+   * landscape screens, and on portrait screens without a portrait picture.
+   * Empty shows the theme's plain background.
+   */
+  backgroundImage: string;
+  /** Optional picture for portrait screens, by its id on the Beacon server. */
+  backgroundImagePortrait: string;
+  /** How much of the picture shows through the theme background, 10 to 100 percent. */
+  backgroundImageStrength: number;
+  /** Blur on the picture, 0 to 20 px. */
+  backgroundImageBlur: number;
   sidebarPosition: 'left' | 'right' | 'bottom';
   /**
    * Tabs left out of the sidebar, the phone's bottom bar and its More menu.
@@ -220,6 +233,10 @@ function buildDefaults(): BeaconSettings {
     fontScale: 'normal',
     headingFont: DEFAULT_HEADING_FONT,
     bodyFont: DEFAULT_BODY_FONT,
+    backgroundImage: '',
+    backgroundImagePortrait: '',
+    backgroundImageStrength: 35,
+    backgroundImageBlur: 0,
     sidebarPosition: 'left',
     hiddenTabs: [],
 
@@ -376,6 +393,7 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     defaultCalendarView: normalizeCalendarLayout(settings.defaultCalendarView),
     hiddenTabs: normalizeHiddenTabs(settings.hiddenTabs),
     screenSaverMode: normalizeScreenSaverMode(settings.screenSaverMode),
+    ...normalizeBackgroundImageSettings(settings),
   };
 }
 
