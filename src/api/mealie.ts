@@ -28,6 +28,58 @@ export function mealieEntryCoversDay(
   return entry.date <= day && day <= entry.endDate;
 }
 
+/** Case-insensitive title used when comparing a Mealie row to a Beacon meal. */
+export function normalizeMealTitle(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+export interface MealTitleMatch {
+  date: string;
+  name: string;
+  meal_type?: string | null;
+  endDate?: string | null;
+}
+
+/**
+ * True when a read-only Mealie row is the same meal as a Beacon planner row
+ * on `day`. Titles match after trim and case-fold. When both rows name a
+ * meal slot, the slots must match too.
+ */
+export function mealieMealDuplicatesBeaconMeal(
+  mealie: MealTitleMatch,
+  beacon: MealTitleMatch,
+  day: string,
+): boolean {
+  if (!mealieEntryCoversDay(mealie, day)) return false;
+  if (beacon.date !== day) return false;
+  if (normalizeMealTitle(mealie.name) !== normalizeMealTitle(beacon.name)) return false;
+  if (mealie.meal_type && beacon.meal_type && mealie.meal_type !== beacon.meal_type) return false;
+  return true;
+}
+
+export function mealieEntryDuplicatesPlanner(
+  mealie: MealTitleMatch,
+  beaconMeals: readonly MealTitleMatch[],
+  day: string,
+): boolean {
+  return beaconMeals.some((meal) => mealieMealDuplicatesBeaconMeal(mealie, meal, day));
+}
+
+/**
+ * When `skipDuplicates` is off, every Mealie row is kept. When it is on,
+ * rows that duplicate a Beacon meal on `day` are dropped. Distinct titles,
+ * other slots, and the same title on another date stay.
+ */
+export function filterMealieDuplicates<T extends MealTitleMatch>(
+  mealieEntries: readonly T[],
+  beaconMeals: readonly MealTitleMatch[],
+  day: string,
+  skipDuplicates: boolean,
+): T[] {
+  if (!skipDuplicates) return [...mealieEntries];
+  return mealieEntries.filter((entry) => !mealieEntryDuplicatesPlanner(entry, beaconMeals, day));
+}
+
 function apiBase(): string {
   try {
     return isAddOn() ? getIngressBasePath().replace(/\/$/, '') : '';

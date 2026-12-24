@@ -22,6 +22,7 @@ function Host({
   photoDirectory = '/media/family',
   photoInterval = 30,
   photoTransition = 'fade' as PhotoTransition,
+  suppressed = false,
 }: {
   mode?: ScreenSaverMode;
   dimTimeoutMin?: number;
@@ -29,6 +30,7 @@ function Host({
   photoDirectory?: string;
   photoInterval?: number;
   photoTransition?: PhotoTransition;
+  suppressed?: boolean;
 }) {
   return (
     <div>
@@ -41,6 +43,7 @@ function Host({
         photoDirectory={photoDirectory}
         photoInterval={photoInterval}
         photoTransition={photoTransition}
+        suppressed={suppressed}
       />
     </div>
   );
@@ -175,6 +178,47 @@ describe('screen saver mode', () => {
   });
 
   it.each([
+    ['clock', 'clock', 1, 'screensaver-overlay'],
+    ['photos', 'photos', 1, 'screensaver-overlay'],
+    ['photos with clock', 'photos_clock', 1, 'screensaver-overlay'],
+    ['dim', 'clock', 10, 'screensaver-dim'],
+  ] as const)('consumes the mouse click used to wake %s', async (_label, mode, timeout, overlayId) => {
+    const onParentClick = vi.fn();
+    const onViewClick = vi.fn();
+    render(<div onClick={onParentClick}><Host mode={mode} screenSaverTimeoutMin={timeout} /></div>);
+    const view = screen.getByTestId('prior-view');
+    view.addEventListener('click', onViewClick);
+    await idleFor(60_000);
+
+    fireEvent.mouseDown(screen.getByTestId(overlayId));
+    const clickTarget = screen.queryByTestId(overlayId) ?? view;
+    fireEvent.mouseUp(clickTarget);
+    fireEvent.click(clickTarget);
+
+    expect(screen.queryByTestId(overlayId)).not.toBeInTheDocument();
+    expect(onViewClick).not.toHaveBeenCalled();
+    expect(onParentClick).not.toHaveBeenCalled();
+
+    fireEvent.click(view);
+    expect(onViewClick).toHaveBeenCalledTimes(1);
+    expect(onParentClick).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['clock', 'clock', 1, 'screensaver-overlay'],
+    ['photos', 'photos', 1, 'screensaver-overlay'],
+    ['photos with clock', 'photos_clock', 1, 'screensaver-overlay'],
+    ['dim', 'clock', 10, 'screensaver-dim'],
+  ] as const)('cancels the touch that wakes %s to prevent a synthesized click', async (_label, mode, timeout, overlayId) => {
+    render(<Host mode={mode} screenSaverTimeoutMin={timeout} />);
+    await idleFor(60_000);
+
+    expect(fireEvent.touchStart(screen.getByTestId(overlayId), { cancelable: true })).toBe(false);
+    expect(screen.queryByTestId(overlayId)).not.toBeInTheDocument();
+    expect(fireEvent.touchStart(screen.getByTestId('prior-view'), { cancelable: true })).toBe(true);
+  });
+
+  it.each([
     ['key press', () => fireEvent.keyDown(window, { key: 'a' })],
     ['touch', () => fireEvent.touchStart(window)],
     ['mouse move', () => fireEvent.mouseMove(window)],
@@ -189,6 +233,56 @@ describe('screen saver mode', () => {
     expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
     expect(screen.getByTestId('prior-view')).toBe(view);
     expect(view).toHaveTextContent('Calendar');
+  });
+
+  it('wakes immediately when suppressed, stays awake, and resumes the idle timer', async () => {
+    const { rerender } = render(<Host dimTimeoutMin={1} screenSaverTimeoutMin={1} />);
+    const view = screen.getByTestId('prior-view');
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
+
+    rerender(<Host dimTimeoutMin={1} screenSaverTimeoutMin={1} suppressed />);
+
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-dim')).not.toBeInTheDocument();
+    expect(screen.getByTestId('prior-view')).toBe(view);
+
+    await idleFor(120_000);
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-dim')).not.toBeInTheDocument();
+
+    rerender(<Host dimTimeoutMin={1} screenSaverTimeoutMin={1} suppressed={false} />);
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-dim')).not.toBeInTheDocument();
+
+    await idleFor(10_000);
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+
+    await idleFor(50_000);
+    expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
+    expect(screen.getByTestId('prior-view')).toBe(view);
+  });
+
+  it('wakes from dim while suppressed and dims again after the hold ends', async () => {
+    const { rerender } = render(<Host dimTimeoutMin={1} screenSaverTimeoutMin={10} />);
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-dim')).toBeInTheDocument();
+
+    rerender(<Host dimTimeoutMin={1} screenSaverTimeoutMin={10} suppressed />);
+    expect(screen.queryByTestId('screensaver-dim')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+
+    await idleFor(120_000);
+    expect(screen.queryByTestId('screensaver-dim')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+
+    rerender(<Host dimTimeoutMin={1} screenSaverTimeoutMin={10} suppressed={false} />);
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-dim')).toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+
+    await idleFor(9 * 60_000);
+    expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
   });
 
   it('wakes from the dim overlay without replacing the current view', async () => {

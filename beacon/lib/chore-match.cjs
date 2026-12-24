@@ -14,7 +14,7 @@ const {
   eventsForChoreChange,
 } = require('./chore-privileges.cjs');
 const { advanceStreak } = require('./chore-day.cjs');
-const { choreDayStatus, frequencyOf } = require('./chore-due.cjs');
+const { choreDayStatus, frequencyOf, isRestDayFor } = require('./chore-due.cjs');
 
 const STOP = new Set(['the', 'a', 'an', 'my', 'our', 'to']);
 
@@ -254,19 +254,24 @@ function matchChore({ chores, members, chore, name }) {
   };
 }
 
+function unscheduledMessage(title, who) {
+  return `${title} is not scheduled for ${who} today.`;
+}
+
 function alreadyMessage(frequency, title, who) {
   if (frequency === 'weekly') return `${title} is already done for ${who} this week.`;
   if (frequency === 'once') return `${title} is already done for ${who}.`;
   return `${title} is already done for ${who} today.`;
 }
 
-function bumpStreak(streaks, memberId, now, timeZone, resetTime) {
+function bumpStreak(streaks, memberId, now, timeZone, resetTime, chores) {
   const list = Array.isArray(streaks) ? streaks : [];
   const index = list.findIndex((entry) => entry && entry.member_id === memberId);
   const existing = index === -1
     ? { member_id: memberId, current: 0, longest: 0, last_completed: '' }
     : list[index];
-  const updated = advanceStreak(existing, now, timeZone || null, resetTime);
+  // Days with none of this person's chores scheduled do not break the streak (#319).
+  const updated = advanceStreak(existing, now, timeZone || null, resetTime, (day) => isRestDayFor(chores, memberId, day));
   if (updated === existing) return list;
   const next = list.slice();
   if (index === -1) next.push(updated);
@@ -297,7 +302,9 @@ function applyChoreCompletion({ members, chores, completions, streaks, pair, now
   if (!status.due) {
     return {
       already: true,
-      response: alreadyMessage(frequencyOf(chore), title, who),
+      response: status.state === 'unscheduled'
+        ? unscheduledMessage(title, who)
+        : alreadyMessage(frequencyOf(chore), title, who),
       completion: null,
       completions: Array.isArray(completions) ? completions : [],
       streaks: Array.isArray(streaks) ? streaks : [],
@@ -334,7 +341,7 @@ function applyChoreCompletion({ members, chores, completions, streaks, pair, now
     response: `Marked ${title} as done for ${who}.`,
     completion,
     completions: nextCompletions,
-    streaks: bumpStreak(streaks, member.id, now, zone, resetTime),
+    streaks: bumpStreak(streaks, member.id, now, zone, resetTime, chores),
     events,
     decisions: decision ? [decision] : [],
     chore_id: chore.id,

@@ -40,6 +40,7 @@ const COPY = {
   backgroundImageStrength: { labelKey: 'settings.appearance.backgroundStrengthLabel', description: 'Percent of the picture shown over the theme background, 10 to 100.' },
   backgroundImageBlur: { labelKey: 'settings.appearance.backgroundBlurLabel', description: 'Blur on the picture in px, 0 to 20.' },
   sidebarPosition: { labelKey: 'settings.appearance.sidebarPositionLabel', description: 'Which edge the navigation sits on.' },
+  hideDashboardSidebar: { labelKey: 'settings.appearance.hideSidebarLabel', descriptionKey: 'settings.appearance.hideSidebarSublabel' },
   hiddenTabs: {
     labelKey: 'settings.appearance.sidebarTabsTitle',
     description: 'Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. Only the menus change: the page of a hidden tab still opens by number key or a beacon_navigate event, so automations keep working.',
@@ -66,6 +67,7 @@ const COPY = {
   grocyExpiringEnabled: { labelKey: 'settings.integrations.grocyExpiringLabel', descriptionKey: 'settings.integrations.grocyExpiringSublabel' },
   grocyMissingEnabled: { labelKey: 'settings.integrations.grocyMissingLabel', descriptionKey: 'settings.integrations.grocyMissingSublabel' },
   anylistEnabled: { labelKey: 'settings.integrations.anylistLabel', descriptionKey: 'settings.integrations.anylistSublabel' },
+  mealieSkipDuplicates: { labelKey: 'settings.integrations.mealieSkipDuplicatesLabel', descriptionKey: 'settings.integrations.mealieSkipDuplicatesSublabel' },
   defaultGroceryList: { labelKey: 'settings.integrations.defaultGroceryListLabel', descriptionKey: 'settings.integrations.defaultGroceryListSublabel' },
   groceryListIds: { labelKey: 'settings.integrations.groceryListsLabel', descriptionKey: 'settings.integrations.groceryListsSublabel' },
   shoppingEntity: { labelKey: 'settings.integrations.shoppingEntityLabel', descriptionKey: 'settings.integrations.shoppingEntitySublabel' },

@@ -197,6 +197,55 @@ describe('Magic Import review PIN gate', () => {
     expect(screen.getByText('Read by a local parser on this device.')).toBeInTheDocument();
   });
 
+  it('uses standalone paste-hint copy when Home Assistant is not configured', () => {
+    render(
+      <MagicImportModal
+        calendars={[{ id: 'cal-1', name: 'Family' }]}
+        lists={[{ id: 'beacon-shopping', name: 'Shopping' }]}
+        members={[]}
+        defaultCalendarId="cal-1"
+        defaultGroceryListId="beacon-shopping"
+        defaultTodoListId="beacon-todo"
+        defaultDurationMinutes={60}
+        locale="en-US"
+        grocyEnabled={false}
+        useHaAgent
+        haConfigured={false}
+        getClient={() => null}
+        onCreateEvent={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(
+      'A school email, a text, a list, a photo, or a PDF. Pasted text is processed by a local parser on this device.',
+    )).toBeInTheDocument();
+    expect(screen.queryByText(/your Home Assistant conversation agent/)).not.toBeInTheDocument();
+  });
+
+  it('mentions the Home Assistant agent in the paste hint when HA is configured', () => {
+    render(
+      <MagicImportModal
+        calendars={[{ id: 'cal-1', name: 'Family' }]}
+        lists={[{ id: 'beacon-shopping', name: 'Shopping' }]}
+        members={[]}
+        defaultCalendarId="cal-1"
+        defaultGroceryListId="beacon-shopping"
+        defaultTodoListId="beacon-todo"
+        defaultDurationMinutes={60}
+        locale="en-US"
+        grocyEnabled={false}
+        useHaAgent
+        haConfigured
+        getClient={() => null}
+        onCreateEvent={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(
+      'A school email, a text, a list, a photo, or a PDF. Pasted text is processed by your Home Assistant conversation agent, or a local parser.',
+    )).toBeInTheDocument();
+  });
+
   it('labels an unnamed Home Assistant agent as may be cloud', async () => {
     render(
       <MagicImportModal

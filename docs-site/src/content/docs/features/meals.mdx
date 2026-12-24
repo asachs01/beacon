@@ -111,6 +111,8 @@ If Mealie cannot be reached, Beacon still shows its own meals and a short **Meal
 
 The Mealie URL and API token are **not** entered in Settings. They stay on the Beacon server. Settings → Integrations → Mealie shows only whether Mealie is connected, when it last synced, and an error if the last read failed. It never shows the token.
 
+**Skip duplicate meals** is off by default, so a Mealie meal still appears next to a Beacon meal with the same name. Turn it on to hide a read-only Mealie row when Beacon already has that title on the same day and meal slot. Matching ignores capital letters and extra spaces. A different title, the same title in another slot, and the same title on another date still show. The setting is stored with the other Beacon settings.
+
 ### Create a Mealie API token
 
 1. Open Mealie and sign in as the user whose meal plan Beacon should read.

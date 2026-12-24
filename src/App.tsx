@@ -29,7 +29,7 @@ import { PersistentNowPlaying } from './components/NowPlayingBar';
 import { musicFeatureEnabled } from './display/now-playing';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
-import { ScreenSaver } from './components/ScreenSaver';
+import { DisplayScreenSaver } from './components/ScreenSaver';
 import { BackgroundImage } from './components/BackgroundImage';
 import { NightMode } from './components/NightMode';
 import { GroceryView } from './components/GroceryView';
@@ -53,6 +53,7 @@ import { useDashboardTasks } from './hooks/useDashboardTasks';
 import OnboardingView from './components/OnboardingView';
 import { FocusView } from './components/focus/FocusView';
 import { FocusMissingMember } from './components/focus/FocusMissingMember';
+import { FocusSettingsOverlay } from './components/focus/FocusSettingsOverlay';
 import { getFocusMemberId, clearFocusMode, setDeviceFocusMember } from './focus';
 import { CalendarEvent, resolveCalendarColor, normalizeCalendarLayout, type CalendarLayout } from './types';
 import { buildMonthGrid } from './utils/month-grid';
@@ -70,16 +71,21 @@ import { attachDirectHaClient } from './api/home-sensor-stream';
 import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
 import { demoInitialView } from './demo/location';
+import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
+import { SetupChecklist } from './components/SetupChecklist';
 import { useDevicePairing } from './hooks/useDevicePairing';
+import { useSetupChecklist } from './hooks/useSetupChecklist';
 import { isRemoteUiPreferenceOff, setRemoteUiPreference, useRemoteUiGate } from './hooks/useRemoteUiGate';
 import { REMOTE_UI_ENABLED, remoteUiSchemeAllowed } from './native/remote-ui';
 import { RemoteUiConnecting, RemoteUiFallback } from './components/RemoteUiFallback';
 import { clearAddonConnection, getAddonBaseUrl, saveAddonConnection } from './api/addon-connection';
 import { clearDeviceSession } from './api/device-session';
 import { removeSecureItem, StorageKeys } from './api/secure-storage';
+import { familyPinConfigured } from './display/hidden-gesture';
+import type { SettingsSection } from './components/SettingsView';
 
 function bootLocale(): string {
   try {
@@ -94,6 +100,7 @@ function bootLocale(): string {
 
 /** Drop the stored connection and return to the onboarding choice. */
 async function switchConnectionMode(): Promise<void> {
+  exitDemoMode();
   await clearAddonConnection();
   await clearDeviceSession();
   await Promise.all([
@@ -102,6 +109,23 @@ async function switchConnectionMode(): Promise<void> {
     removeSecureItem(StorageKeys.HA_TOKEN),
     removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
   ]);
+  window.location.reload();
+}
+
+/**
+ * App Review / try-before-pairing path: clear any server connection, seed
+ * fictional family data, and reload into the dashboard without a server.
+ */
+async function startDemoMode(): Promise<void> {
+  await clearAddonConnection();
+  await clearDeviceSession();
+  await Promise.all([
+    removeSecureItem(StorageKeys.ONBOARDED),
+    removeSecureItem(StorageKeys.HA_URL),
+    removeSecureItem(StorageKeys.HA_TOKEN),
+    removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
+  ]);
+  enterDemoMode();
   window.location.reload();
 }
 
@@ -120,7 +144,7 @@ function BootScreen() {
  * falls through to ready — and before the dashboard reads them.
  */
 export function App() {
-  const demoMode = import.meta.env.VITE_DEMO === 'true';
+  const demoMode = isDemoMode();
   const pairing = useDevicePairing(!demoMode);
 
   if (!demoMode && pairing.status === 'checking') {
@@ -133,6 +157,7 @@ export function App() {
         <PairDeviceScreen
           onPaired={pairing.markReady}
           onSwitchMode={getAddonBaseUrl() ? switchConnectionMode : undefined}
+          onTryDemo={() => { void startDemoMode(); }}
         />
       </I18nContext.Provider>
     );
@@ -202,7 +227,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     },
   } : undefined;
   const auth = useHaAuth();
-  const { client, connected } = useHomeAssistant();
+  const { client, connected, haStatus } = useHomeAssistant();
   const { isIngress, compact } = useIngressDetect();
   const {
     settings,
@@ -236,6 +261,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     removeMember,
   } = useFamily();
 
+  const [settingsFocusSection, setSettingsFocusSection] = useState<SettingsSection | null>(null);
+
   const {
     calendars: haCalendars,
     events: haEvents,
@@ -258,7 +285,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     defaultColor: localCal.calendar.color,
   });
 
-  const demoMode = import.meta.env.VITE_DEMO === 'true';
+  const demoMode = isDemoMode();
 
   // Merge HA + local calendars and events. The screenshot build substitutes
   // the fictional Rivera calendars so each family column has its own color.
@@ -382,8 +409,29 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     demoInitialView((settings.defaultView as SidebarView) || 'dashboard')
   );
 
+  const setupChecklist = useSetupChecklist({
+    loaded: familyLoaded && settingsLoaded,
+    memberCount: members.length,
+    haCalendarCount: haCalendars.length,
+    weatherEntity: settings.weatherEntity,
+    hasFamilyPin: familyPinConfigured(members),
+    demoMode,
+    guestActive: guest.active,
+  });
+
+  const openSettingsSection = useCallback((section: SettingsSection) => {
+    setSettingsFocusSection(section);
+    setActiveView('settings');
+  }, []);
+
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
+  const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
+  const [focusChoresTick, setFocusChoresTick] = useState(0);
+  const [intercomActive, setIntercomActive] = useState(false);
+  const onIntercomActivity = useCallback((active: boolean) => {
+    setIntercomActive(active);
+  }, []);
   const focusMember = focusMemberId ? members.find((m) => m.id === focusMemberId) : undefined;
 
   // Escape hatch: if a display is assigned to a member but the family list
@@ -405,6 +453,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const handleExitFocus = useCallback(() => {
     clearFocusMode();
     setFocusMemberId(null);
+    setFocusSettingsOpen(false);
   }, []);
 
   const handleEnterFocusMode = useCallback((memberId: string) => {
@@ -792,6 +841,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   useEffect(() => {
     if (guest.active && activeView === 'settings') setActiveView('dashboard');
+    if (guest.active) setFocusSettingsOpen(false);
   }, [guest.active, activeView]);
 
   // Handle onboarding completion
@@ -805,6 +855,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     await saveAddonConnection(addonUrl);
     window.location.reload();
   }, []);
+
+  // Must stay above the loading/onboarding returns. Calling this hook only
+  // after those early exits changes the hook count between renders and
+  // React tears the tree down (minified error #310) once pairing finishes.
+  const handleRefreshChores = useCallback(() => {
+    void refreshChores();
+    setFocusChoresTick((tick) => tick + 1);
+  }, [refreshChores]);
 
   const handleOAuthStart = useCallback((haUrl: string) => {
     auth.startOAuth(haUrl);
@@ -879,6 +937,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         onComplete={handleOnboardingComplete}
         onOAuthStart={handleOAuthStart}
         onAddonConnect={handleAddonConnect}
+        onTryDemo={() => { void startDemoMode(); }}
       />
     );
   }
@@ -890,9 +949,35 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
       getClient={client}
       onNavigate={handleChangeView}
-      onRefreshChores={() => { void refreshChores(); }}
+      onRefreshChores={handleRefreshChores}
     />
   ) : null;
+
+  const settingsView = (
+    <SettingsView
+      settings={settings}
+      onUpdateSettings={updateSettings}
+      onResetSettings={resetSettings}
+      onExportSettings={exportSettings}
+      onImportSettings={importSettings}
+      onClearLocalStorage={clearLocalStorage}
+      fontStatus={fontStatus}
+      members={members}
+      onAddMember={addMember}
+      onUpdateMember={updateMember}
+      onRemoveMember={removeMember}
+      connected={connected}
+      haStatus={haStatus}
+      haUrl={getConfig().ha_url}
+      addonUrl={getAddonBaseUrl() ?? ''}
+      onDisconnectAddon={getAddonBaseUrl() || demoMode ? switchConnectionMode : undefined}
+      remoteUi={remoteUi}
+      demoMode={demoMode}
+      calendars={calendars}
+      onEnterFocusMode={handleEnterFocusMode}
+      focusSection={settingsFocusSection}
+    />
+  );
 
   // An unknown ?display= id must not fall through to the parent shell.
   if (focusInvalid) {
@@ -917,20 +1002,29 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           events={dashboardEvents}
           weather={weather}
           onExit={handleExitFocus}
+          onOpenSettings={() => setFocusSettingsOpen(true)}
+          settingsOpen={focusSettingsOpen}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
+          choresTick={focusChoresTick}
         />
+        {focusSettingsOpen && !guest.active ? (
+          <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
+            {settingsView}
+          </FocusSettingsOverlay>
+        ) : null}
         {showVoiceAssist && (
           <VoiceAssist
             placement="kiosk"
             getClient={client}
             onNavigate={handleChangeView}
-            onRefreshChores={() => { void refreshChores(); }}
+            onRefreshChores={handleRefreshChores}
           />
         )}
-        <IntercomCall />
+        <IntercomCall onActivityChange={onIntercomActivity} />
         {nightMode}
+        <DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />
       </I18nContext.Provider>
     );
   }
@@ -973,6 +1067,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         />
       )}
       {guest.active && <GuestBadge />}
+      {setupChecklist.show && !focusMemberId && activeView !== 'settings' && (
+        <SetupChecklist
+          progress={setupChecklist.progress}
+          onOpenSection={openSettingsSection}
+          onSkip={setupChecklist.dismiss}
+        />
+      )}
       {showNav && (
         <Sidebar
           activeView={activeView}
@@ -1002,6 +1103,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               taskmateUsers={dashboardTasks.users}
               layout={settings.dashboardLayout}
               advancedDashboard={settings.advancedDashboard}
+              hideDashboardSidebar={settings.hideDashboardSidebar}
               timeFormat={settings.timeFormat}
               selectedDate={dashboardDate}
               onSelectedDateChange={setDashboardDate}
@@ -1016,6 +1118,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               homeSensors={settings.homeSensors}
               grocyEnabled={settings.grocyEnabled}
               connected={connected}
+              mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
             />
             <OmniAdd
               onAddEvent={handleAddEvent}
@@ -1056,30 +1159,12 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onSelectPlayer={music.selectPlayer}
           />
         ) : activeView === 'settings' ? (
-          <SettingsView
-            settings={settings}
-            onUpdateSettings={updateSettings}
-            onResetSettings={resetSettings}
-            onExportSettings={exportSettings}
-            onImportSettings={importSettings}
-            onClearLocalStorage={clearLocalStorage}
-            fontStatus={fontStatus}
-            members={members}
-            onAddMember={addMember}
-            onUpdateMember={updateMember}
-            onRemoveMember={removeMember}
-            connected={connected}
-            haUrl={getConfig().ha_url}
-            addonUrl={getAddonBaseUrl() ?? ''}
-            onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
-            remoteUi={remoteUi}
-            calendars={calendars}
-            onEnterFocusMode={handleEnterFocusMode}
-          />
+          settingsView
         ) : activeView === 'meals' ? (
           <MealsView
             weekStartsOn={settings.weekStartsOn}
             groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
+            mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
           />
         ) : activeView === 'grocery' ? (
           <GroceryView
@@ -1233,6 +1318,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           locale={settings.locale}
           grocyEnabled={settings.grocyEnabled}
           useHaAgent={settings.magicImportUseHaAgent}
+          haConfigured={haStatus !== 'not_configured'}
           aiTaskEntityId={settings.magicImportAiTaskEntity}
           getClient={client}
           onCreateEvent={createEvent}
@@ -1269,18 +1355,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         onExpand={() => setActiveView('music')}
       />
 
-      <IntercomCall />
+      <IntercomCall onActivityChange={onIntercomActivity} />
       {/* Screen saver / dim mode */}
       {nightMode}
-      <ScreenSaver
-        enabled={settings.screenSaverEnabled}
-        dimTimeoutMin={settings.dimTimeout}
-        screenSaverTimeoutMin={settings.screenSaverTimeout}
-        mode={settings.screenSaverMode}
-        photoDirectory={settings.photoDirectory}
-        photoInterval={settings.photoInterval}
-        photoTransition={settings.photoTransition}
-      />
+      <DisplayScreenSaver settings={settings} suppressed={intercomActive} />
 
       {/* Demo indicator — only show outside of add-on ingress */}
       {!connected && !isHaManaged && !demoMode && (

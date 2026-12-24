@@ -77,7 +77,7 @@ describe('voice sentences stay out of the Home Assistant config mount', () => {
     const runSh = readFileSync(join(packageRoot, 'run.sh'), 'utf8');
     expect(runSh).toBe(readFileSync(join(packageRoot, 'beacon/run.sh'), 'utf8'));
     expect(runSh).not.toMatch(/custom_sentences|custom_intents|Installed Beacon voice|secrets\.yaml/);
-    const server = readFileSync(join(packageRoot, 'server.js'), 'utf8');
+    const server = readFileSync(join(packageRoot, 'server.cjs'), 'utf8');
     expect(server).not.toMatch(/secrets\.yaml|ensureBeaconToken|ha-secrets-token/);
     for (const name of readdirSync(join(packageRoot, 'lib'))) {
       if (!name.endsWith('.cjs')) continue;

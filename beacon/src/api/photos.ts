@@ -2,6 +2,7 @@ import { Photo } from '../types/photos';
 import { getConfig } from '../config';
 import { callBeaconAction, hasToken } from './ha-rest';
 import { DEMO_PHOTOS } from '../demo/fixtures';
+import { isDemoMode } from '../demo/mode';
 import { getIngressBasePath, isAddOn } from '../utils/ha-env';
 
 /**
@@ -146,7 +147,7 @@ async function fetchLocalPhotos(photoDirectory?: string): Promise<Photo[]> {
 
 /**
  * Photos already downloaded from link-shared Google Photos albums.
- * The browser never talks to Google; server.js serves the local cache.
+ * The browser never talks to Google; server.cjs serves the local cache.
  */
 async function fetchCachedGooglePhotos(): Promise<Photo[]> {
   try {
@@ -172,7 +173,7 @@ export async function getPhotos(
   sources: Array<'local' | 'google_photos' | 'ha_media'> = ['ha_media', 'local', 'google_photos'],
   photoDirectory?: string,
 ): Promise<Photo[]> {
-  if (import.meta.env.VITE_DEMO === 'true') return DEMO_PHOTOS;
+  if (isDemoMode()) return DEMO_PHOTOS;
 
   const fetchers: Promise<Photo[]>[] = [];
 

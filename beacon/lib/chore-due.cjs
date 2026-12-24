@@ -26,13 +26,13 @@
  * - `retired` — a one-time chore completed on an earlier chore day. Not
  *   listed, not left, not required. The definition and the completion stay.
  *
- * #319 can teach this function a `daysOfWeek` list (0 Sunday–6 Saturday)
- * without a new call shape. Before the empty-history check, a chore day
- * whose weekday is outside that list should return
- * `{ state: 'unscheduled', due: false }`. Callers already ignore every
- * state other than `due` and `done`, so that day is not required and a
- * streak can skip it. A completion on an unscheduled day must not cover
- * a different scheduled day.
+ * - `unscheduled` — the chore has `daysOfWeek` (0 Sunday–6 Saturday) and
+ *   this chore day's weekday is not in it. Not listed, not left, not
+ *   required, and a streak skips the day. A completion made on an
+ *   unscheduled day never covers a scheduled day.
+ *
+ * A missing or empty `daysOfWeek` means every day, which is how every chore
+ * worked before #319.
  */
 
 const fs = require('fs/promises');
@@ -45,6 +45,56 @@ const SETTINGS_FILE = 'beacon-settings.json';
 function normalizeWeekStartsOn(value) {
   if (value === 1 || value === '1') return 1;
   return 0;
+}
+
+/**
+ * Weekdays a chore runs on, 0 Sunday–6 Saturday, sorted and unique.
+ * Anything else is dropped. An empty result means every day.
+ */
+function normalizeDaysOfWeek(value) {
+  if (!Array.isArray(value)) return [];
+  const days = new Set();
+  for (const entry of value) {
+    const day = typeof entry === 'string' && /^\d$/.test(entry.trim()) ? Number(entry) : entry;
+    if (Number.isInteger(day) && day >= 0 && day <= 6) days.add(day);
+  }
+  return [...days].sort((a, b) => a - b);
+}
+
+/** Weekday (0 Sunday–6 Saturday) of a YYYY-MM-DD chore day, or -1. */
+function choreDayWeekday(choreDay) {
+  const match = BARE_DATE.exec(typeof choreDay === 'string' ? choreDay.trim() : '');
+  if (!match) return -1;
+  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay();
+}
+
+/**
+ * Whether a chore runs on this chore day. No `daysOfWeek` is every day.
+ * An unreadable chore day is treated as scheduled, the old behavior.
+ */
+function isScheduledOn(chore, choreDay) {
+  const days = normalizeDaysOfWeek(chore && chore.daysOfWeek);
+  if (days.length === 0) return true;
+  const weekday = choreDayWeekday(choreDay);
+  return weekday === -1 || days.includes(weekday);
+}
+
+/**
+ * Streak helper: true when `memberId` has daily or weekly chores and none of
+ * them runs on `choreDay`. One-time chores are left out. A person with no
+ * assigned chores has no rest days, so their streak works as before.
+ */
+function isRestDayFor(chores, memberId, choreDay) {
+  if (!memberId) return false;
+  const list = Array.isArray(chores) ? chores : [];
+  const own = list.filter((chore) => (
+    chore
+    && Array.isArray(chore.assigned_to)
+    && chore.assigned_to.includes(memberId)
+    && frequencyOf(chore) !== 'once'
+  ));
+  if (own.length === 0) return false;
+  return !own.some((chore) => isScheduledOn(chore, choreDay));
 }
 
 function frequencyOf(chore) {
@@ -128,11 +178,22 @@ function completionCovers(frequency, completionDay, choreDay, weekStartsOn) {
   return completionDay === choreDay;
 }
 
+/**
+ * Whether a completion's chore day can count for this chore. Daily and
+ * weekly chores ignore completions made on a day the chore did not run;
+ * one-time chores keep every completion so they still retire.
+ */
+function completionCounts(chore, completionDay) {
+  if (!completionDay) return false;
+  if (frequencyOf(chore) === 'once') return true;
+  return isScheduledOn(chore, completionDay);
+}
+
 function completionDays(input) {
   const days = [];
   for (const entry of relevantCompletions(input.completions, input.chore && input.chore.id, input.memberId)) {
     const day = choreDayKey(entry.completed_at, input.timeZone || null, input.resetTime);
-    if (day) days.push(day);
+    if (completionCounts(input.chore, day)) days.push(day);
   }
   return days;
 }
@@ -149,6 +210,10 @@ function retiredState() {
   return { state: 'retired', due: false };
 }
 
+function unscheduledState() {
+  return { state: 'unscheduled', due: false };
+}
+
 /**
  * Status of one assignment on one chore day.
  * No completion history is due. `memberId` null counts any member's
@@ -163,9 +228,7 @@ function choreDayStatus(input) {
   const weekStartsOn = normalizeWeekStartsOn(source.weekStartsOn);
   const days = completionDays(source);
 
-  // #319: if chore.daysOfWeek is a non-empty weekday list and choreDay is
-  // not in it, return { state: 'unscheduled', due: false } here, before
-  // treating an empty history as due.
+  if (choreDay && !isScheduledOn(chore, choreDay)) return unscheduledState();
 
   if (days.length === 0) return dueState();
 
@@ -185,6 +248,7 @@ function coveringCompletions(input) {
   const covers = [];
   for (const entry of relevantCompletions(source.completions, source.chore && source.chore.id, source.memberId)) {
     const day = choreDayKey(entry.completed_at, source.timeZone || null, source.resetTime);
+    if (!completionCounts(source.chore, day)) continue;
     if (completionCovers(frequency, day, source.choreDay, weekStartsOn)) covers.push(entry);
   }
   return covers;
@@ -205,6 +269,10 @@ function countCompletionsInPeriod(input) {
 
 module.exports = {
   normalizeWeekStartsOn,
+  normalizeDaysOfWeek,
+  choreDayWeekday,
+  isScheduledOn,
+  isRestDayFor,
   frequencyOf,
   choreWeekStart,
   weekStartsOnFromSettings,

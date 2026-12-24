@@ -4,7 +4,7 @@ Instructions for coding agents (Codex, Cursor, Claude Code and others) working i
 
 ## Project
 
-Beacon is an open-source family dashboard for wall-mounted displays and a self-hosted alternative to Skylight Calendar. It is a React 19 + TypeScript + Vite SPA served by a Node server (`server.js`). It ships as a Home Assistant add-on with ingress support, as a standalone Docker image, and as Capacitor builds for Android and iOS.
+Beacon is an open-source family dashboard for wall-mounted displays and a self-hosted alternative to Skylight Calendar. It is a React 19 + TypeScript + Vite SPA served by a Node server (`server.cjs`). It ships as a Home Assistant add-on with ingress support, as a standalone Docker image, and as Capacitor builds for Android and iOS.
 
 - [CLAUDE.md](CLAUDE.md) is the authoritative engineering guide: add-on layout, Home Assistant auth, the release pipeline. Read it before changing code.
 - [CONTRIBUTING.md](CONTRIBUTING.md) covers the contributor workflow, code style, and the docs-site checks.
@@ -12,7 +12,7 @@ Beacon is an open-source family dashboard for wall-mounted displays and a self-h
 ## Repo map
 
 - `src/` is the app. UI strings live in `src/i18n/translations/<lang>.ts`.
-- `lib/`, `server.js`, `mcp-server.cjs` are the server, shared modules, and MCP server.
+- `lib/`, `server.cjs`, `mcp-server.cjs` are the server, shared modules, and MCP server.
 - `claude-plugin/` holds the plugin skills and slash commands (the only source).
 - `beacon/` is the Home Assistant add-on build context. `beacon/config.yaml` is the only add-on manifest.
 - `docs-site/` is the Astro docs site published at https://beaconfamily.app.
@@ -58,7 +58,7 @@ rsync -av --delete claude-plugin/ beacon/claude-plugin/
 cp Dockerfile run.sh CHANGELOG.md mcp-server.cjs beacon/
 ```
 
-CI's sync check also requires `server.js` to match `beacon/server.js`, and new root runtime dependencies to be added to `beacon/package.json` with the same version. `custom_intents/` and `custom_sentences/` sync the other way, from `beacon/` to the root. Never add a second add-on `config.yaml`.
+CI's sync check also requires `server.cjs` to match `beacon/server.cjs`, and new root runtime dependencies to be added to `beacon/package.json` with the same version. `custom_intents/` and `custom_sentences/` sync the other way, from `beacon/` to the root. Never add a second add-on `config.yaml`.
 
 ## Conventions
 

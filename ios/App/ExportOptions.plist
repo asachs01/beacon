@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  App Store Connect / TestFlight export options for the Beacon iOS shell.
+  Used by .github/workflows/ios-release.yml. Requires a Distribution
+  provisioning profile that matches PRODUCT_BUNDLE_IDENTIFIER
+  (com.sachshaus.beacon).
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store</string>
+	<key>destination</key>
+	<string>export</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>teamID</key>
+	<string>$(APPLE_TEAM_ID)</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.sachshaus.beacon</key>
+		<string>$(APPLE_PROVISIONING_PROFILE_NAME)</string>
+	</dict>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>

@@ -153,3 +153,35 @@ html[data-theme="dark"] .voice-assist-card {
   font-size: 13px;
 }
 
+/* Portal Mini / short landscape: one horizontal row frees vertical space
+   and keeps both bubbles at a comfortable 48px tap target. */
+@media (orientation: landscape) and (max-height: 700px) {
+  .voice-assist {
+    bottom: var(--fab-bottom, 16px);
+    gap: 8px;
+  }
+
+  .voice-assist-controls {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .voice-assist-mic,
+  .voice-assist-type {
+    width: var(--voice-assist-size, 48px);
+    height: var(--voice-assist-size, 48px);
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .voice-assist-icon,
+  .voice-assist-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .voice-assist-overlay {
+    width: min(360px, calc(100vw - 24px));
+  }
+}
+

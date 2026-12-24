@@ -59,6 +59,8 @@ export interface CallSnapshot {
   cameraEnabled: boolean;
   kid: boolean;
   muted: boolean;
+  /** True when this call has a local video track and the user turned it off. */
+  cameraMuted: boolean;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   /** Receiving a Pop In, before this screen's camera is sent clear. */
@@ -76,6 +78,7 @@ export interface CallController {
   hangup(): void;
   dismiss(): void;
   toggleMute(): void;
+  toggleCamera(): void;
   onSignal(message: IntercomServerMessage): void;
 }
 
@@ -95,12 +98,13 @@ export function createCallController(options: {
   const playChime = options.playChime ?? playPopInChime;
   let state = initialCallState();
   let peerLabel = '';
-  let cameraEnabled = false;
+  let cameraEnabled = true;
   let kid = false;
   let allowReflexive = false;
   let stunUrls: readonly string[] = [];
   let localDeviceId = '';
   let muted = false;
+  let cameraMuted = false;
   let localStream: MediaStream | null = null;
   let remoteStream: MediaStream | null = null;
   let receivingPopIn = false;
@@ -123,10 +127,11 @@ export function createCallController(options: {
       cameraEnabled,
       kid,
       muted,
+      cameraMuted,
       localStream,
       remoteStream,
       receivingPopIn,
-      cameraLive: cameraIsLive(localStream, cameraEnabled),
+      cameraLive: cameraIsLive(localStream, cameraEnabled) && !cameraMuted,
       mediaError,
     };
   }
@@ -147,6 +152,7 @@ export function createCallController(options: {
     localStream?.getTracks().forEach((track) => track.stop());
     localStream = null;
     remoteStream = null;
+    cameraMuted = false;
     pendingOffer = null;
     pendingIce = [];
     remoteSet = false;
@@ -215,6 +221,16 @@ export function createCallController(options: {
     publish();
   }
 
+  async function openLocalMedia(): Promise<MediaStream> {
+    if (!cameraEnabled) return options.getUserMedia(callMediaConstraints(false));
+    try {
+      return await options.getUserMedia(callMediaConstraints(true));
+    } catch (error) {
+      warnIntercom('camera', error);
+      return options.getUserMedia(callMediaConstraints(false));
+    }
+  }
+
   async function ensureMedia() {
     if (peer || state.phase === 'ended' || state.phase === 'idle') return;
     if (opening) {
@@ -224,12 +240,13 @@ export function createCallController(options: {
     const token = {};
     openingToken = token;
     const run = (async () => {
-      const stream = await options.getUserMedia(callMediaConstraints(cameraEnabled));
+      const stream = await openLocalMedia();
       if (openingToken !== token || state.phase === 'ended' || state.phase === 'idle') {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
       localStream = stream;
+      cameraMuted = false;
       if (!cameraEnabled) {
         stream.getVideoTracks().forEach((track) => {
           track.stop();
@@ -312,7 +329,7 @@ export function createCallController(options: {
       localDeviceId = message.deviceId;
       stunUrls = sanitizeStunUrls(message.stunUrls);
       allowReflexive = stunUrls.length > 0;
-      cameraEnabled = message.screen?.cameraEnabled === true;
+      cameraEnabled = message.screen?.cameraEnabled !== false;
       kid = message.screen?.kid === true;
       if (!cameraEnabled && localStream) {
         localStream.getVideoTracks().forEach((track) => {
@@ -472,6 +489,19 @@ export function createCallController(options: {
       localStream.getAudioTracks().forEach((track) => {
         track.enabled = !muted;
       });
+      publish();
+    },
+    toggleCamera() {
+      if (!localStream || !cameraEnabled) return;
+      const tracks = localStream.getVideoTracks();
+      if (tracks.length === 0) return;
+      cameraMuted = !cameraMuted;
+      tracks.forEach((track) => {
+        track.enabled = !cameraMuted;
+      });
+      if (outgoing?.track && outgoing.track !== tracks[0]) {
+        outgoing.track.enabled = !cameraMuted;
+      }
       publish();
     },
     onSignal,

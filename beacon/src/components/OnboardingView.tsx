@@ -14,6 +14,8 @@ interface OnboardingViewProps {
   onOAuthStart?: (haUrl: string) => void;
   /** Native add-on path. The URL has already answered GET /health. */
   onAddonConnect?: (addonUrl: string) => void;
+  /** App Review / try-before-pairing: open the dashboard with fictional data. */
+  onTryDemo?: () => void;
 }
 
 type Step = 1 | 2 | 3 | 'addon';
@@ -227,7 +229,7 @@ function messageForHttpStatus(status: number, t: Translate): string {
 // Component
 // ---------------------------------------------------------------------------
 
-export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnect }: OnboardingViewProps) {
+export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnect, onTryDemo }: OnboardingViewProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>(1);
   const [haUrl, setHaUrl] = useState('');
@@ -411,6 +413,20 @@ export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnec
           </h2>
           <p style={styles.cardDesc}>{t('onboarding.directChoiceDesc')}</p>
         </button>
+        {onTryDemo && (
+          <button
+            type="button"
+            style={{ ...styles.secondaryButton, marginTop: 8 }}
+            onClick={onTryDemo}
+          >
+            {t('onboarding.tryDemo')}
+          </button>
+        )}
+        {onTryDemo && (
+          <p style={{ ...styles.hint, marginTop: 12, textAlign: 'center' }}>
+            {t('onboarding.tryDemoHint')}
+          </p>
+        )}
       </div>
     </div>
   );

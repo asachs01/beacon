@@ -10,7 +10,7 @@ function mediaStream(constraints: MediaStreamConstraints) {
   const kinds: Array<'audio' | 'video'> = [];
   if (constraints.audio) kinds.push('audio');
   if (constraints.video) kinds.push('video');
-  const all = kinds.map((kind) => ({ kind, enabled: true, stop: vi.fn() }));
+  const all = kinds.map((kind) => ({ kind, enabled: true, readyState: 'live', stop: vi.fn() }));
   return {
     getTracks: () => all,
     getAudioTracks: () => all.filter((track) => track.kind === 'audio'),
@@ -179,7 +179,7 @@ describe('LAN call controller', () => {
 
     controller.onSignal({ type: 'accept', callId: CALL, fromDeviceId: B, dropIn: false });
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: false }));
-    expect(createPeer).toHaveBeenCalledWith([]);
+    await vi.waitFor(() => expect(createPeer).toHaveBeenCalledWith([]));
     await vi.waitFor(() => expect(sent.offer).toEqual(['offer-sdp']));
   });
 
@@ -225,6 +225,7 @@ describe('LAN call controller', () => {
     await vi.waitFor(() => {
       expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: { facingMode: 'user' } });
     });
+    await vi.waitFor(() => expect(previewCamera()).toBeTruthy());
     const camera = previewCamera();
     expect(camera).toBeTruthy();
     expect(addedTracks.filter((track) => track.kind === 'video')).toEqual([canvasTrack]);
@@ -250,6 +251,7 @@ describe('LAN call controller', () => {
       dropIn: true,
     });
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    await vi.waitFor(() => expect(previewCamera()).toBeTruthy());
     const camera = previewCamera();
     expect(camera?.enabled).toBe(false);
     expect(addedTracks.filter((track) => track.kind === 'video')).toEqual([camera]);
@@ -271,6 +273,7 @@ describe('LAN call controller', () => {
       dropIn: true,
     });
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    await vi.waitFor(() => expect(previewCamera()).toBeTruthy());
     const camera = previewCamera();
     expect(camera?.enabled).toBe(false);
     controller.hangup();
@@ -290,6 +293,7 @@ describe('LAN call controller', () => {
       dropIn: true,
     });
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    await vi.waitFor(() => expect(previewCamera()).toBeTruthy());
     const camera = previewCamera();
     expect(addedTracks.filter((track) => track.kind === 'video')).toEqual([canvasTrack]);
     expect(addedTracks).not.toContain(camera);
@@ -433,6 +437,56 @@ describe('LAN call controller', () => {
     open.emitIce(srflx);
     open.emitIce(relay);
     expect(open.sent.ice).toEqual([srflx]);
+  });
+
+  it('asks for video by default and falls back to audio when the camera cannot open', async () => {
+    const fallback = setup(true);
+    fallback.getUserMedia
+      .mockRejectedValueOnce(new Error('camera blocked'))
+      .mockImplementation(async (constraints: MediaStreamConstraints) => mediaStream(constraints));
+    fallback.controller.place(B, 'Den');
+    fallback.controller.onSignal({ type: 'accept', callId: CALL, fromDeviceId: B, dropIn: false });
+    await vi.waitFor(() => expect(fallback.sent.offer).toEqual(['offer-sdp']));
+    expect(fallback.getUserMedia).toHaveBeenNthCalledWith(1, { audio: true, video: { facingMode: 'user' } });
+    expect(fallback.getUserMedia).toHaveBeenNthCalledWith(2, { audio: true, video: false });
+    expect(fallback.controller.snapshot().cameraLive).toBe(false);
+    expect(fallback.controller.snapshot().state.phase).toBe('connecting');
+
+    const missing = setup(true);
+    missing.controller.onSignal({
+      type: 'hello',
+      deviceId: A,
+      label: 'Kitchen',
+      stunUrls: [],
+      screen: { allowPopIn: false, kid: false } as { allowPopIn: boolean; cameraEnabled: boolean; kid: boolean },
+    });
+    missing.controller.place(B, 'Den');
+    missing.controller.onSignal({ type: 'accept', callId: CALL, fromDeviceId: B, dropIn: false });
+    await vi.waitFor(() => {
+      expect(missing.getUserMedia).toHaveBeenCalledWith({ audio: true, video: { facingMode: 'user' } });
+    });
+  });
+
+  it('toggles the local camera track and cameraLive during a call', async () => {
+    const { controller, getUserMedia } = setup(true);
+    controller.place(B, 'Den');
+    controller.onSignal({ type: 'accept', callId: CALL, fromDeviceId: B, dropIn: false });
+    await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+    await vi.waitFor(() => expect(controller.snapshot().localStream).toBeTruthy());
+    const track = controller.snapshot().localStream?.getVideoTracks()[0];
+    expect(track?.enabled).toBe(true);
+    expect(controller.snapshot().cameraLive).toBe(true);
+    expect(controller.snapshot().cameraMuted).toBe(false);
+
+    controller.toggleCamera();
+    expect(track?.enabled).toBe(false);
+    expect(controller.snapshot().cameraMuted).toBe(true);
+    expect(controller.snapshot().cameraLive).toBe(false);
+
+    controller.toggleCamera();
+    expect(track?.enabled).toBe(true);
+    expect(controller.snapshot().cameraMuted).toBe(false);
+    expect(controller.snapshot().cameraLive).toBe(true);
   });
 
   it('does not treat a TURN URL in hello as permission to send a reflexive candidate', async () => {

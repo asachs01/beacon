@@ -60,10 +60,10 @@ async function startBeacon(env: Record<string, string>): Promise<Running> {
   await writeFile(join(dataDir, 'beacon_family_members.json'), JSON.stringify([
     { id: 'ada', name: 'Ada', color: '#3b82f6', pin: '1234' },
   ]));
-  await cp(join(root, 'server.js'), join(dir, 'server.js'));
+  await cp(join(root, 'server.cjs'), join(dir, 'server.cjs'));
   await cp(join(root, 'lib'), join(dir, 'lib'), { recursive: true });
 
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.cjs'], {
     cwd: dir,
     env: {
       ...process.env,
@@ -168,6 +168,11 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
     const home = await fetch(`${base}/`);
     expect(home.status).toBe(200);
     expect(await home.text()).toContain('Beacon');
+
+    // Kid Display deep links keep the SPA query string on "/".
+    const kidDisplay = await fetch(`${base}/?display=audit-kid`);
+    expect(kidDisplay.status).toBe(200);
+    expect(await kidDisplay.text()).toContain('Beacon');
 
     const session = await fetch(`${base}/beacon-auth/session`);
     expect(await session.json()).toEqual({ paired: false, ingress: false });

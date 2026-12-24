@@ -30,7 +30,7 @@ function asScreen(value: unknown): ScreenSettings {
   const source = value && typeof value === 'object' ? value as Record<string, unknown> : {};
   return {
     allowPopIn: source.allowPopIn === true,
-    cameraEnabled: source.cameraEnabled === true,
+    cameraEnabled: source.cameraEnabled !== false,
     kid: source.kid === true,
     showCallButton: source.showCallButton !== false,
   };

@@ -42,6 +42,12 @@ interface DashboardViewProps {
   taskmateUsers?: TaskmateUser[];
   layout?: 'default' | 'classic' | 'compact';
   advancedDashboard?: boolean;
+  /**
+   * Settings → Appearance → Hide Sidebar. On removes the dashboard's right
+   * sidebar (Menu, Tasks and shopping cards) from every layout, normal and
+   * advanced alike.
+   */
+  hideDashboardSidebar?: boolean;
   timeFormat: '12h' | '24h';
   selectedDate: Date;
   onSelectedDateChange: (date: Date) => void;
@@ -59,6 +65,8 @@ interface DashboardViewProps {
   grocyEnabled?: boolean;
   /** Home Assistant connection for the shopping card's Grocy list. */
   connected?: boolean;
+  /** Settings → Integrations → Mealie. Hide Mealie rows that duplicate a Beacon meal. */
+  mealieSkipDuplicates?: boolean;
 }
 
 function GrocySidebarCards({ expiring, missing }: { expiring: boolean; missing: boolean }) {
@@ -93,6 +101,7 @@ export function DashboardView({
   taskmateUsers = [],
   layout = 'default',
   advancedDashboard = false,
+  hideDashboardSidebar = false,
   timeFormat,
   selectedDate,
   onSelectedDateChange,
@@ -107,6 +116,7 @@ export function DashboardView({
   homeSensors = [],
   grocyEnabled = false,
   connected = false,
+  mealieSkipDuplicates = false,
 }: DashboardViewProps) {
   const { t } = useTranslation();
   const now = useTickingNow(1000);
@@ -185,6 +195,7 @@ export function DashboardView({
     todaysMenu,
     mealieMeals: mealie.entries,
     mealieUnavailable: mealie.unavailable,
+    mealieSkipDuplicates,
     mealPlan: {
       recipes: mealPlans.recipes,
       upsertMeal: mealPlans.upsertMeal,
@@ -214,32 +225,36 @@ export function DashboardView({
   if (!advancedDashboard) {
     if (layout === 'classic') {
       return (
-        <div className="dashboard dashboard--classic">
+        <div className={`dashboard dashboard--classic${hideDashboardSidebar ? ' dashboard--no-sidebar' : ''}`}>
           <ClockWeatherCard config={{}} context={context} />
           <main className="dash-classic">
             <AgendaTodayCard config={{}} context={context} />
             <AgendaWeekCard config={{}} context={context} />
-            <aside className="dash-classic-col dash-classic-sidebar">
-              <MenuCard config={{}} context={context} />
-              <TasksCard config={{}} context={context} />
-              <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
-            </aside>
+            {!hideDashboardSidebar && (
+              <aside className="dash-classic-col dash-classic-sidebar">
+                <MenuCard config={{}} context={context} />
+                <TasksCard config={{}} context={context} />
+                <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
+              </aside>
+            )}
           </main>
         </div>
       );
     }
 
     return (
-      <div className={`dashboard dashboard--${layout}`}>
+      <div className={`dashboard dashboard--${layout}${hideDashboardSidebar ? ' dashboard--no-sidebar' : ''}`}>
         <ClockWeatherCard config={{}} context={context} />
         <main className="dash-main">
           <FamilyCalendarCard config={{}} context={context} />
         </main>
-        <aside className="dash-sidebar">
-          <MenuCard config={{}} context={context} />
-          <TasksCard config={{}} context={context} />
-          <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
-        </aside>
+        {!hideDashboardSidebar && (
+          <aside className="dash-sidebar">
+            <MenuCard config={{}} context={context} />
+            <TasksCard config={{}} context={context} />
+            <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
+          </aside>
+        )}
       </div>
     );
   }
@@ -247,7 +262,7 @@ export function DashboardView({
   // ─── Classic: clock + three agenda columns (Today | This Week | Tasks) ───
   if (layout === 'classic') {
     return (
-      <div className="dashboard dashboard--classic dashboard--advanced">
+      <div className={`dashboard dashboard--classic dashboard--advanced${hideDashboardSidebar ? ' dashboard--no-sidebar' : ''}`}>
         <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
           {editMode ? t('common.done') : t('dashboard.editDashboard')}
         </button>
@@ -277,23 +292,25 @@ export function DashboardView({
           ) : (
             regions.main.map((card) => renderCard(card, context))
           )}
-          <aside className="dash-classic-col dash-classic-sidebar">
-            <DashboardGridStack
-              region="sidebar"
-              cards={regions.sidebar}
-              context={context}
-              editMode={editMode}
-              onChange={(c) => updateRegion('sidebar', c)}
-            />
-            <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
-          </aside>
+          {!hideDashboardSidebar && (
+            <aside className="dash-classic-col dash-classic-sidebar">
+              <DashboardGridStack
+                region="sidebar"
+                cards={regions.sidebar}
+                context={context}
+                editMode={editMode}
+                onChange={(c) => updateRegion('sidebar', c)}
+              />
+              <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
+            </aside>
+          )}
         </main>
       </div>
     );
   }
 
   return (
-    <div className={`dashboard dashboard--${layout} dashboard--advanced`}>
+    <div className={`dashboard dashboard--${layout} dashboard--advanced${hideDashboardSidebar ? ' dashboard--no-sidebar' : ''}`}>
       {/* ─── TOP BAR: Time + Date + Weather ─── */}
       <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
         {editMode ? t('common.done') : t('dashboard.editDashboard')}
@@ -331,16 +348,18 @@ export function DashboardView({
       </main>
 
       {/* ─── SIDEBAR: Menu + Tasks + Chores ─── */}
-      <aside className="dash-sidebar">
-        <DashboardGridStack
-          region="sidebar"
-          cards={regions.sidebar}
-          context={context}
-          editMode={editMode}
-          onChange={(c) => updateRegion('sidebar', c)}
-        />
-        <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
-      </aside>
+      {!hideDashboardSidebar && (
+        <aside className="dash-sidebar">
+          <DashboardGridStack
+            region="sidebar"
+            cards={regions.sidebar}
+            context={context}
+            editMode={editMode}
+            onChange={(c) => updateRegion('sidebar', c)}
+          />
+          <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
+        </aside>
+      )}
     </div>
   );
 }

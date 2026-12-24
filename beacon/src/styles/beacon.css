@@ -128,7 +128,8 @@ a:focus:not(:focus-visible) {
 
 /* --- Sidebar width variable --- */
 :root {
-  --sidebar-width: 64px;
+  /* Wide enough for icon + short visible label (touch screens have no hover titles). */
+  --sidebar-width: 76px;
   --mobile-tab-bar-height: 72px;
 }
 
@@ -179,6 +180,18 @@ a:focus:not(:focus-visible) {
   --fab-right: calc(24px + env(safe-area-inset-right, 0px));
   --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   --voice-assist-size: 52px;
+  /* Cluster box used by Import / Call / Done-tray clearance. Vertical stack
+     by default (mic above type); compact landscape switches to a row. */
+  --voice-assist-cluster-width: var(--voice-assist-size);
+  --voice-assist-cluster-height: calc(var(--voice-assist-size) * 2 + 10px);
+}
+
+:root {
+  --voice-assist-size: 52px;
+  --voice-assist-cluster-width: var(--voice-assist-size);
+  --voice-assist-cluster-height: calc(var(--voice-assist-size) * 2 + 10px);
+  --fab-left: calc(16px + env(safe-area-inset-left, 0px));
+  --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Phones (<=768px) hide the rail; the media block below resets these. */
@@ -425,16 +438,35 @@ a:focus:not(:focus-visible) {
 }
 
 .sidebar-icon {
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
   transition: all var(--transition);
   position: relative;
   flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.sidebar-icon-label {
+  display: block;
+  max-width: 100%;
+  font-size: 0.55rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-icon:hover {
@@ -2304,7 +2336,8 @@ a:focus:not(:focus-visible) {
    The ingress iframe already gets the space after HA's sidebar,
    so Beacon's sidebar just needs to be slightly narrower. */
 .beacon--ingress {
-  --sidebar-width: 52px;
+  /* Slightly narrower than the desktop rail; labels stay visible via ellipsis. */
+  --sidebar-width: 64px;
 }
 
 .beacon--ingress.beacon--sidebar-left {
@@ -2671,6 +2704,39 @@ a:focus:not(:focus-visible) {
     width: 28px;
     height: 28px;
     font-size: 0.85rem;
+  }
+
+  /* Compact landscape FAB rhythm for 8-inch wall tablets. */
+  :root,
+  .beacon {
+    --voice-assist-size: 48px;
+    --voice-assist-cluster-width: calc(var(--voice-assist-size) * 2 + 8px);
+    --voice-assist-cluster-height: var(--voice-assist-size);
+    --fab-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .beacon--sidebar-bottom,
+  .beacon--compact {
+    --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .btn--fab {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    bottom: var(--fab-bottom, 16px);
+    right: var(--fab-right, 16px);
+    font-size: 1.45rem;
+  }
+
+  .sidebar-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sidebar-icon-label {
+    font-size: 0.5rem;
   }
 }
 

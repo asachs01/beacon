@@ -4,14 +4,10 @@ import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import Card from '@/components/Card.astro';
 import SoftwareApplicationSchema from '@/components/SoftwareApplicationSchema.astro';
+import ProductShowcase from '@/components/home/ProductShowcase.astro';
 import { homePage } from '@/data/home-page.mjs';
+import '@/styles/home.css';
 
-const features = homePage.features.map((feature) => ({
-  icon: feature.icon,
-  title: feature.title,
-  description: feature.description,
-}));
-const docLinks = homePage.docLinks;
 const homeTitle = homePage.title;
 const homeDescription = homePage.description;
 ---
@@ -20,74 +16,130 @@ const homeDescription = homePage.description;
   <SoftwareApplicationSchema />
   <Header />
 
-  <!-- Hero -->
-  <section class="py-20 lg:py-32" style="background: linear-gradient(to bottom, color-mix(in srgb, var(--td-accent) 5%, transparent), transparent)">
-    <div class="container text-center">
-      <h1 class="text-4xl lg:text-6xl font-bold mb-6 tracking-tight">
-        {homePage.h1}
-      </h1>
-      <p class="text-xl lg:text-2xl text-[var(--td-text-muted)] max-w-3xl mx-auto mb-4">
-        {homePage.tagline}
-      </p>
-      <p class="text-lg text-[var(--td-text-muted)] max-w-2xl mx-auto mb-8">
-        {homePage.lede}
-      </p>
+  <main class="home-page">
+    <!-- Hero -->
+    <section class="home-hero">
+      <div class="container home-hero__grid">
+        <div class="home-hero__copy">
+          <p class="home-eyebrow">
+            <span class="home-eyebrow__mark" aria-hidden="true"></span>
+            {homePage.brand}
+          </p>
+          <h1 class="home-title home-title--hero">{homePage.h1}</h1>
+          <p class="home-lede home-lede--hero mt-5">
+            {homePage.lede}
+          </p>
 
-      <div class="flex flex-wrap justify-center gap-4">
-        <a href={homePage.primaryHref} class="btn btn-primary">{homePage.primaryLabel}</a>
-        <a href={homePage.secondaryHref} class="btn btn-secondary">{homePage.secondaryLabel}</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Features -->
-  <section class="py-20">
-    <div class="container">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-        {features.map(feature => (
-          <div class="text-center">
-            <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl mb-4" style="background-color: color-mix(in srgb, var(--td-accent) 16%, transparent); color: var(--td-accent-text, var(--td-accent))" set:html={feature.icon} />
-            <h3 class="font-semibold text-lg mb-2">{feature.title}</h3>
-            <p class="text-[var(--td-text-muted)] text-sm">{feature.description}</p>
+          <div class="home-hero__actions">
+            <a href={homePage.primaryHref} class="btn btn-primary">{homePage.primaryLabel}</a>
+            <a href={homePage.secondaryHref} class="btn btn-secondary">{homePage.secondaryLabel}</a>
           </div>
-        ))}
-      </div>
-    </div>
-  </section>
 
-  <!-- Quick Links -->
-  <section class="py-20" style="background-color: var(--td-bg-alt)">
-    <div class="container">
-      <div class="text-center mb-12">
-        <h2 class="text-3xl font-bold mb-4">{homePage.docsHeading}</h2>
-        <p class="text-[var(--td-text-muted)] max-w-2xl mx-auto">
-          {homePage.docsLede}
-        </p>
-      </div>
+          <ul class="home-proof" aria-label="Product facts">
+            {homePage.proofPoints.map((point) => (
+              <li class="home-proof__item">{point}</li>
+            ))}
+          </ul>
+        </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-        {docLinks.map(link => (
-          <Card title={link.title} description={link.description} href={link.href} />
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="py-20">
-    <div class="container">
-      <div class="card max-w-4xl mx-auto text-center p-12">
-        <h2 class="text-2xl font-bold mb-4">{homePage.ctaTitle}</h2>
-        <p class="text-[var(--td-text-muted)] mb-8 max-w-xl mx-auto">
-          {homePage.ctaBody}
-        </p>
-        <div class="flex flex-wrap justify-center gap-4">
-          <a href={homePage.primaryHref} class="btn btn-primary">{homePage.primaryLabel}</a>
-          <a href={homePage.ctaSecondaryHref} target="_blank" rel="noopener noreferrer" class="btn btn-secondary">{homePage.ctaSecondaryLabel}</a>
+        <div class="home-hero__showcase">
+          <ProductShowcase ariaLabel={homePage.showcase.ariaLabel} tabs={homePage.showcase.tabs} />
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- Why families switch -->
+    <section class="home-section home-section--alt">
+      <div class="container">
+        <div class="home-section-head">
+          <h2 class="home-title">{homePage.reasonsHeading}</h2>
+          <p class="home-lede">{homePage.reasonsLede}</p>
+        </div>
+        <div class="home-reasons">
+          {homePage.reasons.map((reason, index) => (
+            <article class="home-reason">
+              <span class="home-reason__index">0{index + 1}</span>
+              <h3>{reason.title}</h3>
+              <p>{reason.description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Core capabilities -->
+    <section class="home-section">
+      <div class="container">
+        <div class="home-section-head">
+          <h2 class="home-title">{homePage.capabilitiesHeading}</h2>
+          <p class="home-lede">{homePage.capabilitiesLede}</p>
+        </div>
+        <div class="home-bento">
+          {homePage.capabilities.map((capability) => (
+            <article class="home-bento__card">
+              <h3>{capability.title}</h3>
+              <p>{capability.description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Setup -->
+    <section class="home-section home-section--alt">
+      <div class="container">
+        <div class="home-section-head">
+          <h2 class="home-title">{homePage.setupHeading}</h2>
+          <p class="home-lede">{homePage.setupLede}</p>
+        </div>
+        <ol class="home-setup">
+          {homePage.setupSteps.map((step) => (
+            <li class="home-setup__step">
+              <span class="home-setup__number" aria-hidden="true">{step.step}</span>
+              <h3>{step.title}</h3>
+              <p>{step.description}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <!-- Docs & comparisons -->
+    <section class="home-section">
+      <div class="container">
+        <div class="home-section-head">
+          <h2 class="home-title">{homePage.docsHeading}</h2>
+          <p class="home-lede">{homePage.docsLede}</p>
+        </div>
+        <div class="home-docs">
+          {homePage.docLinks.map((link) => (
+            <Card title={link.title} description={link.description} href={link.href} />
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="home-section" style="padding-top: 0">
+      <div class="container">
+        <div class="home-cta">
+          <h2>{homePage.ctaTitle}</h2>
+          <p>{homePage.ctaBody}</p>
+          <div class="home-cta__actions">
+            <a href={homePage.primaryHref} class="btn btn-primary">{homePage.primaryLabel}</a>
+            <a
+              href={homePage.ctaSecondaryHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary"
+            >
+              {homePage.ctaSecondaryLabel}
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <Footer />
 </BaseLayout>

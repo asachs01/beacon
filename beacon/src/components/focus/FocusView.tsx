@@ -5,7 +5,6 @@ import { useFamily } from '../../hooks/useFamily';
 import { useChores } from '../../hooks/useChores';
 import { useRoutines } from '../../hooks/useRoutines';
 import { BeaconSettings } from '../../hooks/useSettings';
-import { ScreenSaver } from '../ScreenSaver';
 import { FocusAgenda } from './FocusAgenda';
 import { FocusBoard } from './FocusBoard';
 import { FocusBuddy, type BuddyMood } from './FocusBuddy';
@@ -41,12 +40,21 @@ interface FocusViewProps {
   memberId: string;
   settings: BeaconSettings;
   onExit: () => void;
+  /** Opens Beacon Settings in place. Kid Display stays assigned. */
+  onOpenSettings?: () => void;
+  /** Settings overlay is covering Kid Display. */
+  settingsOpen?: boolean;
   /** Family events for the older Kid Display calendar. Read-only. */
   events?: CalendarEvent[];
   weather?: WeatherData | null;
   guestActive?: boolean;
   onEnterGuest?: () => void;
   onExitGuest?: () => void;
+  /**
+   * Bumped when voice/text assist completes a chore outside this view's
+   * useChores() store, so the Kid Display list reloads immediately.
+   */
+  choresTick?: number;
 }
 
 const PERIOD_KEY = {
@@ -64,11 +72,14 @@ export function FocusView({
   memberId,
   settings,
   onExit,
+  onOpenSettings,
+  settingsOpen = false,
   events = [],
   weather = null,
   guestActive = false,
   onEnterGuest,
   onExitGuest,
+  choresTick = 0,
 }: FocusViewProps) {
   const { t, dateLocale } = useTranslation();
   const { members, updateMember } = useFamily();
@@ -76,6 +87,13 @@ export function FocusView({
   const choresApi = useChores();
 
   const member = members.find((m) => m.id === memberId);
+  // Optimistic Make it mine overrides so color/avatar/buddy update before the
+  // shared family store finishes writing.
+  const [mineDraft, setMineDraft] = useState<{
+    color?: string;
+    avatar?: string;
+    kidBuddy?: KidBuddyId;
+  } | null>(null);
 
   const now = useTickingNow(1000);
 
@@ -89,6 +107,24 @@ export function FocusView({
     return () => clearInterval(timer);
   }, [refreshRoutines, refreshChores]);
 
+  useEffect(() => {
+    if (choresTick <= 0) return;
+    void refreshChores();
+  }, [choresTick, refreshChores]);
+
+  useEffect(() => {
+    setMineDraft(null);
+  }, [memberId]);
+
+  useEffect(() => {
+    if (!member || !mineDraft) return;
+    const caughtUp =
+      (mineDraft.color === undefined || mineDraft.color === member.color)
+      && (mineDraft.avatar === undefined || mineDraft.avatar === member.avatar)
+      && (mineDraft.kidBuddy === undefined || mineDraft.kidBuddy === member.kidBuddy);
+    if (caughtUp) setMineDraft(null);
+  }, [member, mineDraft]);
+
   const taps = useRef<number[]>([]);
   const exitGestureRef = useRef<HiddenCornerGestureHandle>(null);
   const handleClockTap = () => {
@@ -99,9 +135,25 @@ export function FocusView({
       exitGestureRef.current?.request();
     }
   };
+  const [parentMenuOpen, setParentMenuOpen] = useState(false);
   const handleExitGranted = useCallback((granted: boolean) => {
-    if (granted && !guestActive) onExit();
-  }, [guestActive, onExit]);
+    if (!granted || guestActive) return;
+    setParentMenuOpen(true);
+    exitGestureRef.current?.reset();
+  }, [guestActive]);
+
+  const closeParentMenu = useCallback(() => setParentMenuOpen(false), []);
+
+  useEffect(() => {
+    if (!parentMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+      event.preventDefault();
+      setParentMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [parentMenuOpen]);
 
   const [speechReady, setSpeechReady] = useState(false);
   useEffect(() => {
@@ -155,6 +207,10 @@ export function FocusView({
 
   if (!member) return null;
 
+  const displayColor = mineDraft?.color ?? member.color;
+  const displayAvatar = mineDraft?.avatar ?? member.avatar;
+  const buddy = normalizeKidBuddy(mineDraft?.kidBuddy ?? member.kidBuddy);
+
   const period = getTimeOfDay(now);
   const older = normalizeKidDisplayStyle(member.kidDisplayStyle) === 'older';
   const younger = !older;
@@ -179,8 +235,7 @@ export function FocusView({
   const timeFormat = settings.timeFormat === '24h' ? '24h' : '12h';
   const intensity = normalizeKidCelebration(settings.kidCelebration);
   const sounds = settings.kidSounds !== false;
-  const ink = inkOn(member.color || '#22c55e');
-  const buddy = normalizeKidBuddy(member.kidBuddy);
+  const ink = inkOn(displayColor || '#22c55e');
   const routineTotal = current?.tasks.length ?? 0;
   const glow = routineTotal > 0
     ? current!.tasks.filter((task) => routinesApi.isTaskCompletedToday(current!.id, task.id, memberId)).length / routineTotal
@@ -213,7 +268,7 @@ export function FocusView({
         night ? 'focus-view--night' : '',
       ].filter(Boolean).join(' ')}
       style={{
-        '--focus-accent': member.color,
+        '--focus-accent': displayColor,
         '--focus-ink': ink,
       } as CSSProperties}
     >
@@ -230,9 +285,9 @@ export function FocusView({
           <div className="focus-member">
             <span
               className="focus-avatar"
-              style={{ boxShadow: `0 0 0 3px ${member.color}` }}
+              style={{ boxShadow: `0 0 0 3px ${displayColor}` }}
             >
-              {member.avatar}
+              {displayAvatar}
             </span>
             {kidMakeItMineEnabled(member) ? (
               <button type="button" className="focus-mine" aria-label={t('focus.makeItMine')} onClick={() => setMineOpen(true)}>
@@ -321,8 +376,8 @@ export function FocusView({
       {showParty ? (
         <FocusCelebration
           title={showParty}
-          avatar={member.avatar}
-          color={member.color || '#22c55e'}
+          avatar={displayAvatar}
+          color={displayColor || '#22c55e'}
           buddy={buddy}
           stars={current?.tasks.length ?? 0}
           intensity={intensity}
@@ -332,10 +387,11 @@ export function FocusView({
 
       {mineOpen ? (
         <FocusMakeItMine
-          color={member.color}
-          avatar={member.avatar}
+          color={displayColor}
+          avatar={displayAvatar}
           buddy={buddy}
           onChange={(patch: { color?: string; avatar?: string; kidBuddy?: KidBuddyId }) => {
+            setMineDraft((prev) => ({ ...(prev ?? {}), ...patch }));
             void updateMember(member.id, patch);
           }}
           onClose={() => setMineOpen(false)}
@@ -343,28 +399,64 @@ export function FocusView({
       ) : null}
 
       {guestActive && <GuestBadge />}
-      <HiddenCornerGesture
-        ref={exitGestureRef}
-        purpose="kid-display"
-        memberName={member.name}
-        corner={kioskHotCorner(settings.sidebarPosition || 'left')}
-        members={members}
-        guestPin={settings.guestPin}
-        guestActive={guestActive}
-        onEnterGuest={onEnterGuest}
-        onExitGuest={onExitGuest}
-        onGrantedChange={handleExitGranted}
-      />
-
-      <ScreenSaver
-        enabled={settings.screenSaverEnabled}
-        dimTimeoutMin={settings.dimTimeout}
-        screenSaverTimeoutMin={settings.screenSaverTimeout}
-        mode={settings.screenSaverMode}
-        photoDirectory={settings.photoDirectory}
-        photoInterval={settings.photoInterval}
-        photoTransition={settings.photoTransition}
-      />
+      {parentMenuOpen ? (
+        <div className="kiosk-reveal-backdrop" onClick={closeParentMenu}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="focus-parent-title"
+            className="kiosk-reveal-dialog focus-parent-dialog"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="focus-parent-title" className="kiosk-reveal-title">{t('focus.parentTitle')}</h2>
+            <p className="kiosk-reveal-copy">{t('focus.parentBody', { name: member.name })}</p>
+            <div className="kiosk-reveal-actions focus-parent-actions">
+              <button
+                type="button"
+                className="settings-btn settings-btn--primary"
+                onClick={() => {
+                  closeParentMenu();
+                  onOpenSettings?.();
+                }}
+              >
+                {t('focus.openSettings')}
+              </button>
+              <button
+                type="button"
+                className="settings-btn"
+                onClick={() => {
+                  closeParentMenu();
+                  onExit();
+                }}
+              >
+                {t('focus.exitKidDisplay')}
+              </button>
+              <button
+                type="button"
+                className="settings-btn"
+                onClick={closeParentMenu}
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {!parentMenuOpen && !settingsOpen ? (
+        <HiddenCornerGesture
+          ref={exitGestureRef}
+          purpose="kid-display"
+          memberName={member.name}
+          corner={kioskHotCorner(settings.sidebarPosition || 'left')}
+          members={members}
+          guestPin={settings.guestPin}
+          guestActive={guestActive}
+          onEnterGuest={onEnterGuest}
+          onExitGuest={onExitGuest}
+          onGrantedChange={handleExitGranted}
+          parentMenu
+        />
+      ) : null}
     </div>
   );
 }

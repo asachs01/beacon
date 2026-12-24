@@ -275,6 +275,33 @@ function handleProtectedRuntimeConfig(req, res) {
   json(res, 200, buildRuntimeConfig(process.env));
 }
 
+/**
+ * Whether Home Assistant is configured on this Beacon process, and whether
+ * /api/config answers. Settings uses this so standalone without HA_URL /
+ * HA_TOKEN does not show a green Connected status.
+ */
+async function handleHaStatus(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    json(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  const mode = HA_MODE === 'addon' ? 'addon' : 'standalone';
+  const configured = mode === 'addon'
+    ? !!HA_ACCESS_TOKEN
+    : !!(haConnection.haUrl && HA_ACCESS_TOKEN);
+  if (!configured) {
+    json(res, 200, { configured: false, ok: false, mode });
+    return;
+  }
+  try {
+    const result = await haRequestTimed('GET', '/api/config');
+    const ok = !!(result && result.status >= 200 && result.status < 300);
+    json(res, 200, { configured: true, ok, mode });
+  } catch {
+    json(res, 200, { configured: true, ok: false, mode });
+  }
+}
+
 function handleSessionStatus(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     json(res, 405, { error: 'Method not allowed' });
@@ -417,7 +444,12 @@ function handlePairingCodeRotate(req, res) {
 }
 
 async function serveStatic(req, res) {
-  let filePath = path.join(DIST, req.url === '/' ? '/index.html' : req.url.split('?')[0]);
+  // Query strings (for example /?display=<memberId>) must still serve the SPA.
+  // Comparing req.url to '/' alone 404s those deep links: path.join(DIST, '/')
+  // resolves to the dist directory, stat succeeds, and readFile then fails.
+  const rawPath = decodeURIComponent(String(req.url || '/').split('?')[0].split('#')[0] || '/');
+  const requestPath = rawPath === '/' ? '/index.html' : rawPath;
+  let filePath = path.join(DIST, requestPath);
 
   // Path traversal guard
   const resolved = path.resolve(filePath);
@@ -428,7 +460,10 @@ async function serveStatic(req, res) {
   }
 
   try {
-    await fsp.stat(filePath);
+    const st = await fsp.stat(filePath);
+    if (st.isDirectory()) {
+      filePath = path.join(DIST, 'index.html');
+    }
   } catch {
     filePath = path.join(DIST, 'index.html');
   }
@@ -1807,6 +1842,15 @@ function handleRequest(req, res) {
     return;
   }
 
+  // Home Assistant configured + reachable. Same session gate as runtime-config.
+  if (pathname === '/beacon-api/ha-status') {
+    handleHaStatus(req, res).catch((err) => {
+      console.warn(`[beacon] ha-status failed: ${err.message}`);
+      if (!res.headersSent) json(res, 500, { error: 'ha_status_failed' });
+    });
+    return;
+  }
+
   // Home sensors picker. Metadata only; same reachability as settings writes.
   if ((req.url || '').split('?')[0] === '/beacon-api/home-sensors/entities') {
     handleHomeSensorEntities(req, res, {
@@ -2046,6 +2090,8 @@ function startBeaconServer() {
     process.exit(1);
   });
 }
+
+module.exports = { startBeaconServer };
 
 if (require.main === module) {
   startBeaconServer();

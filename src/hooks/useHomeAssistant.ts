@@ -2,6 +2,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { HomeAssistantClient } from '../api/homeassistant';
 import { getConfig } from '../config';
 import { setHaToken } from '../api/ha-rest';
+import {
+  fetchHaStatus,
+  haConnectionStatusFromPayload,
+  type HaConnectionStatus,
+} from '../api/ha-status';
 import { isAddOn, isIngress } from '../utils/ha-env';
 
 function resolveHaUrl(): string {
@@ -64,6 +69,7 @@ function requestIngressToken(): Promise<string | null> {
 export function useHomeAssistant() {
   const clientRef = useRef<HomeAssistantClient | null>(null);
   const [connected, setConnected] = useState(false);
+  const [haStatus, setHaStatus] = useState<HaConnectionStatus>('disconnected');
 
   useEffect(() => {
     let cancelled = false;
@@ -73,12 +79,20 @@ export function useHomeAssistant() {
       let token = config.ha_token;
       const url = resolveHaUrl();
 
-      // In add-on mode with the proxy, we don't need a browser-side token.
-      // The server.js proxy injects the add-on token for allowlisted /api/*
-      // requests. Just mark as connected so REST-based hooks fire.
+      // Beacon server proxy mode: the browser has no token. Ask the server
+      // whether Home Assistant is configured and reachable before claiming
+      // Connected. Standalone containers also inject __BEACON_CONFIG__, so
+      // isAddOn() alone is not proof that HA answers.
       if (isAddOn() && !token) {
-        console.info('Beacon: Add-on proxy mode — using REST API via ingress.');
-        if (!cancelled) setConnected(true);
+        console.info('Beacon: Proxy mode — checking Home Assistant status via Beacon server.');
+        const status = await fetchHaStatus();
+        if (cancelled) return;
+        const next = haConnectionStatusFromPayload(status);
+        setHaStatus(next);
+        setConnected(next === 'connected');
+        if (next !== 'connected') {
+          console.warn(`Beacon: Home Assistant status is ${next}.`);
+        }
         return;
       }
 
@@ -89,6 +103,10 @@ export function useHomeAssistant() {
 
       if (!token) {
         console.warn('Beacon: No HA token available. Running in demo mode.');
+        if (!cancelled) {
+          setHaStatus('not_configured');
+          setConnected(false);
+        }
         return;
       }
 
@@ -97,11 +115,18 @@ export function useHomeAssistant() {
       if (cancelled) return;
 
       const client = new HomeAssistantClient(url, token);
-      client.setConnectionChangeHandler(setConnected);
+      client.setConnectionChangeHandler((isConnected) => {
+        setConnected(isConnected);
+        setHaStatus(isConnected ? 'connected' : 'not_reachable');
+      });
       clientRef.current = client;
 
       client.connect().catch((err) => {
         console.error('Beacon: Failed to connect to Home Assistant', err);
+        if (!cancelled) {
+          setConnected(false);
+          setHaStatus('not_reachable');
+        }
       });
     }
 
@@ -116,5 +141,7 @@ export function useHomeAssistant() {
 
   const getClient = useCallback(() => clientRef.current, []);
 
-  return { client: getClient, connected };
+  return { client: getClient, connected, haStatus };
 }
+
+export type { HaConnectionStatus };

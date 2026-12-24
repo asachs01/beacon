@@ -220,6 +220,16 @@ describe('OnboardingView connection mode', () => {
     expect(screen.getByRole('button', { name: /Connect directly to Home Assistant/ })).toBeTruthy();
     expect(screen.queryByText('Get Started')).toBeNull();
     expect(screen.queryByPlaceholderText('http://homeassistant.local:8123')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try Demo' })).toBeNull();
+  });
+
+  it('offers Try Demo on the native landing screen for App Review', () => {
+    isNativePlatform.mockReturnValue(true);
+    const onTryDemo = vi.fn();
+    render(<OnboardingView onComplete={vi.fn()} onTryDemo={onTryDemo} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try Demo' }));
+    expect(onTryDemo).toHaveBeenCalledOnce();
+    expect(screen.getByText(/No Home Assistant server needed/i)).toBeTruthy();
   });
 
   it('keeps the direct Home Assistant steps after that choice', async () => {

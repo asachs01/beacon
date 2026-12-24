@@ -88,6 +88,8 @@ export interface DashboardCardContext {
   /** Read-only Mealie rows for the menu card. Never saved with Beacon meals. */
   mealieMeals?: MealieEntry[];
   mealieUnavailable?: boolean;
+  /** Hide Mealie rows that duplicate a Beacon meal on the same day and slot. */
+  mealieSkipDuplicates?: boolean;
   /** Present when the dashboard can edit today's meals. */
   mealPlan?: {
     recipes: BeaconRecipe[];

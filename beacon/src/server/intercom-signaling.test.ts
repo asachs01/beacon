@@ -74,7 +74,7 @@ describe('intercom signaling hub', () => {
       deviceId: A,
       label: 'Kitchen',
       stunUrls: [],
-      screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+      screen: { allowPopIn: false, cameraEnabled: true, kid: false },
     });
   });
 
