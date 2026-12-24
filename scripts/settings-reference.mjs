@@ -29,6 +29,16 @@ const COPY = {
   fontScale: { labelKey: 'settings.appearance.fontSizeLabel', descriptionKey: 'settings.appearance.fontSizeSublabel' },
   headingFont: { labelKey: 'settings.appearance.headingFontLabel' },
   bodyFont: { labelKey: 'settings.appearance.bodyFontLabel' },
+  backgroundImage: {
+    labelKey: 'settings.appearance.backgroundTitle',
+    description: 'Id of the uploaded landscape picture shown behind the screens, stored on the Beacon server so every paired screen shows it. Portrait screens use it too when no portrait picture is set. Empty shows the plain theme background.',
+  },
+  backgroundImagePortrait: {
+    labelKey: 'settings.appearance.backgroundPortraitLabel',
+    description: 'Id of an optional uploaded picture for portrait screens (taller than wide). Empty uses the landscape picture, cropped to fit.',
+  },
+  backgroundImageStrength: { labelKey: 'settings.appearance.backgroundStrengthLabel', description: 'Percent of the picture shown over the theme background, 10 to 100.' },
+  backgroundImageBlur: { labelKey: 'settings.appearance.backgroundBlurLabel', description: 'Blur on the picture in px, 0 to 20.' },
   sidebarPosition: { labelKey: 'settings.appearance.sidebarPositionLabel', description: 'Which edge the navigation sits on.' },
   hideDashboardSidebar: { labelKey: 'settings.appearance.hideSidebarLabel', descriptionKey: 'settings.appearance.hideSidebarSublabel' },
   hiddenTabs: {

@@ -33,6 +33,7 @@ import { KidTaskFields } from './focus/KidTaskFields';
 import { downscaleKidPhoto, storeKidPhoto } from './focus/kid-photo';
 import type { BeaconSettings } from '../hooks/useSettings';
 import type { FontApplyStatus } from '../hooks/useAppliedFonts';
+import { BackgroundImageSettings } from './BackgroundImageSettings';
 import { FontSettings } from './FontSettings';
 import { getConfig } from '../config';
 import { isAddOn } from '../utils/ha-env';
@@ -886,6 +887,14 @@ export function SettingsView({
         headingFont={settings.headingFont}
         bodyFont={settings.bodyFont}
         status={fontStatus}
+        onUpdate={onUpdateSettings}
+      />
+
+      <BackgroundImageSettings
+        backgroundImage={settings.backgroundImage}
+        backgroundImagePortrait={settings.backgroundImagePortrait}
+        backgroundImageStrength={settings.backgroundImageStrength}
+        backgroundImageBlur={settings.backgroundImageBlur}
         onUpdate={onUpdateSettings}
       />
 
