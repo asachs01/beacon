@@ -2059,6 +2059,17 @@ export function SettingsView({
             onChange={(v) => onUpdateSettings({ photoTransition: v })}
           />
         </div>
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.integrations.photoWeatherLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.integrations.photoWeatherSublabel')}</div>
+          </div>
+          <Toggle
+            ariaLabel={t('settings.integrations.photoWeatherLabel')}
+            checked={settings.showWeatherOnPhotos}
+            onChange={(v) => onUpdateSettings({ showWeatherOnPhotos: v })}
+          />
+        </div>
       </div>
     </>
   );

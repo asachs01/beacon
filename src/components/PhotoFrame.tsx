@@ -141,8 +141,9 @@ export function PhotoFrame({
     );
   }
 
+  const photoWeather = showClock && showWeather && weatherText;
   return (
-    <div className="photo-frame" onClick={handleTap}>
+    <div className={`photo-frame${photoWeather ? ' photo-frame--weather' : ''}`} onClick={handleTap}>
       {/* Photo with crossfade */}
       <div className="photo-frame-image-wrapper" key={fadeKey}>
         <img
@@ -157,8 +158,8 @@ export function PhotoFrame({
         <div className="photo-frame-overlay">
           <div className="photo-frame-clock">{clock}</div>
           <div className="photo-frame-date">{date}</div>
-          {showWeather && weatherText && (
-            <div className="photo-frame-weather">{weatherText}</div>
+          {photoWeather && (
+            <div className="photo-frame-weather">{photoWeather}</div>
           )}
         </div>
       )}

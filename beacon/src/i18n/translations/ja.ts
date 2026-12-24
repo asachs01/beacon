@@ -484,6 +484,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.integrations.slideshowIntervalLabel': 'スライドショーの間隔',
   'settings.integrations.slideshowIntervalSublabel': '写真切り替えまでの秒数',
   'settings.integrations.transitionStyleLabel': '切り替えのスタイル',
+  'settings.integrations.photoWeatherLabel': '写真に天気を表示',
+  'settings.integrations.photoWeatherSublabel': 'フォトフレームと写真のスクリーンセーバーで、時計の下に現在の天気を表示します。',
   'settings.integrations.fade': 'フェード',
   'settings.integrations.slide': 'スライド',
   'settings.integrations.browseMedia': '参照',

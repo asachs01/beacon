@@ -484,6 +484,8 @@ export const es: Record<TranslationKey, string> = {
   'settings.integrations.slideshowIntervalLabel': 'Intervalo de presentación',
   'settings.integrations.slideshowIntervalSublabel': 'Segundos entre cambios de foto',
   'settings.integrations.transitionStyleLabel': 'Estilo de transición',
+  'settings.integrations.photoWeatherLabel': 'Mostrar el tiempo en las fotos',
+  'settings.integrations.photoWeatherSublabel': 'Muestra el tiempo actual debajo del reloj en el marco de fotos y en el salvapantallas de fotos.',
   'settings.integrations.fade': 'Desvanecer',
   'settings.integrations.slide': 'Deslizar',
   'settings.integrations.browseMedia': 'Explorar',

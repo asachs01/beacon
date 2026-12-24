@@ -484,6 +484,8 @@ export const de: Record<TranslationKey, string> = {
   'settings.integrations.slideshowIntervalLabel': 'Diashow-Intervall',
   'settings.integrations.slideshowIntervalSublabel': 'Sekunden zwischen Fotowechseln',
   'settings.integrations.transitionStyleLabel': 'Übergangsstil',
+  'settings.integrations.photoWeatherLabel': 'Wetter auf Fotos anzeigen',
+  'settings.integrations.photoWeatherSublabel': 'Zeigt das aktuelle Wetter unter der Uhr im Fotorahmen und im Foto-Bildschirmschoner an.',
   'settings.integrations.fade': 'Überblenden',
   'settings.integrations.slide': 'Schieben',
   'settings.integrations.browseMedia': 'Durchsuchen',

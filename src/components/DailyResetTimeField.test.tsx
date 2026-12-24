@@ -85,6 +85,7 @@ const settings = {
   photoDirectory: '/media/beacon/photos',
   photoInterval: 30,
   photoTransition: 'fade',
+  showWeatherOnPhotos: false,
   homeSensorsEnabled: false,
   homeSensors: [],
   dashboardLayout: 'default',

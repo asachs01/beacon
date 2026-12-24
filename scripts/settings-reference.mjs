@@ -75,6 +75,7 @@ const COPY = {
   photoDirectory: { labelKey: 'settings.integrations.sourceDirectoryLabel', descriptionKey: 'settings.integrations.sourceDirectorySublabel' },
   photoInterval: { labelKey: 'settings.integrations.slideshowIntervalLabel', descriptionKey: 'settings.integrations.slideshowIntervalSublabel', unit: 'seconds' },
   photoTransition: { labelKey: 'settings.integrations.transitionStyleLabel', description: 'How the photo frame moves between pictures.' },
+  showWeatherOnPhotos: { labelKey: 'settings.integrations.photoWeatherLabel', descriptionKey: 'settings.integrations.photoWeatherSublabel' },
   homeSensorsEnabled: {
     labelKey: 'settings.integrations.homeSensorsLabel',
     description: 'Show the Home sensors dashboard card. Off until enabled, so existing dashboards stay as they are. Add the card in dashboard edit mode. It is not part of the Family or Classic presets, it is hidden from guests, and it is not on Kid Display.',

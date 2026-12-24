@@ -15,6 +15,8 @@ const PHOTOS = [
   { url: '/photos/two.jpg', caption: 'Two', source: 'local' as const },
 ];
 
+const WEATHER = '⛅ 34°F · Partly cloudy';
+
 function Host({
   mode = 'clock' as ScreenSaverMode,
   dimTimeoutMin = 1,
@@ -37,6 +39,8 @@ function Host({
       <main data-testid="prior-view">Calendar</main>
       <ScreenSaver
         enabled
+        showWeather
+        weatherText={WEATHER}
         dimTimeoutMin={dimTimeoutMin}
         screenSaverTimeoutMin={screenSaverTimeoutMin}
         mode={mode}
@@ -90,6 +94,7 @@ describe('screen saver mode', () => {
     expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'clock');
     expect(screen.getByTestId('screensaver-clock')).toHaveTextContent('2:45');
     expect(screen.getByTestId('screensaver-clock')).toHaveTextContent('Saturday, December 12');
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(getPhotos).not.toHaveBeenCalled();
     expect(screen.getByTestId('prior-view')).toBe(view);
@@ -104,6 +109,7 @@ describe('screen saver mode', () => {
     expect(screen.getByRole('img', { name: 'One' })).toHaveAttribute('src', '/photos/one.jpg');
     expect(screen.getByTestId('screensaver-photo')).toHaveClass('screensaver-photo--slide');
     expect(screen.queryByTestId('screensaver-clock')).not.toBeInTheDocument();
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(getPhotos).toHaveBeenCalledWith(
       ['ha_media', 'local', 'google_photos'],
       '/media/family',
@@ -127,12 +133,24 @@ describe('screen saver mode', () => {
     expect(screen.getByTestId('screensaver-photo')).toHaveClass('screensaver-photo--fade');
     const clock = screen.getByTestId('screensaver-clock');
     expect(clock).toHaveTextContent('2:45');
+    expect(clock).toHaveTextContent(WEATHER);
     expect(clock).toHaveStyle({ left: '22%', top: '29%' });
 
     await idleFor(30_000);
 
     expect(clock).toHaveStyle({ left: '78%', top: '71%' });
+    expect(clock).toHaveTextContent(WEATHER);
     expect(screen.getByRole('img', { name: 'One' })).toBeInTheDocument();
+  });
+
+  it('keeps the photo clock without weather when disabled or missing', async () => {
+    const { rerender } = render(<ScreenSaver mode="photos_clock" screenSaverTimeoutMin={1} weatherText={WEATHER} />);
+    await idleFor(60_000);
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
+    rerender(<ScreenSaver mode="photos_clock" screenSaverTimeoutMin={1} showWeather />);
+    expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
+    expect(screen.getByTestId('screensaver-photo')).toBeInTheDocument();
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
   });
 
   it('falls back to the clock when no photos load', async () => {
@@ -153,6 +171,7 @@ describe('screen saver mode', () => {
 
     await idleFor(60_000);
 
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'clock');
     expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();

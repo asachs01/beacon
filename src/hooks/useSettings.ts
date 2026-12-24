@@ -108,6 +108,7 @@ export interface BeaconSettings {
   photoDirectory: string;
   photoInterval: number;
   photoTransition: 'fade' | 'slide';
+  showWeatherOnPhotos: boolean;
   /**
    * Home sensors dashboard card. Off until a parent turns it on, so existing
    * installs keep the dashboard they already have. The card is also absent
@@ -261,6 +262,7 @@ function buildDefaults(): BeaconSettings {
     photoDirectory: config.photo_directory,
     photoInterval: config.photo_interval,
     photoTransition: 'fade',
+    showWeatherOnPhotos: false,
     homeSensorsEnabled: false,
     homeSensors: [],
 
