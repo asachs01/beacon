@@ -1,3 +1,10 @@
+## [1.77.1](https://github.com/asachs01/beacon/compare/v1.77.0...v1.77.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **security:** isolate MCP Code Mode sandbox in worker thread ([#376](https://github.com/asachs01/beacon/issues/376)) ([6c90c61](https://github.com/asachs01/beacon/commit/6c90c61fef93259a6d47cac29faf0c4891d89029))
+
 # [1.77.0](https://github.com/asachs01/beacon/compare/v1.76.0...v1.77.0) (2026-12-24)
 
 
