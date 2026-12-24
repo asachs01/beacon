@@ -1,3 +1,10 @@
+# [1.76.0](https://github.com/asachs01/beacon/compare/v1.75.0...v1.76.0) (2026-12-24)
+
+
+### Features
+
+* add a dashboard background image ([#322](https://github.com/asachs01/beacon/issues/322)) ([d44722f](https://github.com/asachs01/beacon/commit/d44722ffc989dab698df6a7506525640c9b2477a))
+
 # [1.75.0](https://github.com/asachs01/beacon/compare/v1.74.0...v1.75.0) (2026-12-24)
 
 
