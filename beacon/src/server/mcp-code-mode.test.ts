@@ -238,10 +238,47 @@ describe('MCP Code Mode execute sandbox', () => {
     const result = await codeMode.executeSandbox(
       `await new Promise(() => {}); return 1;`,
       beacon,
-      { timeoutMs: 50 },
+      { timeoutMs: 200 },
     );
     expect(result.result).toBeNull();
     expect(result.error).toMatch(/timed out/i);
+  });
+
+  it('terminates runaway sync loops within the timeout', async () => {
+    const beacon = codeMode.createBeaconSdk({
+      handleTool: async () => ({}),
+      dataDir,
+    });
+    const started = Date.now();
+    const result = await codeMode.executeSandbox(
+      `while (true) {}`,
+      beacon,
+      { timeoutMs: 500 },
+    );
+    expect(result.result).toBeNull();
+    expect(result.error).toMatch(/timed out/i);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it('terminates non-yielding async loops within the timeout', async () => {
+    const beacon = codeMode.createBeaconSdk({
+      handleTool: async () => ({}),
+      dataDir,
+    });
+    const started = Date.now();
+    const result = await codeMode.executeSandbox(
+      `
+        await Promise.resolve();
+        while (true) {
+          await Promise.resolve();
+        }
+      `,
+      beacon,
+      { timeoutMs: 500 },
+    );
+    expect(result.result).toBeNull();
+    expect(result.error).toMatch(/timed out/i);
+    expect(Date.now() - started).toBeLessThan(5_000);
   });
 
   it('blocks process, require, fs, and fetch globals', async () => {
@@ -264,6 +301,136 @@ describe('MCP Code Mode execute sandbox', () => {
 
     const evalBlocked = await codeMode.executeSandbox(`return eval("1+1");`, beacon);
     expect(evalBlocked.error).toBeTruthy();
+  });
+
+  it('blocks host-realm Function escapes via Object.constructor', async () => {
+    const previousSecret = process.env.HASS_TOKEN;
+    process.env.HASS_TOKEN = 'super-secret-ha-token';
+    process.env.MCP_API_KEY = process.env.MCP_API_KEY || VALID_KEY;
+
+    try {
+      const beacon = codeMode.createBeaconSdk({
+        handleTool: async () => ({}),
+        dataDir,
+      });
+
+      const escaped = await codeMode.executeSandbox(
+        `
+          try {
+            const proc = Object.constructor('return process')();
+            return {
+              escaped: true,
+              hasProcess: typeof proc === 'object' && proc != null,
+              hassToken: proc && proc.env ? proc.env.HASS_TOKEN : null,
+              mcpKey: proc && proc.env ? proc.env.MCP_API_KEY : null,
+            };
+          } catch (err) {
+            return {
+              escaped: false,
+              error: String(err && err.message ? err.message : err),
+              processType: typeof process,
+            };
+          }
+        `,
+        beacon,
+      );
+
+      expect(escaped.error).toBeUndefined();
+      expect(escaped.result.escaped).toBe(false);
+      expect(escaped.result.processType).toBe('undefined');
+      expect(JSON.stringify(escaped.result)).not.toContain('super-secret-ha-token');
+      expect(JSON.stringify(escaped.result)).not.toMatch(/HASS_TOKEN|MCP_API_KEY|SUPERVISOR_TOKEN/);
+    } finally {
+      if (previousSecret === undefined) delete process.env.HASS_TOKEN;
+      else process.env.HASS_TOKEN = previousSecret;
+    }
+  });
+
+  it('blocks AsyncFunction constructor escapes', async () => {
+    const beacon = codeMode.createBeaconSdk({
+      handleTool: async () => ({}),
+      dataDir,
+    });
+
+    const escaped = await codeMode.executeSandbox(
+      `
+        try {
+          const AsyncFunction = (async () => {}).constructor;
+          const proc = AsyncFunction('return process')();
+          return { escaped: true, hasProcess: typeof proc !== 'undefined' };
+        } catch (err) {
+          return {
+            escaped: false,
+            error: String(err && err.message ? err.message : err),
+            processType: typeof process,
+          };
+        }
+      `,
+      beacon,
+    );
+
+    expect(escaped.error).toBeUndefined();
+    expect(escaped.result.escaped).toBe(false);
+    expect(escaped.result.processType).toBe('undefined');
+  });
+
+  it('blocks escapes via beacon SDK method .constructor', async () => {
+    const beacon = codeMode.createBeaconSdk({
+      handleTool: async () => ({ chores: [] }),
+      dataDir,
+    });
+
+    const escaped = await codeMode.executeSandbox(
+      `
+        try {
+          const ctor = beacon.chores.list.constructor;
+          const proc = ctor('return process')();
+          return {
+            escaped: true,
+            hasProcess: typeof proc === 'object' && proc != null,
+            env: proc && proc.env ? Object.keys(proc.env) : [],
+          };
+        } catch (err) {
+          return {
+            escaped: false,
+            error: String(err && err.message ? err.message : err),
+            processType: typeof process,
+          };
+        }
+      `,
+      beacon,
+    );
+
+    expect(escaped.error).toBeUndefined();
+    expect(escaped.result.escaped).toBe(false);
+    expect(escaped.result.processType).toBe('undefined');
+  });
+
+  it('blocks escapes via this.constructor.constructor', async () => {
+    const beacon = codeMode.createBeaconSdk({
+      handleTool: async () => ({}),
+      dataDir,
+    });
+
+    const escaped = await codeMode.executeSandbox(
+      `
+        try {
+          const proc = this.constructor.constructor('return process')();
+          return { escaped: true, hasProcess: typeof proc !== 'undefined' };
+        } catch (err) {
+          return {
+            escaped: false,
+            error: String(err && err.message ? err.message : err),
+            processType: typeof process,
+          };
+        }
+      `,
+      beacon,
+    );
+
+    expect(escaped.error).toBeUndefined();
+    expect(escaped.result.escaped).toBe(false);
+    expect(escaped.result.processType).toBe('undefined');
   });
 
   it('refuses classic tools on a code-mode connection and vice versa', async () => {
