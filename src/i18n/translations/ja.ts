@@ -317,6 +317,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.appearance.fontErrorInvalid': 'そのファイルは有効な .woff2 フォントではありません。',
   'settings.appearance.fontErrorStorage': 'この端末にフォントを保存できませんでした。',
   'settings.appearance.sidebarPositionLabel': 'サイドバーの位置',
+  'settings.appearance.hideSidebarLabel': 'サイドバーを非表示',
+  'settings.appearance.hideSidebarSublabel': '両方のダッシュボードレイアウトで、献立・タスク・買い物カードのあるサイドバーを非表示にします',
   'settings.appearance.left': '左',
   'settings.appearance.right': '右',
   'settings.appearance.bottom': '下',

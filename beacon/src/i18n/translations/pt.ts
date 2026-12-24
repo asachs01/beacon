@@ -317,6 +317,8 @@ export const pt: Record<TranslationKey, string> = {
   'settings.appearance.fontErrorInvalid': 'Esse arquivo não é uma fonte .woff2 válida.',
   'settings.appearance.fontErrorStorage': 'Não foi possível guardar a fonte neste dispositivo.',
   'settings.appearance.sidebarPositionLabel': 'Posição da barra lateral',
+  'settings.appearance.hideSidebarLabel': 'Ocultar barra lateral',
+  'settings.appearance.hideSidebarSublabel': 'Oculta o menu lateral do painel com os cartões de refeições, tarefas e compras em ambos os layouts do painel',
   'settings.appearance.left': 'Esquerda',
   'settings.appearance.right': 'Direita',
   'settings.appearance.bottom': 'Baixo',

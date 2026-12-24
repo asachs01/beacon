@@ -51,6 +51,21 @@
   scrollbar-color: var(--border) transparent;
 }
 
+/* Hide Sidebar (Settings → Appearance → Hide Sidebar): the dashboard's
+   right sidebar is not rendered, so its grid track goes too and the
+   remaining areas take the full width. Classic keeps its agenda columns
+   and only loses the third one. */
+.dashboard--no-sidebar:not(.dashboard--classic) {
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "topbar"
+    "main";
+}
+
+.dashboard--no-sidebar .dash-classic {
+  grid-template-columns: 1fr 1fr;
+}
+
 .dash-week-day {
   margin-bottom: 14px;
 }
@@ -778,6 +793,11 @@
     grid-template-columns: 1fr;
     overflow: visible;
     gap: 20px;
+  }
+
+  /* Same collapse as above, but the stacked classic column stays single */
+  .dashboard--no-sidebar .dash-classic {
+    grid-template-columns: 1fr;
   }
 }
 

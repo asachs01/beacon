@@ -323,6 +323,8 @@ export const en = {
   'settings.appearance.fontErrorInvalid': 'That file is not a valid .woff2 font.',
   'settings.appearance.fontErrorStorage': 'The font could not be saved on this device.',
   'settings.appearance.sidebarPositionLabel': 'Sidebar Position',
+  'settings.appearance.hideSidebarLabel': 'Hide Sidebar',
+  'settings.appearance.hideSidebarSublabel': 'Hide the dashboard side menu with meal, task and shopping cards on both dashboard layouts',
   'settings.appearance.left': 'Left',
   'settings.appearance.right': 'Right',
   'settings.appearance.bottom': 'Bottom',

@@ -317,6 +317,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.appearance.fontErrorInvalid': '그 파일은 올바른 .woff2 글꼴이 아닙니다.',
   'settings.appearance.fontErrorStorage': '이 기기에 글꼴을 저장하지 못했습니다.',
   'settings.appearance.sidebarPositionLabel': '사이드바 위치',
+  'settings.appearance.hideSidebarLabel': '사이드바 숨기기',
+  'settings.appearance.hideSidebarSublabel': '두 대시보드 레이아웃 모두에서 식사, 할 일, 장보기 카드가 있는 대시보드 측면 메뉴를 숨깁니다',
   'settings.appearance.left': '왼쪽',
   'settings.appearance.right': '오른쪽',
   'settings.appearance.bottom': '아래쪽',

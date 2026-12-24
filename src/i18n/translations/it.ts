@@ -317,6 +317,8 @@ export const it: Record<TranslationKey, string> = {
   'settings.appearance.fontErrorInvalid': 'Quel file non è un font .woff2 valido.',
   'settings.appearance.fontErrorStorage': 'Non è stato possibile salvare il font su questo dispositivo.',
   'settings.appearance.sidebarPositionLabel': 'Posizione barra laterale',
+  'settings.appearance.hideSidebarLabel': 'Nascondi barra laterale',
+  'settings.appearance.hideSidebarSublabel': 'Nasconde il menu laterale della dashboard con le carte pasti, attività e spesa in entrambi i layout della dashboard',
   'settings.appearance.left': 'Sinistra',
   'settings.appearance.right': 'Destra',
   'settings.appearance.bottom': 'In basso',

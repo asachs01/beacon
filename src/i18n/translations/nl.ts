@@ -317,6 +317,8 @@ export const nl: Record<TranslationKey, string> = {
   'settings.appearance.fontErrorInvalid': 'Dat bestand is geen geldig .woff2-lettertype.',
   'settings.appearance.fontErrorStorage': 'Het lettertype kon niet op dit apparaat worden opgeslagen.',
   'settings.appearance.sidebarPositionLabel': 'Positie zijbalk',
+  'settings.appearance.hideSidebarLabel': 'Zijbalk verbergen',
+  'settings.appearance.hideSidebarSublabel': 'Verbergt het zijmenu van het dashboard met maaltijd-, taken- en boodschappenkaarten in beide dashboard-indelingen',
   'settings.appearance.left': 'Links',
   'settings.appearance.right': 'Rechts',
   'settings.appearance.bottom': 'Onder',
