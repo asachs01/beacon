@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { handleChoresLeft, listChoresLeft, listStoredChores } from '../../lib/chores-left.cjs';
+import { choreDayStatus } from '../../lib/chore-due.cjs';
 
 const NOW = new Date('2026-07-05T03:30:00Z'); // 2026-07-04 23:30 in New York
 
@@ -175,6 +176,77 @@ describe('listChoresLeft', () => {
       timeZone: 'UTC',
     });
     expect(empty.response).toBe('There are no chores on the chart.');
+  });
+});
+
+describe('frequency on the chores-left filter', () => {
+  const members = [{ id: 'ada', name: 'Ada', role: 'child' }];
+  const chores = [
+    { id: 'trash', name: 'Trash', assigned_to: ['ada'], frequency: 'weekly', value_cents: 0 },
+    { id: 'garage', name: 'Clean garage', assigned_to: ['ada'], frequency: 'once', value_cents: 0 },
+    { id: 'dishes', name: 'Dishes', assigned_to: ['ada'], frequency: 'daily', value_cents: 0 },
+  ];
+
+  function listed(now: Date, completions: unknown[], weekStartsOn: 0 | 1 = 1) {
+    return listChoresLeft({
+      members,
+      chores,
+      completions,
+      name: 'Ada',
+      now,
+      timeZone: 'America/Phoenix',
+      resetTime: null,
+      weekStartsOn,
+    });
+  }
+
+  it('counts chores with no completion history as left', () => {
+    const result = listed(new Date('2026-03-09T05:00:00.000Z'), []);
+    expect(result.date).toBe('2026-03-08');
+    expect(result.left.map((entry: { chore_id: string }) => entry.chore_id)).toEqual([
+      'trash',
+      'garage',
+      'dishes',
+    ]);
+    const dueIds = chores
+      .filter((chore) => choreDayStatus({
+        chore,
+        choreDay: result.date,
+        completions: [],
+        memberId: 'ada',
+        timeZone: 'America/Phoenix',
+        weekStartsOn: 1,
+      }).due)
+      .map((chore) => chore.id);
+    expect(result.left.map((entry: { chore_id: string }) => entry.chore_id)).toEqual(dueIds);
+  });
+
+  it('uses the Phoenix chore day when that day is still Sunday and UTC is already Monday', () => {
+    const completions = [
+      { chore_id: 'trash', member_id: 'ada', completed_at: '2026-03-09T05:00:00.000Z' },
+    ];
+    expect(completions[0].completed_at.slice(0, 10)).toBe('2026-03-09');
+
+    const sunday = listed(new Date('2026-03-09T05:00:00.000Z'), completions);
+    expect(sunday.date).toBe('2026-03-08');
+    expect(sunday.left.map((entry: { chore_id: string }) => entry.chore_id)).toEqual(['garage', 'dishes']);
+
+    const monday = listed(new Date('2026-03-09T19:00:00.000Z'), completions);
+    expect(monday.date).toBe('2026-03-09');
+    expect(monday.left.map((entry: { chore_id: string }) => entry.chore_id)).toEqual([
+      'trash',
+      'garage',
+      'dishes',
+    ]);
+  });
+
+  it('drops a finished one-time chore from the count and keeps its open sibling', () => {
+    const result = listed(new Date('2026-03-10T18:00:00.000Z'), [
+      { chore_id: 'garage', member_id: 'ada', completed_at: '2026-03-08T17:00:00.000Z' },
+    ]);
+    expect(result.date).toBe('2026-03-10');
+    expect(result.left.map((entry: { chore_id: string }) => entry.chore_id)).toEqual(['trash', 'dishes']);
+    expect(result.response).toBe('Ada has 2 chores left: Trash and Dishes.');
   });
 });
 

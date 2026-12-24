@@ -25,8 +25,23 @@ The server also shares the skills and slash commands in `claude-plugin/` as MCP 
 ## Transports
 
 - **stdio** (default) — a local process the MCP client starts. It opens no port. The Claude Code plugin does not use stdio.
-- **Streamable HTTP** — for remote clients. Set `MCP_TRANSPORT=http` (or pass `--http`). It never listens unless `MCP_API_KEY` is at least 32 characters. Every request, including `/health`, needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Endpoints: `POST /mcp`, `GET /mcp` (SSE), `GET /health`.
+- **Streamable HTTP** — for remote clients. Set `MCP_TRANSPORT=http` (or pass `--http`). It never listens unless `MCP_API_KEY` is at least 32 characters. Every request, including `/health`, needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Endpoints: `POST /mcp`, `POST /mcp/code`, `GET /mcp` (SSE), `GET /health`.
 - In the add-on, HTTP is off by default. It starts only when `mcp_enabled` is on and `mcp_api_key` is set, and port 3001/tcp is mapped on the add-on's Network page.
+
+## Code Mode
+
+Code Mode exposes two tools instead of the classic per-operation set, so agents can discover a typed SDK and chain steps in one call:
+
+| Tool | What it does |
+|------|----------------|
+| `search` | Search the `beacon.*` catalog by `query` and/or `domain` (`chores`, `lists`, `calendar`, `meals`, `family`, `weather`, `media`, `settings`, `devices`) |
+| `execute` | Run a short async JavaScript snippet with an injected `beacon` SDK (no `process` / `require` / `fs` / `fetch`; 8s timeout) |
+
+- **HTTP:** point the client at `…/mcp/code` for Code Mode only. Classic clients keep using `…/mcp`.
+- **stdio:** `MCP_MODE=code` or `--code-mode`.
+- **`MCP_MODE`:** `classic` (default), `code`, or `both` for `/mcp` and stdio. `/mcp/code` is always Code Mode.
+
+SDK namespaces: `beacon.chores.*`, `beacon.lists.*`, `beacon.calendar.*`, `beacon.meals.*`, `beacon.family.*`, `beacon.weather.*`, `beacon.media.*`, plus `beacon.settings.get` / `update` and `beacon.devices.list`.
 
 ## Environment Variables
 
@@ -38,12 +53,13 @@ The server also shares the skills and slash commands in `claude-plugin/` as MCP 
 | `MCP_TRANSPORT` | No | `stdio` | `http` selects the HTTP transport |
 | `MCP_API_KEY` | HTTP only | — | At least 32 characters |
 | `MCP_PORT` | No | `3001` | HTTP port |
+| `MCP_MODE` | No | `classic` | `classic`, `code`, or `both` for `/mcp` and stdio; `--code-mode` forces `code` |
 
 The Claude Code plugin does not start the server and does not use the variables above. It connects over HTTP to a server that is already running, using two variables of its own:
 
 | Variable | Description |
 |----------|-------------|
-| `BEACON_URL` | Full MCP endpoint, including `/mcp`, for example `http://homeassistant.local:3001/mcp` (the host port mapped to 3001/tcp) |
+| `BEACON_URL` | Full MCP endpoint, including `/mcp` (classic) or `/mcp/code` (Code Mode), for example `http://homeassistant.local:3001/mcp` |
 | `BEACON_MCP_KEY` | The add-on `mcp_api_key` (or `MCP_API_KEY`). At least 32 characters. Sent as `Authorization: Bearer` |
 
 ## Tools by area
@@ -100,4 +116,5 @@ Stored in `DATA_DIR`:
 - **"Weather entity … not found"**: Pass `entity_id`; the default is `weather.home`
 - **Empty chore/member lists**: `DATA_DIR` may point at the wrong folder, or the files do not exist yet. Create a chore or member in the Beacon UI first
 - **HTTP `401`**: The API key is missing or wrong. For the Claude Code plugin, check that `BEACON_MCP_KEY` matches `mcp_api_key`
-- **Plugin cannot connect**: Check that MCP over HTTP is on (`mcp_enabled` and a 32+ character `mcp_api_key`), that 3001/tcp is mapped, and that `BEACON_URL` ends in `/mcp`
+- **Plugin cannot connect**: Check that MCP over HTTP is on (`mcp_enabled` and a 32+ character `mcp_api_key`), that 3001/tcp is mapped, and that `BEACON_URL` ends in `/mcp` (or `/mcp/code` for Code Mode)
+- **Code Mode `execute` timeout / sandbox error**: Keep snippets short; use only `beacon.*` APIs. There is no filesystem or network access outside those methods. Call `search` first if a method name is unclear

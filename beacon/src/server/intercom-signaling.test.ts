@@ -74,7 +74,7 @@ describe('intercom signaling hub', () => {
       deviceId: A,
       label: 'Kitchen',
       stunUrls: [],
-      screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+      screen: { allowPopIn: false, cameraEnabled: true, kid: false },
     });
   });
 
@@ -318,5 +318,32 @@ describe('intercom signaling hub', () => {
     expect(ofType(den, 'hangup').at(-1)).toMatchObject({ callId: 'call-drop', reason: 'disconnect', fromDeviceId: A });
     expect(hub.callCount()).toBe(0);
     expect(hub.peerCount()).toBe(1);
+  });
+
+  it('relays a recvonly video answer from a camera-off screen and rejects sendrecv', () => {
+    const hub = createIntercomHub({
+      screenOf: (id: string) => (id === A ? { cameraEnabled: true } : { cameraEnabled: false }),
+      deviceExists: (id: string) => id === A || id === B,
+    });
+    const kitchen = fakeSocket();
+    const den = fakeSocket();
+    hub.attach(kitchen, device(A, 'Kitchen'));
+    hub.attach(den, device(B, 'Den'));
+    send(kitchen, { type: 'invite', callId: 'call-recv1', targetDeviceId: B, dropIn: false });
+    send(den, { type: 'accept', callId: 'call-recv1' });
+    const offer = 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=sendrecv\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=sendonly\r\n';
+    send(kitchen, { type: 'offer', callId: 'call-recv1', sdp: offer });
+    expect(ofType(den, 'offer').at(-1)).toMatchObject({ sdp: offer });
+    const answer = 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=sendrecv\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=recvonly\r\n';
+    send(den, { type: 'answer', callId: 'call-recv1', sdp: answer });
+    expect(ofType(den, 'error').some((message) => message.code === 'camera_off')).toBe(false);
+    expect(ofType(kitchen, 'answer').at(-1)).toMatchObject({ sdp: answer });
+    const inactive = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=inactive\r\n';
+    send(den, { type: 'answer', callId: 'call-recv1', sdp: inactive });
+    expect(ofType(kitchen, 'answer').at(-1)).toMatchObject({ sdp: inactive });
+    const sending = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=sendrecv\r\n';
+    send(den, { type: 'answer', callId: 'call-recv1', sdp: sending });
+    expect(ofType(den, 'error').at(-1)).toMatchObject({ code: 'camera_off', callId: 'call-recv1' });
+    expect(ofType(kitchen, 'answer').some((message) => message.sdp === sending)).toBe(false);
   });
 });

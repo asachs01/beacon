@@ -16,6 +16,7 @@ import { EventBlock } from './EventBlock';
 import { EventDetailsPopover } from './EventDetailsPopover';
 import { CalendarViewSwitcher } from './CalendarViewSwitcher';
 import { useWeatherForecast } from '../hooks/useWeatherForecast';
+import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
 import { weatherIcon } from '../types/weather-icons';
 import { useTranslation } from '../i18n';
 
@@ -77,19 +78,23 @@ interface MultiDaySpan {
 }
 
 export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClick, onEventReschedule, allowCreate = true, allowEdit = true, onVisibleWeekChange, weekStartsOn, calendarLayout = 'week', onCalendarLayoutChange }: WeekCalendarProps) {
-  const today = new Date();
+  // Civil today, not the current instant. The red time line reads the clock
+  // separately so a start-of-day value does not scroll the grid to midnight.
+  const today = useLocalCalendarDay();
   const todayWeekStart = startOfWeek(today, { weekStartsOn });
   const scrollRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   const forecast = useWeatherForecast();
   const { t, dateLocale } = useTranslation();
 
-  // Week navigation: offset in weeks from today's week (0 = current, +1 = next, -1 = prev)
+  // Week navigation: offset in weeks from today's week (0 = current, +1 = next, -1 = prev).
+  // Offset 0 follows today across a week boundary. Any other offset stays on the
+  // week the user opened.
   const [weekOffset, setWeekOffset] = useState(0);
+  const anchor = useTodayAnchor(weekOffset === 0);
   const weekStart = useMemo(
-    () => startOfWeek(addWeeks(today, weekOffset), { weekStartsOn }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weekOffset, weekStartsOn],
+    () => startOfWeek(addWeeks(anchor, weekOffset), { weekStartsOn }),
+    [anchor, weekOffset, weekStartsOn],
   );
 
   // Notify parent so it can refetch events for the visible week if needed
@@ -291,7 +296,7 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
   // Scroll to current hour on mount
   useEffect(() => {
     if (scrollRef.current) {
-      const currentHour = getHours(today);
+      const currentHour = getHours(new Date());
       const scrollToHour = Math.max(currentHour - 1, START_HOUR);
       const hourHeight = 72; // matches --hour-height
       scrollRef.current.scrollTop = (scrollToHour - START_HOUR) * hourHeight;

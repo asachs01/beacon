@@ -1,5 +1,9 @@
 import { UNCREDITED_MEMBER_ID } from '../types/family';
 import { guestCompletionBy } from './guest-mode';
+import { choreDayKey } from '../api/date-keys';
+import { choreDayStatus, coveringCompletions } from '../api/chore-due';
+import { getChoreResetTime } from '../api/chore-reset-time';
+import { getChoreWeekStart } from '../api/chore-week-start';
 
 /**
  * Dashboard and calendar task lists share one checkbox per chore. Guest
@@ -11,6 +15,7 @@ import { guestCompletionBy } from './guest-mode';
 export interface ChecklistChore {
   id: string;
   assigned_to: readonly string[];
+  frequency?: 'daily' | 'weekly' | 'once';
 }
 
 export interface ChecklistMember {
@@ -20,6 +25,7 @@ export interface ChecklistMember {
 export interface ChecklistCompletion {
   chore_id: string;
   member_id: string;
+  completed_at?: string;
   by?: string;
 }
 
@@ -36,14 +42,21 @@ export function checklistToggleMemberId(
   return members[0]?.id ?? '__none__';
 }
 
-function completionFor(
+function chartInput(
   chore: ChecklistChore,
-  members: readonly ChecklistMember[],
+  memberId: string,
   completions: readonly ChecklistCompletion[],
-  guestActive: boolean,
-): ChecklistCompletion | undefined {
-  const memberId = checklistToggleMemberId(chore, members, guestActive);
-  return completions.find((entry) => entry.chore_id === chore.id && entry.member_id === memberId);
+) {
+  const resetTime = getChoreResetTime();
+  return {
+    chore,
+    choreDay: choreDayKey(undefined, null, resetTime),
+    completions,
+    memberId: chore.assigned_to.length === 0 ? null : memberId,
+    timeZone: null,
+    resetTime,
+    weekStartsOn: getChoreWeekStart(),
+  };
 }
 
 export function checklistCompletedIds(input: {
@@ -54,7 +67,8 @@ export function checklistCompletedIds(input: {
 }): Set<string> {
   const ids = new Set<string>();
   for (const chore of input.chores) {
-    if (completionFor(chore, input.members, input.completions, input.guestActive)) {
+    const memberId = checklistToggleMemberId(chore, input.members, input.guestActive);
+    if (choreDayStatus(chartInput(chore, memberId, input.completions)).state === 'done') {
       ids.add(chore.id);
     }
   }
@@ -69,8 +83,10 @@ export function checklistGuestCheckedIds(input: {
 }): Set<string> {
   const ids = new Set<string>();
   for (const chore of input.chores) {
-    const completion = completionFor(chore, input.members, input.completions, input.guestActive);
-    if (completion?.by === 'guest') ids.add(chore.id);
+    const memberId = checklistToggleMemberId(chore, input.members, input.guestActive);
+    const guest = coveringCompletions(chartInput(chore, memberId, input.completions))
+      .some((entry) => entry.by === 'guest');
+    if (guest) ids.add(chore.id);
   }
   return ids;
 }
@@ -91,9 +107,9 @@ export function planChecklistToggle(input: {
 }): ChecklistTogglePlan {
   const chore = input.chores.find((entry) => entry.id === input.choreId);
   const memberId = checklistToggleMemberId(chore, input.members, input.guestActive);
-  const done = input.completions.some(
-    (entry) => entry.chore_id === input.choreId && entry.member_id === memberId,
-  );
+  const done = chore
+    ? choreDayStatus(chartInput(chore, memberId, input.completions)).state !== 'due'
+    : false;
   if (done) return { memberId, action: 'uncomplete' };
   const by = guestCompletionBy(input.guestActive);
   return {

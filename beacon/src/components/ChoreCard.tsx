@@ -1,5 +1,9 @@
 import { useState, useRef } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import {
+  formatChoreFrequencyBadge,
+  shouldShowChoreFrequencyBadge,
+} from '../display/chore-frequency';
 import { Chore, FamilyMember, formatChoreValue } from '../types/family';
 import { useTranslation } from '../i18n';
 
@@ -14,6 +18,8 @@ interface ChoreCardProps {
   currencySymbol?: string;
   /** Today's completion was recorded with by: 'guest'. */
   checkedOffByGuest?: boolean;
+  /** Settings → General → Week Starts On (0 Sunday / 1 Monday). */
+  weekStartsOn?: number;
 }
 
 function formatCents(cents: number, currencySymbol: string): string {
@@ -30,8 +36,9 @@ export function ChoreCard({
   onDelete,
   currencySymbol = '$',
   checkedOffByGuest = false,
+  weekStartsOn = 0,
 }: ChoreCardProps) {
-  const { t } = useTranslation();
+  const { t, dateLocale } = useTranslation();
   const [animating, setAnimating] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const [swiped, setSwiped] = useState(false);
@@ -74,6 +81,10 @@ export function ChoreCard({
   };
 
   const value = formatCents(chore.value_cents, currencySymbol);
+  const showFrequency = shouldShowChoreFrequencyBadge(chore);
+  const frequencyLabel = showFrequency
+    ? formatChoreFrequencyBadge(chore, t, dateLocale, weekStartsOn)
+    : '';
 
   return (
     <div
@@ -95,6 +106,9 @@ export function ChoreCard({
           {chore.icon && <span className="chore-card-icon">{chore.icon}</span>}
           <span className="chore-card-title">{chore.name}</span>
         </span>
+        {showFrequency && (
+          <span className="chore-card-frequency">{frequencyLabel}</span>
+        )}
         {isCompleted && checkedOffByGuest && (
           <span className="guest-checked-label">{t('chores.checkedOffByGuest')}</span>
         )}

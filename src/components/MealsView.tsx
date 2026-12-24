@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { addDays, startOfDay } from 'date-fns';
+import { addDays } from 'date-fns';
+import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
 import { addCalendarDays, localDayKey } from '../api/date-keys';
 import { addIngredientsToGroceryList } from '../api/grocery-write';
 import { useMealPlans } from '../hooks/useMealPlans';
 import { useTranslation } from '../i18n';
 import { useMealieMeals } from '../hooks/useMealieMeals';
-import { mealieEntryCoversDay } from '../api/mealie';
+import { filterMealieDuplicates, mealieEntryCoversDay } from '../api/mealie';
 import { MEAL_TYPES, type MealType } from '../types/meals';
 import { MealSlotEditor } from './meals/MealSlotEditor';
 import { MealieMealRow } from './meals/MealieMealRow';
@@ -13,6 +14,8 @@ import { MealieMealRow } from './meals/MealieMealRow';
 interface MealsViewProps {
   weekStartsOn?: 0 | 1;
   groceryListId?: string;
+  /** Hide Mealie rows that duplicate a Beacon meal on the same day and slot. */
+  mealieSkipDuplicates?: boolean;
 }
 
 function weekDateKeys(anchor: Date, weekStartsOn: 0 | 1): string[] {
@@ -30,7 +33,11 @@ function formatDayKey(dayKey: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 }
 
-export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' }: MealsViewProps) {
+export function MealsView({
+  weekStartsOn = 0,
+  groceryListId = 'beacon-shopping',
+  mealieSkipDuplicates = false,
+}: MealsViewProps) {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : lang;
   const {
@@ -42,14 +49,16 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
   } = useMealPlans();
   const [weekOffset, setWeekOffset] = useState(0);
   const [selection, setSelection] = useState<{ date: string; mealType: MealType } | null>(null);
+  // Offset 0 is this week and follows today. Next/previous week stays put overnight.
+  const todayDate = useLocalCalendarDay();
+  const anchor = useTodayAnchor(weekOffset === 0);
 
   const dates = useMemo(() => {
-    const anchor = addDays(startOfDay(new Date()), weekOffset * 7);
-    return weekDateKeys(anchor, weekStartsOn);
-  }, [weekOffset, weekStartsOn]);
+    return weekDateKeys(addDays(anchor, weekOffset * 7), weekStartsOn);
+  }, [anchor, weekOffset, weekStartsOn]);
 
   const mealie = useMealieMeals(dates[0] ?? '', dates[dates.length - 1] ?? '');
-  const today = localDayKey();
+  const today = localDayKey(todayDate);
   const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
 
   const selectedEntry = selection
@@ -90,9 +99,14 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
                 <th scope="row">{mealTypeLabel(mealType)}</th>
                 {dates.map((date) => {
                   const meal = entries.find((entry) => entry.date === date && entry.meal_type === mealType);
-                  const overlays = mealie.entries.filter((entry) => (
-                    entry.meal_type === mealType && mealieEntryCoversDay(entry, date)
-                  ));
+                  const overlays = filterMealieDuplicates(
+                    mealie.entries.filter((entry) => (
+                      entry.meal_type === mealType && mealieEntryCoversDay(entry, date)
+                    )),
+                    entries,
+                    date,
+                    mealieSkipDuplicates,
+                  );
                   const selected = selection?.date === date && selection.mealType === mealType;
                   return (
                     <td key={date}>

@@ -154,6 +154,6 @@ describe('call state machine', () => {
     const kid: IntercomServerMessage = { type: 'error', code: 'kid_cannot_pop_in', callId: 'call-0009' };
     const camera: IntercomServerMessage = { type: 'error', code: 'camera_off', callId: 'call-0009' };
     expect(reduceCall(state, signalToEvent(kid, A)!).endReason).toBe('rejected');
-    expect(reduceCall(state, signalToEvent(camera, A)!).endReason).toBe('rejected');
+    expect(reduceCall(state, signalToEvent(camera, A)!).endReason).toBe('camera_off');
   });
 });

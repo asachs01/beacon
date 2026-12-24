@@ -105,19 +105,31 @@ Routine task completions **reset every day** automatically. Chore completions fe
 
 ---
 
-## Exiting Kid Display Mode
+## Opening Settings from Kid Display
 
-Kid Display is separate from kiosk mode, and it is meant to be hard to leave by accident. Use the same hidden gesture as kiosk navigation:
+Parents can change per-device options, such as Display, the photo screen saver, or theme, without leaving Kid Display.
+
+Use the same hidden unlock as leaving:
 
 - **Touch or mouse**: long-press the top corner for about 2 seconds, or tap that corner 3 times quickly. The corner is the top-left, or the top-right when the sidebar position is set to the right.
 - **Keyboard**: hold Escape for about 2 seconds. Focusing that corner and holding Enter or Space, or pressing it 3 times quickly, works too.
-- **Clock**: tap the clock 5 times within 3 seconds. This opens the same step as the corner gesture.
+- **Clock**: tap the clock 5 times within 3 seconds.
 
-If any family member has a PIN, Beacon asks for it before leaving. If no PIN is set, it asks you to confirm. Cancel, press Escape, or wait about 15 seconds and the prompt goes away without exiting.
+If any family member has a PIN, Beacon asks for it first. If no PIN is set, the parent menu opens immediately. The menu offers **Open Settings**, **Exit Kid Display**, and **Cancel**.
+
+**Open Settings** shows Beacon Settings on top of Kid Display. The child's assignment stays in place. Close Settings with **Back to Kid Display** to return to that same child's screen. Display, screen saver, theme, and photo changes apply as soon as you make them.
+
+The Settings overlay stays usable on 8-inch landscape tablets, including Portal Mini sizes around 1024×600 and 800×531: the page scrolls, and **Back to Kid Display** stays at the top.
+
+## Exiting Kid Display Mode
+
+Kid Display is separate from kiosk mode, and it is meant to be hard to leave by accident. The parent menu above is also how you leave.
+
+If any family member has a PIN, Beacon asks for it before the parent menu. If no PIN is set, the menu opens immediately. Choose **Exit Kid Display** to leave. Cancel, press Escape, or wait and the menu goes away without exiting.
 
 From Beacon **1.54.4**, the family PIN is checked on the Beacon server. If the screen can't reach Beacon (a network error, a server error, or no answer within about 8 seconds), it stays on Kid Display and shows "Can't reach Beacon. Check the connection and try again." Try again once the connection is back.
 
-The same gesture can also start [guest mode](/docs/features/guest-mode/) when a guest PIN is set. The guest PIN never leaves Kid Display. Once guest mode is on, a family PIN leaves guest mode first; use the gesture again with a family PIN to leave Kid Display. When no family PIN is set, the guest PIN (or the gesture alone, if no PIN is set at all) leaves guest mode first, then the usual confirm-to-exit path applies on the next gesture. The guest timeout only ends guest mode. A **Guest** badge stays on the screen while it is active.
+The same gesture can also start [guest mode](/docs/features/guest-mode/) when a guest PIN is set. The guest PIN never leaves Kid Display. Once guest mode is on, a family PIN leaves guest mode first; use the gesture again with a family PIN to open the parent menu. When no family PIN is set, the guest PIN (or the gesture alone, if no PIN is set at all) leaves guest mode first, then the parent menu is available on the next gesture. The guest timeout only ends guest mode. A **Guest** badge stays on the screen while it is active.
 
 Exiting clears the device's Kid Display assignment and strips the `?display=` parameter from the URL, returning the device to the full Beacon app.
 
@@ -127,7 +139,7 @@ The way out is also described under [How do I hide the sidebar for wall tablets 
 
 ## Screen saver, night mode, and notifications
 
-- The normal [Screen Saver](/docs/features/screensaver/) behavior (dim mode, then the clock or the photo mode you chose) still runs on kid displays according to your usual Display settings — this keeps burn-in protection active on always-on screens. `screenSaverTimeout` defaults to 5 minutes.
+- The normal [Screen Saver](/docs/features/screensaver/) behavior (dim mode, then the clock or the photo mode you chose) still runs on kid displays according to your usual Display settings — this keeps burn-in protection active on always-on screens. `screenSaverTimeout` defaults to 5 minutes. An intercom call wakes that display and holds it awake until the call ends.
 - [Night mode](/docs/features/night-mode/) also runs on a kid display when it is turned on. The dim overlay does not capture taps, so children can still check off tasks. The hidden corner used to leave Kid Display stays open, including when Clock only is on.
 - Kid displays do **not** fire event push notifications and do not prompt for notification permission. See [Notifications](/docs/features/notifications/) for how that works on the full dashboard.
 

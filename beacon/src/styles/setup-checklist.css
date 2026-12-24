@@ -1,0 +1,120 @@
+.setup-checklist-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.setup-checklist-card {
+  width: min(440px, 100%);
+  max-height: min(560px, calc(100vh - 32px));
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 40px color-mix(in srgb, #000 18%, transparent);
+}
+
+.setup-checklist-title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.35rem;
+  color: var(--text-primary);
+}
+
+.setup-checklist-subtitle {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.setup-checklist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setup-checklist-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.setup-checklist-item:hover {
+  border-color: color-mix(in srgb, var(--text-primary) 28%, var(--border));
+}
+
+.setup-checklist-item--done {
+  opacity: 0.72;
+}
+
+.setup-checklist-item-status {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+}
+
+.setup-checklist-item--done .setup-checklist-item-status {
+  border-color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+}
+
+.setup-checklist-item-label {
+  flex: 1;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.setup-checklist-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.setup-checklist-skip {
+  align-self: flex-end;
+}
+
+@media (max-height: 640px) {
+  .setup-checklist-card {
+    padding: 16px;
+    gap: 10px;
+  }
+
+  .setup-checklist-title {
+    font-size: 1.2rem;
+  }
+
+  .setup-checklist-item {
+    padding: 10px 12px;
+  }
+}

@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { IntercomCall, bottomNavInUse, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
+import { IntercomCall, bottomNavInUse, callSuppressesScreenSaver, intercomEndedMessageKey, kidDisplayActive, remoteStreamHasLiveVideo, roomsFromDeviceList, type IntercomServices } from './IntercomCall';
+import { initialCallState, type CallEndReason } from '../intercom/call-state';
 import type { IntercomServerMessage } from '../intercom/messages';
 import type { SignalingClient } from '../intercom/signaling-client';
 
@@ -34,7 +37,10 @@ async function flushIntercom() {
 }
 
 function services(options: {
-  onConnect?: (onMessage: (message: IntercomServerMessage) => void) => void;
+  onConnect?: (
+    onMessage: (message: IntercomServerMessage) => void,
+    onClose?: (info: { code: number; reason: string }) => void,
+  ) => void;
   getUserMedia?: IntercomServices['getUserMedia'];
   invite?: SignalingClient['invite'];
   accept?: SignalingClient['accept'];
@@ -47,8 +53,8 @@ function services(options: {
   openOutgoingPreview?: IntercomServices['openOutgoingPreview'];
 }): IntercomServices {
   return {
-    connect(onMessage) {
-      options.onConnect?.(onMessage);
+    connect(onMessage, onClose) {
+      options.onConnect?.(onMessage, onClose);
       return Promise.resolve(client({
         invite: options.invite,
         accept: options.accept,
@@ -77,6 +83,47 @@ function services(options: {
     loadRooms: async () => options.rooms ?? [],
   };
 }
+
+describe('screen saver hold', () => {
+  it('holds for ringing, connecting, and in-call, and releases when the call ends', () => {
+    expect(callSuppressesScreenSaver('idle')).toBe(false);
+    expect(callSuppressesScreenSaver('ringing')).toBe(true);
+    expect(callSuppressesScreenSaver('connecting')).toBe(true);
+    expect(callSuppressesScreenSaver('in-call')).toBe(true);
+    expect(callSuppressesScreenSaver('ended')).toBe(false);
+  });
+
+  it('reports an incoming call immediately and clears the hold when it ends', async () => {
+    const user = userEvent.setup();
+    const onActivityChange = vi.fn();
+    render(<IntercomCall onActivityChange={onActivityChange} services={services({
+      decline: () => true,
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+        });
+        onMessage({
+          type: 'invite',
+          callId: 'call-ring01',
+          fromDeviceId: B,
+          fromLabel: 'Den',
+          dropIn: false,
+        });
+      },
+    })} />);
+
+    expect(await screen.findByRole('heading', { name: 'Den is calling' })).toBeInTheDocument();
+    expect(onActivityChange).toHaveBeenCalledWith(true);
+
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    expect(await screen.findByRole('heading', { name: 'The call was declined.' })).toBeInTheDocument();
+    expect(onActivityChange).toHaveBeenLastCalledWith(false);
+  });
+});
 
 describe('Call screen', () => {
   it('rings with Answer and Decline and leaves the camera closed on Decline', async () => {
@@ -110,7 +157,7 @@ describe('Call screen', () => {
     await user.click(screen.getByRole('button', { name: 'Decline' }));
     expect(decline).toHaveBeenCalledWith('call-ring01');
     expect(getUserMedia).not.toHaveBeenCalled();
-    expect(await screen.findByRole('heading', { name: 'Call ended' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'The call was declined.' })).toBeInTheDocument();
   });
 
   it('opens the microphone only after Answer, and only audio when the camera is off', async () => {
@@ -435,7 +482,44 @@ describe('Call screen', () => {
       rooms: [{ id: B, label: 'Den' }],
       onConnect(onMessage) { onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true })); },
     })} />);
-    expect(await screen.findByRole('button', { name: 'Call' })).toBeInTheDocument();
+    const call = await screen.findByRole('button', { name: 'Call' });
+    expect(call).toBeInTheDocument();
+    expect(call.className).not.toContain('intercom-launch--kid');
+    expect(call.querySelector('.intercom-launch-icon')).toBeNull();
+  });
+
+  it('enlarges the Kid Display Call button without covering the voice bubbles', async () => {
+    render(
+      <>
+        <div className="focus-view" />
+        <IntercomCall services={services({
+          rooms: [{ id: B, label: 'Den' }],
+          onConnect(onMessage) { onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true })); },
+        })} />
+      </>,
+    );
+    expect(kidDisplayActive()).toBe(true);
+    const call = await screen.findByRole('button', { name: 'Call' });
+    expect(call.className).toContain('intercom-launch--kid');
+    expect(call.className).not.toContain('intercom-launch--docked');
+    const icon = call.querySelector('.intercom-launch-icon');
+    expect(icon).not.toBeNull();
+    expect(icon?.querySelector('svg')).not.toBeNull();
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+
+    const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
+    const kid = css.match(/\.intercom-launch\.intercom-launch--kid\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(kid).toMatch(/min-height:\s*56px/);
+    expect(kid).toMatch(/min-width:\s*56px/);
+    expect(kid).toMatch(/padding:\s*10px 22px/);
+    expect(kid).toMatch(/font-size:\s*1\.2rem/);
+    expect(kid).toMatch(/background:\s*var\(--accent,\s*#3b82f6\)/);
+    expect(kid).toMatch(/color:\s*var\(--color-on-accent,\s*#fff\)/);
+    expect(kid).toMatch(/max-width:\s*calc\(100vw - var\(--fab-left, 16px\) - var\(--voice-assist-cluster-width, var\(--voice-assist-size, 52px\)\)/);
+    const iconCss = css.match(/\.intercom-launch\.intercom-launch--kid \.intercom-launch-icon\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(iconCss).toMatch(/width:\s*28px/);
+    expect(iconCss).toMatch(/height:\s*28px/);
+    expect(css).toMatch(/@media \(max-width: 420px\)[\s\S]*min-height:\s*56px/);
   });
 
   it('docks the Call button above the bottom nav so it does not cover Settings', async () => {
@@ -489,5 +573,365 @@ describe('Call screen', () => {
       { id: 'not-a-device', label: 'Bad' },
     ])).toEqual([{ id: B, label: 'Den' }]);
     expect(roomsFromDeviceList(null)).toEqual([]);
+  });
+
+  it('names each end reason and a non-secure page', () => {
+    const key = (endReason: CallEndReason | null, mediaError = false, hasMediaDevices = true) => (
+      intercomEndedMessageKey({
+        mediaError,
+        state: { ...initialCallState(), phase: 'ended', endReason },
+      }, hasMediaDevices)
+    );
+    expect(key('unavailable')).toBe('intercom.unavailable');
+    expect(key('busy')).toBe('intercom.busy');
+    expect(key('camera_off')).toBe('intercom.rejectedCamera');
+    expect(key('timeout')).toBe('intercom.timeout');
+    expect(key('decline')).toBe('intercom.declined');
+    expect(key('disconnect')).toBe('intercom.disconnected');
+    expect(key('rejected')).toBe('intercom.rejected');
+    expect(key('hangup')).toBe('intercom.ended');
+    expect(key(null, true, true)).toBe('intercom.mediaFailed');
+    expect(key(null, true, false)).toBe('intercom.insecureContext');
+  });
+
+  it('does not stay on Calling when invite returns false', async () => {
+    const user = userEvent.setup();
+    const invite = vi.fn(() => false);
+    render(<IntercomCall services={services({
+      invite,
+      rooms: [{ id: B, label: 'Den' }],
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Call' }));
+    await user.click(await screen.findByRole('button', { name: 'Den' }));
+    expect(invite).toHaveBeenCalled();
+    expect(await screen.findByRole('heading', {
+      name: 'This display is not connected, or that screen is offline.',
+    })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Calling Den' })).not.toBeInTheDocument();
+  });
+
+  it('reconnects the signaling socket after it closes', async () => {
+    vi.useFakeTimers();
+    try {
+      let connects = 0;
+      const closes: Array<(info: { code: number; reason: string }) => void> = [];
+      render(<IntercomCall services={services({
+        onConnect(onMessage, onClose) {
+          connects += 1;
+          if (onClose) closes.push(onClose);
+          onMessage({
+            type: 'hello',
+            deviceId: A,
+            label: 'Kitchen',
+            stunUrls: [],
+            screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+          });
+        },
+      })} />);
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(connects).toBe(1);
+      const close = closes.at(-1);
+      if (!close) throw new Error('socket close was not wired');
+      act(() => { close({ code: 1006, reason: '' }); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(999); });
+      expect(connects).toBe(1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(connects).toBe(2);
+
+      act(() => { closes.at(-1)?.({ code: 4001, reason: 'not_a_device' }); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(connects).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reconnects when the page becomes visible or the browser comes online', async () => {
+    let connects = 0;
+    const closes: Array<(info: { code: number; reason: string }) => void> = [];
+    render(<IntercomCall services={services({
+      onConnect(onMessage, onClose) {
+        connects += 1;
+        if (onClose) closes.push(onClose);
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+        });
+      },
+    })} />);
+    await flushIntercom();
+    expect(connects).toBe(1);
+    act(() => { closes.at(-1)?.({ code: 1006, reason: '' }); });
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await flushIntercom();
+    expect(connects).toBe(2);
+    act(() => { closes.at(-1)?.({ code: 1006, reason: '' }); });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await flushIntercom();
+    expect(connects).toBe(3);
+  });
+
+  it('does not reconnect after the call screen unmounts', async () => {
+    vi.useFakeTimers();
+    try {
+      let connects = 0;
+      const closes: Array<(info: { code: number; reason: string }) => void> = [];
+      const view = render(<IntercomCall services={services({
+        onConnect(_onMessage, onClose) {
+          connects += 1;
+          if (onClose) closes.push(onClose);
+        },
+      })} />);
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      const close = closes.at(-1);
+      view.unmount();
+      act(() => { close?.({ code: 1006, reason: '' }); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(connects).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  function fakeTrack(kind: 'audio' | 'video', extras: Partial<MediaStreamTrack> = {}): MediaStreamTrack {
+    return {
+      kind,
+      enabled: true,
+      readyState: 'live',
+      stop: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      ...extras,
+    } as unknown as MediaStreamTrack;
+  }
+
+  function fakeStream(tracks: MediaStreamTrack[]): MediaStream {
+    return {
+      id: `stream-${tracks.map((track) => track.kind).join('-') || 'empty'}`,
+      getTracks: () => tracks,
+      getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'),
+      getVideoTracks: () => tracks.filter((track) => track.kind === 'video'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as MediaStream;
+  }
+
+  async function answerIntoCall(options: {
+    cameraEnabled: boolean;
+    remote: MediaStream;
+    local?: MediaStream;
+  }) {
+    const user = userEvent.setup();
+    let incoming: ((message: IntercomServerMessage) => void) | null = null;
+    const local = options.local ?? fakeStream([fakeTrack('audio')]);
+    render(<IntercomCall services={services({
+      accept: () => true,
+      getUserMedia: vi.fn(async () => local),
+      createPeer: () => ({
+        addStream() {},
+        addTrack() {},
+        async replaceTrack() {},
+        async createOffer() { return 'offer'; },
+        async createAnswer() { return 'answer'; },
+        async setRemoteDescription() {},
+        async addIceCandidate() {},
+        onIceCandidate() {},
+        onRemoteStream(handler) { handler(options.remote); },
+        close() {},
+      }),
+      onConnect(onMessage) {
+        incoming = onMessage;
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: options.cameraEnabled, kid: false },
+        });
+        onMessage({
+          type: 'invite',
+          callId: 'call-live01',
+          fromDeviceId: B,
+          fromLabel: 'Den',
+          dropIn: false,
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Answer' }));
+    await act(async () => {
+      incoming?.({
+        type: 'offer',
+        callId: 'call-live01',
+        fromDeviceId: B,
+        sdp: 'v=0',
+      });
+    });
+    expect(await screen.findByRole('heading', { name: 'In call with Den' })).toBeInTheDocument();
+  }
+
+  it('treats a remote stream as live video only when a track is live and enabled', () => {
+    expect(remoteStreamHasLiveVideo(null)).toBe(false);
+    expect(remoteStreamHasLiveVideo(fakeStream([fakeTrack('audio')]))).toBe(false);
+    expect(remoteStreamHasLiveVideo(fakeStream([
+      fakeTrack('video', { enabled: false }),
+    ]))).toBe(false);
+    expect(remoteStreamHasLiveVideo(fakeStream([
+      fakeTrack('video', { readyState: 'ended' }),
+    ]))).toBe(false);
+    expect(remoteStreamHasLiveVideo(fakeStream([fakeTrack('video')]))).toBe(true);
+  });
+
+  it('renders an active call as a full-screen FaceTime container', async () => {
+    await answerIntoCall({
+      cameraEnabled: false,
+      remote: fakeStream([fakeTrack('audio')]),
+    });
+    const overlay = document.querySelector('.intercom-overlay');
+    const call = document.querySelector('[data-intercom-call="fullscreen"]');
+    expect(overlay?.className).toContain('intercom-overlay--call');
+    expect(call).not.toBeNull();
+    expect(call?.className).toContain('intercom-call');
+    expect(document.querySelector('.intercom-card')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hang up' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Camera off' })).not.toBeInTheDocument();
+
+    const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
+    const callCss = css.match(/\.intercom-call\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(callCss).toMatch(/position:\s*fixed/);
+    expect(callCss).toMatch(/top:\s*0/);
+    expect(callCss).toMatch(/right:\s*0/);
+    expect(callCss).toMatch(/bottom:\s*0/);
+    expect(callCss).toMatch(/left:\s*0/);
+    expect(callCss).toMatch(/width:\s*100vw/);
+    expect(callCss).toMatch(/height:\s*100vh/);
+    expect(css).not.toMatch(/^\s*inset\s*:/m);
+    const controlCss = css.match(/\.intercom-call-controls button\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(controlCss).toMatch(/min-height:\s*56px/);
+  });
+
+  it('keeps an audio-only remote stream playing without showing a video box', async () => {
+    const remote = fakeStream([fakeTrack('audio')]);
+    await answerIntoCall({ cameraEnabled: false, remote });
+
+    expect(document.querySelector('.intercom-audio-stage')).not.toBeNull();
+    expect(screen.getAllByText('Camera is off. This call is audio only.').length).toBeGreaterThan(0);
+    const remoteVideo = document.querySelector('video.intercom-remote') as HTMLVideoElement | null;
+    expect(remoteVideo).not.toBeNull();
+    expect(remoteVideo?.className).toContain('intercom-remote--hidden');
+    expect(remoteVideo?.srcObject).toBe(remote);
+    expect(document.querySelector('.intercom-stage--audio')).not.toBeNull();
+    expect(document.querySelector('video.intercom-local')).toBeNull();
+
+    const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
+    const hidden = css.match(/\.intercom-remote--hidden\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(hidden).toMatch(/width:\s*1px/);
+    expect(hidden).toMatch(/height:\s*1px/);
+    expect(hidden).toMatch(/opacity:\s*0/);
+    expect(hidden).toMatch(/pointer-events:\s*none/);
+  });
+
+  it('shows Audio only when this camera is on but the remote stream has no video', async () => {
+    await answerIntoCall({
+      cameraEnabled: true,
+      remote: fakeStream([fakeTrack('audio')]),
+      local: fakeStream([fakeTrack('audio'), fakeTrack('video')]),
+    });
+    expect(screen.getAllByText('Audio only').length).toBeGreaterThan(0);
+    expect(document.querySelector('.intercom-audio-stage')).not.toBeNull();
+    expect(document.querySelector('video.intercom-local')).not.toBeNull();
+  });
+
+  it('renders a full-screen remote video stage and local PiP when the camera is live', async () => {
+    const remote = fakeStream([fakeTrack('audio'), fakeTrack('video')]);
+    const local = fakeStream([fakeTrack('audio'), fakeTrack('video')]);
+    await answerIntoCall({ cameraEnabled: true, remote, local });
+
+    expect(document.querySelector('.intercom-audio-stage')).toBeNull();
+    expect(document.querySelector('.intercom-stage--audio')).toBeNull();
+    const remoteVideo = document.querySelector('video.intercom-remote') as HTMLVideoElement | null;
+    expect(remoteVideo).not.toBeNull();
+    expect(remoteVideo?.className).not.toContain('intercom-remote--hidden');
+    expect(remoteVideo?.srcObject).toBe(remote);
+    const localVideo = document.querySelector('video.intercom-local') as HTMLVideoElement | null;
+    expect(localVideo).not.toBeNull();
+    expect(localVideo?.srcObject).toBe(local);
+    expect(screen.getByRole('status')).toHaveTextContent('Camera is live');
+    expect(screen.getByRole('button', { name: 'Camera off' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hang up' })).toBeInTheDocument();
+
+    const css = readFileSync(join(process.cwd(), 'src/styles/intercom.css'), 'utf8');
+    const remoteCss = css.match(/\.intercom-remote\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(remoteCss).toMatch(/width:\s*100%/);
+    expect(remoteCss).toMatch(/height:\s*100%/);
+    expect(remoteCss).toMatch(/object-fit:\s*cover/);
+    const pip = css.match(/\.intercom-local\s*\{([^}]+)\}/s)?.[1] ?? '';
+    expect(pip).toMatch(/position:\s*absolute/);
+    expect(pip).toMatch(/border-radius:\s*16px/);
+  });
+
+  it('requests video on Answer when the camera default is on', async () => {
+    const user = userEvent.setup();
+    const getUserMedia = vi.fn(async () => fakeStream([fakeTrack('audio'), fakeTrack('video')]));
+    render(<IntercomCall services={services({
+      accept: () => true,
+      getUserMedia,
+      onConnect(onMessage) {
+        onMessage({
+          type: 'hello',
+          deviceId: A,
+          label: 'Kitchen',
+          stunUrls: [],
+          screen: { allowPopIn: false, cameraEnabled: true, kid: false },
+        });
+        onMessage({
+          type: 'invite',
+          callId: 'call-answer1',
+          fromDeviceId: B,
+          fromLabel: 'Den',
+          dropIn: false,
+        });
+      },
+    })} />);
+    await user.click(await screen.findByRole('button', { name: 'Answer' }));
+    await vi.waitFor(() => {
+      expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: { facingMode: 'user' } });
+    });
+  });
+
+  it('toggles the in-call camera button and hides the local PiP', async () => {
+    const user = userEvent.setup();
+    const remote = fakeStream([fakeTrack('audio'), fakeTrack('video')]);
+    const local = fakeStream([fakeTrack('audio'), fakeTrack('video')]);
+    await answerIntoCall({ cameraEnabled: true, remote, local });
+    expect(document.querySelector('video.intercom-local')).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Camera off' }));
+    expect(local.getVideoTracks()[0]?.enabled).toBe(false);
+    expect(document.querySelector('video.intercom-local')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Camera on' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Camera on' }));
+    expect(local.getVideoTracks()[0]?.enabled).toBe(true);
+    expect(document.querySelector('video.intercom-local')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Camera off' })).toBeInTheDocument();
   });
 });

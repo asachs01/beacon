@@ -13,6 +13,8 @@ import {
 import { loadData, loadDataSync, saveData } from './beacon-store';
 import { advanceStreak, choreDayKey, localDayKey } from './date-keys';
 import { applyPrivilegeDecision, publishChoreEvents } from './chore-bridge';
+import { choreDayStatus, coveringCompletions, isRestDayFor } from './chore-due';
+import { getChoreWeekStart } from './chore-week-start';
 import {
   eventsForChoreChange,
   memberProgress,
@@ -66,6 +68,25 @@ function choreToday(resetTime?: string | null): string {
 
 function completedOnChoreDay(completedAt: string, today: string, resetTime?: string | null): boolean {
   return choreDayKey(completedAt, null, resetTime) === today;
+}
+
+function chartArgs(
+  chore: Chore | undefined,
+  choreId: string,
+  memberId: string,
+  completions: ChoreCompletion[],
+  resetTime?: string | null,
+) {
+  const today = choreToday(resetTime);
+  return {
+    chore: chore ?? { id: choreId, name: '', assigned_to: [], frequency: 'daily' as const, value_cents: 0 },
+    choreDay: today,
+    completions,
+    memberId,
+    timeZone: null,
+    resetTime,
+    weekStartsOn: getChoreWeekStart(),
+  };
 }
 
 /**
@@ -195,17 +216,16 @@ export class FamilyStore {
     const creditedMemberId = memberCreditedForCompletion(memberId, chore?.assigned_to, by);
     const completions = await this.getCompletions();
     const today = choreToday(resetTime);
-    const existing = completions.find(
-      (c) =>
-        c.chore_id === choreId &&
-        c.member_id === creditedMemberId &&
-        completedOnChoreDay(c.completed_at, today, resetTime)
-    );
-    if (existing) return existing;
+    const weekStartsOn = getChoreWeekStart();
+    const status = choreDayStatus(chartArgs(chore, choreId, creditedMemberId, completions, resetTime));
+    if (!status.due) {
+      const covers = coveringCompletions(chartArgs(chore, choreId, creditedMemberId, completions, resetTime));
+      if (covers.length > 0) return covers[covers.length - 1];
+    }
     const uncredited = creditedMemberId === UNCREDITED_MEMBER_ID;
     const progressBefore = uncredited
       ? { completed: 0, total: 0 }
-      : memberProgress(creditedMemberId, chores, completions, today, null, resetTime);
+      : memberProgress(creditedMemberId, chores, completions, today, null, resetTime, weekStartsOn);
     const completion: ChoreCompletion = {
       chore_id: choreId,
       member_id: creditedMemberId,
@@ -220,9 +240,9 @@ export class FamilyStore {
     if (uncredited) return completion;
 
     // Count the streak on this chore day. Older streak rows are not rewritten.
-    await this.updateStreakForMember(creditedMemberId, resetTime);
+    await this.updateStreakForMember(creditedMemberId, resetTime, chores);
 
-    const progressAfter = memberProgress(creditedMemberId, chores, completions, today, null, resetTime);
+    const progressAfter = memberProgress(creditedMemberId, chores, completions, today, null, resetTime, weekStartsOn);
     void this.emitChoreChange({
       choreId,
       memberId: creditedMemberId,
@@ -240,25 +260,22 @@ export class FamilyStore {
   async uncompleteChore(choreId: string, memberId: string, resetTime?: string | null): Promise<boolean> {
     const completions = await this.getCompletions();
     const today = choreToday(resetTime);
-    const index = completions.findIndex(
-      (c) =>
-        c.chore_id === choreId &&
-        c.member_id === memberId &&
-        completedOnChoreDay(c.completed_at, today, resetTime)
-    );
-    if (index === -1) return false;
+    const weekStartsOn = getChoreWeekStart();
     const chores = this.getChoresSync();
-    const progressBefore = memberProgress(memberId, chores, completions, today, null, resetTime);
-    completions.splice(index, 1);
-    await saveData(STORAGE_KEYS.completions, completions);
-    const progressAfter = memberProgress(memberId, chores, completions, today, null, resetTime);
+    const chore = chores.find((entry) => entry.id === choreId);
+    const covers = coveringCompletions(chartArgs(chore, choreId, memberId, completions, resetTime));
+    if (covers.length === 0) return false;
+    const progressBefore = memberProgress(memberId, chores, completions, today, null, resetTime, weekStartsOn);
+    const remaining = completions.filter((entry) => !covers.includes(entry));
+    await saveData(STORAGE_KEYS.completions, remaining);
+    const progressAfter = memberProgress(memberId, chores, remaining, today, null, resetTime, weekStartsOn);
     void this.emitChoreChange({
       choreId,
       memberId,
       completed: false,
       localDate: today,
       resetTime,
-      completions,
+      completions: remaining,
       progressBefore,
       progressAfter,
     });
@@ -306,7 +323,7 @@ export class FamilyStore {
       });
       await publishChoreEvents(events);
       await applyPrivilegeDecision(
-        privilegeDecision(member, chores, args.completions, args.localDate, null, args.resetTime),
+        privilegeDecision(member, chores, args.completions, args.localDate, null, args.resetTime, getChoreWeekStart()),
       );
     } catch (err) {
       console.warn('[beacon] chore side effects failed', err);
@@ -330,13 +347,18 @@ export class FamilyStore {
    * A row that already counted this chore day is left untouched, including
    * rows saved before streaks stored `last_chore_day`.
    */
-  private async updateStreakForMember(memberId: string, resetTime?: string | null): Promise<void> {
+  private async updateStreakForMember(
+    memberId: string,
+    resetTime?: string | null,
+    chores: readonly Chore[] = [],
+  ): Promise<void> {
     const streaks = await this.getStreaks();
     const index = streaks.findIndex((streak) => streak.member_id === memberId);
     const existing: Streak = index === -1
       ? { member_id: memberId, current: 0, longest: 0, last_completed: '' }
       : streaks[index];
-    const updated = advanceStreak(existing, new Date(), null, resetTime);
+    // Days with none of this person's chores scheduled do not break the streak (#319).
+    const updated = advanceStreak(existing, new Date(), null, resetTime, (day) => isRestDayFor(chores, memberId, day));
     if (updated === existing) return;
     if (index === -1) streaks.push(updated);
     else streaks[index] = updated;

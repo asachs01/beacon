@@ -16,6 +16,7 @@ import './styles/omni-add.css';
 import './styles/voice-assist.css';
 import './styles/magic-import.css';
 import './styles/settings.css';
+import './styles/setup-checklist.css';
 import './styles/weather.css';
 import './styles/focus.css';
 import { initNativeBridge } from './native';
@@ -27,7 +28,8 @@ import { installDeviceSessionFetch, loadDeviceSession } from './api/device-sessi
 import { hydrateFocusMember } from './focus';
 import { loadRemoteUiPreference } from './hooks/useRemoteUiGate';
 
-// Demo builds seed fixtures before the first paint so screenshots are stable.
+// Screenshot builds (`vite build --mode demo`) seed fixtures before the first
+// paint. Runtime Try Demo seeds in enterDemoMode() when the user taps it.
 if (import.meta.env.VITE_DEMO === 'true') {
   installDemo();
 }

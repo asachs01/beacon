@@ -10,10 +10,12 @@ import {
 import { normalizeCalendarLayout, type CalendarLayout } from '../types';
 import { isAddOn } from '../utils/ha-env';
 import { publishChoreResetTime } from '../api/chore-reset-time';
+import { publishChoreWeekStart } from '../api/chore-week-start';
 import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensors/settings';
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
+import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -80,6 +82,12 @@ export interface BeaconSettings {
   /** Dashboard card for Grocy missing / low-stock products. Off until enabled. */
   grocyMissingEnabled: boolean;
   anylistEnabled: boolean;
+  /**
+   * Hide a read-only Mealie meal when Beacon already has the same title on
+   * that day and meal slot. Off keeps both meals, which is the previous
+   * planner behavior.
+   */
+  mealieSkipDuplicates: boolean;
   defaultGroceryList: string;
   groceryListIds: string[];
   shoppingEntity: string;
@@ -105,6 +113,14 @@ export interface BeaconSettings {
   // Dashboard
   dashboardLayout: 'default' | 'classic' | 'compact';
   advancedDashboard: boolean;
+  /**
+   * Settings → Appearance → Hide Sidebar, right under Sidebar Position.
+   * Off by default. On removes the dashboard's right sidebar — the Menu,
+   * Tasks and shopping cards — from both the normal and the advanced
+   * dashboard layouts. The cards stay in the layout; turning it back off
+   * brings the sidebar back.
+   */
+  hideDashboardSidebar: boolean;
 
   // Display
   screenSaverEnabled: boolean;
@@ -221,6 +237,7 @@ function buildDefaults(): BeaconSettings {
     grocyExpiringEnabled: false,
     grocyMissingEnabled: false,
     anylistEnabled: false,
+    mealieSkipDuplicates: false,
     defaultGroceryList: '',
     groceryListIds: [],
     shoppingEntity: '',
@@ -234,6 +251,7 @@ function buildDefaults(): BeaconSettings {
 
     dashboardLayout: 'default',
     advancedDashboard: false,
+    hideDashboardSidebar: false,
 
     screenSaverEnabled: true,
     screenSaverMode: config.screen_saver_mode,
@@ -398,7 +416,7 @@ function initialSettings(): BeaconSettings {
   const defaults = buildDefaults();
   // The screenshot build writes fixtures before React starts. Read them on
   // the first paint so views don't flash the empty defaults.
-  if (import.meta.env.VITE_DEMO !== 'true') return withUnstoredDefaults(defaults, null);
+  if (!isDemoMode()) return withUnstoredDefaults(defaults, null);
   const stored = loadDataSync<Partial<BeaconSettings>>(STORAGE_KEY, {});
   return withUnstoredDefaults(withNormalizedFonts({ ...defaults, ...stored }), stored);
 }
@@ -505,7 +523,8 @@ export function useSettings() {
   useEffect(() => {
     if (!loaded) return;
     publishChoreResetTime(settings.choresResetTime);
-  }, [loaded, settings.choresResetTime]);
+    publishChoreWeekStart(settings.weekStartsOn);
+  }, [loaded, settings.choresResetTime, settings.weekStartsOn]);
 
   /** Update one or more settings fields. Changes apply immediately. */
   const updateSettings = useCallback(

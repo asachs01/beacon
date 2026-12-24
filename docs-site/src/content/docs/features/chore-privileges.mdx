@@ -49,7 +49,7 @@ Beacon calls Home Assistant `turn_on` or `turn_off` on that entity:
 
 A manual toggle in Home Assistant is left alone until the next one of those moments. Beacon does not keep forcing the entity every few seconds during the day.
 
-"Today" is the chores assigned to that member and completed during the current chore day. The chore day runs from the daily reset time until the next one. With the reset left at midnight, that is the local calendar day. Weekly and one-time chores count the same way once they are assigned: if they are on the child's list, they have to be checked during this chore day for the switch to turn on.
+"Today" follows the same rule as the chore chart. The chore day runs from the daily reset time until the next one, in the household's local time zone, not UTC. With the reset left at midnight, that is the local calendar day. A daily chore is due every chore day. A weekly chore stays satisfied for the rest of its week after it is checked, and is due again at the first reset of the next week. The week starts on **Settings → General → Week Starts On** (Sunday by default, or Monday). A one-time chore is due until it is checked; after that chore day it is not required. A chore with no completion is due. The switch turns on only when every chore still on that child's chart is done.
 
 ### Where the call runs
 

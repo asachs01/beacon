@@ -14,6 +14,14 @@ interface MealSlotEditorProps {
   onClose: () => void;
 }
 
+/** Format a YYYY-MM-DD key without `new Date('YYYY-MM-DD')` (that parses as UTC). */
+export function formatMealEditorDay(dayKey: string, locale: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
+  if (!match) return dayKey;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(date);
+}
+
 export function MealSlotEditor({
   date,
   mealType,
@@ -25,7 +33,11 @@ export function MealSlotEditor({
   onAddIngredients,
   onClose,
 }: MealSlotEditorProps) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const locale = lang === 'en' ? 'en-US' : lang;
+  const mealLabel = t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
+  const dayLabel = formatMealEditorDay(date, locale);
+  const heading = `${dayLabel} · ${mealLabel}`;
   const [name, setName] = useState(entry?.name ?? '');
   const [notes, setNotes] = useState(typeof entry?.notes === 'string' ? entry.notes : '');
   const [recipeId, setRecipeId] = useState(typeof entry?.recipe_id === 'string' ? entry.recipe_id : '');
@@ -92,6 +104,7 @@ export function MealSlotEditor({
         void handleSave();
       }}
     >
+      <h3 className="meal-editor-heading">{heading}</h3>
       <label className="meal-editor-field">
         <span>{t('meals.mealName')}</span>
         <input

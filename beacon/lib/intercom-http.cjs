@@ -193,7 +193,7 @@ function configBody(ctx, deviceId, screen, canEditOthers) {
     screen: screen
       ? {
         allowPopIn: screen.allowPopIn === true,
-        cameraEnabled: screen.cameraEnabled === true,
+        cameraEnabled: screen.cameraEnabled !== false,
         kid: screen.kid === true,
         showCallButton: screen.showCallButton !== false,
       }

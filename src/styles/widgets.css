@@ -9,6 +9,7 @@
   align-items: center;
   gap: 16px;
   padding: 24px;
+  width: min(100%, 560px);
   background: var(--bg-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -179,6 +180,7 @@
 .timer-card {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 10px 14px;
   border-radius: var(--radius-md, 8px);
@@ -340,6 +342,233 @@
   color: var(--text-primary);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* Custom length: hours / minutes / seconds, sized for a wall tablet. */
+.timer-custom {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.timer-custom-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.timer-custom-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.timer-custom-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timer-custom-step {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.timer-custom-step:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.timer-custom-input {
+  width: 52px;
+  height: 44px;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.timer-custom-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.timer-custom-error {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-error, #ef4444);
+  text-align: center;
+}
+
+.timer-btn.timer-start-btn {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  padding: 8px 20px;
+}
+
+.timer-btn.timer-start-btn:disabled,
+.timer-adjust:disabled,
+.timer-custom-step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.timer-card-adjust {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.timer-adjust {
+  min-width: 48px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-adjust:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.timer-card .timer-btn--sm {
+  width: 44px;
+  height: 44px;
+}
+
+/* Running timers on other views, and the alarm on every view. */
+.timer-chip-wrap {
+  position: fixed;
+  z-index: 75;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  max-width: min(92vw, 440px);
+  pointer-events: none;
+}
+
+.beacon--sidebar-left .timer-chip-wrap {
+  left: calc(50% + (var(--sidebar-width, 64px) / 2));
+}
+
+.beacon--sidebar-right .timer-chip-wrap {
+  left: calc(50% - (var(--sidebar-width, 64px) / 2));
+}
+
+.beacon--sidebar-bottom .timer-chip-wrap {
+  bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+.timer-chip {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.timer-chip--alarm {
+  padding: 6px 6px 6px 14px;
+  border-color: color-mix(in srgb, var(--color-error, #ef4444) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-error, #ef4444) 12%, var(--bg-surface));
+  animation: timer-card-pulse 1.5s ease infinite;
+}
+
+.timer-chip-open,
+.timer-chip-dismiss {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.timer-chip-open {
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.timer-chip-dismiss {
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-error, #ef4444) 16%, var(--bg-surface));
+  color: var(--color-error, #ef4444);
+}
+
+.timer-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .timer-chip-wrap {
+    left: 50%;
+    bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Phone: keep pause/remove with the name, and the time on its own row. */
+@media (max-width: 520px) {
+  .timer-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name controls"
+      "adjust adjust";
+    align-items: center;
+  }
+
+  .timer-card-name {
+    grid-area: name;
+  }
+
+  .timer-card-controls {
+    grid-area: controls;
+  }
+
+  .timer-card-adjust {
+    grid-area: adjust;
+    justify-content: center;
+  }
 }
 
 /* --- Countdown Widget --- */

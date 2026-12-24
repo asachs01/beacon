@@ -15,6 +15,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const { planChoreCompletion } = require('./chore-match.cjs');
 const { resolveResetTime } = require('./chore-day.cjs');
+const { resolveWeekStartsOn } = require('./chore-due.cjs');
 
 const FILES = {
   members: 'beacon_family_members.json',
@@ -109,6 +110,7 @@ async function completeStoredChore(deps, input) {
   ]);
 
   const resetTime = await resolveResetTime(deps);
+  const weekStartsOn = await resolveWeekStartsOn(deps);
   const plan = planChoreCompletion({
     members,
     chores,
@@ -119,6 +121,7 @@ async function completeStoredChore(deps, input) {
     now,
     timeZone,
     resetTime,
+    weekStartsOn,
   });
 
   if (plan.write) {

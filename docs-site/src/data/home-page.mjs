@@ -2,41 +2,130 @@
 export const homePage = {
   title: "Beacon — your family's daily signal",
   description:
-    "Free, MIT-licensed family command center that installs as a Home Assistant add-on and runs in any tablet's browser or as a signed Android app. Docs for setup, calendars, chores, and more.",
-  h1: 'Beacon Docs',
+    "Free, MIT-licensed family wall calendar. A self-hosted Skylight Calendar alternative that installs as a Home Assistant add-on or Docker container and runs in any tablet browser or as a signed Android APK.",
+  brand: 'Beacon',
+  h1: "Your family's daily signal.",
   tagline: "Your family's daily signal.",
-  lede: "An open-source, self-hosted family dashboard for wall-mounted displays. A free Skylight Calendar alternative that runs in any tablet's browser or as a signed Android app.",
+  lede: 'A free, MIT-licensed, self-hosted Skylight Calendar alternative. Install as a Home Assistant add-on or Docker container, then run it in any tablet browser or on a wall display with the signed Android APK.',
   primaryHref: '/docs/getting-started/installation/',
   primaryLabel: 'Get Started',
-  secondaryHref: '/docs/getting-started/welcome/',
-  secondaryLabel: 'Read the Docs',
-  features: [
+  secondaryHref: '/docs/getting-started/skylight-alternative/',
+  secondaryLabel: 'Compare with Skylight Calendar',
+  proofPoints: [
+    'MIT Licensed',
+    '$0/year',
+    'Home Assistant Add-on & Docker',
+    'Any Wall Tablet',
+  ],
+  showcase: {
+    ariaLabel: 'Beacon product screenshots',
+    tabs: [
+      {
+        id: 'dashboard',
+        label: 'Dashboard',
+        src: '/docs/images/dashboard-desktop.png',
+        alt: 'Beacon dashboard on a wall tablet showing today at a glance',
+      },
+      {
+        id: 'calendar',
+        label: 'Calendar',
+        src: '/docs/images/calendar-desktop.png',
+        alt: 'Beacon shared family calendar week view',
+      },
+      {
+        id: 'chores',
+        label: 'Chores',
+        src: '/docs/images/chores-desktop.png',
+        alt: 'Beacon chores view with assignments and streaks',
+      },
+      {
+        id: 'lists',
+        label: 'Lists',
+        src: '/docs/images/lists-desktop.png',
+        alt: 'Beacon grocery and to-do lists',
+      },
+      {
+        id: 'music',
+        label: 'Music',
+        src: '/docs/images/music-desktop.png',
+        alt: 'Beacon music controls for Home Assistant media players',
+      },
+    ],
+  },
+  reasonsHeading: 'Why families switch',
+  reasonsLede: 'Keep the wall calendar, drop the subscription and the proprietary hardware.',
+  reasons: [
     {
-      title: 'Weekly Calendar',
+      title: 'No $79/year subscription',
       description:
-        'Full week view with drag-and-drop rescheduling, recurring events, and multi-calendar support through Home Assistant.',
-      icon: '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+        'Shared calendar, chores, meal planner, Magic Import, and photo screensaver are all included. MIT licensed, $0 forever.',
     },
     {
-      title: 'Chores & Leaderboard',
+      title: 'Use a screen you already own',
       description:
-        'Assign chores with dollar values, track streaks, and motivate the family with a weekly earnings leaderboard.',
-      icon: '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>',
+        'Run it in any tablet browser, on a Meta Portal, or via the signed Android APK from GitHub releases (not on Google Play yet).',
     },
     {
-      title: 'Music Controls',
+      title: 'Built for Home Assistant',
       description:
-        'Control any Home Assistant media player with album art, transport controls, volume, and a persistent Now Playing bar.',
-      icon: '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>',
-    },
-    {
-      title: 'Photo Frame',
-      description: 'Digital photo slideshow with crossfade transitions, clock overlay, and music controls on top.',
-      icon: '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>',
+        'Works with your HA calendars, to-do lists, AnyList, Mealie, Grocy, weather, media players, and read-only home sensors.',
     },
   ],
-  docsHeading: 'Documentation',
-  docsLede: 'Everything you need to set up, configure, and customize Beacon for your family.',
+  capabilitiesHeading: 'Everything on the wall',
+  capabilitiesLede: 'The features families actually use, shipped and documented.',
+  capabilities: [
+    {
+      title: 'Shared Calendar & Magic Import',
+      description:
+        'Week and month views for the whole family. Paste school emails, photos, or PDFs and Magic Import turns them into events.',
+    },
+    {
+      title: 'Chores, Streaks & Kid Display',
+      description:
+        'Assign chores, track streaks, and run a rewards leaderboard. PIN-locked Kid Display includes a built-in screensaver.',
+    },
+    {
+      title: 'Meal Planner & Grocery Lists',
+      description:
+        'Plan the week on a meal grid, pull recipes, and sync lists with Home Assistant, AnyList, Mealie, or Grocy.',
+    },
+    {
+      title: 'Photo Frame, Night Mode & Guest Mode',
+      description:
+        'Up to 1,000 photos from an HA media folder (top-level), a scheduled dim overlay at night, and a Guest PIN for visitors.',
+    },
+    {
+      title: 'Calls & Pop In',
+      description:
+        'Screen-to-screen LAN calls between paired Beacon displays—quick check-ins without pulling out a phone.',
+    },
+    {
+      title: 'Make It Yours',
+      description:
+        'Eight-plus themes, Atkinson Hyperlegible and custom .woff2 fonts, and nine languages for the whole household.',
+    },
+  ],
+  setupHeading: 'Up on the wall in 10 minutes',
+  setupLede: 'Three steps from install to a glanceable family display.',
+  setupSteps: [
+    {
+      step: 1,
+      title: 'Install',
+      description: 'Install the Home Assistant add-on or Docker container.',
+    },
+    {
+      step: 2,
+      title: 'Connect',
+      description: 'Connect calendars, lists, and family members.',
+    },
+    {
+      step: 3,
+      title: 'Mount',
+      description: 'Mount any tablet in kiosk mode—browser or sideloaded Android APK.',
+    },
+  ],
+  docsHeading: 'Docs & comparisons',
+  docsLede: 'Setup guides, hardware walkthroughs, and honest comparisons.',
   docLinks: [
     {
       title: 'Getting Started',
@@ -49,13 +138,27 @@ export const homePage = {
       href: '/docs/getting-started/compare/',
     },
     {
-      title: 'Calendar',
-      description: 'Week view, creating events, recurring events, drag-to-reschedule.',
-      href: '/docs/features/calendar/',
+      title: 'Wall Tablet Guide',
+      description: 'Pick a tablet, mount it, and run Beacon as a family wall calendar.',
+      href: '/docs/guides/wall-tablet-family-calendar/',
     },
-    { title: 'FAQ', description: 'Answers to 20+ common questions.', href: '/docs/reference/faq/' },
+    {
+      title: 'Meta Portal Guide',
+      description: 'Put Beacon on a Meta Portal as a dedicated wall display.',
+      href: '/docs/getting-started/portal/',
+    },
+    {
+      title: 'Install with an AI Assistant',
+      description: 'Hand an AI agent the install guide and walk through setup together.',
+      href: '/docs/getting-started/install-with-ai-assistant/',
+    },
+    {
+      title: 'FAQ',
+      description: 'Answers to common questions about install, hardware, and day-to-day use.',
+      href: '/docs/reference/faq/',
+    },
   ],
-  ctaTitle: 'Ready to Build?',
+  ctaTitle: 'Put Beacon on your wall',
   ctaBody:
     'Install Beacon as a Home Assistant add-on or Docker container. Free and open source under the MIT license.',
   ctaSecondaryHref: 'https://github.com/asachs01/beacon',

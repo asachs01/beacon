@@ -1,3 +1,100 @@
+# [1.74.0](https://github.com/asachs01/beacon/compare/v1.73.0...v1.74.0) (2026-12-20)
+
+
+### Features
+
+* **mcp:** add Code Mode (search + execute) endpoint and SDK ([#364](https://github.com/asachs01/beacon/issues/364)) ([9351630](https://github.com/asachs01/beacon/commit/9351630e25c6ca767132855ccf8e089ed40b7270))
+
+# [1.73.0](https://github.com/asachs01/beacon/compare/v1.72.0...v1.73.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* polish dashboard and settings UX feedback ([#341](https://github.com/asachs01/beacon/issues/341)) ([#353](https://github.com/asachs01/beacon/issues/353)) ([0564710](https://github.com/asachs01/beacon/commit/0564710fb81aeb88947cd3e7779f3630e8ce4f64))
+
+
+### Features
+
+* guide pairing code location and offer first-run setup checklist ([#354](https://github.com/asachs01/beacon/issues/354)) ([6f083cf](https://github.com/asachs01/beacon/commit/6f083cf18f84ba403c1974a36f543a59890a9d8f)), closes [#339](https://github.com/asachs01/beacon/issues/339)
+* prepare iOS for TestFlight and App Review ([#356](https://github.com/asachs01/beacon/issues/356)) ([1200ea0](https://github.com/asachs01/beacon/commit/1200ea0f7e8ad9c095025a7fe2b3025e6f87dc98))
+
+# [1.72.0](https://github.com/asachs01/beacon/compare/v1.71.0...v1.72.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* compact landscape layout for 8-inch tablets (Portal Mini) ([#348](https://github.com/asachs01/beacon/issues/348)) ([b36f280](https://github.com/asachs01/beacon/commit/b36f2803e218b3a559929351a76e5ee99b69e71d)), closes [#329](https://github.com/asachs01/beacon/issues/329)
+* mystery-shopper HA status, Family PIN UX, Kid Display refresh, server.cjs ([#350](https://github.com/asachs01/beacon/issues/350)) ([7fbb6ac](https://github.com/asachs01/beacon/commit/7fbb6acc0c751c7fa881003fb43f03d813b4bf3b)), closes [#338](https://github.com/asachs01/beacon/issues/338) [#340](https://github.com/asachs01/beacon/issues/340) [#342](https://github.com/asachs01/beacon/issues/342) [#343](https://github.com/asachs01/beacon/issues/343)
+* screensaver click propagation ([#331](https://github.com/asachs01/beacon/issues/331)) ([f080771](https://github.com/asachs01/beacon/commit/f0807713be2baac64703fd6f70cb1abfe73cf8f5))
+
+
+### Features
+
+* add a Mealie skip-duplicate meals toggle ([#349](https://github.com/asachs01/beacon/issues/349)) ([e83a926](https://github.com/asachs01/beacon/commit/e83a9263567268df7d91fc17a272b21cc9bddced)), closes [#297](https://github.com/asachs01/beacon/issues/297)
+
+# [1.71.0](https://github.com/asachs01/beacon/compare/v1.70.0...v1.71.0) (2026-12-20)
+
+
+### Features
+
+* schedule chores on specific days of the week ([#323](https://github.com/asachs01/beacon/issues/323)) ([2112381](https://github.com/asachs01/beacon/commit/2112381b7a523563c4d1d4908cb10ebf9b76557c)), closes [#319](https://github.com/asachs01/beacon/issues/319)
+
+# [1.70.0](https://github.com/asachs01/beacon/compare/v1.69.0...v1.70.0) (2026-12-20)
+
+
+### Features
+
+* full-screen FaceTime-style intercom calls ([#346](https://github.com/asachs01/beacon/issues/346)) ([dd575f1](https://github.com/asachs01/beacon/commit/dd575f1fb912757f2365812a500b5468c9d1e922)), closes [#344](https://github.com/asachs01/beacon/issues/344)
+
+# [1.69.0](https://github.com/asachs01/beacon/compare/v1.68.3...v1.69.0) (2026-12-19)
+
+
+### Features
+
+* open Settings from Kid Display without leaving Kid Mode ([#337](https://github.com/asachs01/beacon/issues/337)) ([e7d6fa6](https://github.com/asachs01/beacon/commit/e7d6fa6fba2cadff244806984c4521f957750706))
+
+## [1.68.3](https://github.com/asachs01/beacon/compare/v1.68.2...v1.68.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* wake Kid Display for the screen saver and intercom calls ([#335](https://github.com/asachs01/beacon/issues/335)) ([0349821](https://github.com/asachs01/beacon/commit/034982135c83752b396f51468adbd91811bad2c3)), closes [#333](https://github.com/asachs01/beacon/issues/333)
+
+## [1.68.2](https://github.com/asachs01/beacon/compare/v1.68.1...v1.68.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* restore intercom calls on older Android WebViews ([#334](https://github.com/asachs01/beacon/issues/334)) ([2f5aee7](https://github.com/asachs01/beacon/commit/2f5aee7d88902997b1f97b73cecfd20ae370fb81)), closes [#328](https://github.com/asachs01/beacon/issues/328)
+
+## [1.68.1](https://github.com/asachs01/beacon/compare/v1.68.0...v1.68.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* keep dark-mode voice controls readable and enlarge the Kid Display Call button ([#330](https://github.com/asachs01/beacon/issues/330)) ([27ebb6a](https://github.com/asachs01/beacon/commit/27ebb6ab3197e32e3f91779d052bb62867e21fab)), closes [#327](https://github.com/asachs01/beacon/issues/327)
+
+# [1.68.0](https://github.com/asachs01/beacon/compare/v1.67.4...v1.68.0) (2026-12-17)
+
+
+### Features
+
+* keep timers running across views and add custom lengths ([#326](https://github.com/asachs01/beacon/issues/326)) ([573dc10](https://github.com/asachs01/beacon/commit/573dc103f0005de6f13816cc962f50178b015409))
+
+## [1.67.4](https://github.com/asachs01/beacon/compare/v1.67.3...v1.67.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* advance dashboard date at midnight when viewing today ([#325](https://github.com/asachs01/beacon/issues/325)) ([746576a](https://github.com/asachs01/beacon/commit/746576ac8e4182d3546f64ae4a24c1a70c6df838)), closes [#315](https://github.com/asachs01/beacon/issues/315)
+
+## [1.67.3](https://github.com/asachs01/beacon/compare/v1.67.2...v1.67.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* honor weekly and one-time chore frequency ([#321](https://github.com/asachs01/beacon/issues/321)) ([1caf526](https://github.com/asachs01/beacon/commit/1caf5266b133662d6c366953599531dfe3a7deae)), closes [#314](https://github.com/asachs01/beacon/issues/314)
+
 ## [1.67.2](https://github.com/asachs01/beacon/compare/v1.67.1...v1.67.2) (2026-12-17)
 
 

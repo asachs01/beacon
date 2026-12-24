@@ -8,6 +8,7 @@
  */
 
 import { withDeviceSession } from '../api/device-session';
+import { getIngressBasePath } from '../utils/ha-env';
 import { sanitizeStunUrls } from './ice';
 import {
   CALL_ID_RE,
@@ -69,10 +70,149 @@ export interface SignalingClient {
   ice(callId: string, candidate: IceCandidateSignal): boolean;
 }
 
+/**
+ * Home Assistant ingress serves Beacon under a path prefix
+ * (`/api/hassio_ingress/<token>`). A direct port and the native add-on
+ * origin do not: `getIngressBasePath()` is empty or an absolute URL, and
+ * the native URL is rewritten by the device-session helper.
+ */
+function ingressIntercomPrefix(): string {
+  if (typeof window === 'undefined') return '';
+  const base = getIngressBasePath();
+  if (!base.startsWith('/')) return '';
+  return base.replace(/\/$/, '');
+}
+
 export function intercomWebSocketUrl(httpOrigin: string): string {
   const trimmed = httpOrigin.replace(/\/$/, '');
   const wsOrigin = trimmed.replace(/^http/i, 'ws');
-  return withDeviceSession(`${wsOrigin}${INTERCOM_SOCKET_PATH}`);
+  return withDeviceSession(`${wsOrigin}${ingressIntercomPrefix()}${INTERCOM_SOCKET_PATH}`);
+}
+
+export const INTERCOM_RECONNECT_BASE_MS = 1000;
+export const INTERCOM_RECONNECT_MAX_MS = 30_000;
+
+/** Capped exponential backoff: 1s, 2s, 4s, … up to 30s. */
+export function intercomReconnectDelay(attempt: number): number {
+  const step = Number.isFinite(attempt) ? Math.max(0, Math.floor(attempt)) : 0;
+  const shifted = Math.min(step, 16);
+  return Math.min(INTERCOM_RECONNECT_BASE_MS * (2 ** shifted), INTERCOM_RECONNECT_MAX_MS);
+}
+
+const TERMINAL_CLOSE_CODES = new Set([4001, 4002, 4003]);
+const TERMINAL_CLOSE_REASONS = new Set(['not_a_device', 'replaced', 'revoked']);
+
+/**
+ * Sleep, Wi-Fi drops, and server restarts should dial again.
+ * Auth failure (4001 / 4003) will not succeed with the same session.
+ * 4002 means another socket replaced this one; dialing again would kick it.
+ * Intentional unmount is the caller's `stop()`, not a close code.
+ */
+export function intercomCloseShouldReconnect(info: { code?: number; reason?: string } | null | undefined): boolean {
+  if (!info) return true;
+  if (typeof info.code === 'number' && TERMINAL_CLOSE_CODES.has(info.code)) return false;
+  if (typeof info.reason === 'string' && TERMINAL_CLOSE_REASONS.has(info.reason)) return false;
+  return true;
+}
+
+export interface IntercomCloseInfo {
+  code: number;
+  reason: string;
+}
+
+/**
+ * Keeps one signaling socket up. `open` resolves once the socket is usable
+ * and rejects when the dial fails. `noteClose` runs for every socket close
+ * except after `stop` (unmount). Terminal auth closes do not dial again.
+ */
+export function createIntercomReconnect(options: {
+  open: () => Promise<void>;
+  schedule?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  cancel?: (timer: ReturnType<typeof setTimeout>) => void;
+}) {
+  const schedule = options.schedule ?? ((fn, ms) => setTimeout(fn, ms));
+  const cancel = options.cancel ?? ((timer) => { clearTimeout(timer); });
+  let stopped = false;
+  let terminal = false;
+  let opening = false;
+  let connected = false;
+  let closedWhileOpening = false;
+  let attempt = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  function clearTimer() {
+    if (timer == null) return;
+    cancel(timer);
+    timer = null;
+  }
+
+  function queue() {
+    if (stopped || terminal || connected || opening || timer != null) return;
+    const delay = intercomReconnectDelay(attempt);
+    attempt += 1;
+    timer = schedule(() => {
+      timer = null;
+      void dial();
+    }, delay);
+  }
+
+  async function dial() {
+    if (stopped || terminal || opening || connected) return;
+    clearTimer();
+    opening = true;
+    closedWhileOpening = false;
+    try {
+      await options.open();
+      if (stopped || terminal) return;
+      if (closedWhileOpening) {
+        opening = false;
+        queue();
+        return;
+      }
+      connected = true;
+      attempt = 0;
+    } catch (error) {
+      console.warn('[beacon] intercom signaling connection failed', error);
+      opening = false;
+      if (!stopped && !terminal) queue();
+    } finally {
+      opening = false;
+    }
+  }
+
+  return {
+    start() {
+      void dial();
+    },
+    stop() {
+      stopped = true;
+      clearTimer();
+      connected = false;
+      opening = false;
+    },
+    noteClose(info: IntercomCloseInfo) {
+      connected = false;
+      if (!intercomCloseShouldReconnect(info)) {
+        terminal = true;
+        closedWhileOpening = false;
+        clearTimer();
+        return;
+      }
+      if (stopped) return;
+      if (opening) {
+        closedWhileOpening = true;
+        return;
+      }
+      queue();
+    },
+    /** visibilitychange / online: dial now instead of waiting out the backoff. */
+    wake() {
+      if (stopped || terminal || connected || opening) return;
+      clearTimer();
+      attempt = 0;
+      void dial();
+    },
+  };
 }
 
 export function newCallId(): string {
@@ -89,7 +229,7 @@ export function createSignalingClient(options: SignalingClientOptions): Signalin
   let socket: SignalingSocket | null = null;
   let deviceId: string | null = null;
   let stunUrls: readonly string[] = [];
-  let screen: IntercomScreen = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true };
+  let screen: IntercomScreen = { allowPopIn: false, cameraEnabled: true, kid: false, showCallButton: true };
   let opened = false;
 
   function emitMessage(message: IntercomServerMessage) {
@@ -99,7 +239,7 @@ export function createSignalingClient(options: SignalingClientOptions): Signalin
       const reported = message.screen;
       screen = {
         allowPopIn: reported?.allowPopIn === true,
-        cameraEnabled: reported?.cameraEnabled === true,
+        cameraEnabled: reported?.cameraEnabled !== false,
         kid: reported?.kid === true,
         showCallButton: reported?.showCallButton !== false,
       };

@@ -1,32 +1,22 @@
 ---
 title: "Timer"
-description: "Beacon's built-in timer and stopwatch — countdown presets, audio alerts, lap tracking, and usage guide."
+description: "Named countdown timers with presets and custom lengths, a stopwatch, and alarms that keep running when you leave the Timer view."
 order: 9
 ---
 
 # Timer
 
-Beacon includes a built-in timer with two modes: countdown and stopwatch. It is accessible from the sidebar and opens as a slide-out panel.
+Beacon includes countdown timers and a stopwatch. Open **Timer** from the sidebar. On a phone, open **More**, then **Timer**. It is a full view: you can run several named countdowns at once, and they keep going when you switch to Dashboard, Calendar, Chores, or any other view.
 
 ---
 
-## Opening the timer
+## Countdown timers
 
-1. Click the **timer icon** in the bottom section of the sidebar (below the divider)
-2. A slide-out panel opens from the right side of the screen
-3. Click the **X** button or the backdrop to close it
-
-On mobile, tap **More** in the bottom tab bar, then tap **Timer**.
-
----
-
-## Timer mode (countdown)
-
-The countdown mode counts down from a preset duration to zero, then plays an audio alert.
+Each countdown has a name, a length, and its own pause, resume, and remove controls. The optional name is for whatever you are timing ("Pasta", "Homework"). If you leave it blank, Beacon names it Timer 1, Timer 2, and so on.
 
 ### Presets
 
-Five preset durations are available:
+Six preset lengths are available. Five minutes is selected when you open the view.
 
 | Label | Duration |
 |-------|----------|
@@ -35,106 +25,105 @@ Five preset durations are available:
 | 10m | 10 minutes |
 | 15m | 15 minutes |
 | 30m | 30 minutes |
+| 1h | 1 hour |
 
-Tap a preset button to set the countdown duration. The active preset is highlighted.
+Tap a preset to fill the hours, minutes, and seconds fields. The matching preset stays highlighted. You can still change the fields after that.
 
-### Starting the countdown
+### Custom length
 
-1. Select a preset (or use the default 5 minutes)
-2. Tap the **Play** button
-3. The countdown display updates in real time, showing `MM:SS` format
-4. Presets are hidden while the timer is running
+Under the presets, set **Hours**, **Minutes**, and **Seconds**. Each field has large minus and plus buttons for a wall tablet, and you can type a number too.
 
-### When the countdown finishes
+- The shortest timer is 1 second. Zero is rejected.
+- Minutes and seconds only go to 59. Hours go to 24.
+- The longest timer is 24 hours. 24 hours and 1 second is rejected, and Start stays disabled until the length is valid.
+- Start is also disabled when 20 timers are already on the list. Remove one, then start another.
 
-1. The display shows `00:00` with a visual "finished" indicator
-2. An **audio alert** plays: three short beeps (880 Hz, A5 note) using the Web Audio API
-3. The timer stops automatically
-4. The Play button changes to a **Reset** (rotate) icon
-5. If [Night mode](/docs/features/night-mode/) is on, the finished countdown wakes the screen and holds it until the alarm is dismissed, for at least 60 seconds
+### While a timer is running
 
-### Pausing and resuming
+The list shows every timer you have started:
 
-- Tap **Pause** to stop the countdown without resetting
-- Tap **Play** to resume from where you left off
+- The remaining time is `MM:SS`, or `H:MM:SS` once it is an hour or longer.
+- **Pause** freezes the time left. **Play** continues from there.
+- **−1m** and **+1m** add or remove a minute. −1m will not finish the timer early: if less than a minute is left, it stops at one second. +1m on a finished timer starts a fresh minute.
+- **Remove** (the X) deletes that timer.
+- A finished timer shows `00:00` until you dismiss it.
 
-### Resetting
+Switching between **Timers** and **Stopwatch** does not cancel countdown timers.
 
-Tap the **Reset** button (rotate icon) to clear the timer and return to the preset selection screen.
+### Leaving the Timer view
+
+Switching to another view does not stop a running countdown, and it does not cancel the alarm. Beacon remembers each running timer by the clock time it should reach, not by ticking a number down every second. The time stays correct if the tablet sleeps, the browser tab is in the background, or you reload the page.
+
+On every view except Timer, a small chip shows the countdown that will finish next (the name and the time left, or a count when several are running). Tap the chip to come back to Timer. Paused timers stay on the Timer view only; the chip is for timers that are still running, and for an alarm.
+
+Timers are saved on this display. After a reload, a running timer comes back with the same end time. A timer that reached zero while the page was closed rings when Beacon opens, until you dismiss it.
+
+Clearing local storage under **Settings → About → Debug → Clear localStorage** deletes saved timers along with Beacon's other data on this display.
+
+### When a countdown finishes
+
+1. The card shows `00:00` and a finished state.
+2. The selected sound plays, then repeats until you dismiss the alarm.
+3. If [Night mode](/docs/features/night-mode/) is on, the finished timer wakes the screen and holds it until the alarm is dismissed, for at least 60 seconds.
+4. The alarm chip appears on every view, including Timer, with the timer's name and **Dismiss alarm**. Use it from Dashboard, Calendar, or anywhere else. Dismissing stops the sound and resets that timer to its full length, paused, so you can start it again. Remove deletes it instead.
+
+Several timers can finish around the same time. The chip says how many are done, and **Dismiss alarm** stops all of the ones that are ringing. Each card on the Timer view can still be dismissed on its own.
+
+### Sounds
+
+Pick a sound above the presets. Tapping one plays a preview and uses it for the next alarm. The choice is remembered on this display.
+
+| Sound | What you hear |
+|-------|----------------|
+| Chime (default) | Three descending tones |
+| Beep | Three short beeps at 880 Hz |
+| Alarm | An alternating urgent tone |
+| Kitchen | Five quick high beeps |
+| Gentle | A soft tone that fades out |
+
+The sounds are generated in the browser with the Web Audio API. No sound files are downloaded. The first time, the browser may stay silent until you have tapped the page. Starting a timer is that tap. If you reload and a restored timer finishes before anyone touches the screen, some browsers block the sound until the next tap.
+
+> **Tip:** Turn the tablet volume up enough to hear the alarm from across the room.
 
 ---
 
-## Stopwatch mode
+## Stopwatch
 
-The stopwatch counts up from zero with no limit.
+The stopwatch counts up from zero. It lives only on the Timer view: leaving the view resets it. Countdown timers are not affected.
 
-### Switching to stopwatch mode
-
-Tap the **Stopwatch** tab at the top of the timer panel. The mode switcher shows two buttons: "Timer" and "Stopwatch".
-
-Switching modes resets the current timer.
-
-### Using the stopwatch
-
-1. Tap **Play** to start
-2. The display counts up in `MM:SS` format (or `H:MM:SS` for durations over an hour)
-3. Tap **Pause** to stop
-4. Tap **Play** again to resume
-
-### Lap tracking
-
-While the stopwatch is running, a **Flag** button appears next to the Pause button:
-
-1. Tap the **Flag** button to record a lap
-2. Each lap appears in a list below the display with:
-   - Lap number (Lap 1, Lap 2, ...)
-   - Elapsed time at the moment the lap was recorded
-3. Laps are shown in chronological order
-
-Laps are cleared when the stopwatch is reset.
-
----
-
-## Audio alerts
-
-The countdown timer plays an audio alert when it finishes. The alert is generated using the Web Audio API (no external sound files needed):
-
-- **Frequency**: 880 Hz (A5 note)
-- **Pattern**: Three short beeps (150ms on, 100ms off, repeated 3 times)
-- **Volume**: 30% gain (not too loud)
-- **Duration**: Approximately 0.7 seconds total
-
-The audio plays through the device's default audio output. If the Web Audio API is not available (e.g., some restricted browser environments), the alert is silently skipped.
-
-> **Tip**: Make sure the tablet/display's volume is turned up enough to hear the beeps from across the room.
+1. Open the **Stopwatch** tab.
+2. Tap **Play** to start. The display is `MM:SS`, or `H:MM:SS` after an hour.
+3. Tap **Pause**, then **Play**, to continue.
+4. While it is running, tap the flag to record a lap. Laps are listed in order with the elapsed time.
+5. Tap **Reset** to clear the time and the laps.
 
 ---
 
 ## Display format
 
-| Duration | Format | Example |
-|----------|--------|---------|
+| Time left | Format | Example |
+|-----------|--------|---------|
 | Under 1 hour | `MM:SS` | `05:00`, `00:45` |
 | 1 hour or more | `H:MM:SS` | `1:05:00`, `2:30:15` |
-
-The display uses the `performance.now()` API for accurate timing, updating via `requestAnimationFrame` for smooth visual updates without drift.
 
 ---
 
 ## Troubleshooting
 
-### No sound when countdown finishes
+### No sound when a countdown finishes
 
-1. The device volume may be muted or too low — check the tablet's hardware volume buttons
-2. Some browsers require a user interaction before audio can play. If the timer was started programmatically or on page load, the audio context may be blocked. Tap the screen before starting the timer.
-3. Web Audio API may not be available in very old browsers
+1. The tablet volume may be down or muted. Check the hardware volume buttons.
+2. Some browsers block audio until you have tapped the page. Tap anywhere, then start the timer again.
+3. Very old browsers without the Web Audio API skip the sound. The on-screen alarm and the chip still show.
 
-### Timer seems inaccurate
+### The timer and the kitchen clock disagree
 
-The timer uses `performance.now()` for high-resolution timing. If the display appears to skip or lag:
-1. The device may be under heavy load — close other apps/tabs
-2. The `requestAnimationFrame` updates at the display's refresh rate (usually 60fps), so the visual display updates every ~16ms
+Beacon finishes the timer at a clock time. If the tablet's clock jumps (a time-zone change, or the clock being set), the time left moves with it. Pausing stores the time that was left so a later clock change does not eat a paused timer.
 
-### Switching modes resets the timer
+### I left Timer and the countdown was still there
 
-This is by design. Switching between countdown and stopwatch modes clears the current time, laps, and finished state.
+That is the current behavior. Use the chip to jump back, or open Timer from the sidebar. Pause or remove a timer you no longer want. The stopwatch does not keep running in the background.
+
+### Switching to Stopwatch cleared my countdown
+
+It does not. Open the **Timers** tab again. The countdowns are still in the list.

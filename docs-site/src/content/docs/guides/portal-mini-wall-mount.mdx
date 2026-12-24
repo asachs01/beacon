@@ -1,0 +1,71 @@
+---
+title: "3D-printed wall mount for the Portal Mini"
+description: "Free files for a clip-on wall mount for the 8-inch Meta (Facebook) Portal Mini, with room for the rear speaker and a right-angle power plug instead of the stand."
+order: 6
+---
+
+# 3D-printed wall mount for the Portal Mini
+
+Hang an 8-inch Meta Portal Mini on the wall without its stand. The bottom edge tilts into two corner supports, the top pushes back until two spring clips snap over it, and a right-angle plug fits behind the Portal. The files are free to download, print and change, under the same [MIT license](https://github.com/asachs01/beacon/blob/main/LICENSE) as Beacon.
+
+![Computer model of the mount holding a Portal Mini, seen from the front and from behind](/docs/images/portal-mini-wall-mount.png)
+
+:::caution[Not test-printed yet]
+Nobody has printed or hung this mount yet. Its sizes come from published dimensions and a photo of one Portal Mini, not from caliper measurements. Measure yours first, print one, and check the fit before you put it on a wall. If you try it, please [tell us how it went](https://github.com/asachs01/beacon/issues).
+:::
+
+## Download the files
+
+| Part | Print | STL | 3MF, with print settings | STEP, for editing |
+| --- | --- | --- | --- | --- |
+| Wall frame | 1 | <a href="/downloads/portal-mini-wall-mount/portal-mini-mount-frame.stl" download>Frame STL</a> | <a href="/downloads/portal-mini-wall-mount/portal-mini-mount-frame.3mf" download>Frame 3MF</a> | <a href="/downloads/portal-mini-wall-mount/portal-mini-mount-frame.step" download>Frame STEP</a> |
+| Top clip | 2 | <a href="/downloads/portal-mini-wall-mount/portal-mini-mount-clip.stl" download>Clip STL</a> | <a href="/downloads/portal-mini-wall-mount/portal-mini-mount-clips.3mf" download>Both clips 3MF</a> | <a href="/downloads/portal-mini-wall-mount/portal-mini-mount-clip.step" download>Clip STEP</a> |
+
+It fits the Portal Mini only, not the 10-inch Portal or the Portal+.
+
+## Measure before you print
+
+| What to check | What the mount expects |
+| --- | --- |
+| Portal Mini body | About 215.4 × 150.9 × 23.1 mm |
+| Speaker bulge on the back | 14 mm or less |
+| Camera slider on the top edge | Entirely within 44 mm of the left edge, seen from the front |
+| Plug and any adapter | Stick out less than 22 mm from the back, with a body up to about 19 mm wide |
+| Cable, where it crosses the bottom of the frame | Fits in about 16 mm |
+
+## Print settings
+
+- **Printer bed:** the frame is 223 mm wide, so a 220 mm bed is too small.
+- **Material:** PETG, about 94 g in total. The mount was designed for PETG. PLA softens at lower temperatures and can sag under a steady load.
+- **Frame:** 4 walls and 25% infill.
+- **Clips:** 5 walls and 100% infill. Keep them on their sides, as they are in the file. Printed upright, they're much easier to snap.
+- **Supports:** none.
+
+The 3MF files carry these settings, but check them in your slicer. An STL doesn't carry any, so give this list to a library or print shop. When you upload an STL, set the units to millimeters.
+
+## Power it without the stand
+
+The stand is also the power plug, so you need a right-angle plug or adapter that reaches the jack at the bottom of the back.
+
+- Replacement supplies for the Portal Mini are listed as 19 V and 2.37 A. Most listings give the plug as 5.5 × 2.5 mm, but not all of them agree. Check the size and polarity of your original before you buy anything.
+- Meta says to [use only the included adapter](https://www.meta.com/legal/portal/safety/) and not to take the adapter or stand apart. Using anything else is at your own risk.
+
+## Put it on the wall
+
+You need four #8 pan-head screws, with studs or wall anchors rated for the load. The Portal Mini weighs about 0.76 kg (1.7 lb).
+
+1. Hold the frame level against the wall and mark the two lower holes and the two upper holes. Check for wires and pipes before you drill.
+2. Fix the frame with the two lower screws.
+3. Set a clip on each upper mounting point and drive its screw, but leave it slightly loose. Each clip slides about 3 mm up or down.
+4. Plug in the Portal and secure the cable through the zip-tie slots along the bottom.
+5. Rest the bottom edge of the Portal in the corner supports, then push the top back until both clips snap over it.
+6. Slide the clips down snugly, take the Portal off, and tighten the clip screws. Put it back and tug gently to check that it holds.
+
+:::caution[Keep it away from beds and cribs]
+Don't hang the mount over a bed, a crib or anywhere people sit. In a computer stress test the frame held about 2.5 times a 5 kg push on one corner, but a poor print could break at around 4 kg. The clips, the wall anchors, heat and long-term wear haven't been tested. Have someone qualified check it before you rely on it.
+:::
+
+## Related guides
+
+- [Set up Beacon on a Meta Portal](/docs/getting-started/portal/)
+- [Set up a wall tablet as a family calendar](/docs/guides/wall-tablet-family-calendar/)

@@ -1,14 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Phone } from 'lucide-react';
 import { getIngressBasePath } from '../utils/ha-env';
-import { useTranslation } from '../i18n';
+import { useTranslation, type TranslationKey } from '../i18n';
 import { INTERCOM_SCREEN_EVENT } from './IntercomSettings';
 import { createCallController, type CallController, type CallPeer, type CallSnapshot } from '../intercom/call-controller';
-import { initialCallState } from '../intercom/call-state';
+import { initialCallState, type CallPhase } from '../intercom/call-state';
 import { createLanPeer } from '../intercom/lan-peer';
 import { DEVICE_ID_RE, type IntercomServerMessage } from '../intercom/messages';
 import type { OutgoingPreview } from '../intercom/pop-in-preview';
-import { createSignalingClient, intercomWebSocketUrl, newCallId, type SignalingClient } from '../intercom/signaling-client';
+import {
+  createIntercomReconnect,
+  createSignalingClient,
+  intercomWebSocketUrl,
+  newCallId,
+  type IntercomCloseInfo,
+  type SignalingClient,
+} from '../intercom/signaling-client';
 import '../styles/intercom.css';
 
 interface Room {
@@ -49,6 +57,11 @@ export function bottomNavInUse(doc: Document = document): boolean {
   return display !== 'none' && display !== '';
 }
 
+/** Kid Display replaces the shell, so the Call button is the floating one. */
+export function kidDisplayActive(doc: Document = document): boolean {
+  return doc.querySelector('.focus-view') instanceof HTMLElement;
+}
+
 /** Dock above the bottom nav, reusing the slot the sidebar rendered. */
 export function callButtonDock(doc: Document = document): HTMLElement | null {
   if (!bottomNavInUse(doc)) return null;
@@ -66,7 +79,10 @@ export function callButtonDock(doc: Document = document): HTMLElement | null {
 }
 
 export interface IntercomServices {
-  connect(onMessage: (message: IntercomServerMessage) => void): Promise<SignalingClient>;
+  connect(
+    onMessage: (message: IntercomServerMessage) => void,
+    onClose?: (info: IntercomCloseInfo) => void,
+  ): Promise<SignalingClient>;
   createPeer(stunUrls: readonly string[]): CallPeer;
   getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
   loadRooms(): Promise<Room[]>;
@@ -76,11 +92,12 @@ export interface IntercomServices {
 }
 
 const defaultServices: IntercomServices = {
-  connect(onMessage) {
+  connect(onMessage, onClose) {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
     const client = createSignalingClient({
       url: intercomWebSocketUrl(origin),
       onMessage,
+      onClose,
     });
     return client.connect().then(() => client);
   },
@@ -88,7 +105,11 @@ const defaultServices: IntercomServices = {
     return createLanPeer(stunUrls);
   },
   getUserMedia(constraints) {
-    return navigator.mediaDevices.getUserMedia(constraints);
+    const media = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+    if (!media || typeof media.getUserMedia !== 'function') {
+      return Promise.reject(new Error('media devices are unavailable outside a secure context'));
+    }
+    return media.getUserMedia(constraints);
   },
   async loadRooms() {
     const base = getIngressBasePath();
@@ -102,9 +123,10 @@ function emptySnapshot(): CallSnapshot {
   return {
     state: initialCallState(),
     peerLabel: '',
-    cameraEnabled: false,
+    cameraEnabled: true,
     kid: false,
     muted: false,
+    cameraMuted: false,
     localStream: null,
     remoteStream: null,
     receivingPopIn: false,
@@ -113,12 +135,132 @@ function emptySnapshot(): CallSnapshot {
   };
 }
 
-function RemoteVideo({ stream }: { stream: MediaStream | null }) {
+/** True when the remote stream is sending a live, enabled video track. */
+export function remoteStreamHasLiveVideo(stream: MediaStream | null | undefined): boolean {
+  if (!stream || typeof stream.getVideoTracks !== 'function') return false;
+  try {
+    return stream.getVideoTracks().some((track) => track.readyState === 'live' && track.enabled);
+  } catch {
+    return false;
+  }
+}
+
+function RemoteVideo({
+  stream,
+  hidden,
+  onMediaEvent,
+}: {
+  stream: MediaStream | null;
+  hidden?: boolean;
+  onMediaEvent?: () => void;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) ref.current.srcObject = stream;
+    const el = ref.current;
+    if (!el) return;
+    el.srcObject = stream;
+    if (!stream) return;
+    // play() returns a promise in browsers. jsdom's stub does not.
+    try {
+      void Promise.resolve(el.play()).catch((error: unknown) => {
+        console.warn('[beacon] intercom remote video play failed', error);
+      });
+    } catch (error) {
+      console.warn('[beacon] intercom remote video play failed', error);
+    }
   }, [stream]);
-  return <video ref={ref} autoPlay playsInline />;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !onMediaEvent) return undefined;
+    el.addEventListener('loadeddata', onMediaEvent);
+    el.addEventListener('resize', onMediaEvent);
+    return () => {
+      el.removeEventListener('loadeddata', onMediaEvent);
+      el.removeEventListener('resize', onMediaEvent);
+    };
+  }, [onMediaEvent, stream]);
+  return (
+    <video
+      ref={ref}
+      className={hidden ? 'intercom-remote intercom-remote--hidden' : 'intercom-remote'}
+      autoPlay
+      playsInline
+      aria-hidden={hidden ? true : undefined}
+    />
+  );
+}
+
+function useRemoteVideoLive(stream: MediaStream | null): [boolean, () => void] {
+  const [live, setLive] = useState(() => remoteStreamHasLiveVideo(stream));
+  const refresh = useCallback(() => {
+    setLive(remoteStreamHasLiveVideo(stream));
+  }, [stream]);
+
+  useEffect(() => {
+    refresh();
+    if (!stream) return undefined;
+    const onChange = () => refresh();
+    if (typeof stream.addEventListener === 'function') {
+      stream.addEventListener('addtrack', onChange);
+      stream.addEventListener('removetrack', onChange);
+    }
+    const tracks = typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks() : [];
+    for (const track of tracks) {
+      if (typeof track.addEventListener === 'function') {
+        track.addEventListener('ended', onChange);
+        track.addEventListener('mute', onChange);
+        track.addEventListener('unmute', onChange);
+      }
+    }
+    return () => {
+      if (typeof stream.removeEventListener === 'function') {
+        stream.removeEventListener('addtrack', onChange);
+        stream.removeEventListener('removetrack', onChange);
+      }
+      for (const track of tracks) {
+        if (typeof track.removeEventListener === 'function') {
+          track.removeEventListener('ended', onChange);
+          track.removeEventListener('mute', onChange);
+          track.removeEventListener('unmute', onChange);
+        }
+      }
+    };
+  }, [stream, refresh]);
+
+  return [live, refresh];
+}
+
+/** Why the call screen closed, including a plain-HTTP page with no mediaDevices. */
+export function intercomEndedMessageKey(
+  snapshot: Pick<CallSnapshot, 'mediaError' | 'state'>,
+  hasMediaDevices: boolean,
+): TranslationKey {
+  if (snapshot.mediaError) {
+    return hasMediaDevices ? 'intercom.mediaFailed' : 'intercom.insecureContext';
+  }
+  switch (snapshot.state.endReason) {
+    case 'unavailable':
+      return 'intercom.unavailable';
+    case 'busy':
+      return 'intercom.busy';
+    case 'camera_off':
+      return 'intercom.rejectedCamera';
+    case 'timeout':
+      return 'intercom.timeout';
+    case 'decline':
+      return 'intercom.declined';
+    case 'disconnect':
+      return 'intercom.disconnected';
+    case 'rejected':
+      return 'intercom.rejected';
+    default:
+      return 'intercom.ended';
+  }
+}
+
+/** Ringing, outgoing, connecting, and in-call (including Pop In) hold the screen awake. */
+export function callSuppressesScreenSaver(phase: CallPhase): boolean {
+  return phase === 'ringing' || phase === 'connecting' || phase === 'in-call';
 }
 
 /**
@@ -127,7 +269,14 @@ function RemoteVideo({ stream }: { stream: MediaStream | null }) {
  * chime and sends this screen's camera blurred for about three seconds.
  * Video is requested only when this screen's camera switch is on.
  */
-export function IntercomCall({ services = defaultServices }: { services?: IntercomServices }) {
+export function IntercomCall({
+  services = defaultServices,
+  onActivityChange,
+}: {
+  services?: IntercomServices;
+  /** True while a call is ringing, outgoing, or connected. False once it ends. */
+  onActivityChange?: (active: boolean) => void;
+}) {
   const { t } = useTranslation();
   const [snapshot, setSnapshot] = useState<CallSnapshot>(emptySnapshot);
   const [controller, setController] = useState<CallController | null>(null);
@@ -142,12 +291,9 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   useEffect(() => {
     let socket: SignalingClient | null = null;
     let stopped = false;
-    const queued: Array<(client: SignalingClient) => void> = [];
     function send(run: (client: SignalingClient) => boolean): boolean {
-      if (stopped) return false;
-      if (socket) return run(socket);
-      queued.push(run);
-      return true;
+      if (stopped || !socket) return false;
+      return run(socket);
     }
     const call = createCallController({
       transport: {
@@ -170,33 +316,73 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
       },
     });
     setController(call);
-    services.connect((message) => {
-      if (message.type === 'hello') {
-        const id = typeof message.deviceId === 'string' ? message.deviceId : '';
-        deviceIdRef.current = DEVICE_ID_RE.test(id) ? id : '';
-        if (!stopped) {
-          setPaired(deviceIdRef.current !== '');
-          setShowCallButton(message.screen?.showCallButton !== false);
-        }
-      }
-      call.onSignal(message);
-    }).then((connected) => {
-      if (stopped) {
-        connected.close();
-        return;
-      }
-      socket = connected;
-      for (const run of queued.splice(0)) run(connected);
-    }).catch(() => {
-      if (stopped) return;
+
+    function endOpenCall() {
       const snap = call.snapshot();
-      if (snap.state.callId && snap.state.phase !== 'idle' && snap.state.phase !== 'ended') {
-        call.onSignal({ type: 'error', code: 'target_offline', callId: snap.state.callId });
-      }
+      if (!snap.state.callId || snap.state.phase === 'idle' || snap.state.phase === 'ended') return;
+      call.onSignal({
+        type: 'hangup',
+        callId: snap.state.callId,
+        fromDeviceId: null,
+        reason: 'disconnect',
+      });
+    }
+
+    const bridge: { noteClose: (info: IntercomCloseInfo) => void } = {
+      noteClose: () => {},
+    };
+    let generation = 0;
+    const reconnect = createIntercomReconnect({
+      async open() {
+        const gen = ++generation;
+        let sawClose = false;
+        const connected = await services.connect((message) => {
+          if (gen !== generation) return;
+          if (message.type === 'hello') {
+            const id = typeof message.deviceId === 'string' ? message.deviceId : '';
+            deviceIdRef.current = DEVICE_ID_RE.test(id) ? id : '';
+            if (!stopped) {
+              setPaired(deviceIdRef.current !== '');
+              setShowCallButton(message.screen?.showCallButton !== false);
+            }
+          }
+          call.onSignal(message);
+        }, (info) => {
+          if (gen !== generation) return;
+          sawClose = true;
+          const hadSocket = socket != null;
+          socket = null;
+          if (hadSocket) endOpenCall();
+          bridge.noteClose(info);
+        });
+        if (stopped || gen !== generation) {
+          connected.close();
+          if (stopped) throw new Error('intercom signaling stopped');
+          return;
+        }
+        if (sawClose) return;
+        socket = connected;
+      },
     });
+    bridge.noteClose = (info) => reconnect.noteClose(info);
+
+    function onVisibility() {
+      if (document.visibilityState === 'visible') reconnect.wake();
+    }
+    function onOnline() {
+      reconnect.wake();
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    reconnect.start();
+
     return () => {
       stopped = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+      reconnect.stop();
       socket?.close();
+      socket = null;
     };
   }, [services]);
 
@@ -222,6 +408,18 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   }, []);
 
   const phase = snapshot.state.phase;
+  const holdScreen = callSuppressesScreenSaver(phase);
+  const onActivityChangeRef = useRef(onActivityChange);
+  onActivityChangeRef.current = onActivityChange;
+
+  useEffect(() => {
+    onActivityChangeRef.current?.(holdScreen);
+  }, [holdScreen]);
+
+  useEffect(() => () => {
+    onActivityChangeRef.current?.(false);
+  }, []);
+
   const incoming = phase === 'ringing' && snapshot.state.role === 'callee';
   const calling = phase === 'ringing' && snapshot.state.role === 'caller';
   const preview = snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
@@ -265,18 +463,34 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
     controller?.place(room.id, room.label, popIn);
   }
 
-  const stage = (preview || live) && (
-    <>
-      <h2>{preview
-        ? t('intercom.incomingPopIn', { name: snapshot.peerLabel })
-        : t('intercom.inCall', { name: snapshot.peerLabel })}
-      </h2>
-      {snapshot.cameraLive && (
-        <p className="intercom-live-camera" role="status">{t('intercom.cameraLive')}</p>
-      )}
-      {!snapshot.cameraEnabled && <p>{t('intercom.cameraOff')}</p>}
-      <div className="intercom-stage">
-        <RemoteVideo stream={snapshot.remoteStream} />
+  const inActiveCall = preview || live;
+  const [remoteVideoLive, refreshRemoteVideo] = useRemoteVideoLive(
+    inActiveCall ? snapshot.remoteStream : null,
+  );
+  const audioOnlyCaption = snapshot.cameraEnabled
+    ? t('intercom.audioOnly')
+    : t('intercom.cameraOff');
+  const callTitle = preview
+    ? t('intercom.incomingPopIn', { name: snapshot.peerLabel })
+    : t('intercom.inCall', { name: snapshot.peerLabel });
+
+  const stage = inActiveCall && (
+    <div className="intercom-call" data-intercom-call="fullscreen">
+      <div className={`intercom-stage${remoteVideoLive ? '' : ' intercom-stage--audio'}`}>
+        <RemoteVideo
+          stream={snapshot.remoteStream}
+          hidden={!remoteVideoLive}
+          onMediaEvent={refreshRemoteVideo}
+        />
+        {!remoteVideoLive && (
+          <div className="intercom-audio-stage">
+            <div className="intercom-audio-avatar" aria-hidden="true">
+              <Phone size={56} strokeWidth={2} />
+            </div>
+            <p className="intercom-audio-name">{snapshot.peerLabel}</p>
+            <p className="intercom-audio-caption">{audioOnlyCaption}</p>
+          </div>
+        )}
         {snapshot.cameraLive && snapshot.localStream && (
           <video
             className="intercom-local"
@@ -289,24 +503,44 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
           />
         )}
       </div>
-      <div className="intercom-actions">
+      <header className="intercom-call-header">
+        <h2>{callTitle}</h2>
+        {snapshot.cameraLive && (
+          <p className="intercom-live-camera" role="status">{t('intercom.cameraLive')}</p>
+        )}
+        {!remoteVideoLive && (
+          <p className="intercom-audio-only">{audioOnlyCaption}</p>
+        )}
+      </header>
+      <div className="intercom-actions intercom-call-controls">
         <button type="button" className="intercom-quiet" onClick={() => controller?.toggleMute()}>
           {snapshot.muted ? t('intercom.unmute') : t('intercom.mute')}
         </button>
+        {snapshot.cameraEnabled && (snapshot.localStream?.getVideoTracks().length ?? 0) > 0 && (
+          <button type="button" className="intercom-quiet" onClick={() => controller?.toggleCamera()}>
+            {snapshot.cameraMuted ? t('intercom.cameraOn') : t('intercom.cameraOffAction')}
+          </button>
+        )}
         <button type="button" className="intercom-hangup" onClick={() => controller?.hangup()}>
           {t('intercom.hangup')}
         </button>
       </div>
-    </>
+    </div>
   );
 
+  const kidLaunch = showLaunch && !dock && kidDisplayActive();
   const launchButton = showLaunch ? (
     <button
       type="button"
-      className={`settings-btn settings-btn--primary intercom-launch${dock ? ' intercom-launch--docked' : ''}`}
+      className={`settings-btn settings-btn--primary intercom-launch${dock ? ' intercom-launch--docked' : ''}${kidLaunch ? ' intercom-launch--kid' : ''}`}
       onClick={() => { void openPicker(); }}
     >
-      {t('intercom.call')}
+      {kidLaunch && (
+        <span className="intercom-launch-icon" aria-hidden="true">
+          <Phone size={28} strokeWidth={2.25} />
+        </span>
+      )}
+      <span className="intercom-launch-label">{t('intercom.call')}</span>
     </button>
   ) : null;
 
@@ -314,72 +548,80 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
     <>
       {launchButton && dock ? createPortal(launchButton, dock) : launchButton}
       {(showOverlay || picker) && (
-        <div className="intercom-overlay" role="dialog" aria-modal="true">
-          <div className="intercom-card">
-            {picker && !showOverlay && (
-              <>
-                <h2>{t('intercom.pickRoom')}</h2>
-                {roomsNote && <p>{roomsNote}</p>}
-                <div className="intercom-rooms">
-                  {rooms.map((room) => (
-                    <div key={room.id} className="intercom-room">
-                      <button type="button" onClick={() => start(room, false)}>
-                        {room.label}
-                      </button>
-                      {canPopIn && (
-                        <button
-                          type="button"
-                          aria-label={`${t('intercom.popIn')} ${room.label}`}
-                          onClick={() => start(room, true)}
-                        >
-                          {t('intercom.popIn')}
+        <div
+          className={`intercom-overlay${inActiveCall ? ' intercom-overlay--call' : ''}`}
+          role="dialog"
+          aria-modal="true"
+        >
+          {inActiveCall ? stage : (
+            <div className="intercom-card">
+              {picker && !showOverlay && (
+                <>
+                  <h2>{t('intercom.pickRoom')}</h2>
+                  {roomsNote && <p>{roomsNote}</p>}
+                  <div className="intercom-rooms">
+                    {rooms.map((room) => (
+                      <div key={room.id} className="intercom-room">
+                        <button type="button" onClick={() => start(room, false)}>
+                          {room.label}
                         </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="intercom-actions">
-                  <button type="button" className="intercom-quiet" onClick={() => setPicker(false)}>
-                    {t('intercom.cancel')}
-                  </button>
-                </div>
-              </>
-            )}
-            {incoming && (
-              <>
-                <h2>{t('intercom.incoming', { name: snapshot.peerLabel })}</h2>
-                <div className="intercom-actions">
-                  <button type="button" className="intercom-answer" onClick={() => controller?.answer()}>
-                    {t('intercom.answer')}
-                  </button>
-                  <button type="button" className="intercom-decline" onClick={() => controller?.decline()}>
-                    {t('intercom.decline')}
-                  </button>
-                </div>
-              </>
-            )}
-            {calling && (
-              <>
-                <h2>{t('intercom.calling', { name: snapshot.peerLabel })}</h2>
-                <div className="intercom-actions">
-                  <button type="button" className="intercom-hangup" onClick={() => controller?.hangup()}>
-                    {t('intercom.hangup')}
-                  </button>
-                </div>
-              </>
-            )}
-            {stage}
-            {phase === 'ended' && (
-              <>
-                <h2>{snapshot.mediaError ? t('intercom.mediaFailed') : t('intercom.ended')}</h2>
-                <div className="intercom-actions">
-                  <button type="button" className="intercom-quiet" onClick={() => controller?.dismiss()}>
-                    {t('intercom.close')}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+                        {canPopIn && (
+                          <button
+                            type="button"
+                            aria-label={`${t('intercom.popIn')} ${room.label}`}
+                            onClick={() => start(room, true)}
+                          >
+                            {t('intercom.popIn')}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="intercom-actions">
+                    <button type="button" className="intercom-quiet" onClick={() => setPicker(false)}>
+                      {t('intercom.cancel')}
+                    </button>
+                  </div>
+                </>
+              )}
+              {incoming && (
+                <>
+                  <h2>{t('intercom.incoming', { name: snapshot.peerLabel })}</h2>
+                  <div className="intercom-actions">
+                    <button type="button" className="intercom-answer" onClick={() => controller?.answer()}>
+                      {t('intercom.answer')}
+                    </button>
+                    <button type="button" className="intercom-decline" onClick={() => controller?.decline()}>
+                      {t('intercom.decline')}
+                    </button>
+                  </div>
+                </>
+              )}
+              {calling && (
+                <>
+                  <h2>{t('intercom.calling', { name: snapshot.peerLabel })}</h2>
+                  <div className="intercom-actions">
+                    <button type="button" className="intercom-hangup" onClick={() => controller?.hangup()}>
+                      {t('intercom.hangup')}
+                    </button>
+                  </div>
+                </>
+              )}
+              {phase === 'ended' && (
+                <>
+                  <h2>{t(intercomEndedMessageKey(
+                    snapshot,
+                    typeof navigator !== 'undefined' && navigator.mediaDevices != null,
+                  ))}</h2>
+                  <div className="intercom-actions">
+                    <button type="button" className="intercom-quiet" onClick={() => controller?.dismiss()}>
+                      {t('intercom.close')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </>

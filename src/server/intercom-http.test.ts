@@ -9,7 +9,7 @@ import { createPopInPolicy } from '../../lib/intercom-policy.cjs';
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
 const TOKEN = 'd'.repeat(32);
-const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true };
+const CLOSED = { allowPopIn: false, cameraEnabled: true, kid: false, showCallButton: true };
 
 function response() {
   return {
@@ -186,7 +186,7 @@ describe('intercom screen settings HTTP', () => {
     expect(read.body).toMatchObject({
       deviceId: A,
       canEditOthers: true,
-      screen: { kid: true, allowPopIn: false, cameraEnabled: false },
+      screen: { kid: true, allowPopIn: false, cameraEnabled: true },
     });
   });
 
@@ -278,7 +278,7 @@ describe('intercom screen settings HTTP', () => {
     expect(hidden.status).toBe(200);
     expect(hidden.body).toMatchObject({
       deviceId: B,
-      screen: { showCallButton: false, allowPopIn: false, cameraEnabled: false, kid: false },
+      screen: { showCallButton: false, allowPopIn: false, cameraEnabled: true, kid: false },
     });
 
     const other = { ok: true, via: 'session', session: { id: A, kind: 'device' } };

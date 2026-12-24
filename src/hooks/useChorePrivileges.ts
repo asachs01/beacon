@@ -4,8 +4,10 @@ import { applyPrivilegeDecisions } from '../api/chore-bridge';
 import { privilegeDecisions } from '../api/chore-privileges';
 import { choreDayKey } from '../api/date-keys';
 import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-time';
+import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
 import type { Chore } from '../types/family';
 import type { FamilyMember } from '../types/family';
+import { isDemoMode } from '../demo/mode';
 
 function memberPrivilegeKey(members: FamilyMember[]): string {
   return members
@@ -16,7 +18,7 @@ function memberPrivilegeKey(members: FamilyMember[]): string {
 
 function choresPrivilegeKey(chores: Chore[]): string {
   return chores
-    .map((chore) => `${chore.id}:${[...chore.assigned_to].sort().join('+')}`)
+    .map((chore) => `${chore.id}:${chore.frequency}:${[...chore.assigned_to].sort().join('+')}`)
     .sort()
     .join('|');
 }
@@ -30,6 +32,7 @@ function choresPrivilegeKey(chores: Chore[]): string {
  */
 export async function reevaluatePrivileges(store: FamilyStore, resetTime?: string | null): Promise<void> {
   const today = choreDayKey(undefined, null, resetTime);
+  const weekStartsOn = getChoreWeekStart();
   const decisions = privilegeDecisions(
     store.getMembersSync(),
     store.getChoresSync(),
@@ -37,6 +40,7 @@ export async function reevaluatePrivileges(store: FamilyStore, resetTime?: strin
     today,
     null,
     resetTime,
+    weekStartsOn,
   );
   await applyPrivilegeDecisions(decisions);
 }
@@ -49,13 +53,14 @@ export async function reevaluatePrivileges(store: FamilyStore, resetTime?: strin
  */
 export function useChorePrivileges(members: FamilyMember[], chores: Chore[], ready: boolean): void {
   const resetTime = useSyncExternalStore(subscribeChoreResetTime, getChoreResetTime, getChoreResetTime);
+  const weekStartsOn = useSyncExternalStore(subscribeChoreWeekStart, getChoreWeekStart, getChoreWeekStart);
   const store = useMemo(() => new FamilyStore(), []);
   const privilegeKey = memberPrivilegeKey(members);
   const choresKey = choresPrivilegeKey(chores);
 
   useEffect(() => {
     if (!ready) return;
-    if (import.meta.env.VITE_DEMO === 'true') return;
+    if (isDemoMode()) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -67,6 +72,7 @@ export function useChorePrivileges(members: FamilyMember[], chores: Chore[], rea
           today,
           null,
           resetTime,
+          weekStartsOn,
         );
         if (cancelled) return;
         await applyPrivilegeDecisions(decisions);
@@ -77,11 +83,11 @@ export function useChorePrivileges(members: FamilyMember[], chores: Chore[], rea
     return () => {
       cancelled = true;
     };
-  }, [store, ready, privilegeKey, choresKey, resetTime]);
+  }, [store, ready, privilegeKey, choresKey, resetTime, weekStartsOn]);
 
   useEffect(() => {
     if (!ready) return;
-    if (import.meta.env.VITE_DEMO === 'true') return;
+    if (isDemoMode()) return;
     let day = choreDayKey(undefined, null, resetTime);
     const timer = setInterval(() => {
       const next = choreDayKey(undefined, null, resetTime);

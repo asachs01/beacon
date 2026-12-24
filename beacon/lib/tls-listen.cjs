@@ -68,7 +68,7 @@ function parsePort(raw, fallback, label) {
 }
 
 /**
- * Add-on options → the environment server.js reads.
+ * Add-on options → the environment server.cjs reads.
  * certfile and keyfile are names inside /ssl, not absolute paths.
  * @param {{ ssl?: unknown, certfile?: unknown, keyfile?: unknown }} options
  */

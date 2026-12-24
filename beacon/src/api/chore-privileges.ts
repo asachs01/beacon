@@ -55,8 +55,9 @@ export function memberProgress(
   localDate: string,
   timeZone?: string | null,
   resetTime?: string | null,
+  weekStartsOn?: 0 | 1 | null,
 ): MemberProgress {
-  return memberProgressJs(memberId, chores, completions, localDate, timeZone, resetTime) as MemberProgress;
+  return memberProgressJs(memberId, chores, completions, localDate, timeZone, resetTime, weekStartsOn) as MemberProgress;
 }
 
 export function isMemberDayComplete(progress: ProgressInput): boolean {
@@ -70,8 +71,9 @@ export function privilegeDecision(
   localDate: string,
   timeZone?: string | null,
   resetTime?: string | null,
+  weekStartsOn?: 0 | 1 | null,
 ): PrivilegeDecision | null {
-  return privilegeDecisionJs(member, chores, completions, localDate, timeZone, resetTime) as PrivilegeDecision | null;
+  return privilegeDecisionJs(member, chores, completions, localDate, timeZone, resetTime, weekStartsOn) as PrivilegeDecision | null;
 }
 
 export function privilegeDecisions(
@@ -81,8 +83,9 @@ export function privilegeDecisions(
   localDate: string,
   timeZone?: string | null,
   resetTime?: string | null,
+  weekStartsOn?: 0 | 1 | null,
 ): PrivilegeDecision[] {
-  return privilegeDecisionsJs(members, chores, completions, localDate, timeZone, resetTime) as PrivilegeDecision[];
+  return privilegeDecisionsJs(members, chores, completions, localDate, timeZone, resetTime, weekStartsOn) as PrivilegeDecision[];
 }
 
 export function eventsForChoreChange(input: {

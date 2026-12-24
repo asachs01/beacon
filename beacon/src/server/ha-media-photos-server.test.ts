@@ -96,9 +96,9 @@ describe('photo browsing through Beacon\'s server (#174)', () => {
     if (!address || typeof address === 'string') throw new Error('mock Home Assistant did not bind');
 
     runDir = await mkdtemp(path.join(tmpdir(), 'beacon-server-'));
-    await cp(path.join(root, 'server.js'), path.join(runDir, 'server.js'));
+    await cp(path.join(root, 'server.cjs'), path.join(runDir, 'server.cjs'));
     await cp(path.join(root, 'lib'), path.join(runDir, 'lib'), { recursive: true });
-    child = spawn(process.execPath, ['server.js'], {
+    child = spawn(process.execPath, ['server.cjs'], {
       cwd: runDir,
       env: {
         ...process.env,

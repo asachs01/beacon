@@ -1,0 +1,120 @@
+---
+/**
+ * Interactive wall-tablet product showcase.
+ * Progressive enhancement: without JS, the first (Dashboard) panel stays visible.
+ */
+interface ShowcaseTab {
+  id: string;
+  label: string;
+  src: string;
+  alt: string;
+}
+
+interface Props {
+  ariaLabel: string;
+  tabs: ShowcaseTab[];
+}
+
+const { ariaLabel, tabs } = Astro.props;
+const defaultId = tabs[0]?.id ?? 'dashboard';
+---
+
+<div class="product-showcase" data-product-showcase data-active={defaultId}>
+  <div class="product-showcase__tabs" role="tablist" aria-label={ariaLabel}>
+    {tabs.map((tab, index) => (
+      <button
+        type="button"
+        class:list={['product-showcase__tab', { 'is-active': index === 0 }]}
+        role="tab"
+        id={`showcase-tab-${tab.id}`}
+        aria-selected={index === 0 ? 'true' : 'false'}
+        aria-controls={`showcase-panel-${tab.id}`}
+        data-showcase-tab={tab.id}
+        tabindex={index === 0 ? 0 : -1}
+      >
+        {tab.label}
+      </button>
+    ))}
+  </div>
+
+  <div class="product-showcase__device" aria-hidden="false">
+    <div class="product-showcase__bezel">
+      <div class="product-showcase__chin product-showcase__chin--top">
+        <span class="product-showcase__sensor"></span>
+      </div>
+      <div class="product-showcase__screen">
+        {tabs.map((tab, index) => (
+          <div
+            class:list={['product-showcase__panel', { 'is-active': index === 0 }]}
+            role="tabpanel"
+            id={`showcase-panel-${tab.id}`}
+            aria-labelledby={`showcase-tab-${tab.id}`}
+            data-showcase-panel={tab.id}
+            aria-hidden={index === 0 ? 'false' : 'true'}
+          >
+            <img
+              src={tab.src}
+              alt={tab.alt}
+              width="1280"
+              height="800"
+              loading={index === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              class="product-showcase__image"
+            />
+          </div>
+        ))}
+      </div>
+      <div class="product-showcase__chin product-showcase__chin--bottom">
+        <span class="product-showcase__home"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function initProductShowcase(root: HTMLElement) {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-showcase-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-showcase-panel]'));
+    if (tabs.length === 0 || panels.length === 0) return;
+
+    function activate(id: string) {
+      root.dataset.active = id;
+      for (const tab of tabs) {
+        const selected = tab.dataset.showcaseTab === id;
+        tab.classList.toggle('is-active', selected);
+        tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+        tab.tabIndex = selected ? 0 : -1;
+      }
+      for (const panel of panels) {
+        const selected = panel.dataset.showcasePanel === id;
+        panel.classList.toggle('is-active', selected);
+        panel.setAttribute('aria-hidden', selected ? 'false' : 'true');
+      }
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.showcaseTab;
+        if (id) activate(id);
+      });
+    }
+
+    root.querySelector('.product-showcase__tabs')?.addEventListener('keydown', (event) => {
+      const key = (event as KeyboardEvent).key;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+      event.preventDefault();
+      const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+      let next = current;
+      if (key === 'ArrowRight') next = (current + 1) % tabs.length;
+      if (key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+      if (key === 'Home') next = 0;
+      if (key === 'End') next = tabs.length - 1;
+      const target = tabs[next];
+      if (!target?.dataset.showcaseTab) return;
+      activate(target.dataset.showcaseTab);
+      target.focus();
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-product-showcase]').forEach(initProductShowcase);
+</script>

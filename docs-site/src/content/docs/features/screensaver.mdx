@@ -100,6 +100,10 @@ All event listeners use `{ passive: true }` to avoid interfering with normal inp
 
 The idle timer resets on every interaction, so continuous use keeps the display awake indefinitely.
 
+An intercom call wakes the display immediately. While a call is ringing (incoming or outgoing), connecting, or in progress — including Pop In — the dim overlay and the screensaver stay off on the main dashboard and on Kid Display. When the call ends, the idle timer starts again from that moment.
+
+The Android app keeps the screen on (`FLAG_KEEP_SCREEN_ON`) so the tablet's own sleep timer does not turn the panel off before these phases run. Turn off a screensaver built into the tablet or a kiosk app (such as Portal or Immortal) and let Beacon dim the display.
+
 ---
 
 ## Night mode

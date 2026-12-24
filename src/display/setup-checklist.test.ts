@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeSetupChecklistProgress,
+  evaluateSetupChecklist,
+  isSetupChecklistComplete,
+} from './setup-checklist';
+
+describe('setup checklist progress', () => {
+  it('marks required steps from household state', () => {
+    expect(computeSetupChecklistProgress({
+      memberCount: 0,
+      haCalendarCount: 0,
+      weatherEntity: '',
+      hasFamilyPin: false,
+    })).toEqual({
+      family: false,
+      calendars: false,
+      weather: false,
+      pin: false,
+    });
+
+    expect(computeSetupChecklistProgress({
+      memberCount: 2,
+      haCalendarCount: 1,
+      weatherEntity: 'weather.home',
+      hasFamilyPin: true,
+    })).toEqual({
+      family: true,
+      calendars: true,
+      weather: true,
+      pin: true,
+    });
+  });
+
+  it('treats family PIN as optional for overall completion', () => {
+    const withoutPin = computeSetupChecklistProgress({
+      memberCount: 1,
+      haCalendarCount: 1,
+      weatherEntity: 'weather.forecast_home',
+      hasFamilyPin: false,
+    });
+    expect(isSetupChecklistComplete(withoutPin)).toBe(true);
+    expect(withoutPin.pin).toBe(false);
+  });
+});
+
+describe('evaluateSetupChecklist', () => {
+  const emptyFresh = {
+    loaded: true,
+    dismissed: false,
+    active: false,
+    memberCount: 0,
+    haCalendarCount: 0,
+    weatherEntity: 'weather.home',
+    hasFamilyPin: false,
+  };
+
+  it('offers the checklist on a fresh empty household', () => {
+    const result = evaluateSetupChecklist(emptyFresh);
+    expect(result.show).toBe(true);
+    expect(result.shouldActivate).toBe(true);
+    expect(result.shouldAutoDismiss).toBe(false);
+  });
+
+  it('keeps showing after activation even once members exist', () => {
+    const result = evaluateSetupChecklist({
+      ...emptyFresh,
+      active: true,
+      memberCount: 1,
+      haCalendarCount: 0,
+    });
+    expect(result.show).toBe(true);
+    expect(result.shouldActivate).toBe(false);
+  });
+
+  it('does not interrupt an already configured household', () => {
+    const result = evaluateSetupChecklist({
+      ...emptyFresh,
+      memberCount: 3,
+      haCalendarCount: 2,
+    });
+    expect(result.show).toBe(false);
+    expect(result.shouldActivate).toBe(false);
+  });
+
+  it('hides after dismiss and never re-offers', () => {
+    const result = evaluateSetupChecklist({
+      ...emptyFresh,
+      dismissed: true,
+      active: true,
+    });
+    expect(result.show).toBe(false);
+  });
+
+  it('auto-dismisses when required steps are complete', () => {
+    const result = evaluateSetupChecklist({
+      ...emptyFresh,
+      active: true,
+      memberCount: 1,
+      haCalendarCount: 1,
+      weatherEntity: 'weather.home',
+      hasFamilyPin: false,
+    });
+    expect(result.show).toBe(false);
+    expect(result.complete).toBe(true);
+    expect(result.shouldAutoDismiss).toBe(true);
+  });
+
+  it('waits for data to load and skips demo or guest mode', () => {
+    expect(evaluateSetupChecklist({ ...emptyFresh, loaded: false }).show).toBe(false);
+    expect(evaluateSetupChecklist({ ...emptyFresh, demoMode: true }).show).toBe(false);
+    expect(evaluateSetupChecklist({ ...emptyFresh, guestActive: true }).show).toBe(false);
+  });
+});

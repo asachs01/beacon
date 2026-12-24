@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MealieIntegrationStatus } from './MealieIntegrationStatus';
 
@@ -39,5 +40,26 @@ describe('MealieIntegrationStatus', () => {
     expect(screen.getByText(/mealie_token/)).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save|connect/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the skip-duplicates toggle off by default and reports a change', async () => {
+    const user = userEvent.setup();
+    const onSkipDuplicatesChange = vi.fn();
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ configured: true, ok: true, lastSyncAt: null }),
+    })));
+
+    render(
+      <MealieIntegrationStatus
+        skipDuplicates={false}
+        onSkipDuplicatesChange={onSkipDuplicatesChange}
+      />,
+    );
+
+    const toggle = await screen.findByRole('checkbox', { name: 'Skip duplicate meals' });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(onSkipDuplicatesChange).toHaveBeenCalledWith(true);
   });
 });

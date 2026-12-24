@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MonthCalendar } from './MonthCalendar';
 import type { CalendarEvent } from '../types';
+import { msUntilNextLocalMidnight } from '../utils/local-midnight';
+import { resetLocalCalendarDayForTests } from '../hooks/useLocalCalendarDay';
 
 const TODAY = new Date(2026, 9, 15, 12, 0, 0);
 
@@ -141,5 +143,46 @@ describe('MonthCalendar', () => {
     const cell = screen.getByRole('button', { name: 'Show Thursday, October 1' }).closest('[role="gridcell"]')!;
     fireEvent.click(cell);
     expect(onSlotClick).toHaveBeenCalledWith('2026-10-01', 9);
+  });
+});
+
+describe('MonthCalendar midnight rollover', () => {
+  beforeEach(() => {
+    resetLocalCalendarDayForTests();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 31, 23, 50, 0));
+  });
+
+  afterEach(() => {
+    resetLocalCalendarDayForTests();
+    vi.useRealTimers();
+  });
+
+  async function reachNextMidnight() {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(msUntilNextLocalMidnight());
+    });
+  }
+
+  it('follows today into the next month', async () => {
+    renderMonth();
+    expect(screen.getByRole('grid', { name: 'January 2026' })).toBeInTheDocument();
+
+    await reachNextMidnight();
+
+    expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument();
+    const today = screen.getByRole('button', { name: 'Show Sunday, February 1' }).closest('[role="gridcell"]');
+    expect(today).toHaveClass('month-day--today');
+  });
+
+  it('leaves a month the user opened alone when the month changes', async () => {
+    renderMonth();
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument();
+
+    await reachNextMidnight();
+
+    expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument();
+    expect(screen.queryByRole('grid', { name: 'March 2026' })).not.toBeInTheDocument();
   });
 });

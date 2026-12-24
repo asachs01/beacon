@@ -68,10 +68,10 @@ async function startBeacon(env: Record<string, string>): Promise<Running> {
   await writeFile(join(dataDir, 'beacon_family_members.json'), JSON.stringify([
     { id: 'ada', name: 'Ada', color: '#3b82f6', pin: '1234' },
   ]));
-  await cp(join(root, 'server.js'), join(dir, 'server.js'));
+  await cp(join(root, 'server.cjs'), join(dir, 'server.cjs'));
   await cp(join(root, 'lib'), join(dir, 'lib'), { recursive: true });
 
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.cjs'], {
     cwd: dir,
     env: {
       ...process.env,
@@ -215,7 +215,7 @@ describe('run.sh Mealie token', () => {
     await mkdir(join(dir, 'lib'), { recursive: true });
     await writeFile(join(dir, 'dist', 'index.html'), '<html><head></head><body></body></html>');
     await cp(join(root, 'lib', 'runtime-config.cjs'), join(dir, 'lib', 'runtime-config.cjs'));
-    await writeFile(join(dir, 'server.js'), 'process.exit(0);\n');
+    await writeFile(join(dir, 'server.cjs'), 'process.exit(0);\n');
     return dir;
   }
 

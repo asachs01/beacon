@@ -15,16 +15,16 @@ if ! diff -r src/ beacon/src/ --brief; then
   echo "  rsync -av --delete src/ beacon/src/"
   echo "  rsync -av --delete lib/ beacon/lib/"
   echo "  rsync -av --delete claude-plugin/ beacon/claude-plugin/"
-  echo "  cp Dockerfile run.sh CHANGELOG.md server.js mcp-server.cjs beacon/"
+  echo "  cp Dockerfile run.sh CHANGELOG.md server.cjs mcp-server.cjs beacon/"
   echo ""
   echo "See CLAUDE.md for details on the dual-directory structure."
   exit 1
 fi
 
-# server.js and lib/ are copied into the add-on image from beacon/.
-if ! diff -q server.js beacon/server.js > /dev/null 2>&1; then
-  echo "❌ ERROR: beacon/server.js is out of sync with root server.js"
-  echo "Run: cp server.js beacon/server.js"
+# server.cjs and lib/ are copied into the add-on image from beacon/.
+if ! diff -q server.cjs beacon/server.cjs > /dev/null 2>&1; then
+  echo "❌ ERROR: beacon/server.cjs is out of sync with root server.cjs"
+  echo "Run: cp server.cjs beacon/server.cjs"
   exit 1
 fi
 

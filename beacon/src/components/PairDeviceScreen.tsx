@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { PAIRING_DOCS_URL } from '../about-links';
 import { getAddonBaseUrl } from '../api/addon-connection';
 import { getIngressBasePath } from '../utils/ha-env';
 import { saveDeviceSession } from '../api/device-session';
@@ -8,13 +9,15 @@ interface PairDeviceScreenProps {
   onPaired: () => void;
   /** Native add-on mode: leave pairing and choose a connection again. */
   onSwitchMode?: () => void;
+  /** App Review / try-before-pairing: open the dashboard with fictional data. */
+  onTryDemo?: () => void;
 }
 
 /**
  * Shown when Beacon returns 401 {error:'pairing_required'}. The family PIN
  * or the 6-digit pairing code from the add-on log pairs this browser once.
  */
-export function PairDeviceScreen({ onPaired, onSwitchMode }: PairDeviceScreenProps) {
+export function PairDeviceScreen({ onPaired, onSwitchMode, onTryDemo }: PairDeviceScreenProps) {
   const { t } = useTranslation();
   const [secret, setSecret] = useState('');
   const [label, setLabel] = useState('');
@@ -60,6 +63,25 @@ export function PairDeviceScreen({ onPaired, onSwitchMode }: PairDeviceScreenPro
       <form className="pair-device-card" onSubmit={submit}>
         <h1 className="pair-device-title">{t('pairing.title')}</h1>
         <p className="pair-device-subtitle">{t('pairing.subtitle')}</p>
+        <div className="pair-device-help">
+          <p className="pair-device-help-title">{t('pairing.helpTitle')}</p>
+          <ul className="pair-device-help-list">
+            <li>{t('pairing.helpAddon')}</li>
+            <li>
+              <span>{t('pairing.helpDockerLabel')}</span>{' '}
+              <code className="pair-device-help-code">{t('pairing.helpDockerCommand')}</code>
+            </li>
+            <li>{t('pairing.helpPaired')}</li>
+          </ul>
+          <a
+            className="pair-device-help-docs"
+            href={PAIRING_DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t('pairing.helpDocs')}
+          </a>
+        </div>
         <label className="pair-device-field">
           <span>{t('pairing.secretLabel')}</span>
           <input
@@ -94,6 +116,11 @@ export function PairDeviceScreen({ onPaired, onSwitchMode }: PairDeviceScreenPro
             }}
           >
             {t('settings.about.disconnect')}
+          </button>
+        )}
+        {onTryDemo && (
+          <button type="button" className="settings-btn" onClick={onTryDemo}>
+            {t('onboarding.tryDemo')}
           </button>
         )}
       </form>

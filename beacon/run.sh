@@ -7,7 +7,7 @@
 #
 # Standalone mode (Docker, k3s): no Supervisor. HA_URL, HA_TOKEN, and
 # FAMILY_NAME come from the environment. HA_URL is not cleared. The browser
-# never receives HA_TOKEN. server.js sends it on Home Assistant requests,
+# never receives HA_TOKEN. server.cjs sends it on Home Assistant requests,
 # and the page keeps calling this server so a browser that cannot reach
 # HA_URL still works.
 
@@ -106,7 +106,7 @@ else
   HA_URL="${HA_URL:-}"
 fi
 
-# The runtime-config writer and server.js are child processes. Export the
+# The runtime-config writer and server.cjs are child processes. Export the
 # values this script just resolved so they see the add-on options.
 export HA_URL FAMILY_NAME SAVE_CONFIG_IN_BROWSER THEME AUTO_DARK_MODE \
   WEATHER_ENTITY PHOTO_DIRECTORY PHOTO_INTERVAL SCREEN_SAVER_TIMEOUT SCREEN_SAVER_MODE HA_TOKEN \
@@ -210,4 +210,4 @@ esac
 
 # The key is for the MCP process. The main server does not need it.
 unset MCP_API_KEY
-exec node "${APP_DIR}/server.js"
+exec node "${APP_DIR}/server.cjs"

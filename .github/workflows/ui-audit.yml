@@ -1,0 +1,67 @@
+name: Nightly UI audit
+
+# semantic-release ignores `ci:` commits. Keep this workflow and its companion
+# scripts under ci:/chore: titles so a merge does not cut a release.
+on:
+  schedule:
+    # 07:00 UTC ≈ 02:00 America/New_York (EST) / 03:00 EDT
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ui-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Run UI & setup audit
+        id: audit
+        run: npm run ui:audit
+        continue-on-error: true
+
+      - name: Upload audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-audit-${{ github.run_id }}
+          path: artifacts/ui-audit/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: File or update GitHub issue on scheduled failure
+        if: github.event_name == 'schedule' && steps.audit.outcome == 'failure'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: node scripts/ui-audit-file-issue.mjs
+
+      - name: Fail the job when the audit failed
+        if: steps.audit.outcome == 'failure'
+        run: |
+          echo "UI audit failed. See the uploaded artifacts and report.md."
+          exit 1

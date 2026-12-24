@@ -7,10 +7,10 @@ import { createPopInPolicy, POLICY_FILE } from '../../lib/intercom-policy.cjs';
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
 
-const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true };
+const CLOSED = { allowPopIn: false, cameraEnabled: true, kid: false, showCallButton: true };
 
 describe('intercom per-screen settings', () => {
-  it('defaults to Pop In off, camera off, and not a kid screen', async () => {
+  it('defaults to Pop In off, camera on, and not a kid screen', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'beacon-popin-'));
     const policy = createPopInPolicy({ dataDir: dir });
     await policy.load();
@@ -51,7 +51,7 @@ describe('intercom per-screen settings', () => {
     await policy.load();
     expect(policy.screen(B)).toEqual(CLOSED);
     expect(policy.screen(A).allowPopIn).toBe(false);
-    expect(policy.screen(A).cameraEnabled).toBe(false);
+    expect(policy.screen(A).cameraEnabled).toBe(true);
     expect(policy.screen(A).kid).toBe(true);
     expect(policy.screen(A).showCallButton).toBe(true);
 
@@ -82,7 +82,7 @@ describe('intercom per-screen settings', () => {
       screen: { ...CLOSED, showCallButton: false },
     });
     const raw = JSON.parse(await readFile(join(dir, POLICY_FILE), 'utf8'));
-    expect(raw.devices[B]).toEqual({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: false });
+    expect(raw.devices[B]).toEqual({ allowPopIn: false, kid: false, showCallButton: false });
 
     const again = createPopInPolicy({ dataDir: dir });
     await again.load();
@@ -93,5 +93,28 @@ describe('intercom per-screen settings', () => {
     expect(again.screen(B)).toEqual(CLOSED);
     const cleared = JSON.parse(await readFile(join(dir, POLICY_FILE), 'utf8'));
     expect(cleared.devices[B]).toBeUndefined();
+  });
+
+  it('stores cameraEnabled only when a screen turns the camera off', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'beacon-popin-'));
+    const policy = createPopInPolicy({ dataDir: dir });
+    await policy.load();
+    expect(policy.screen(B).cameraEnabled).toBe(true);
+    expect(policy.screen(B).allowPopIn).toBe(false);
+
+    expect(await policy.update(B, { cameraEnabled: false })).toEqual({
+      ok: true,
+      screen: { ...CLOSED, cameraEnabled: false },
+    });
+    const raw = JSON.parse(await readFile(join(dir, POLICY_FILE), 'utf8'));
+    expect(raw.devices[B]).toEqual({ allowPopIn: false, cameraEnabled: false, kid: false });
+
+    const again = createPopInPolicy({ dataDir: dir });
+    await again.load();
+    expect(again.screen(B).cameraEnabled).toBe(false);
+    expect(again.screen(A)).toEqual(CLOSED);
+
+    await again.update(B, { cameraEnabled: true });
+    expect(again.screen(B)).toEqual(CLOSED);
   });
 });

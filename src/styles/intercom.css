@@ -15,9 +15,74 @@
   pointer-events: auto;
 }
 
+/* Kid Display floats this control over the focus view (no bottom nav).
+   56px is a comfortable tablet tap. The max-width leaves the bottom-left
+   voice bubbles (16px inset + 52px) plus a gap, so a Portal Mini does not
+   overlap them. Accent fill and on-accent text stay legible in both themes. */
+.intercom-launch.intercom-launch--kid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--accent, #3b82f6);
+  color: var(--color-on-accent, #fff);
+  border-color: transparent;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100vw - var(--fab-left, 16px) - var(--voice-assist-cluster-width, var(--voice-assist-size, 52px)) - 16px - 24px);
+  overflow: hidden;
+}
+
+.intercom-launch.intercom-launch--kid .intercom-launch-icon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  color: inherit;
+}
+
+.intercom-launch.intercom-launch--kid .intercom-launch-icon svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+  fill: none;
+}
+
+.intercom-launch.intercom-launch--kid .intercom-launch-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 420px) {
+  .intercom-launch.intercom-launch--kid {
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 16px;
+    font-size: 1.05rem;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+}
+
 .intercom-overlay {
   position: fixed;
-  inset: 0;
+  /* Chromium < 87 ignores `inset` and leaves a fixed box in normal flow,
+     below the dashboard. Longhand edges cover Android 9 WebView. */
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   z-index: 10050;
   display: flex;
   align-items: center;
@@ -27,14 +92,23 @@
   color: #f8fafc;
 }
 
+.intercom-overlay--call {
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+  background: #000;
+}
+
 .intercom-card {
-  width: min(520px, 100%);
+  width: min(560px, 100%);
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 28px;
+  border: 1px solid #334155;
   border-radius: 20px;
   background: #0f172a;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
 }
 
 .intercom-card h2 {
@@ -46,20 +120,102 @@
   margin: 0;
 }
 
-.intercom-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: 16px;
+.intercom-call {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
+  background: #000;
+  color: #f8fafc;
+}
+
+.intercom-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+.intercom-stage--audio {
   background: #020617;
 }
 
-.intercom-stage video {
+.intercom-remote {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #020617;
+  background: #000;
+}
+
+/* Keep the media element mounted so remote audio still plays, but never
+   show a giant video box (or the Android WebView play-button poster). */
+.intercom-remote--hidden {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intercom-audio-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 88px 24px 120px;
+  background: radial-gradient(circle at 50% 38%, #1e293b 0%, #0f172a 46%, #020617 100%);
+  text-align: center;
+}
+
+.intercom-audio-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  margin: 0 0 20px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  box-shadow: 0 0 0 10px rgba(148, 163, 184, 0.08);
+}
+
+.intercom-audio-avatar svg {
+  display: block;
+  width: 56px;
+  height: 56px;
+  stroke: currentColor;
+  fill: none;
+}
+
+.intercom-audio-name {
+  margin: 0 0 8px;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.intercom-audio-caption {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1.05rem;
+  color: #cbd5e1;
 }
 
 .intercom-preview-blur {
@@ -67,12 +223,44 @@
   transform: scale(1.15);
 }
 
+.intercom-call-header {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.86), rgba(2, 6, 23, 0.7));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.intercom-call-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.intercom-audio-only {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #cbd5e1;
+}
+
 .intercom-live-camera {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: #fecaca;
 }
@@ -88,13 +276,17 @@
 
 .intercom-local {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 28%;
-  aspect-ratio: 4 / 3;
-  border-radius: 10px;
+  right: 20px;
+  bottom: 112px;
+  z-index: 2;
+  width: 180px;
+  /* 4:3 tile. Chromium < 88 ignores aspect-ratio, so height is explicit. */
+  height: 135px;
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  border-radius: 16px;
   object-fit: cover;
   background: #111827;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 .intercom-actions {
@@ -110,6 +302,27 @@
   border-radius: 999px;
   font: inherit;
   cursor: pointer;
+}
+
+.intercom-call-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 3;
+  justify-content: center;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.62);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+}
+
+.intercom-call-controls button {
+  min-width: 112px;
+  min-height: 56px;
+  padding: 0 20px;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .intercom-answer {
@@ -155,4 +368,136 @@
 
 .intercom-room button:first-child {
   flex: 1;
+}
+
+/* Flex `gap` is Chrome 84+. Android 9 WebView ignores it and collapses
+   controls together. aspect-ratio arrived later (Chrome 88), so this gate
+   stays off on current Chrome and on for the Portal Mini WebView.
+   Chrome 84–87 get both gap and these margins. */
+@supports not (aspect-ratio: 1 / 1) {
+  .intercom-launch.intercom-launch--kid .intercom-launch-icon {
+    margin-right: 10px;
+  }
+
+  .intercom-card > * + * {
+    margin-top: 16px;
+  }
+
+  .intercom-live-camera::before {
+    margin-right: 10px;
+  }
+
+  .intercom-call-header > * + * {
+    margin-top: 8px;
+  }
+
+  .intercom-actions {
+    margin: -6px;
+  }
+
+  .intercom-actions > * {
+    margin: 6px;
+  }
+
+  .intercom-call-controls {
+    margin: 0;
+  }
+
+  .intercom-rooms > * + * {
+    margin-top: 8px;
+  }
+
+  .intercom-room > * + * {
+    margin-left: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  @supports not (aspect-ratio: 1 / 1) {
+    .intercom-launch.intercom-launch--kid .intercom-launch-icon {
+      margin-right: 8px;
+    }
+  }
+}
+
+/* Portal Mini / short landscape Call chip: keep a 48px tap, sit on the
+   shared FAB baseline, and leave the horizontal voice cluster clear. */
+@media (orientation: landscape) and (max-height: 700px) {
+  .intercom-launch.intercom-launch--kid {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 8px 16px;
+    font-size: 1.05rem;
+    gap: 8px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - var(--fab-left, 16px) - var(--voice-assist-cluster-width, 104px) - 12px - 16px);
+  }
+
+  .intercom-launch.intercom-launch--kid .intercom-launch-icon,
+  .intercom-launch.intercom-launch--kid .intercom-launch-icon svg {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+  }
+}
+
+/* Portal Mini landscape is 1024×600 / 800×531. Keep ringing and ended
+   cards readable, and shrink the PiP so it stays above the controls. */
+@media (max-height: 640px) {
+  .intercom-overlay:not(.intercom-overlay--call) {
+    padding: 16px;
+  }
+
+  .intercom-card {
+    padding: 20px 22px;
+  }
+
+  .intercom-card h2 {
+    font-size: 1.4rem;
+  }
+
+  .intercom-call-header {
+    top: 12px;
+    padding: 10px 16px;
+  }
+
+  .intercom-call-header h2 {
+    font-size: 1.15rem;
+  }
+
+  .intercom-local {
+    right: 16px;
+    bottom: 100px;
+    width: 140px;
+    height: 105px;
+  }
+
+  .intercom-call-controls {
+    bottom: 16px;
+  }
+
+  .intercom-audio-stage {
+    padding: 72px 20px 104px;
+  }
+
+  .intercom-audio-avatar {
+    width: 88px;
+    height: 88px;
+    margin-bottom: 14px;
+  }
+
+  .intercom-audio-name {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 860px), (max-height: 540px) {
+  .intercom-local {
+    right: 12px;
+    bottom: 92px;
+    width: 112px;
+    height: 84px;
+    border-radius: 12px;
+  }
 }

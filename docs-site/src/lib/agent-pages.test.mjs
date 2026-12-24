@@ -19,7 +19,11 @@ describe('agent pages', () => {
     const agents = pages.find((page) => page.id === 'reference/for-ai-agents');
     assert.ok(install, 'install-with-ai-assistant is missing from the page index');
     assert.ok(agents, 'for-ai-agents is missing from the page index');
-    assert.match(install.markdown, /A Meta Portal guide is coming soon\./);
+    assert.match(
+      install.markdown,
+      /Full page: \[Meta Portal\]\(https:\/\/docs\.example\/docs\/getting-started\/portal\/\)\./,
+    );
+    assert.match(install.markdown, /adb install -r beacon-vX\.Y\.Z\.apk/);
     assert.match(install.markdown, /open the \*\*Security\*\* tab/);
     assert.doesNotMatch(install.markdown, /profile \(bottom left\), scroll to \*\*Long-Lived Access Tokens\*\*/);
     assert.equal(install.mdPath, '/docs/getting-started/install-with-ai-assistant.md');
@@ -64,7 +68,7 @@ describe('agent pages', () => {
       assert.ok(full.includes(`Source: ${url}`), `llms-full.txt missing ${url}`);
     }
     assert.equal(index, buildLlmsTxt(pages, site));
-    assert.match(full, /A Meta Portal guide is coming soon\./);
+    assert.match(full, /adb install -r beacon-vX\.Y\.Z\.apk/);
     assert.match(full, /https:\/\/docs\.example\/docs\/getting-started\/installation\//);
     assert.doesNotMatch(index, /__SITE_URL__/);
   });

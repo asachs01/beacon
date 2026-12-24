@@ -15,6 +15,10 @@ import { callMediaConstraints, outboundIceAllowed, sanitizeStunUrls } from './ic
 import type { IceCandidateSignal, IntercomServerMessage } from './messages';
 import { cameraIsLive, openOutgoingPreview, playPopInChime, POP_IN_PREVIEW_MS, type OutgoingPreview } from './pop-in-preview';
 
+function warnIntercom(scope: string, error: unknown) {
+  console.warn(`[beacon] intercom ${scope} failed`, error);
+}
+
 function outgoingCarrier(tracks: MediaStreamTrack[], fallback: MediaStream): MediaStream {
   if (typeof MediaStream !== 'function') return fallback;
   try {
@@ -55,6 +59,8 @@ export interface CallSnapshot {
   cameraEnabled: boolean;
   kid: boolean;
   muted: boolean;
+  /** True when this call has a local video track and the user turned it off. */
+  cameraMuted: boolean;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   /** Receiving a Pop In, before this screen's camera is sent clear. */
@@ -72,6 +78,7 @@ export interface CallController {
   hangup(): void;
   dismiss(): void;
   toggleMute(): void;
+  toggleCamera(): void;
   onSignal(message: IntercomServerMessage): void;
 }
 
@@ -91,12 +98,13 @@ export function createCallController(options: {
   const playChime = options.playChime ?? playPopInChime;
   let state = initialCallState();
   let peerLabel = '';
-  let cameraEnabled = false;
+  let cameraEnabled = true;
   let kid = false;
   let allowReflexive = false;
   let stunUrls: readonly string[] = [];
   let localDeviceId = '';
   let muted = false;
+  let cameraMuted = false;
   let localStream: MediaStream | null = null;
   let remoteStream: MediaStream | null = null;
   let receivingPopIn = false;
@@ -119,10 +127,11 @@ export function createCallController(options: {
       cameraEnabled,
       kid,
       muted,
+      cameraMuted,
       localStream,
       remoteStream,
       receivingPopIn,
-      cameraLive: cameraIsLive(localStream, cameraEnabled),
+      cameraLive: cameraIsLive(localStream, cameraEnabled) && !cameraMuted,
       mediaError,
     };
   }
@@ -143,6 +152,7 @@ export function createCallController(options: {
     localStream?.getTracks().forEach((track) => track.stop());
     localStream = null;
     remoteStream = null;
+    cameraMuted = false;
     pendingOffer = null;
     pendingIce = [];
     remoteSet = false;
@@ -196,7 +206,8 @@ export function createCallController(options: {
         } else {
           held.camera.enabled = true;
         }
-      } catch {
+      } catch (error) {
+        warnIntercom('preview', error);
         outgoing = held;
         previewRevealed = false;
         receivingPopIn = true;
@@ -210,6 +221,16 @@ export function createCallController(options: {
     publish();
   }
 
+  async function openLocalMedia(): Promise<MediaStream> {
+    if (!cameraEnabled) return options.getUserMedia(callMediaConstraints(false));
+    try {
+      return await options.getUserMedia(callMediaConstraints(true));
+    } catch (error) {
+      warnIntercom('camera', error);
+      return options.getUserMedia(callMediaConstraints(false));
+    }
+  }
+
   async function ensureMedia() {
     if (peer || state.phase === 'ended' || state.phase === 'idle') return;
     if (opening) {
@@ -219,12 +240,13 @@ export function createCallController(options: {
     const token = {};
     openingToken = token;
     const run = (async () => {
-      const stream = await options.getUserMedia(callMediaConstraints(cameraEnabled));
+      const stream = await openLocalMedia();
       if (openingToken !== token || state.phase === 'ended' || state.phase === 'idle') {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
       localStream = stream;
+      cameraMuted = false;
       if (!cameraEnabled) {
         stream.getVideoTracks().forEach((track) => {
           track.stop();
@@ -277,7 +299,8 @@ export function createCallController(options: {
       if (!peer || !state.callId) return;
       const sdp = await peer.createOffer();
       options.transport.offer(state.callId, sdp);
-    } catch {
+    } catch (error) {
+      warnIntercom('offer', error);
       failMedia();
     }
   }
@@ -295,7 +318,8 @@ export function createCallController(options: {
         state = reduceCall(state, { type: 'answer', callId: state.callId });
         publish();
       }
-    } catch {
+    } catch (error) {
+      warnIntercom('answer', error);
       failMedia();
     }
   }
@@ -305,7 +329,7 @@ export function createCallController(options: {
       localDeviceId = message.deviceId;
       stunUrls = sanitizeStunUrls(message.stunUrls);
       allowReflexive = stunUrls.length > 0;
-      cameraEnabled = message.screen?.cameraEnabled === true;
+      cameraEnabled = message.screen?.cameraEnabled !== false;
       kid = message.screen?.kid === true;
       if (!cameraEnabled && localStream) {
         localStream.getVideoTracks().forEach((track) => {
@@ -334,11 +358,14 @@ export function createCallController(options: {
         remoteStream = null;
         try {
           playChime();
-        } catch {
-          /* The preview still runs when the chime cannot play. */
+        } catch (error) {
+          warnIntercom('chime', error);
         }
         publish();
-        void ensureMedia().catch(() => failMedia());
+        void ensureMedia().catch((error) => {
+          warnIntercom('media', error);
+          failMedia();
+        });
         return;
       }
       publish();
@@ -361,7 +388,10 @@ export function createCallController(options: {
       void peer.setRemoteDescription('answer', message.sdp).then(async () => {
         remoteSet = true;
         await flushIce();
-      }).catch(() => failMedia());
+      }).catch((error) => {
+        warnIntercom('remote description', error);
+        failMedia();
+      });
       const event = signalToEvent(message, localDeviceId);
       if (event) state = reduceCall(state, event);
       publish();
@@ -406,7 +436,10 @@ export function createCallController(options: {
       previewRevealed = false;
       previewArmed = false;
       mediaError = false;
-      options.transport.invite(callId, targetDeviceId, dropIn);
+      const invited = options.transport.invite(callId, targetDeviceId, dropIn);
+      if (!invited) {
+        state = reduceCall(state, { type: 'fail', callId, reason: 'unavailable' });
+      }
       publish();
     },
     answer() {
@@ -417,7 +450,10 @@ export function createCallController(options: {
       const sdp = pendingOffer;
       pendingOffer = null;
       if (sdp) void sendAnswer(sdp);
-      else void ensureMedia().catch(() => failMedia());
+      else void ensureMedia().catch((error) => {
+        warnIntercom('media', error);
+        failMedia();
+      });
     },
     decline() {
       if (state.phase !== 'ringing' || state.role !== 'callee' || !state.callId) return;
@@ -453,6 +489,19 @@ export function createCallController(options: {
       localStream.getAudioTracks().forEach((track) => {
         track.enabled = !muted;
       });
+      publish();
+    },
+    toggleCamera() {
+      if (!localStream || !cameraEnabled) return;
+      const tracks = localStream.getVideoTracks();
+      if (tracks.length === 0) return;
+      cameraMuted = !cameraMuted;
+      tracks.forEach((track) => {
+        track.enabled = !cameraMuted;
+      });
+      if (outgoing?.track && outgoing.track !== tracks[0]) {
+        outgoing.track.enabled = !cameraMuted;
+      }
       publish();
     },
     onSignal,
