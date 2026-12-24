@@ -1,3 +1,10 @@
+# [1.77.0](https://github.com/asachs01/beacon/compare/v1.76.0...v1.77.0) (2026-12-24)
+
+
+### Features
+
+* show optional weather in Photo Frame and the photo screensaver ([#324](https://github.com/asachs01/beacon/issues/324)) ([f67e98f](https://github.com/asachs01/beacon/commit/f67e98ffe2bda0de5cbec3b11b423541e98dae54))
+
 # [1.76.0](https://github.com/asachs01/beacon/compare/v1.75.0...v1.76.0) (2026-12-24)
 
 
