@@ -10,10 +10,11 @@
  * A kid screen, or a screen with the camera off, cannot start a Pop In.
  */
 
-import { reduceCall, signalToEvent, initialCallState, type CallState } from './call-state';
+import { createCallSounds, type CallSoundPlayer } from './call-sounds';
+import { reduceCall, signalToEvent, initialCallState, type CallPhase, type CallState } from './call-state';
 import { callMediaConstraints, outboundIceAllowed, sanitizeStunUrls } from './ice';
 import type { IceCandidateSignal, IntercomServerMessage } from './messages';
-import { cameraIsLive, openOutgoingPreview, playPopInChime, POP_IN_PREVIEW_MS, type OutgoingPreview } from './pop-in-preview';
+import { cameraIsLive, openOutgoingPreview, POP_IN_PREVIEW_MS, type OutgoingPreview } from './pop-in-preview';
 
 function warnIntercom(scope: string, error: unknown) {
   console.warn(`[beacon] intercom ${scope} failed`, error);
@@ -89,13 +90,17 @@ export function createCallController(options: {
   newCallId: () => string;
   onChange?: (snapshot: CallSnapshot) => void;
   schedule?: (fn: () => void, ms: number) => void;
+  /** Override Pop In chime (tests). Defaults to the shared Web Audio Pop In tone. */
   playChime?: () => void;
+  /** Ringtone / connect / end cues. Injected in tests; created once by default. */
+  sounds?: CallSoundPlayer;
   openOutgoingPreview?: (camera: MediaStreamTrack) => OutgoingPreview;
 }): CallController {
   const schedule = options.schedule ?? ((fn, ms) => {
     setTimeout(fn, ms);
   });
-  const playChime = options.playChime ?? playPopInChime;
+  const sounds = options.sounds ?? createCallSounds();
+  const playChime = options.playChime ?? (() => sounds.playPopIn());
   let state = initialCallState();
   let peerLabel = '';
   let cameraEnabled = true;
@@ -140,6 +145,42 @@ export function createCallController(options: {
     options.onChange?.(snapshot());
   }
 
+  function safeSound(label: string, run: () => void) {
+    try {
+      run();
+    } catch (error) {
+      warnIntercom(label, error);
+    }
+  }
+
+  /**
+   * Fire audio once per phase change. Ringtone starts on ringing, stops as
+   * soon as the call leaves ringing. Connected / end chimes skip Pop In
+   * (that path uses playChime) and skip failed invites that never left idle.
+   */
+  function applyCallSounds(from: CallPhase, next: CallState) {
+    const to = next.phase;
+    if (from === to) return;
+    if (from === 'ringing' || to === 'ended' || to === 'idle') {
+      safeSound('ring stop', () => sounds.stopRinging());
+    }
+    if (to === 'ringing') {
+      safeSound('ring start', () => sounds.startRinging());
+    }
+    if (to === 'in-call' && !next.dropIn) {
+      safeSound('connected', () => sounds.playConnected());
+    }
+    if (to === 'ended' && (from === 'connecting' || from === 'in-call')) {
+      safeSound('ended', () => sounds.playEnded());
+    }
+  }
+
+  function commit(next: CallState) {
+    const from = state.phase;
+    state = next;
+    applyCallSounds(from, next);
+  }
+
   function stopMedia() {
     previewRevealed = true;
     receivingPopIn = false;
@@ -158,6 +199,7 @@ export function createCallController(options: {
     remoteSet = false;
     opening = null;
     openingToken = null;
+    safeSound('ring stop', () => sounds.stopRinging());
   }
 
   function iceAllowed(candidate: IceCandidateSignal): boolean {
@@ -286,7 +328,7 @@ export function createCallController(options: {
   function failMedia() {
     if (state.callId && state.phase !== 'idle' && state.phase !== 'ended') {
       options.transport.hangup(state.callId);
-      state = reduceCall(state, { type: 'hangup', callId: state.callId });
+      commit(reduceCall(state, { type: 'hangup', callId: state.callId }));
     }
     stopMedia();
     mediaError = true;
@@ -315,7 +357,7 @@ export function createCallController(options: {
       const answer = await peer.createAnswer();
       options.transport.answer(state.callId, answer);
       if (state.phase === 'connecting') {
-        state = reduceCall(state, { type: 'answer', callId: state.callId });
+        commit(reduceCall(state, { type: 'answer', callId: state.callId }));
         publish();
       }
     } catch (error) {
@@ -349,18 +391,14 @@ export function createCallController(options: {
         localDeviceId,
       );
       if (!event) return;
-      state = reduceCall(state, event);
+      commit(reduceCall(state, event));
       mediaError = false;
       if (message.dropIn === true && state.phase === 'connecting') {
         receivingPopIn = true;
         previewRevealed = false;
         previewArmed = false;
         remoteStream = null;
-        try {
-          playChime();
-        } catch (error) {
-          warnIntercom('chime', error);
-        }
+        safeSound('chime', playChime);
         publish();
         void ensureMedia().catch((error) => {
           warnIntercom('media', error);
@@ -393,7 +431,7 @@ export function createCallController(options: {
         failMedia();
       });
       const event = signalToEvent(message, localDeviceId);
-      if (event) state = reduceCall(state, event);
+      if (event) commit(reduceCall(state, event));
       publish();
       return;
     }
@@ -411,7 +449,7 @@ export function createCallController(options: {
     const event = signalToEvent(message, localDeviceId);
     if (!event) return;
     const previous = state.phase;
-    state = reduceCall(state, event);
+    commit(reduceCall(state, event));
     if (message.type === 'accept' && state.role === 'caller' && state.phase === 'connecting' && previous === 'ringing') {
       publish();
       void sendOffer();
@@ -429,7 +467,7 @@ export function createCallController(options: {
       if (state.phase === 'ended') state = initialCallState();
       const callId = options.newCallId();
       const dropIn = popIn === true;
-      state = reduceCall(state, { type: 'start', callId, peerDeviceId: targetDeviceId, dropIn });
+      commit(reduceCall(state, { type: 'start', callId, peerDeviceId: targetDeviceId, dropIn }));
       peerLabel = label;
       serverAlreadyOpen = false;
       receivingPopIn = false;
@@ -438,14 +476,14 @@ export function createCallController(options: {
       mediaError = false;
       const invited = options.transport.invite(callId, targetDeviceId, dropIn);
       if (!invited) {
-        state = reduceCall(state, { type: 'fail', callId, reason: 'unavailable' });
+        commit(reduceCall(state, { type: 'fail', callId, reason: 'unavailable' }));
       }
       publish();
     },
     answer() {
       if (state.phase !== 'ringing' || state.role !== 'callee' || !state.callId) return;
       if (!serverAlreadyOpen) options.transport.accept(state.callId);
-      state = reduceCall(state, { type: 'accept', callId: state.callId });
+      commit(reduceCall(state, { type: 'accept', callId: state.callId }));
       publish();
       const sdp = pendingOffer;
       pendingOffer = null;
@@ -459,23 +497,23 @@ export function createCallController(options: {
       if (state.phase !== 'ringing' || state.role !== 'callee' || !state.callId) return;
       if (serverAlreadyOpen) options.transport.hangup(state.callId);
       else options.transport.decline(state.callId);
-      state = reduceCall(state, {
+      commit(reduceCall(state, {
         type: serverAlreadyOpen ? 'hangup' : 'decline',
         callId: state.callId,
-      });
+      }));
       stopMedia();
       publish();
     },
     hangup() {
       if (!state.callId || state.phase === 'idle' || state.phase === 'ended') return;
       options.transport.hangup(state.callId);
-      state = reduceCall(state, { type: 'hangup', callId: state.callId });
+      commit(reduceCall(state, { type: 'hangup', callId: state.callId }));
       stopMedia();
       publish();
     },
     dismiss() {
       if (state.phase !== 'ended') return;
-      state = reduceCall(state, { type: 'reset' });
+      commit(reduceCall(state, { type: 'reset' }));
       mediaError = false;
       peerLabel = '';
       receivingPopIn = false;
