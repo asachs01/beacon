@@ -92,4 +92,52 @@ describe('FocusChores big buttons', () => {
       window.matchMedia = original;
     }
   });
+
+  it('shows multi-count progress and a decrement control while under the cap', () => {
+    const onToggle = vi.fn();
+    const onDecrement = vi.fn();
+    const multi: Chore = { ...chore, max_completions: 2 };
+    const { rerender } = render(
+      <FocusChores
+        chores={[multi]}
+        completedIds={new Set()}
+        periodCounts={{ dog: 0 }}
+        currencySymbol="$"
+        onToggle={onToggle}
+        onDecrement={onDecrement}
+      />,
+    );
+    expect(screen.getByText('0/2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Undo one completion/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Feed the dog' }));
+    expect(onToggle).toHaveBeenCalledWith('dog');
+
+    rerender(
+      <FocusChores
+        chores={[multi]}
+        completedIds={new Set()}
+        periodCounts={{ dog: 1 }}
+        currencySymbol="$"
+        onToggle={onToggle}
+        onDecrement={onDecrement}
+      />,
+    );
+    expect(screen.getByText('1/2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Undo one completion of Feed the dog/i }));
+    expect(onDecrement).toHaveBeenCalledWith('dog');
+
+    rerender(
+      <FocusChores
+        chores={[multi]}
+        completedIds={new Set(['dog'])}
+        periodCounts={{ dog: 2 }}
+        currencySymbol="$"
+        onToggle={onToggle}
+        onDecrement={onDecrement}
+      />,
+    );
+    expect(screen.getByText('2/2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Undo one completion/i })).toBeNull();
+  });
 });

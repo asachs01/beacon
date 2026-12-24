@@ -265,8 +265,13 @@ export class FamilyStore {
     const chore = chores.find((entry) => entry.id === choreId);
     const covers = coveringCompletions(chartArgs(chore, choreId, memberId, completions, resetTime));
     if (covers.length === 0) return false;
+    // Remove only the most recent covering completion so multi-count chores
+    // decrement (2/3 → 1/3 → 0/3) instead of clearing the whole period.
+    const latest = covers.reduce((best, entry) => (
+      String(entry.completed_at) > String(best.completed_at) ? entry : best
+    ));
     const progressBefore = memberProgress(memberId, chores, completions, today, null, resetTime, weekStartsOn);
-    const remaining = completions.filter((entry) => !covers.includes(entry));
+    const remaining = completions.filter((entry) => entry !== latest);
     await saveData(STORAGE_KEYS.completions, remaining);
     const progressAfter = memberProgress(memberId, chores, remaining, today, null, resetTime, weekStartsOn);
     void this.emitChoreChange({

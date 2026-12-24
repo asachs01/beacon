@@ -3,6 +3,10 @@ import { choreDayKey } from './date-keys';
 import {
   choreDayStatus,
   choreWeekStart,
+  countCompletionsInPeriod,
+  maxCompletionsOf,
+  normalizeMaxCompletions,
+  periodProgress,
   type ChoreDayStatus,
 } from './chore-due';
 import type { Chore, ChoreCompletion } from '../types/family';
@@ -19,13 +23,14 @@ const MONDAY_AT_RESET = '2026-03-09T11:00:00.000Z';
 const SUNDAY_MORNING = '2026-03-08T17:00:00.000Z';
 const ZONE = 'America/Phoenix';
 
-function chore(frequency: Chore['frequency']): Chore {
+function chore(frequency: Chore['frequency'], maxCompletions?: number): Chore {
   return {
     id: 'trash',
     name: 'Trash',
     assigned_to: ['ada'],
     frequency,
     value_cents: 0,
+    ...(maxCompletions != null ? { max_completions: maxCompletions } : {}),
   };
 }
 
@@ -37,10 +42,15 @@ function status(
   frequency: Chore['frequency'],
   choreDay: string,
   completions: ChoreCompletion[],
-  extra: { resetTime?: string | null; weekStartsOn?: 0 | 1; memberId?: string | null } = {},
+  extra: {
+    resetTime?: string | null;
+    weekStartsOn?: 0 | 1;
+    memberId?: string | null;
+    maxCompletions?: number;
+  } = {},
 ): ChoreDayStatus {
   return choreDayStatus({
-    chore: chore(frequency),
+    chore: chore(frequency, extra.maxCompletions),
     choreDay,
     completions,
     memberId: extra.memberId === undefined ? 'ada' : extra.memberId,
@@ -112,5 +122,67 @@ describe('choreDayStatus', () => {
   it('does not let another member\'s completion cover this assignment', () => {
     expect(status('weekly', '2026-03-08', [done(SUNDAY_EVENING_PHOENIX, 'bo')], { weekStartsOn: 1 }))
       .toEqual({ state: 'due', due: true });
+  });
+
+  it('keeps a daily chore due until max_completions is reached', () => {
+    const first = done(SUNDAY_MORNING);
+    const second = done(SUNDAY_EVENING_PHOENIX);
+    expect(status('daily', '2026-03-08', [first], { maxCompletions: 2 }))
+      .toEqual({ state: 'due', due: true });
+    expect(status('daily', '2026-03-08', [first, second], { maxCompletions: 2 }))
+      .toEqual({ state: 'done', due: false });
+  });
+
+  it('keeps a weekly chore due until max_completions is reached in the week', () => {
+    const monday = done('2026-03-09T18:00:00.000Z');
+    const wednesday = done('2026-03-11T18:00:00.000Z');
+    const friday = done('2026-03-13T18:00:00.000Z');
+    expect(status('weekly', '2026-03-13', [monday], { weekStartsOn: 1, maxCompletions: 3 }))
+      .toEqual({ state: 'due', due: true });
+    expect(status('weekly', '2026-03-13', [monday, wednesday], { weekStartsOn: 1, maxCompletions: 3 }))
+      .toEqual({ state: 'due', due: true });
+    expect(status('weekly', '2026-03-13', [monday, wednesday, friday], { weekStartsOn: 1, maxCompletions: 3 }))
+      .toEqual({ state: 'done', due: false });
+  });
+
+  it('ignores max_completions for once chores', () => {
+    const completions = [done(SUNDAY_EVENING_PHOENIX)];
+    expect(status('once', '2026-03-08', completions, { maxCompletions: 3 }))
+      .toEqual({ state: 'done', due: false });
+    expect(maxCompletionsOf(chore('once', 3))).toBe(1);
+  });
+});
+
+describe('max_completions helpers', () => {
+  it('normalizes blank and once values to undefined and treats <=1 as a single completion', () => {
+    expect(normalizeMaxCompletions('daily', 1)).toBeUndefined();
+    expect(normalizeMaxCompletions('daily', 0)).toBeUndefined();
+    expect(normalizeMaxCompletions('daily', '')).toBeUndefined();
+    expect(normalizeMaxCompletions('once', 5)).toBeUndefined();
+    expect(normalizeMaxCompletions('weekly', 3)).toBe(3);
+    expect(maxCompletionsOf(chore('daily'))).toBe(1);
+    expect(maxCompletionsOf(chore('daily', 2))).toBe(2);
+  });
+
+  it('counts period completions for daily and weekly caps', () => {
+    const daily = chore('daily', 2);
+    const weekly = chore('weekly', 3);
+    const input = {
+      choreDay: '2026-03-08',
+      completions: [done(SUNDAY_MORNING), done(SUNDAY_EVENING_PHOENIX)],
+      memberId: 'ada',
+      timeZone: ZONE,
+      weekStartsOn: 0 as const,
+    };
+    expect(countCompletionsInPeriod({ ...input, chore: daily })).toBe(2);
+    expect(periodProgress({ ...input, chore: daily })).toEqual({ count: 2, max: 2, done: true });
+    expect(periodProgress({
+      chore: weekly,
+      choreDay: '2026-03-11',
+      completions: [done(SUNDAY_MORNING)],
+      memberId: 'ada',
+      timeZone: ZONE,
+      weekStartsOn: 0,
+    })).toEqual({ count: 1, max: 3, done: false });
   });
 });

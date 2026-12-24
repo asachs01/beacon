@@ -182,4 +182,39 @@ describe('POST /beacon-action/complete-chore', () => {
     const missing = await post(started.port, {});
     expect(missing.status).toBe(400);
   });
+
+  it('allows completing a chore up to max_completions before treating it as already done', async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), 'beacon-chore-'));
+    const data = seed();
+    data.chores = [
+      {
+        id: 'stella',
+        name: 'Feed Stella',
+        assigned_to: ['ada'],
+        frequency: 'daily',
+        max_completions: 2,
+        value_cents: 50,
+      },
+    ];
+    await writeSeed(dataDir, data);
+    const side: SideEffect = { events: [], decisions: [] };
+    const started = await start(dataDir, side);
+    servers.push(started.server);
+
+    const first = await post(started.port, { chore: 'Feed Stella' });
+    expect(first.json).toMatchObject({ success: true, chore_id: 'stella' });
+    expect(first.json.already).toBeFalsy();
+    const second = await post(started.port, { chore: 'Feed Stella' });
+    expect(second.json).toMatchObject({ success: true, chore_id: 'stella' });
+    expect(second.json.already).toBeFalsy();
+    const third = await post(started.port, { chore: 'Feed Stella' });
+    expect(third.json).toMatchObject({
+      success: true,
+      already: true,
+      response: 'Feed Stella is already done for Ada today.',
+    });
+
+    const saved = JSON.parse(await readFile(join(dataDir, 'beacon_completions.json'), 'utf8'));
+    expect(saved).toHaveLength(2);
+  });
 });

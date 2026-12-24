@@ -2,7 +2,14 @@ import { useState, useCallback, useMemo, useEffect, useSyncExternalStore } from 
 import { FamilyStore } from '../api/family';
 import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-time';
 import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
-import { choreDayStatus, coveringCompletions, isOnChart, isScheduledOn, normalizeDaysOfWeek } from '../api/chore-due';
+import {
+  choreDayStatus,
+  coveringCompletions,
+  isOnChart,
+  isScheduledOn,
+  normalizeDaysOfWeek,
+  periodProgress,
+} from '../api/chore-due';
 import { choreDayKey } from '../api/date-keys';
 import { useTickingNow } from './useLocalCalendarDay';
 import { Chore, ChoreCompletion, Streak, MemberEarnings, UNCREDITED_MEMBER_ID } from '../types/family';
@@ -107,6 +114,23 @@ export function useChores() {
       return statusFor(chore, memberId).state === 'done';
     },
     [chores, statusFor]
+  );
+
+  const getChorePeriodProgress = useCallback(
+    (choreId: string, memberId: string | null): { count: number; max: number; done: boolean } => {
+      const chore = chores.find((entry) => entry.id === choreId);
+      if (!chore) return { count: 0, max: 1, done: false };
+      return periodProgress({
+        chore,
+        choreDay: today,
+        completions,
+        memberId,
+        timeZone: null,
+        resetTime,
+        weekStartsOn,
+      });
+    },
+    [chores, today, completions, resetTime, weekStartsOn]
   );
 
   const isChoreOnChart = useCallback(
@@ -222,6 +246,7 @@ export function useChores() {
     completeChore,
     uncompleteChore,
     isChoreCompletedToday,
+    getChorePeriodProgress,
     isChoreOnChart,
     isChoreCheckedByGuest,
     getStreakForMember,

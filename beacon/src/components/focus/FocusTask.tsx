@@ -14,11 +14,15 @@ interface FocusTaskProps {
   reward?: string;
   coins?: number;
   due?: string | null;
+  /** Multi-count progress label, e.g. "1/2". */
+  progress?: string | null;
   emphasized?: boolean;
   completing?: boolean;
   layout?: FocusTaskLayout;
   onSpeak?: () => void;
   onClick: () => void;
+  /** Decrement one completion without toggling done (multi-count chores). */
+  onDecrement?: () => void;
 }
 
 /**
@@ -34,11 +38,13 @@ export function FocusTask({
   reward,
   coins = 0,
   due,
+  progress = null,
   emphasized = false,
   completing = false,
   layout = 'row',
   onSpeak,
   onClick,
+  onDecrement,
 }: FocusTaskProps) {
   const { t } = useTranslation();
   const picture = kidPhotoImageUrl(photo);
@@ -68,6 +74,7 @@ export function FocusTask({
         <span className="focus-pill-icon" aria-hidden="true">{glyph}</span>
       )}
       <span className="focus-pill-label">{label}</span>
+      {progress ? <span className="focus-task-progress">{progress}</span> : null}
       {layout === 'now' && !done ? <span className="focus-did-it">{t('focus.iDidIt')}</span> : null}
       {due ? <span className="focus-due">{t('focus.dueBy', { time: due })}</span> : null}
       {reward ? <span className="focus-pill-reward">{reward}</span> : null}
@@ -89,6 +96,19 @@ export function FocusTask({
         </span>
       ) : null}
     </button>
+    {onDecrement ? (
+      <button
+        type="button"
+        className="focus-decrement"
+        aria-label={t('chores.undoOneCompletion', { name: label })}
+        onClick={(event) => {
+          event.stopPropagation();
+          onDecrement();
+        }}
+      >
+        −1
+      </button>
+    ) : null}
     {onSpeak ? (
       <button type="button" className="focus-speak" aria-label={t('focus.readAloudItem', { name: label })} onClick={onSpeak}>
         <Volume2 size={24} strokeWidth={1.5} aria-hidden="true" />
