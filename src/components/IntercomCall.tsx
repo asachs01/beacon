@@ -8,6 +8,13 @@ import { createCallController, type CallController, type CallPeer, type CallSnap
 import { initialCallState, type CallPhase } from '../intercom/call-state';
 import { createLanPeer } from '../intercom/lan-peer';
 import { DEVICE_ID_RE, type IntercomServerMessage } from '../intercom/messages';
+import {
+  createMultiCallSession,
+  joinRoomLabels,
+  multiTileModifier,
+  type MultiCallSession,
+  type MultiCallSnapshot,
+} from '../intercom/multi-call-session';
 import type { OutgoingPreview } from '../intercom/pop-in-preview';
 import {
   createIntercomReconnect,
@@ -135,6 +142,28 @@ function emptySnapshot(): CallSnapshot {
   };
 }
 
+function emptyMultiSnapshot(): MultiCallSnapshot {
+  return {
+    phase: 'idle',
+    dropIn: false,
+    muted: false,
+    cameraMuted: false,
+    cameraEnabled: true,
+    kid: false,
+    localStream: null,
+    cameraLive: false,
+    mediaError: false,
+    legs: [],
+  };
+}
+
+function legPhaseLabelKey(phase: CallPhase): TranslationKey | null {
+  if (phase === 'ringing') return 'intercom.roomRinging';
+  if (phase === 'connecting') return 'intercom.roomConnecting';
+  if (phase === 'ended') return 'intercom.roomEnded';
+  return null;
+}
+
 /** True when the remote stream is sending a live, enabled video track. */
 export function remoteStreamHasLiveVideo(stream: MediaStream | null | undefined): boolean {
   if (!stream || typeof stream.getVideoTracks !== 'function') return false;
@@ -187,6 +216,52 @@ function RemoteVideo({
       playsInline
       aria-hidden={hidden ? true : undefined}
     />
+  );
+}
+
+function MeshTile({
+  label,
+  stream,
+  phase,
+  statusText,
+  audioCaption,
+  disconnectLabel,
+  onDisconnect,
+}: {
+  label: string;
+  stream: MediaStream | null;
+  phase: CallPhase;
+  statusText: string | null;
+  audioCaption: string;
+  disconnectLabel: string;
+  onDisconnect: () => void;
+}) {
+  const [videoLive, refreshVideo] = useRemoteVideoLive(stream);
+  const showVideo = videoLive && phase !== 'ended';
+  return (
+    <div className={`intercom-tile${showVideo ? '' : ' intercom-tile--audio'}`} data-intercom-tile="">
+      <RemoteVideo stream={stream} hidden={!showVideo} onMediaEvent={refreshVideo} />
+      {!showVideo && (
+        <div className="intercom-tile-audio">
+          <div className="intercom-audio-avatar intercom-audio-avatar--tile" aria-hidden="true">
+            <Phone size={40} strokeWidth={2} />
+          </div>
+          <p className="intercom-tile-name">{label}</p>
+          <p className="intercom-tile-caption">{statusText || audioCaption}</p>
+        </div>
+      )}
+      {showVideo && (
+        <div className="intercom-tile-chrome">
+          <p className="intercom-tile-name">{label}</p>
+          {statusText && <p className="intercom-tile-caption">{statusText}</p>}
+        </div>
+      )}
+      {(phase === 'connecting' || phase === 'in-call') && (
+        <button type="button" className="intercom-tile-hangup" onClick={onDisconnect}>
+          {disconnectLabel}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -279,14 +354,18 @@ export function IntercomCall({
 }) {
   const { t } = useTranslation();
   const [snapshot, setSnapshot] = useState<CallSnapshot>(emptySnapshot);
+  const [multiSnapshot, setMultiSnapshot] = useState<MultiCallSnapshot>(emptyMultiSnapshot);
   const [controller, setController] = useState<CallController | null>(null);
+  const [multiSession, setMultiSession] = useState<MultiCallSession | null>(null);
   const [picker, setPicker] = useState(false);
+  const [selectedRoomIds, setSelectedRoomIds] = useState<string[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomsNote, setRoomsNote] = useState('');
   const [paired, setPaired] = useState(false);
   const [showCallButton, setShowCallButton] = useState(true);
   const [dock, setDock] = useState<HTMLElement | null>(null);
   const deviceIdRef = useRef('');
+  const multiRef = useRef<MultiCallSession | null>(null);
 
   useEffect(() => {
     let socket: SignalingClient | null = null;
@@ -295,16 +374,21 @@ export function IntercomCall({
       if (stopped || !socket) return false;
       return run(socket);
     }
+    const transport = {
+      invite: (callId: string, targetDeviceId: string, dropIn: boolean) => (
+        send((client) => client.invite(callId, targetDeviceId, dropIn))
+      ),
+      accept: (callId: string) => send((client) => client.accept(callId)),
+      decline: (callId: string) => send((client) => client.decline(callId)),
+      hangup: (callId: string) => send((client) => client.hangup(callId)),
+      offer: (callId: string, sdp: string) => send((client) => client.offer(callId, sdp)),
+      answer: (callId: string, sdp: string) => send((client) => client.answer(callId, sdp)),
+      ice: (callId: string, candidate: Parameters<SignalingClient['ice']>[1]) => (
+        send((client) => client.ice(callId, candidate))
+      ),
+    };
     const call = createCallController({
-      transport: {
-        invite: (callId, targetDeviceId, dropIn) => send((client) => client.invite(callId, targetDeviceId, dropIn)),
-        accept: (callId) => send((client) => client.accept(callId)),
-        decline: (callId) => send((client) => client.decline(callId)),
-        hangup: (callId) => send((client) => client.hangup(callId)),
-        offer: (callId, sdp) => send((client) => client.offer(callId, sdp)),
-        answer: (callId, sdp) => send((client) => client.answer(callId, sdp)),
-        ice: (callId, candidate) => send((client) => client.ice(callId, candidate)),
-      },
+      transport,
       getUserMedia: services.getUserMedia,
       createPeer: services.createPeer,
       newCallId,
@@ -315,9 +399,27 @@ export function IntercomCall({
         if (!stopped) setSnapshot(next);
       },
     });
+    const multi = createMultiCallSession({
+      transport,
+      getUserMedia: services.getUserMedia,
+      createPeer: services.createPeer,
+      newCallId,
+      schedule: services.schedule,
+      playChime: services.playChime,
+      openOutgoingPreview: services.openOutgoingPreview,
+      onChange: (next) => {
+        if (!stopped) setMultiSnapshot(next);
+      },
+    });
     setController(call);
+    setMultiSession(multi);
+    multiRef.current = multi;
 
     function endOpenCall() {
+      const mesh = multiRef.current;
+      if (mesh && mesh.snapshot().phase === 'active') {
+        mesh.hangupAll();
+      }
       const snap = call.snapshot();
       if (!snap.state.callId || snap.state.phase === 'idle' || snap.state.phase === 'ended') return;
       call.onSignal({
@@ -345,8 +447,10 @@ export function IntercomCall({
               setPaired(deviceIdRef.current !== '');
               setShowCallButton(message.screen?.showCallButton !== false);
             }
+            multi.noteHello(message);
           }
-          call.onSignal(message);
+          if (multi.handles(message)) multi.onSignal(message);
+          else call.onSignal(message);
         }, (info) => {
           if (gen !== generation) return;
           sawClose = true;
@@ -378,6 +482,7 @@ export function IntercomCall({
 
     return () => {
       stopped = true;
+      multiRef.current = null;
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
       reconnect.stop();
@@ -408,7 +513,23 @@ export function IntercomCall({
   }, []);
 
   const phase = snapshot.state.phase;
-  const holdScreen = callSuppressesScreenSaver(phase);
+  const multiActive = multiSnapshot.phase === 'active';
+  const multiEnded = multiSnapshot.phase === 'ended';
+  const multiOpenLegs = multiSnapshot.legs.filter((leg) => {
+    const legPhase = leg.snapshot.state.phase;
+    return legPhase === 'ringing' || legPhase === 'connecting' || legPhase === 'in-call';
+  });
+  const multiLiveLegs = multiSnapshot.legs.filter((leg) => {
+    const legPhase = leg.snapshot.state.phase;
+    return legPhase === 'connecting' || legPhase === 'in-call';
+  });
+  const multiRingingOnly = multiActive && multiOpenLegs.length > 0 && multiLiveLegs.length === 0;
+  const multiMeshUi = multiActive && multiLiveLegs.length >= 1 && multiSnapshot.legs.length >= 2;
+  const multiTiles = multiOpenLegs.length > 0 ? multiOpenLegs : multiLiveLegs;
+  const holdPhase: CallPhase = multiActive
+    ? (multiLiveLegs.length > 0 ? 'in-call' : 'ringing')
+    : phase;
+  const holdScreen = callSuppressesScreenSaver(holdPhase) || multiActive;
   const onActivityChangeRef = useRef(onActivityChange);
   onActivityChangeRef.current = onActivityChange;
 
@@ -424,9 +545,12 @@ export function IntercomCall({
   const calling = phase === 'ringing' && snapshot.state.role === 'caller';
   const preview = snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
   const live = !snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
-  const showOverlay = incoming || calling || preview || live || phase === 'ended';
-  const canPopIn = snapshot.cameraEnabled && !snapshot.kid;
+  const showOverlay = incoming || calling || preview || live || phase === 'ended'
+    || multiActive || multiEnded;
+  const canPopIn = (multiActive ? multiSnapshot.cameraEnabled : snapshot.cameraEnabled)
+    && !(multiActive ? multiSnapshot.kid : snapshot.kid);
   const showLaunch = paired && showCallButton && rooms.length > 0 && !showOverlay && !picker;
+  const selectedRooms = rooms.filter((room) => selectedRoomIds.includes(room.id));
 
   useLayoutEffect(() => {
     if (!showLaunch) {
@@ -447,6 +571,7 @@ export function IntercomCall({
 
   async function openPicker() {
     setPicker(true);
+    setSelectedRoomIds([]);
     setRoomsNote('');
     try {
       const next = await services.loadRooms();
@@ -458,9 +583,27 @@ export function IntercomCall({
     }
   }
 
+  function toggleRoomSelected(roomId: string) {
+    setSelectedRoomIds((prev) => (
+      prev.includes(roomId) ? prev.filter((id) => id !== roomId) : [...prev, roomId]
+    ));
+  }
+
   function start(room: Room, popIn: boolean) {
     setPicker(false);
+    setSelectedRoomIds([]);
     controller?.place(room.id, room.label, popIn);
+  }
+
+  function startMany(targets: Room[], popIn: boolean) {
+    if (targets.length === 0) return;
+    setPicker(false);
+    setSelectedRoomIds([]);
+    if (targets.length === 1) {
+      controller?.place(targets[0].id, targets[0].label, popIn);
+      return;
+    }
+    multiSession?.placeMany(targets, popIn);
   }
 
   const inActiveCall = preview || live;
@@ -473,8 +616,14 @@ export function IntercomCall({
   const callTitle = preview
     ? t('intercom.incomingPopIn', { name: snapshot.peerLabel })
     : t('intercom.inCall', { name: snapshot.peerLabel });
+  const multiNames = joinRoomLabels(
+    (multiLiveLegs.length > 0 ? multiLiveLegs : multiOpenLegs).map((leg) => leg.peerLabel),
+  );
+  const multiAudioCaption = multiSnapshot.cameraEnabled
+    ? t('intercom.audioOnly')
+    : t('intercom.cameraOff');
 
-  const stage = inActiveCall && (
+  const singleStage = inActiveCall && (
     <div className="intercom-call" data-intercom-call="fullscreen">
       <div className={`intercom-stage${remoteVideoLive ? '' : ' intercom-stage--audio'}`}>
         <RemoteVideo
@@ -528,6 +677,60 @@ export function IntercomCall({
     </div>
   );
 
+  const meshStage = multiMeshUi && (
+    <div className="intercom-call intercom-call--mesh" data-intercom-call="fullscreen" data-intercom-mesh="">
+      <div className={`intercom-stage intercom-stage--mesh ${multiTileModifier(multiTiles.length)}`}>
+        {multiTiles.map((leg) => (
+          <MeshTile
+            key={leg.callId}
+            label={leg.peerLabel}
+            stream={leg.snapshot.remoteStream}
+            phase={leg.snapshot.state.phase}
+            statusText={(() => {
+              const key = legPhaseLabelKey(leg.snapshot.state.phase);
+              return key ? t(key) : null;
+            })()}
+            audioCaption={multiAudioCaption}
+            disconnectLabel={t('intercom.disconnectRoom')}
+            onDisconnect={() => multiSession?.hangupLeg(leg.callId)}
+          />
+        ))}
+        {multiSnapshot.cameraLive && multiSnapshot.localStream && (
+          <video
+            className="intercom-local"
+            autoPlay
+            playsInline
+            muted
+            ref={(node) => {
+              if (node && multiSnapshot.localStream) node.srcObject = multiSnapshot.localStream;
+            }}
+          />
+        )}
+      </div>
+      <header className="intercom-call-header">
+        <h2>{t('intercom.inCallMany', { names: multiNames })}</h2>
+        {multiSnapshot.cameraLive && (
+          <p className="intercom-live-camera" role="status">{t('intercom.cameraLive')}</p>
+        )}
+      </header>
+      <div className="intercom-actions intercom-call-controls">
+        <button type="button" className="intercom-quiet" onClick={() => multiSession?.toggleMute()}>
+          {multiSnapshot.muted ? t('intercom.unmute') : t('intercom.mute')}
+        </button>
+        {multiSnapshot.cameraEnabled && (multiSnapshot.localStream?.getVideoTracks().length ?? 0) > 0 && (
+          <button type="button" className="intercom-quiet" onClick={() => multiSession?.toggleCamera()}>
+            {multiSnapshot.cameraMuted ? t('intercom.cameraOn') : t('intercom.cameraOffAction')}
+          </button>
+        )}
+        <button type="button" className="intercom-hangup" onClick={() => multiSession?.hangupAll()}>
+          {t('intercom.hangupAll')}
+        </button>
+      </div>
+    </div>
+  );
+
+  const stage = meshStage || singleStage;
+
   const kidLaunch = showLaunch && !dock && kidDisplayActive();
   const launchButton = showLaunch ? (
     <button
@@ -544,41 +747,90 @@ export function IntercomCall({
     </button>
   ) : null;
 
+  const overlayIsCall = Boolean(stage);
+
   return (
     <>
       {launchButton && dock ? createPortal(launchButton, dock) : launchButton}
       {(showOverlay || picker) && (
         <div
-          className={`intercom-overlay${inActiveCall ? ' intercom-overlay--call' : ''}`}
+          className={`intercom-overlay${overlayIsCall ? ' intercom-overlay--call' : ''}`}
           role="dialog"
           aria-modal="true"
         >
-          {inActiveCall ? stage : (
+          {stage || (
             <div className="intercom-card">
               {picker && !showOverlay && (
                 <>
                   <h2>{t('intercom.pickRoom')}</h2>
                   {roomsNote && <p>{roomsNote}</p>}
                   <div className="intercom-rooms">
-                    {rooms.map((room) => (
-                      <div key={room.id} className="intercom-room">
-                        <button type="button" onClick={() => start(room, false)}>
-                          {room.label}
-                        </button>
-                        {canPopIn && (
-                          <button
-                            type="button"
-                            aria-label={`${t('intercom.popIn')} ${room.label}`}
-                            onClick={() => start(room, true)}
-                          >
-                            {t('intercom.popIn')}
+                    {rooms.map((room) => {
+                      const selected = selectedRoomIds.includes(room.id);
+                      return (
+                        <div key={room.id} className={`intercom-room${selected ? ' intercom-room--selected' : ''}`}>
+                          {rooms.length > 1 && (
+                            <label className="intercom-room-select">
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                onChange={() => toggleRoomSelected(room.id)}
+                                aria-label={t('intercom.selectRoom', { name: room.label })}
+                              />
+                            </label>
+                          )}
+                          <button type="button" onClick={() => start(room, false)}>
+                            {room.label}
                           </button>
-                        )}
-                      </div>
-                    ))}
+                          {canPopIn && (
+                            <button
+                              type="button"
+                              aria-label={`${t('intercom.popIn')} ${room.label}`}
+                              onClick={() => start(room, true)}
+                            >
+                              {t('intercom.popIn')}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                   <div className="intercom-actions">
-                    <button type="button" className="intercom-quiet" onClick={() => setPicker(false)}>
+                    {rooms.length > 1 && (
+                      <button
+                        type="button"
+                        className="intercom-quiet"
+                        onClick={() => setSelectedRoomIds(rooms.map((room) => room.id))}
+                      >
+                        {t('intercom.allRooms')}
+                      </button>
+                    )}
+                    {selectedRooms.length > 1 && (
+                      <button
+                        type="button"
+                        className="intercom-answer"
+                        onClick={() => startMany(selectedRooms, false)}
+                      >
+                        {t('intercom.callSelected')}
+                      </button>
+                    )}
+                    {canPopIn && selectedRooms.length > 1 && (
+                      <button
+                        type="button"
+                        className="intercom-quiet"
+                        onClick={() => startMany(selectedRooms, true)}
+                      >
+                        {t('intercom.popInSelected')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="intercom-quiet"
+                      onClick={() => {
+                        setPicker(false);
+                        setSelectedRoomIds([]);
+                      }}
+                    >
                       {t('intercom.cancel')}
                     </button>
                   </div>
@@ -607,7 +859,17 @@ export function IntercomCall({
                   </div>
                 </>
               )}
-              {phase === 'ended' && (
+              {multiRingingOnly && (
+                <>
+                  <h2>{t('intercom.callingMany', { names: multiNames })}</h2>
+                  <div className="intercom-actions">
+                    <button type="button" className="intercom-hangup" onClick={() => multiSession?.hangupAll()}>
+                      {t('intercom.hangupAll')}
+                    </button>
+                  </div>
+                </>
+              )}
+              {phase === 'ended' && !multiEnded && (
                 <>
                   <h2>{t(intercomEndedMessageKey(
                     snapshot,
@@ -615,6 +877,20 @@ export function IntercomCall({
                   ))}</h2>
                   <div className="intercom-actions">
                     <button type="button" className="intercom-quiet" onClick={() => controller?.dismiss()}>
+                      {t('intercom.close')}
+                    </button>
+                  </div>
+                </>
+              )}
+              {multiEnded && (
+                <>
+                  <h2>{t(multiSnapshot.mediaError
+                    ? (typeof navigator !== 'undefined' && navigator.mediaDevices != null
+                      ? 'intercom.mediaFailed'
+                      : 'intercom.insecureContext')
+                    : 'intercom.ended')}</h2>
+                  <div className="intercom-actions">
+                    <button type="button" className="intercom-quiet" onClick={() => multiSession?.dismiss()}>
                       {t('intercom.close')}
                     </button>
                   </div>
