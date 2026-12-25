@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Added
+
+* On-device standalone mode for Android/iOS: run Beacon without a Beacon server or Home Assistant, with local storage, ICS calendar feeds, Open-Meteo weather, and JSON backup export/import ([#381](https://github.com/asachs01/beacon/issues/381))
+
 ## [1.77.1](https://github.com/asachs01/beacon/compare/v1.77.0...v1.77.1) (2026-12-24)
 
 

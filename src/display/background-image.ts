@@ -1,4 +1,6 @@
 import { withDeviceSession } from '../api/device-session';
+import { deleteOnDeviceBlob, readOnDeviceBlobDataUrl, storeOnDeviceBlob } from '../on-device/blobs';
+import { isOnDeviceMode } from '../on-device/mode';
 import { getIngressBasePath } from '../utils/ha-env';
 
 /** Longest edge sent to the server. Big enough for a 4K wall panel, small enough to upload quickly. */
@@ -56,10 +58,25 @@ function beaconUrl(path: string): string {
 /**
  * URL for the stored image. Image tags and CSS cannot send Authorization,
  * so on the native app the device session goes in the query, as for kid photos.
+ * On-device mode resolves ids through IndexedDB asynchronously; callers that
+ * need the data URL should use `resolveBackgroundImageUrl`.
  */
 export function backgroundImageUrl(id: string): string {
   if (!IMAGE_ID.test(id)) return '';
+  if (isOnDeviceMode()) {
+    // Placeholder path; BackgroundImage resolves the real data URL on mount.
+    return `on-device://background/${id}`;
+  }
   return withDeviceSession(beaconUrl(`/beacon-data/background-image/${id}`));
+}
+
+/** Resolve a background id to a displayable URL (data URL in on-device mode). */
+export async function resolveBackgroundImageUrl(id: string): Promise<string> {
+  if (!IMAGE_ID.test(id)) return '';
+  if (isOnDeviceMode()) {
+    return (await readOnDeviceBlobDataUrl(id)) || '';
+  }
+  return backgroundImageUrl(id);
 }
 
 /** Shrink a picked photo to MAX_EDGE and re-encode it as JPEG. */
@@ -94,6 +111,10 @@ export function downscaleBackgroundImage(file: File): Promise<string> {
 export async function uploadBackgroundImage(dataUrl: string, slot: BackgroundSlot = 'landscape'): Promise<string> {
   const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) throw new Error('image');
+  if (isOnDeviceMode()) {
+    void slot;
+    return storeOnDeviceBlob(dataUrl, 'background');
+  }
   const res = await fetch(beaconUrl('/beacon-data/background-image'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -108,6 +129,14 @@ export async function uploadBackgroundImage(dataUrl: string, slot: BackgroundSlo
 /** Remove the stored file. A failure is ignored: clearing the setting already hides it. */
 export async function deleteBackgroundImage(id: string): Promise<void> {
   if (!IMAGE_ID.test(id)) return;
+  if (isOnDeviceMode()) {
+    try {
+      await deleteOnDeviceBlob(id);
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
   try {
     await fetch(beaconUrl(`/beacon-data/background-image/${id}`), { method: 'DELETE' });
   } catch {

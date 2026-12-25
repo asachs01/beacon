@@ -11,13 +11,15 @@ interface PairDeviceScreenProps {
   onSwitchMode?: () => void;
   /** App Review / try-before-pairing: open the dashboard with fictional data. */
   onTryDemo?: () => void;
+  /** Run entirely on this device with no Beacon server or Home Assistant. */
+  onUseOnDevice?: () => void;
 }
 
 /**
  * Shown when Beacon returns 401 {error:'pairing_required'}. The family PIN
  * or the 6-digit pairing code from the add-on log pairs this browser once.
  */
-export function PairDeviceScreen({ onPaired, onSwitchMode, onTryDemo }: PairDeviceScreenProps) {
+export function PairDeviceScreen({ onPaired, onSwitchMode, onTryDemo, onUseOnDevice }: PairDeviceScreenProps) {
   const { t } = useTranslation();
   const [secret, setSecret] = useState('');
   const [label, setLabel] = useState('');
@@ -116,6 +118,11 @@ export function PairDeviceScreen({ onPaired, onSwitchMode, onTryDemo }: PairDevi
             }}
           >
             {t('settings.about.disconnect')}
+          </button>
+        )}
+        {onUseOnDevice && (
+          <button type="button" className="settings-btn" onClick={onUseOnDevice}>
+            {t('onboarding.onDeviceChoice')}
           </button>
         )}
         {onTryDemo && (

@@ -73,6 +73,10 @@ import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
 import { demoInitialView } from './demo/location';
 import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
+import { enterOnDeviceMode, exitOnDeviceMode, isOnDeviceMode } from './on-device/mode';
+import { seedOnDeviceDefaults } from './on-device/seed';
+import { onDeviceHiddenTabs, showHaSurfaces } from './on-device/gating';
+import { useIcsFeeds } from './hooks/useIcsFeeds';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
@@ -84,7 +88,7 @@ import { REMOTE_UI_ENABLED, remoteUiSchemeAllowed } from './native/remote-ui';
 import { RemoteUiConnecting, RemoteUiFallback } from './components/RemoteUiFallback';
 import { clearAddonConnection, getAddonBaseUrl, saveAddonConnection } from './api/addon-connection';
 import { clearDeviceSession } from './api/device-session';
-import { removeSecureItem, StorageKeys } from './api/secure-storage';
+import { removeSecureItem, setSecureItem, StorageKeys } from './api/secure-storage';
 import { familyPinConfigured } from './display/hidden-gesture';
 import type { SettingsSection } from './components/SettingsView';
 
@@ -102,6 +106,7 @@ function bootLocale(): string {
 /** Drop the stored connection and return to the onboarding choice. */
 async function switchConnectionMode(): Promise<void> {
   exitDemoMode();
+  exitOnDeviceMode();
   await clearAddonConnection();
   await clearDeviceSession();
   await Promise.all([
@@ -118,6 +123,7 @@ async function switchConnectionMode(): Promise<void> {
  * fictional family data, and reload into the dashboard without a server.
  */
 async function startDemoMode(): Promise<void> {
+  exitOnDeviceMode();
   await clearAddonConnection();
   await clearDeviceSession();
   await Promise.all([
@@ -127,6 +133,25 @@ async function startDemoMode(): Promise<void> {
     removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
   ]);
   enterDemoMode();
+  window.location.reload();
+}
+
+/**
+ * On-device standalone mode: no Beacon server and no Home Assistant.
+ * Seeds Grocery + To-Do lists and skips pairing.
+ */
+async function startOnDeviceMode(): Promise<void> {
+  exitDemoMode();
+  await clearAddonConnection();
+  await clearDeviceSession();
+  await Promise.all([
+    removeSecureItem(StorageKeys.HA_URL),
+    removeSecureItem(StorageKeys.HA_TOKEN),
+    removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
+  ]);
+  enterOnDeviceMode();
+  await seedOnDeviceDefaults();
+  await setSecureItem(StorageKeys.ONBOARDED, 'true');
   window.location.reload();
 }
 
@@ -146,9 +171,11 @@ function BootScreen() {
  */
 export function App() {
   const demoMode = isDemoMode();
-  const pairing = useDevicePairing(!demoMode);
+  const onDeviceMode = isOnDeviceMode();
+  const skipPairing = demoMode || onDeviceMode;
+  const pairing = useDevicePairing(!skipPairing);
 
-  if (!demoMode && pairing.status === 'checking') {
+  if (!skipPairing && pairing.status === 'checking') {
     return <BootScreen />;
   }
 
@@ -159,12 +186,13 @@ export function App() {
           onPaired={pairing.markReady}
           onSwitchMode={getAddonBaseUrl() ? switchConnectionMode : undefined}
           onTryDemo={() => { void startDemoMode(); }}
+          onUseOnDevice={() => { void startOnDeviceMode(); }}
         />
       </I18nContext.Provider>
     );
   }
 
-  return <PairedApp demoMode={demoMode} />;
+  return <PairedApp demoMode={demoMode} onDeviceMode={onDeviceMode} />;
 }
 
 /**
@@ -172,12 +200,13 @@ export function App() {
  * that is paired to Beacon may leave the bundled UI for the server's UI.
  * The bundled copy stays mounted when that navigation is off or fails.
  */
-function PairedApp({ demoMode }: { demoMode: boolean }) {
+function PairedApp({ demoMode, onDeviceMode }: { demoMode: boolean; onDeviceMode: boolean }) {
   const gate = useRemoteUiGate();
-  const [runtimeReady, setRuntimeReady] = useState(demoMode);
+  const skipRemote = demoMode || onDeviceMode;
+  const [runtimeReady, setRuntimeReady] = useState(skipRemote);
 
   useEffect(() => {
-    if (demoMode || gate.phase !== 'bundled') return;
+    if (skipRemote || gate.phase !== 'bundled') return;
     let cancelled = false;
     setRuntimeReady(false);
     loadProtectedRuntimeConfig().finally(() => {
@@ -186,9 +215,9 @@ function PairedApp({ demoMode }: { demoMode: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [demoMode, gate.phase]);
+  }, [skipRemote, gate.phase]);
 
-  if (gate.phase === 'checking' || gate.phase === 'opening') {
+  if (!skipRemote && (gate.phase === 'checking' || gate.phase === 'opening')) {
     return (
       <I18nContext.Provider value={createI18n(bootLocale())}>
         <RemoteUiConnecting />
@@ -196,7 +225,7 @@ function PairedApp({ demoMode }: { demoMode: boolean }) {
     );
   }
 
-  if (gate.phase === 'fallback') {
+  if (!skipRemote && gate.phase === 'fallback') {
     return (
       <I18nContext.Provider value={createI18n(bootLocale())}>
         <RemoteUiFallback
@@ -209,7 +238,7 @@ function PairedApp({ demoMode }: { demoMode: boolean }) {
     );
   }
 
-  if (!demoMode && !runtimeReady) return <BootScreen />;
+  if (!skipRemote && !runtimeReady) return <BootScreen />;
 
   return <BeaconApp usingBundledThisLaunch={gate.bypassed} />;
 }
@@ -279,6 +308,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   }, client);
 
   const localCal = useLocalCalendar();
+  const demoMode = isDemoMode();
+  const onDeviceMode = isOnDeviceMode();
+  const ics = useIcsFeeds(onDeviceMode);
+  const haUi = showHaSurfaces(onDeviceMode, demoMode);
 
   // Resolve the local calendar's color the same way everywhere (user override or indigo default).
   const localCalendarColor = resolveCalendarColor(localCal.calendar.id, 0, {
@@ -286,24 +319,29 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     defaultColor: localCal.calendar.color,
   });
 
-  const demoMode = isDemoMode();
-
-  // Merge HA + local calendars and events. The screenshot build substitutes
-  // the fictional Rivera calendars so each family column has its own color.
+  // Merge HA + local (+ ICS in on-device mode) calendars and events.
+  // The screenshot build substitutes the fictional Rivera calendars.
   const calendars = useMemo(
     () => (demoMode
       ? DEMO_CALENDARS
-      : [{ ...localCal.calendar, color: localCalendarColor }, ...haCalendars]),
-    [demoMode, localCal.calendar, localCalendarColor, haCalendars],
+      : [
+          { ...localCal.calendar, color: localCalendarColor },
+          ...(onDeviceMode ? ics.calendars : haCalendars),
+        ]),
+    [demoMode, onDeviceMode, localCal.calendar, localCalendarColor, haCalendars, ics.calendars],
   );
   const events = useMemo(
     () => (demoMode
       ? DEMO_EVENTS
       : [
           ...localCal.events.map((ev) => ({ ...ev, color: localCalendarColor })),
-          ...haEvents,
+          ...(onDeviceMode ? ics.events : haEvents),
         ].sort((a, b) => a.start.localeCompare(b.start))),
-    [demoMode, localCal.events, localCalendarColor, haEvents],
+    [demoMode, onDeviceMode, localCal.events, localCalendarColor, haEvents, ics.events],
+  );
+  const effectiveHiddenTabs = useMemo(
+    () => onDeviceHiddenTabs(onDeviceMode, settings.hiddenTabs),
+    [onDeviceMode, settings.hiddenTabs],
   );
   const screenEvents = useMemo(
     () => filterEventsForGuest(events, guest.active, settings.guestHiddenCalendars),
@@ -314,38 +352,39 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     [calendars, guest.active, settings.guestHiddenCalendars],
   );
 
-  // Route create/update/delete to local or HA based on calendar ID
+  // Route create/update/delete to local or HA based on calendar ID.
+  // ICS feed events are read-only in on-device mode.
   const createEvent = useCallback(async (calendarId: string, eventData: Parameters<typeof createHaEvent>[1]) => {
     if (!guestMayMutateEvent(guest.active, 'create')) return;
     if (calendarId === localCal.calendar.id) {
       localCal.createEvent(eventData);
-    } else {
+    } else if (!onDeviceMode) {
       await createHaEvent(calendarId, eventData);
     }
-  }, [localCal, createHaEvent, guest.active]);
+  }, [localCal, createHaEvent, guest.active, onDeviceMode]);
 
   const updateEvent = useCallback(async (calendarId: string, uid: string, eventData: Parameters<typeof updateHaEvent>[2]) => {
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
     if (calendarId === localCal.calendar.id) {
       localCal.updateEvent(uid, eventData);
-    } else {
+    } else if (!onDeviceMode) {
       await updateHaEvent(calendarId, uid, eventData);
     }
-  }, [localCal, updateHaEvent, guest.active]);
+  }, [localCal, updateHaEvent, guest.active, onDeviceMode]);
 
   const deleteEvent = useCallback(async (calendarId: string, uid: string) => {
     if (!guestMayMutateEvent(guest.active, 'delete')) return;
     if (calendarId === localCal.calendar.id) {
       localCal.deleteEvent(uid);
-    } else {
+    } else if (!onDeviceMode) {
       await deleteHaEvent(calendarId, uid);
     }
-  }, [localCal, deleteHaEvent, guest.active]);
+  }, [localCal, deleteHaEvent, guest.active, onDeviceMode]);
 
   const { weather, error: weatherError } = useWeather(client);
   const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
   const music = useMusic(client, connected, settings.musicDefaultPlayer);
-  const musicOn = musicFeatureEnabled(settings.hiddenTabs);
+  const musicOn = haUi && musicFeatureEnabled(effectiveHiddenTabs);
   const {
     chores,
     chartChores,
@@ -933,19 +972,20 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     window !== window.parent ||
     window.location.pathname.includes('/ingress/')
   );
-  if (!demoMode && !isHaManaged && !auth.state.isOnboarded) {
+  if (!demoMode && !onDeviceMode && !isHaManaged && !auth.state.isOnboarded) {
     return (
       <OnboardingView
         onComplete={handleOnboardingComplete}
         onOAuthStart={handleOAuthStart}
         onAddonConnect={handleAddonConnect}
         onTryDemo={() => { void startDemoMode(); }}
+        onUseOnDevice={() => { void startOnDeviceMode(); }}
       />
     );
   }
 
   // Kid Display mode: replace the entire shell (same pattern as onboarding)
-  const showVoiceAssist = voiceAssistVisible(settings.voiceButton);
+  const showVoiceAssist = haUi && voiceAssistVisible(settings.voiceButton);
   const voiceControl = showVoiceAssist ? (
     <VoiceAssist
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
@@ -972,9 +1012,11 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       haStatus={haStatus}
       haUrl={getConfig().ha_url}
       addonUrl={getAddonBaseUrl() ?? ''}
-      onDisconnectAddon={getAddonBaseUrl() || demoMode ? switchConnectionMode : undefined}
-      remoteUi={remoteUi}
+      onDisconnectAddon={getAddonBaseUrl() || demoMode || onDeviceMode ? switchConnectionMode : undefined}
+      remoteUi={onDeviceMode ? undefined : remoteUi}
       demoMode={demoMode}
+      onDeviceMode={onDeviceMode}
+      icsFeeds={onDeviceMode ? ics : undefined}
       calendars={calendars}
       onEnterFocusMode={handleEnterFocusMode}
       focusSection={settingsFocusSection}
@@ -1024,7 +1066,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onRefreshChores={handleRefreshChores}
           />
         )}
-        <IntercomCall onActivityChange={onIntercomActivity} />
+        {haUi && <IntercomCall onActivityChange={onIntercomActivity} />}
         {nightMode}
         <DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} weatherText={weatherText} />
       </I18nContext.Provider>
@@ -1082,7 +1124,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onChangeView={handleChangeView}
           position={sidebarPos}
           showSettings={guest.canSee('settings')}
-          hiddenTabs={settings.hiddenTabs}
+          hiddenTabs={effectiveHiddenTabs}
         />
       )}
 
@@ -1206,7 +1248,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
                 <span className="header-family-name">{settings.familyName}</span>
                 <span className="header-separator" />
                 <span className="header-date">{format(calendarToday, 'EEEE, MMMM d, yyyy', { locale: i18n.dateLocale })}</span>
-                {!connected && !demoMode && (
+                {!connected && haUi && (
                   <div className="connection-status">
                     <span className="connection-dot" />
                     {t('app.connecting')}
@@ -1348,7 +1390,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       {/* Now Playing bar — Music tab on, and a player actually playing.
           Hidden on the Music and Photos views (Photos has its own overlay). */}
       <PersistentNowPlaying
-        hiddenTabs={settings.hiddenTabs}
+        hiddenTabs={effectiveHiddenTabs}
         activeView={activeView}
         player={music.activePlayer}
         onPlay={() => music.play(music.activePlayer!.entity_id)}
@@ -1359,13 +1401,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         onExpand={() => setActiveView('music')}
       />
 
-      <IntercomCall onActivityChange={onIntercomActivity} />
+      {haUi && <IntercomCall onActivityChange={onIntercomActivity} />}
       {/* Screen saver / dim mode */}
       {nightMode}
       <DisplayScreenSaver settings={settings} suppressed={intercomActive} weatherText={weatherText} />
 
-      {/* Demo indicator — only show outside of add-on ingress */}
-      {!connected && !isHaManaged && !demoMode && (
+      {/* Demo indicator — only show outside of add-on ingress / on-device */}
+      {!connected && !isHaManaged && haUi && (
         <div className="demo-badge">{t('app.demoMode')}</div>
       )}
       {voiceControl}

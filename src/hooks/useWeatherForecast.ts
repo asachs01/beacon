@@ -4,19 +4,42 @@ import { callHaService, haFetch, hasToken } from '../api/ha-rest';
 import { getConfig } from '../config';
 import { DEMO_FORECAST } from '../demo/fixtures';
 import { isDemoMode } from '../demo/mode';
+import { isOnDeviceMode } from '../on-device/mode';
+import {
+  fetchOpenMeteoWeather,
+  loadWeatherCacheSync,
+  loadWeatherLocation,
+} from '../on-device/weather';
 
 const REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
 
 /**
- * Fetches a 7-day daily weather forecast from Home Assistant.
- * Auto-discovers the weather entity if none is configured.
+ * Fetches a 7-day daily weather forecast from Home Assistant,
+ * or Open-Meteo when running in on-device standalone mode.
  */
 export function useWeatherForecast(): ForecastDay[] {
   const demo = isDemoMode();
-  const [forecast, setForecast] = useState<ForecastDay[]>(demo ? DEMO_FORECAST : []);
+  const onDevice = isOnDeviceMode();
+  const cached = onDevice ? loadWeatherCacheSync() : null;
+  const [forecast, setForecast] = useState<ForecastDay[]>(
+    demo ? DEMO_FORECAST : cached?.forecast ?? [],
+  );
 
   const fetchForecast = useCallback(async () => {
-    if (demo || !hasToken()) return;
+    if (demo) return;
+    if (onDevice) {
+      try {
+        const location = await loadWeatherLocation();
+        if (!location) return;
+        const result = await fetchOpenMeteoWeather(location);
+        setForecast(result.forecast);
+      } catch {
+        const fallback = loadWeatherCacheSync();
+        if (fallback?.forecast) setForecast(fallback.forecast);
+      }
+      return;
+    }
+    if (!hasToken()) return;
 
     try {
       // Resolve weather entity — try configured, then auto-discover
@@ -65,7 +88,7 @@ export function useWeatherForecast(): ForecastDay[] {
     } catch {
       // Silently ignore — weather is supplementary
     }
-  }, [demo]);
+  }, [demo, onDevice]);
 
   useEffect(() => {
     fetchForecast();
