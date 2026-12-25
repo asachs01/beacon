@@ -56,9 +56,11 @@ import { familyPinConfigured, normalizePin } from '../display/hidden-gesture';
 import { verifyFamilyPin } from '../api/verify-pin';
 import { IntercomSettings } from './IntercomSettings';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
+import { OnDeviceSettings, type OnDeviceIcsControls } from './OnDeviceSettings';
 import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
 import { VoiceSetupSettings } from './VoiceSetupSettings';
 import { holdToTalkAvailable } from '../voice/assist';
+import { isOnDeviceSettingsSectionHidden } from '../on-device/gating';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -99,6 +101,10 @@ interface SettingsViewProps {
   onDisconnectAddon?: () => void;
   /** Runtime Try Demo / screenshot demo — About shows Exit demo. */
   demoMode?: boolean;
+  /** On-device standalone mode — no HA / Beacon server. */
+  onDeviceMode?: boolean;
+  /** ICS feed controls when on-device mode is active. */
+  icsFeeds?: OnDeviceIcsControls;
   /** Native shell paired to Beacon. Omitted in the browser and in direct Home Assistant mode. */
   remoteUi?: {
     enabled: boolean;
@@ -327,6 +333,8 @@ export function SettingsView({
   addonUrl = '',
   onDisconnectAddon,
   demoMode = false,
+  onDeviceMode = false,
+  icsFeeds,
   remoteUi,
   calendars,
   onEnterFocusMode,
@@ -335,6 +343,9 @@ export function SettingsView({
   const { t } = useTranslation();
   const { setTheme: applyTheme } = useTheme();
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => demoSettingsSection('general'));
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !isOnDeviceSettingsSectionHidden(onDeviceMode, item.id),
+  );
   const [editingMember, setEditingMember] = useState<string | null>(null);
   const [memberForm, setMemberForm] = useState<MemberForm>(EMPTY_FORM);
   const [memberFormMode, setMemberFormMode] = useState<'list' | 'add' | 'edit'>('list');
@@ -587,13 +598,20 @@ export function SettingsView({
       case 'calendar':
         return renderCalendar();
       case 'integrations':
-        return renderIntegrations();
+        return onDeviceMode
+          ? (
+            <OnDeviceSettings
+              ics={icsFeeds}
+              onConnectServer={onDisconnectAddon}
+            />
+          )
+          : renderIntegrations();
       case 'display':
         return renderDisplay();
       case 'voice':
-        return <VoiceSetupSettings />;
+        return onDeviceMode ? null : <VoiceSetupSettings />;
       case 'devices':
-        return (
+        return onDeviceMode ? null : (
           <>
             <PairedDevicesSettings />
             <IntercomSettings />
@@ -2623,7 +2641,7 @@ export function SettingsView({
             />
           </div>
         )}
-        {((addonUrl && onDisconnectAddon) || (demoMode && onDisconnectAddon)) && (
+        {((addonUrl && onDisconnectAddon) || (demoMode && onDisconnectAddon) || (onDeviceMode && onDisconnectAddon)) && (
           <div style={{ padding: '4px 20px 16px' }}>
             <button
               type="button"
@@ -2631,11 +2649,17 @@ export function SettingsView({
               onClick={() => {
                 const confirmKey = demoMode
                   ? 'settings.about.exitDemoConfirm'
-                  : 'settings.about.disconnectConfirm';
+                  : onDeviceMode
+                    ? 'settings.onDevice.connectConfirm'
+                    : 'settings.about.disconnectConfirm';
                 if (window.confirm(t(confirmKey))) onDisconnectAddon();
               }}
             >
-              {t(demoMode ? 'settings.about.exitDemo' : 'settings.about.disconnect')}
+              {t(demoMode
+                ? 'settings.about.exitDemo'
+                : onDeviceMode
+                  ? 'settings.onDevice.connectButton'
+                  : 'settings.about.disconnect')}
             </button>
           </div>
         )}
@@ -2701,7 +2725,7 @@ export function SettingsView({
     <div className="settings-view">
       <nav className="settings-nav">
         <div className="settings-nav-header">{t('settings.title')}</div>
-        {NAV_ITEMS.map((item) => (
+        {visibleNavItems.map((item) => (
           <button
             key={item.id}
             type="button"

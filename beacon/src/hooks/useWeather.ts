@@ -5,16 +5,43 @@ import { getConfig } from '../config';
 import { haFetch, hasToken } from '../api/ha-rest';
 import { DEMO_WEATHER } from '../demo/fixtures';
 import { isDemoMode } from '../demo/mode';
+import { isOnDeviceMode } from '../on-device/mode';
+import {
+  fetchOpenMeteoWeather,
+  loadWeatherCacheSync,
+  loadWeatherLocation,
+} from '../on-device/weather';
 
 const REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutes
 
 export function useWeather(getClient: () => HomeAssistantClient | null) {
   const demo = isDemoMode();
-  const [weather, setWeather] = useState<WeatherData | null>(demo ? DEMO_WEATHER : null);
+  const onDevice = isOnDeviceMode();
+  const cached = onDevice ? loadWeatherCacheSync() : null;
+  const [weather, setWeather] = useState<WeatherData | null>(
+    demo ? DEMO_WEATHER : cached?.weather ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const fetchWeather = useCallback(async () => {
     if (demo) return;
+    if (onDevice) {
+      try {
+        const location = await loadWeatherLocation();
+        if (!location) {
+          setError(null);
+          return;
+        }
+        const result = await fetchOpenMeteoWeather(location);
+        setWeather(result.weather);
+        setError(null);
+      } catch (err) {
+        const fallback = loadWeatherCacheSync();
+        if (fallback?.weather) setWeather(fallback.weather);
+        setError(err instanceof Error ? err.message : 'Failed to fetch weather');
+      }
+      return;
+    }
     const client = getClient();
     const configEntity = getConfig().weather_entity;
 
@@ -74,7 +101,7 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
         setError(err instanceof Error ? err.message : 'Failed to fetch weather');
       }
     }
-  }, [demo, getClient]);
+  }, [demo, onDevice, getClient]);
 
   useEffect(() => {
     fetchWeather();

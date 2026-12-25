@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import {
+  isOnDeviceSettingsSectionHidden,
+  onDeviceHiddenTabs,
+  showHaSurfaces,
+} from './gating';
+
+describe('on-device gating', () => {
+  it('hides music in on-device mode and keeps other hidden tabs', () => {
+    expect(onDeviceHiddenTabs(false, ['photos'])).toEqual(['photos']);
+    expect(onDeviceHiddenTabs(true, ['photos'])).toEqual(expect.arrayContaining(['photos', 'music']));
+    expect(onDeviceHiddenTabs(true, [])).toContain('music');
+  });
+
+  it('hides voice and devices settings sections only in on-device mode', () => {
+    expect(isOnDeviceSettingsSectionHidden(false, 'voice')).toBe(false);
+    expect(isOnDeviceSettingsSectionHidden(true, 'voice')).toBe(true);
+    expect(isOnDeviceSettingsSectionHidden(true, 'devices')).toBe(true);
+    expect(isOnDeviceSettingsSectionHidden(true, 'family')).toBe(false);
+  });
+
+  it('hides HA surfaces in on-device and demo modes', () => {
+    expect(showHaSurfaces(false, false)).toBe(true);
+    expect(showHaSurfaces(true, false)).toBe(false);
+    expect(showHaSurfaces(false, true)).toBe(false);
+  });
+});
