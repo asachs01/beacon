@@ -153,12 +153,12 @@ export function HomeSensorsSettings({ enabled, sensors, onChange }: HomeSensorsS
               })}
             </div>
             {pageCount > 1 && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+                <button type="button" className="settings-btn" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
                   {t('common.back')}
                 </button>
-                <span aria-live="polite">{currentPage + 1} / {pageCount}</span>
-                <button type="button" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>
+                <span className="settings-row-sublabel" aria-live="polite">{currentPage + 1} / {pageCount}</span>
+                <button type="button" className="settings-btn" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>
                   {t('focus.next')}
                 </button>
               </div>

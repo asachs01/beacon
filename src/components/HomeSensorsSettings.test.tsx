@@ -58,6 +58,10 @@ describe('Home sensors settings', () => {
 
     expect(screen.getAllByRole('checkbox')).toHaveLength(11);
     expect(screen.getByText('1 / 60')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back' })).toHaveClass('settings-btn');
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveClass('settings-btn');
+    expect(screen.getByText('1 / 60')).toHaveClass('settings-row-sublabel');
+    expect(screen.getByText('1 / 60').parentElement).toHaveStyle({ justifyContent: 'flex-end' });
     expect(screen.queryByText('Item 010')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('2 / 60')).toBeInTheDocument();
