@@ -1,3 +1,10 @@
+# [1.80.0](https://github.com/asachs01/beacon/compare/v1.79.0...v1.80.0) (2026-12-28)
+
+
+### Features
+
+* support max_completions for multi-count chores in UI and Kid Display ([#365](https://github.com/asachs01/beacon/issues/365)) ([edb7a57](https://github.com/asachs01/beacon/commit/edb7a573f16dca9db27aae1528c4fcd983260dfe)), closes [#363](https://github.com/asachs01/beacon/issues/363)
+
 # [1.79.0](https://github.com/asachs01/beacon/compare/v1.78.0...v1.79.0) (2026-12-28)
 
 
