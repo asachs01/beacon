@@ -1,8 +1,9 @@
 # Build, sign, and upload the Capacitor iOS app to TestFlight.
 #
 # Triggers:
+#   - workflow_call from release.yml after semantic-release cuts a tag
+#     (GITHUB_TOKEN releases do not fire a separate `release` event)
 #   - workflow_dispatch (manual)
-#   - published GitHub releases (tag vX.Y.Z)
 #
 # Required GitHub Actions secrets (App Store Connect API key, cloud signing):
 #   APPLE_TEAM_ID                         Apple Developer Team ID (10 characters)
@@ -19,6 +20,10 @@
 # archive/export step with a message naming APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64
 # (plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64).
 #
+# CFBundleVersion defaults to 1000 + github.run_number so TestFlight builds stay
+# above local Xcode builds that use CURRENT_PROJECT_VERSION = 1, and so numbers
+# keep increasing across reusable calls from release.yml.
+#
 # Uploads to TestFlight only. Does not submit for App Store review.
 #
 # Forks without the API secrets skip successfully (same pattern as the Android
@@ -27,21 +32,37 @@
 name: iOS TestFlight
 
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
+      tag:
+        description: Git tag to check out (for example v1.80.0). Required when called from release.yml.
+        required: true
+        type: string
       version_name:
-        description: Marketing version (CFBundleShortVersionString). Leave empty to derive from the release tag or package.json.
+        description: Marketing version (CFBundleShortVersionString). Leave empty to derive from tag.
         required: false
         type: string
       build_number:
-        description: Build number (CFBundleVersion). Leave empty to use the run number.
+        description: Build number (CFBundleVersion). Leave empty to use 1000 + run number.
         required: false
         type: string
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional git tag or SHA to check out. Leave empty for the default branch tip.
+        required: false
+        type: string
+      version_name:
+        description: Marketing version (CFBundleShortVersionString). Leave empty to derive from the tag or package.json.
+        required: false
+        type: string
+      build_number:
+        description: Build number (CFBundleVersion). Leave empty to use 1000 + run number.
+        required: false
+        type: string
 
 concurrency:
-  group: ios-testflight-${{ github.event.release.tag_name || github.ref }}
+  group: ios-testflight-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -81,7 +102,7 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.secrets.outputs.skip != 'true'
         with:
-          ref: ${{ github.event.release.tag_name || github.sha }}
+          ref: ${{ inputs.tag || github.sha }}
 
       - uses: actions/setup-node@v4
         if: steps.secrets.outputs.skip != 'true'
@@ -97,15 +118,15 @@ jobs:
         if: steps.secrets.outputs.skip != 'true'
         id: version
         env:
-          INPUT_VERSION: ${{ github.event.inputs.version_name }}
-          INPUT_BUILD: ${{ github.event.inputs.build_number }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version_name }}
+          INPUT_BUILD: ${{ inputs.build_number }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           if [ -n "${INPUT_VERSION:-}" ]; then
             version="$INPUT_VERSION"
-          elif [ -n "${RELEASE_TAG:-}" ]; then
-            version="${RELEASE_TAG#v}"
+          elif [ -n "${INPUT_TAG:-}" ]; then
+            version="${INPUT_TAG#v}"
           elif [[ "${GITHUB_REF_NAME}" == v* ]]; then
             version="${GITHUB_REF_NAME#v}"
           else
@@ -116,11 +137,17 @@ jobs:
             exit 1
           fi
           # App Store build numbers must be integers that only increase.
-          build="${INPUT_BUILD:-$GITHUB_RUN_NUMBER}"
+          # Offset by 1000 so CI builds stay above local Xcode builds that
+          # ship CURRENT_PROJECT_VERSION = 1 in the project file.
+          if [ -n "${INPUT_BUILD:-}" ]; then
+            build="$INPUT_BUILD"
+          else
+            build=$((1000 + GITHUB_RUN_NUMBER))
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "Marketing version: $version"
-          echo "Build number: $build"
+          echo "Build number: $build (1000 + run_number unless overridden)"
 
       - name: Build web assets and sync Capacitor iOS
         if: steps.secrets.outputs.skip != 'true'
@@ -197,6 +224,7 @@ jobs:
             CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
             "${auth_args[@]}" \
             archive 2>&1 | tee "$LOG_PATH"
           archive_status=${PIPESTATUS[0]}
@@ -263,4 +291,4 @@ jobs:
           name: beacon-ios-${{ steps.version.outputs.version }}-${{ steps.version.outputs.build }}
           path: ${{ env.IPA_PATH }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1

@@ -8,7 +8,7 @@ order: 6
 
 Each Beacon release includes a signed Android APK. Install it on a tablet or phone by sideloading. The app is the Beacon interface, packaged with Capacitor. It can connect to the Beacon add-on, or straight to your Home Assistant server.
 
-iOS TestFlight uploads run from `.github/workflows/ios-testflight.yml` on published GitHub releases (and via manual `workflow_dispatch`) when the App Store Connect API key secrets are configured. The workflow uploads a build to TestFlight only; it does not submit for App Store review. On a fresh iOS install, **Try Demo** on the connection screen opens the dashboard with sample data so App Review can explore Beacon without a Home Assistant server.
+iOS TestFlight uploads run from `.github/workflows/ios-testflight.yml`, called by `release.yml` after semantic-release cuts a version (the default `GITHUB_TOKEN` does not fire a separate `release` event). You can also run it by hand with `workflow_dispatch` when the App Store Connect API key secrets are configured. The workflow uploads a build to TestFlight only; it does not submit for App Store review. On a fresh iOS install, **Try Demo** on the connection screen opens the dashboard with sample data so App Review can explore Beacon without a Home Assistant server.
 
 The app keeps the screen on. Beacon's dim timer and [screen saver](/docs/features/screensaver/) then handle an idle tablet. If the panel still sleeps, turn off the device's screensaver, or a kiosk app's screensaver (Portal or Immortal, for example), so it does not blank the display before Beacon does.
 

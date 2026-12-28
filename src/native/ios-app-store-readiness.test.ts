@@ -15,6 +15,7 @@ describe('iOS App Store / TestFlight readiness', () => {
   const exportOptions = read('ios/App/ExportOptions.plist');
   const capacitorConfig = read('capacitor.config.ts');
   const workflow = read('.github/workflows/ios-testflight.yml');
+  const releaseWorkflow = read('.github/workflows/release.yml');
   const pbxproj = read('ios/App/App.xcodeproj/project.pbxproj');
 
   it('declares export compliance as exempt encryption', () => {
@@ -54,22 +55,36 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(scheme).toContain('buildForArchiving = "YES"');
   });
 
-  it('wires the TestFlight workflow to published releases and ASC API secrets', () => {
+  it('exposes a reusable TestFlight workflow with ASC API secrets and distribution signing', () => {
+    expect(workflow).toContain('workflow_call:');
     expect(workflow).toContain('workflow_dispatch:');
-    expect(workflow).toMatch(/release:\s*\n\s*types:\s*\[published\]/);
+    expect(workflow).not.toMatch(/^\s*release:\s*$/m);
+    expect(workflow).not.toContain('types: [published]');
     expect(workflow).toContain('APP_STORE_CONNECT_API_KEY_ID');
     expect(workflow).toContain('APP_STORE_CONNECT_ISSUER_ID');
     expect(workflow).toContain('APP_STORE_CONNECT_API_KEY_P8_BASE64');
     expect(workflow).toContain('APPLE_TEAM_ID');
     expect(workflow).toContain('-allowProvisioningUpdates');
     expect(workflow).toContain('CODE_SIGN_STYLE=Automatic');
+    expect(workflow).toContain('CODE_SIGN_IDENTITY="Apple Distribution"');
     expect(workflow).toContain('npx cap sync ios');
     expect(workflow).toContain('xcrun altool --upload-app');
     expect(workflow).toContain('APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64');
     expect(workflow).toContain('Upload only. Do not submit for App Store review.');
     expect(workflow).not.toMatch(/\bsubmit_for_review\b|\bdeliver\s*\(/);
-    // Marketing version from tag without v; build from run number.
-    expect(workflow).toContain('version="${RELEASE_TAG#v}"');
-    expect(workflow).toContain('build="${INPUT_BUILD:-$GITHUB_RUN_NUMBER}"');
+    expect(workflow).toContain('retention-days: 1');
+    // Marketing version from tag without v; build is 1000 + run number.
+    expect(workflow).toContain('version="${INPUT_TAG#v}"');
+    expect(workflow).toContain('build=$((1000 + GITHUB_RUN_NUMBER))');
+  });
+
+  it('calls the TestFlight reusable workflow from release.yml when a version is cut', () => {
+    expect(releaseWorkflow).toContain('uses: ./.github/workflows/ios-testflight.yml');
+    expect(releaseWorkflow).toMatch(
+      /ios-testflight:[\s\S]*?needs:\s*release[\s\S]*?if:\s*needs\.release\.outputs\.released\s*==\s*'true'/,
+    );
+    expect(releaseWorkflow).toContain('secrets: inherit');
+    expect(releaseWorkflow).toContain('tag: ${{ needs.release.outputs.tag }}');
+    expect(releaseWorkflow).toContain('version_name: ${{ needs.release.outputs.version }}');
   });
 });
