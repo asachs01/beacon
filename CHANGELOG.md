@@ -1,3 +1,10 @@
+# [1.79.0](https://github.com/asachs01/beacon/compare/v1.78.0...v1.79.0) (2026-12-28)
+
+
+### Features
+
+* add intercom call sound effects ([#362](https://github.com/asachs01/beacon/issues/362)) ([29a5390](https://github.com/asachs01/beacon/commit/29a5390443b0c4cbef2ffdbb73c497d77d1ae376))
+
 # [1.78.0](https://github.com/asachs01/beacon/compare/v1.77.2...v1.78.0) (2026-12-28)
 
 
