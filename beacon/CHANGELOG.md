@@ -1,3 +1,10 @@
+## [1.77.2](https://github.com/asachs01/beacon/compare/v1.77.1...v1.77.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* paginate sensor list in Settings > Integrations ([#383](https://github.com/asachs01/beacon/issues/383)) ([27e5fa1](https://github.com/asachs01/beacon/commit/27e5fa1c3717aed87f875243feaa9eabbb0029a2))
+
 ## [1.77.1](https://github.com/asachs01/beacon/compare/v1.77.0...v1.77.1) (2026-12-24)
 
 
