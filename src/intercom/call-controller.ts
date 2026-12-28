@@ -91,6 +91,16 @@ export function createCallController(options: {
   schedule?: (fn: () => void, ms: number) => void;
   playChime?: () => void;
   openOutgoingPreview?: (camera: MediaStreamTrack) => OutgoingPreview;
+  /**
+   * When set, use this stream instead of calling getUserMedia. Used by the
+   * outbound multi-room mesh so every peer shares one microphone/camera.
+   */
+  resolveLocalMedia?: () => Promise<MediaStream>;
+  /**
+   * When false, ending the call does not stop local MediaStream tracks.
+   * The multi-room session owns the shared stream and stops it once.
+   */
+  ownLocalMedia?: boolean;
 }): CallController {
   const schedule = options.schedule ?? ((fn, ms) => {
     setTimeout(fn, ms);
@@ -149,7 +159,9 @@ export function createCallController(options: {
     held?.stop();
     peer?.close();
     peer = null;
-    localStream?.getTracks().forEach((track) => track.stop());
+    if (options.ownLocalMedia !== false) {
+      localStream?.getTracks().forEach((track) => track.stop());
+    }
     localStream = null;
     remoteStream = null;
     cameraMuted = false;
@@ -240,14 +252,15 @@ export function createCallController(options: {
     const token = {};
     openingToken = token;
     const run = (async () => {
-      const stream = await openLocalMedia();
+      const shared = options.resolveLocalMedia != null;
+      const stream = shared ? await options.resolveLocalMedia!() : await openLocalMedia();
       if (openingToken !== token || state.phase === 'ended' || state.phase === 'idle') {
-        stream.getTracks().forEach((track) => track.stop());
+        if (!shared) stream.getTracks().forEach((track) => track.stop());
         return;
       }
       localStream = stream;
       cameraMuted = false;
-      if (!cameraEnabled) {
+      if (!cameraEnabled && !shared) {
         stream.getVideoTracks().forEach((track) => {
           track.stop();
         });
