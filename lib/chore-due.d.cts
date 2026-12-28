@@ -32,7 +32,7 @@ export interface ChoreDayStatus {
 }
 
 export interface ChoreDayInput {
-  chore?: { id?: string; frequency?: string; daysOfWeek?: number[] } | null;
+  chore?: { id?: string; frequency?: string; daysOfWeek?: number[]; max_completions?: number } | null;
   choreDay?: string;
   completions?: unknown;
   memberId?: string | null;
@@ -51,3 +51,12 @@ export function coveringCompletions(input: ChoreDayInput): Array<{
 }>;
 
 export function countCompletionsInPeriod(input: ChoreDayInput): number;
+
+export function maxCompletionsOf(chore: { frequency?: string; max_completions?: unknown } | null | undefined): number;
+
+export function normalizeMaxCompletions(
+  frequency: string | null | undefined,
+  value: unknown,
+): number | undefined;
+
+export function periodProgress(input: ChoreDayInput): { count: number; max: number; done: boolean };

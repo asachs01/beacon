@@ -81,6 +81,12 @@ export interface Chore {
    * every day. On other days it is off the chart and does not break a streak.
    */
   daysOfWeek?: number[];
+  /**
+   * How many times a member can complete this chore per frequency period
+   * (day for daily, week for weekly). Omit or leave unset for once per period.
+   * Values <= 1 are treated the same as unset. Ignored for `once` chores.
+   */
+  max_completions?: number;
   value_cents: number;
   icon?: string; // emoji
   /** Kid Display photo: a server id or a data URL. */

@@ -499,6 +499,46 @@
   line-height: 1.2;
 }
 
+.chore-card-progress {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent, #3b82f6) 16%, transparent);
+}
+
+.chore-card-undo {
+  flex-shrink: 0;
+  align-self: center;
+  margin-right: 4px;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border, #d4d4d8);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chore-card-undo:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.chore-checkbox-count {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
 .chore-card-actions {
   display: flex;
   gap: 2px;

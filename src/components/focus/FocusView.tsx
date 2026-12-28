@@ -205,6 +205,14 @@ export function FocusView({
     return ids;
   }, [memberChores, choresApi.isChoreCompletedToday, memberId]);
 
+  const chorePeriodCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const chore of memberChores) {
+      counts[chore.id] = choresApi.getChorePeriodProgress(chore.id, memberId).count;
+    }
+    return counts;
+  }, [memberChores, choresApi.getChorePeriodProgress, memberId]);
+
   if (!member) return null;
 
   const displayColor = mineDraft?.color ?? member.color;
@@ -338,11 +346,13 @@ export function FocusView({
             }}
             chores={memberChores}
             completedChoreIds={completedChoreIds}
+            periodCounts={chorePeriodCounts}
             onToggleChore={(choreId) => (
               completedChoreIds.has(choreId)
                 ? choresApi.uncompleteChore(choreId, memberId)
                 : choresApi.completeChore(choreId, memberId, guestActive ? 'guest' : undefined)
             )}
+            onUncompleteChore={(choreId) => choresApi.uncompleteChore(choreId, memberId)}
             currencySymbol={settings.currencySymbol || '$'}
             timeFormat={timeFormat}
             sounds={sounds}

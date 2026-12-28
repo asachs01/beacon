@@ -6,15 +6,24 @@ import {
   choreDayStatus as choreDayStatusJs,
   choreWeekStart as choreWeekStartJs,
   coveringCompletions as coveringCompletionsJs,
+  countCompletionsInPeriod as countCompletionsInPeriodJs,
   frequencyOf as frequencyOfJs,
   isRestDayFor as isRestDayForJs,
   isScheduledOn as isScheduledOnJs,
+  maxCompletionsOf as maxCompletionsOfJs,
   normalizeDaysOfWeek as normalizeDaysOfWeekJs,
+  normalizeMaxCompletions as normalizeMaxCompletionsJs,
   normalizeWeekStartsOn as normalizeWeekStartsOnJs,
+  periodProgress as periodProgressJs,
 } from '../../lib/chore-due.cjs';
 import type { Chore } from '../types/family';
 
-type ChoreSchedule = { id: string; frequency?: Chore['frequency']; daysOfWeek?: number[] };
+type ChoreSchedule = {
+  id: string;
+  frequency?: Chore['frequency'];
+  daysOfWeek?: number[];
+  max_completions?: number;
+};
 type CompletionLike = {
   chore_id?: string;
   member_id?: string;
@@ -85,4 +94,41 @@ export function coveringCompletions<T extends CompletionLike>(input: {
   weekStartsOn?: unknown;
 }): T[] {
   return coveringCompletionsJs(input) as T[];
+}
+
+export function countCompletionsInPeriod(input: {
+  chore: ChoreSchedule | null | undefined;
+  choreDay: string;
+  completions: readonly CompletionLike[];
+  memberId: string | null;
+  timeZone?: string | null;
+  resetTime?: string | null;
+  weekStartsOn?: unknown;
+}): number {
+  return countCompletionsInPeriodJs(input);
+}
+
+export function maxCompletionsOf(
+  chore: Pick<Chore, 'frequency' | 'max_completions'> | null | undefined,
+): number {
+  return maxCompletionsOfJs(chore);
+}
+
+export function normalizeMaxCompletions(
+  frequency: Chore['frequency'] | null | undefined,
+  value: unknown,
+): number | undefined {
+  return normalizeMaxCompletionsJs(frequency, value);
+}
+
+export function periodProgress(input: {
+  chore: ChoreSchedule | null | undefined;
+  choreDay: string;
+  completions: readonly CompletionLike[];
+  memberId: string | null;
+  timeZone?: string | null;
+  resetTime?: string | null;
+  weekStartsOn?: unknown;
+}): { count: number; max: number; done: boolean } {
+  return periodProgressJs(input);
 }
