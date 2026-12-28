@@ -96,6 +96,13 @@ export async function exportBlobsForBackup(): Promise<Array<{
   });
 }
 
+/** Only raster image MIME types — never SVG/HTML that could break CSS url("data:…"). */
+export const ON_DEVICE_BLOB_CONTENT_TYPE = /^image\/(jpeg|png|webp|gif)$/;
+
+export function isAllowedOnDeviceBlobContentType(contentType: string | undefined): boolean {
+  return typeof contentType === 'string' && ON_DEVICE_BLOB_CONTENT_TYPE.test(contentType);
+}
+
 export async function importBlobsFromBackup(
   rows: Array<{
     id?: string;
@@ -108,6 +115,7 @@ export async function importBlobsFromBackup(
   for (const row of rows) {
     if (!row.id || !row.dataBase64 || !row.contentType) continue;
     if (!/^[a-f0-9]{16}$/.test(row.id)) continue;
+    if (!isAllowedOnDeviceBlobContentType(row.contentType)) continue;
     const kind = (row.kind === 'kid-photo' || row.kind === 'background' || row.kind === 'screensaver' || row.kind === 'generic')
       ? row.kind
       : 'generic';

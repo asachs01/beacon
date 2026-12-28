@@ -107,17 +107,27 @@ export function getCachedIcsEventsSync(): CalendarEvent[] {
   return cache.entries.flatMap((e) => e.events);
 }
 
-/** Fetch one feed, parse, and update the cache entry. */
-export async function refreshIcsFeed(feed: IcsFeed, range?: { start?: Date; end?: Date }): Promise<CalendarEvent[]> {
+/** Fetch and parse one feed without touching the shared cache. */
+export async function fetchAndParseIcsFeed(
+  feed: IcsFeed,
+  range?: { start?: Date; end?: Date },
+): Promise<CalendarEvent[]> {
+  if (!isValidIcsFeedUrl(feed.url)) {
+    throw new Error('invalid_url');
+  }
   const text = await fetchText(feed.url);
-  const events = parseIcs(text, {
+  return parseIcs(text, {
     calendarId: feed.id,
     calendarName: feed.name,
     color: feed.color,
     rangeStart: range?.start,
     rangeEnd: range?.end,
   }).map((ev) => ({ ...ev, hasStableId: true }));
+}
 
+/** Fetch one feed, parse, and update that feed's cache entry. */
+export async function refreshIcsFeed(feed: IcsFeed, range?: { start?: Date; end?: Date }): Promise<CalendarEvent[]> {
+  const events = await fetchAndParseIcsFeed(feed, range);
   const cache = await readCache();
   const next: IcsCacheEntry = {
     feedId: feed.id,
@@ -131,15 +141,42 @@ export async function refreshIcsFeed(feed: IcsFeed, range?: { start?: Date; end?
   return events;
 }
 
-/** Refresh every configured feed. Failures for one feed do not block others. */
+/**
+ * Refresh every configured feed. Fetches in parallel, then merges into the
+ * cache in a single write so concurrent updates cannot clobber siblings.
+ */
 export async function refreshAllIcsFeeds(range?: { start?: Date; end?: Date }): Promise<CalendarEvent[]> {
   const feeds = await loadIcsFeeds();
-  await Promise.all(feeds.map(async (feed) => {
+  const previous = await readCache();
+  const previousById = new Map(previous.entries.map((e) => [e.feedId, e]));
+
+  const fetched = await Promise.all(feeds.map(async (feed) => {
     try {
-      await refreshIcsFeed(feed, range);
+      const events = await fetchAndParseIcsFeed(feed, range);
+      return { feedId: feed.id, events, ok: true as const };
     } catch {
-      /* keep previous cache for this feed */
+      return { feedId: feed.id, events: null, ok: false as const };
     }
   }));
-  return getCachedIcsEvents();
+
+  const nextEntries: IcsCacheEntry[] = [];
+  const seen = new Set<string>();
+  for (const result of fetched) {
+    seen.add(result.feedId);
+    if (result.ok && result.events) {
+      nextEntries.push({
+        feedId: result.feedId,
+        fetchedAt: new Date().toISOString(),
+        events: result.events,
+      });
+    } else {
+      const prior = previousById.get(result.feedId);
+      if (prior) nextEntries.push(prior);
+    }
+  }
+  // Keep orphaned cache only for feeds that still exist (already handled above).
+  void seen;
+
+  await saveOnDeviceData(ICS_CACHE_KEY, { entries: nextEntries });
+  return nextEntries.flatMap((e) => e.events);
 }

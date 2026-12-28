@@ -9,6 +9,7 @@ import {
   fetchOpenMeteoWeather,
   loadWeatherCacheSync,
   loadWeatherLocation,
+  WEATHER_LOCATION_CHANGED_EVENT,
 } from '../on-device/weather';
 
 const REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
@@ -30,7 +31,10 @@ export function useWeatherForecast(): ForecastDay[] {
     if (onDevice) {
       try {
         const location = await loadWeatherLocation();
-        if (!location) return;
+        if (!location) {
+          setForecast([]);
+          return;
+        }
         const result = await fetchOpenMeteoWeather(location);
         setForecast(result.forecast);
       } catch {
@@ -93,7 +97,12 @@ export function useWeatherForecast(): ForecastDay[] {
   useEffect(() => {
     fetchForecast();
     const interval = setInterval(fetchForecast, REFRESH_INTERVAL);
-    return () => clearInterval(interval);
+    const onLocationChange = () => { void fetchForecast(); };
+    window.addEventListener(WEATHER_LOCATION_CHANGED_EVENT, onLocationChange);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener(WEATHER_LOCATION_CHANGED_EVENT, onLocationChange);
+    };
   }, [fetchForecast]);
 
   return forecast;

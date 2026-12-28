@@ -120,17 +120,21 @@ function parseDurationMs(value: string): number | null {
 function parseVevenents(lines: string[]): RawEvent[] {
   const events: RawEvent[] = [];
   let current: Partial<RawEvent> & { fields: Record<string, { params: Record<string, string>; value: string }> } | null = null;
+  /** Depth of nested components inside the current VEVENT (VALARM, etc.). */
+  let nestedDepth = 0;
 
   const flush = () => {
     if (!current) return;
     const startRaw = current.fields.DTSTART;
     if (!startRaw) {
       current = null;
+      nestedDepth = 0;
       return;
     }
     const dtstart = parseIcsDate(startRaw.value, startRaw.params);
     if (!dtstart) {
       current = null;
+      nestedDepth = 0;
       return;
     }
     let dtend: ParsedIcsDate | null = null;
@@ -166,18 +170,33 @@ function parseVevenents(lines: string[]): RawEvent[] {
       exdates: current.exdates || [],
     });
     current = null;
+    nestedDepth = 0;
   };
 
   for (const line of lines) {
-    if (line.toUpperCase() === 'BEGIN:VEVENT') {
+    const upper = line.toUpperCase();
+    if (upper === 'BEGIN:VEVENT') {
       current = { fields: {}, exdates: [] };
+      nestedDepth = 0;
       continue;
     }
-    if (line.toUpperCase() === 'END:VEVENT') {
+    if (upper === 'END:VEVENT') {
       flush();
       continue;
     }
     if (!current) continue;
+    // Ignore nested components (VALARM, etc.) so their SUMMARY/DESCRIPTION/DURATION
+    // never overwrite the parent VEVENT fields.
+    if (upper.startsWith('BEGIN:')) {
+      nestedDepth += 1;
+      continue;
+    }
+    if (upper.startsWith('END:')) {
+      nestedDepth = Math.max(0, nestedDepth - 1);
+      continue;
+    }
+    if (nestedDepth > 0) continue;
+
     const colon = line.indexOf(':');
     if (colon === -1) continue;
     const { name, params } = splitParams(line.slice(0, colon));

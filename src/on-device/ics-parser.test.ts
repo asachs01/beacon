@@ -133,4 +133,32 @@ END:VCALENDAR`;
     expect(parseIcs('')).toEqual([]);
     expect(parseIcs('not ics')).toEqual([]);
   });
+
+  it('preserves parent VEVENT SUMMARY/DESCRIPTION/DURATION when VALARM is nested', () => {
+    const ics = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:alarm-1
+DTSTART:20260901T100000Z
+DURATION:PT2H
+SUMMARY:Parent meeting
+DESCRIPTION:Parent description
+BEGIN:VALARM
+ACTION:DISPLAY
+SUMMARY:Alarm title
+DESCRIPTION:Alarm description
+DURATION:PT15M
+TRIGGER:-PT10M
+END:VALARM
+END:VEVENT
+END:VCALENDAR`;
+    const events = parseIcs(ics, {
+      rangeStart: new Date('2026-09-01T00:00:00Z'),
+      rangeEnd: new Date('2026-09-02T00:00:00Z'),
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0].title).toBe('Parent meeting');
+    expect(events[0].description).toBe('Parent description');
+    expect(events[0].start).toBe('2026-09-01T10:00:00.000Z');
+    expect(events[0].end).toBe('2026-09-01T12:00:00.000Z');
+  });
 });

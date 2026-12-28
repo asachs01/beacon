@@ -107,12 +107,18 @@ export function OnDeviceSettings({ ics, onConnectServer }: OnDeviceSettingsProps
     try {
       const backup = await createOnDeviceBackup();
       const blob = new Blob([backupToJsonString(backup)], { type: 'application/json' });
+      const filename = `beacon-on-device-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      // Capacitor WebViews often need the blob: URL to stay alive after click.
+      // Delay revoke; immediate revoke breaks Android/iOS downloads.
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `beacon-on-device-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = filename;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setBackupMessage(t('settings.onDevice.backupExported'));
     } catch {
       setBackupError(t('settings.onDevice.backupExportFailed'));

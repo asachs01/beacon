@@ -64,8 +64,14 @@ export async function loadWeatherLocation(): Promise<OnDeviceWeatherLocation | n
   return loadOnDeviceData<OnDeviceWeatherLocation | null>(WEATHER_LOCATION_KEY, null);
 }
 
+/** Dispatched after the on-device weather location is saved or cleared. */
+export const WEATHER_LOCATION_CHANGED_EVENT = 'beacon-on-device-weather-location';
+
 export async function saveWeatherLocation(location: OnDeviceWeatherLocation | null): Promise<void> {
   await saveOnDeviceData(WEATHER_LOCATION_KEY, location);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(WEATHER_LOCATION_CHANGED_EVENT));
+  }
 }
 
 export function loadWeatherCacheSync(): OnDeviceWeatherCache | null {

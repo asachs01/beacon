@@ -10,6 +10,7 @@ import {
   fetchOpenMeteoWeather,
   loadWeatherCacheSync,
   loadWeatherLocation,
+  WEATHER_LOCATION_CHANGED_EVENT,
 } from '../on-device/weather';
 
 const REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutes
@@ -29,6 +30,7 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
       try {
         const location = await loadWeatherLocation();
         if (!location) {
+          setWeather(null);
           setError(null);
           return;
         }
@@ -106,7 +108,12 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
   useEffect(() => {
     fetchWeather();
     const interval = setInterval(fetchWeather, REFRESH_INTERVAL);
-    return () => clearInterval(interval);
+    const onLocationChange = () => { void fetchWeather(); };
+    window.addEventListener(WEATHER_LOCATION_CHANGED_EVENT, onLocationChange);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener(WEATHER_LOCATION_CHANGED_EVENT, onLocationChange);
+    };
   }, [fetchWeather]);
 
   return { weather, error, refresh: fetchWeather };

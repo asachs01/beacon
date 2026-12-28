@@ -5,7 +5,11 @@
  */
 
 import { idbDeleteJson, idbGetJson, idbSetJson } from './idb';
+import { isValidIcsFeedUrl } from './ics-url';
 import { isOnDeviceMode } from './mode';
+
+/** Same key as `ics-feeds.ts` — kept local to avoid a circular import. */
+const ICS_FEEDS_IMPORT_KEY = 'beacon-ics-feeds';
 
 /** Keys seeded and included in on-device JSON backups. */
 export const ON_DEVICE_JSON_KEYS = [
@@ -111,12 +115,37 @@ export async function exportOnDeviceJsonState(): Promise<Record<string, unknown>
   return out;
 }
 
+export interface SanitizedIcsFeed {
+  id: string;
+  name: string;
+  url: string;
+  color: string;
+}
+
+/** Keep only ICS feeds whose URLs pass `isValidIcsFeedUrl`. */
+export function sanitizeIcsFeedsForImport(value: unknown): SanitizedIcsFeed[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row): SanitizedIcsFeed[] => {
+    if (!row || typeof row !== 'object') return [];
+    const feed = row as Partial<SanitizedIcsFeed>;
+    if (typeof feed.id !== 'string' || !feed.id) return [];
+    if (typeof feed.name !== 'string') return [];
+    if (typeof feed.url !== 'string' || !isValidIcsFeedUrl(feed.url)) return [];
+    if (typeof feed.color !== 'string' || !feed.color) return [];
+    return [{ id: feed.id, name: feed.name, url: feed.url.trim(), color: feed.color }];
+  });
+}
+
 /** Replace on-device JSON keys from a backup object. Unknown keys are ignored. */
 export async function importOnDeviceJsonState(state: Record<string, unknown>): Promise<void> {
   const allowed = new Set<string>(ON_DEVICE_JSON_KEYS);
   for (const [key, value] of Object.entries(state)) {
     if (!allowed.has(key)) continue;
     if (value === undefined) continue;
+    if (key === ICS_FEEDS_IMPORT_KEY) {
+      await saveOnDeviceData(key, sanitizeIcsFeedsForImport(value));
+      continue;
+    }
     await saveOnDeviceData(key, value);
   }
 }
