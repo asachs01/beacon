@@ -1,0 +1,294 @@
+# Build, sign, and upload the Capacitor iOS app to TestFlight.
+#
+# Triggers:
+#   - workflow_call from release.yml after semantic-release cuts a tag
+#     (GITHUB_TOKEN releases do not fire a separate `release` event)
+#   - workflow_dispatch (manual)
+#
+# Required GitHub Actions secrets (App Store Connect API key, cloud signing):
+#   APPLE_TEAM_ID                         Apple Developer Team ID (10 characters)
+#   APP_STORE_CONNECT_API_KEY_ID          App Store Connect API Key ID
+#   APP_STORE_CONNECT_ISSUER_ID           App Store Connect Issuer ID (UUID)
+#   APP_STORE_CONNECT_API_KEY_P8_BASE64   Base64-encoded AuthKey_XXXXXX.p8
+#
+# Signing uses Xcode automatic / cloud-managed certificates via
+# xcodebuild -allowProvisioningUpdates and the ASC API key. No distribution
+# certificate or provisioning profile secrets are required when the key can
+# manage signing assets (Admin role, or an existing cloud Distribution cert).
+#
+# An App Manager key that cannot create a Distribution certificate fails the
+# archive/export step with a message naming APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64
+# (plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64).
+#
+# CFBundleVersion defaults to 1000 + github.run_number so TestFlight builds stay
+# above local Xcode builds that use CURRENT_PROJECT_VERSION = 1, and so numbers
+# keep increasing across reusable calls from release.yml.
+#
+# Uploads to TestFlight only. Does not submit for App Store review.
+#
+# Forks without the API secrets skip successfully (same pattern as the Android
+# release jobs).
+
+name: iOS TestFlight
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Git tag to check out (for example v1.80.0). Required when called from release.yml.
+        required: true
+        type: string
+      version_name:
+        description: Marketing version (CFBundleShortVersionString). Leave empty to derive from tag.
+        required: false
+        type: string
+      build_number:
+        description: Build number (CFBundleVersion). Leave empty to use 1000 + run number.
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional git tag or SHA to check out. Leave empty for the default branch tip.
+        required: false
+        type: string
+      version_name:
+        description: Marketing version (CFBundleShortVersionString). Leave empty to derive from the tag or package.json.
+        required: false
+        type: string
+      build_number:
+        description: Build number (CFBundleVersion). Leave empty to use 1000 + run number.
+        required: false
+        type: string
+
+concurrency:
+  group: ios-testflight-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Archive and upload to TestFlight
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check App Store Connect secrets
+        id: secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in \
+            APPLE_TEAM_ID \
+            APP_STORE_CONNECT_API_KEY_ID \
+            APP_STORE_CONNECT_ISSUER_ID \
+            APP_STORE_CONNECT_API_KEY_P8_BASE64
+          do
+            eval "val=\${$name-}"
+            if [ -z "${val//[[:space:]]/}" ]; then
+              missing+=("$name")
+            fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=iOS TestFlight skipped::Missing secrets: ${missing[*]}. Add APPLE_TEAM_ID, APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, and APP_STORE_CONNECT_API_KEY_P8_BASE64 to enable uploads. Forks without these secrets skip this job."
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.skip != 'true'
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        if: steps.secrets.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Resolve version
+        if: steps.secrets.outputs.skip != 'true'
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version_name }}
+          INPUT_BUILD: ${{ inputs.build_number }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_VERSION:-}" ]; then
+            version="$INPUT_VERSION"
+          elif [ -n "${INPUT_TAG:-}" ]; then
+            version="${INPUT_TAG#v}"
+          elif [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(node -p "require('./package.json').version")"
+          fi
+          if [ -z "$version" ]; then
+            echo "Marketing version is empty"
+            exit 1
+          fi
+          # App Store build numbers must be integers that only increase.
+          # Offset by 1000 so CI builds stay above local Xcode builds that
+          # ship CURRENT_PROJECT_VERSION = 1 in the project file.
+          if [ -n "${INPUT_BUILD:-}" ]; then
+            build="$INPUT_BUILD"
+          else
+            build=$((1000 + GITHUB_RUN_NUMBER))
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Marketing version: $version"
+          echo "Build number: $build (1000 + run_number unless overridden)"
+
+      - name: Build web assets and sync Capacitor iOS
+        if: steps.secrets.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          npm run build
+          npx cap sync ios
+
+      - name: Write App Store Connect API key
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="$RUNNER_TEMP/private_keys"
+          mkdir -p "$KEY_DIR"
+          umask 077
+          KEY_PATH="$KEY_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          printf '%s' "$APP_STORE_CONNECT_API_KEY_P8_BASE64" | tr -d '[:space:]' | base64 -d > "$KEY_PATH"
+          # altool / Transporter look here when --apiKey is the key id only.
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          cp "$KEY_PATH" "$HOME/.appstoreconnect/private_keys/"
+          {
+            echo "ASC_KEY_PATH=$KEY_PATH"
+            echo "API_PRIVATE_KEYS_DIR=$KEY_DIR"
+          } >> "$GITHUB_ENV"
+
+      - name: Prepare ExportOptions.plist
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          EXPORT_OPTS="$RUNNER_TEMP/ExportOptions.plist"
+          cp ios/App/ExportOptions.plist "$EXPORT_OPTS"
+          /usr/bin/sed -i '' \
+            -e "s/\$(APPLE_TEAM_ID)/${APPLE_TEAM_ID}/g" \
+            "$EXPORT_OPTS"
+          echo "EXPORT_OPTIONS_PATH=$EXPORT_OPTS" >> "$GITHUB_ENV"
+          plutil -lint "$EXPORT_OPTS"
+
+      - name: Archive and export IPA
+        if: steps.secrets.outputs.skip != 'true'
+        id: archive
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          MARKETING_VERSION: ${{ steps.version.outputs.version }}
+          CURRENT_PROJECT_VERSION: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          ARCHIVE_PATH="$RUNNER_TEMP/Beacon.xcarchive"
+          EXPORT_DIR="$RUNNER_TEMP/ipa"
+          LOG_PATH="$RUNNER_TEMP/xcodebuild-archive.log"
+          mkdir -p "$EXPORT_DIR"
+
+          auth_args=(
+            -allowProvisioningUpdates
+            -authenticationKeyPath "$ASC_KEY_PATH"
+            -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID"
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          )
+
+          set +e
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            "${auth_args[@]}" \
+            archive 2>&1 | tee "$LOG_PATH"
+          archive_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$archive_status" -ne 0 ]; then
+            if grep -Eiq \
+              'certificate|provisioning|signing|permission|not have permission|403|authentication|No profiles|requires a provisioning profile|Unable to log in' \
+              "$LOG_PATH"
+            then
+              echo "::error::Xcode automatic signing failed. An App Manager App Store Connect API key often cannot create an Apple Distribution certificate. Add repository secret APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (base64 of the .p12), plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64, or replace the API key with one that has the Admin role so cloud-managed signing can create the certificate."
+            fi
+            exit "$archive_status"
+          fi
+
+          set +e
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath "$EXPORT_DIR" \
+            -exportOptionsPlist "$EXPORT_OPTIONS_PATH" \
+            "${auth_args[@]}" 2>&1 | tee -a "$LOG_PATH"
+          export_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$export_status" -ne 0 ]; then
+            if grep -Eiq \
+              'certificate|provisioning|signing|permission|not have permission|403|authentication|No profiles|requires a provisioning profile|Unable to log in' \
+              "$LOG_PATH"
+            then
+              echo "::error::IPA export failed under automatic signing. Add repository secret APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (base64 of the .p12), plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64, or use an Admin-role App Store Connect API key for cloud-managed certificates."
+            fi
+            exit "$export_status"
+          fi
+
+          IPA="$(find "$EXPORT_DIR" -name '*.ipa' | head -1)"
+          if [ -z "$IPA" ]; then
+            echo "No .ipa produced in $EXPORT_DIR"
+            ls -la "$EXPORT_DIR" || true
+            exit 1
+          fi
+          echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
+          echo "Exported $(basename "$IPA")"
+
+      - name: Upload to TestFlight
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          # Upload only. Do not submit for App Store review.
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA_PATH" \
+            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID" \
+            --verbose
+
+      - name: Upload IPA artifact
+        if: steps.secrets.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: beacon-ios-${{ steps.version.outputs.version }}-${{ steps.version.outputs.build }}
+          path: ${{ env.IPA_PATH }}
+          if-no-files-found: error
+          retention-days: 1
