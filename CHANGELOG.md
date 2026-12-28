@@ -1,3 +1,10 @@
+# [1.78.0](https://github.com/asachs01/beacon/compare/v1.77.2...v1.78.0) (2026-12-28)
+
+
+### Features
+
+* multi-room intercom calling and drop-in ([#357](https://github.com/asachs01/beacon/issues/357)) ([be29af9](https://github.com/asachs01/beacon/commit/be29af932b499dd593dcc7952f2dcf82e7e79b73)), closes [#345](https://github.com/asachs01/beacon/issues/345)
+
 ## [1.77.2](https://github.com/asachs01/beacon/compare/v1.77.1...v1.77.2) (2026-12-28)
 
 
