@@ -19,6 +19,8 @@ describe('MealSlotEditor', () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Tuesday · Dinner');
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('TuesdayDinner');
+    expect(screen.getByText('Tuesday')).toBeInTheDocument();
+    expect(screen.getByText('Dinner')).toBeInTheDocument();
   });
 });

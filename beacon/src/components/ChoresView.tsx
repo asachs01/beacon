@@ -9,7 +9,7 @@ import { useSettings } from '../hooks/useSettings';
 import { useTranslation } from '../i18n';
 import { choreDaysToSave, formatChoreDays, weekdayName, weekdayOrder } from '../display/chore-days';
 import {
-  formatChoreFrequencyBadge,
+  choreFrequencyParts,
   shouldShowChoreFrequencyBadge,
 } from '../display/chore-frequency';
 import { guestCompletionBy } from '../display/guest-mode';
@@ -80,6 +80,9 @@ function UnassignedChoreCard({
 
   const value = formatChoreValue(chore.value_cents, currencySymbol);
   const showFrequency = shouldShowChoreFrequencyBadge(chore);
+  const frequencyParts = showFrequency
+    ? choreFrequencyParts(chore, t, dateLocale, weekStartsOn)
+    : null;
 
   return (
     <div className="unassigned-chore-card">
@@ -88,9 +91,12 @@ function UnassignedChoreCard({
           {chore.icon && <span className="chore-card-icon">{chore.icon}</span>}
           <span className="chore-card-title">{chore.name}</span>
         </span>
-        {showFrequency && (
+        {frequencyParts && (
           <span className="chore-card-frequency">
-            {formatChoreFrequencyBadge(chore, t, dateLocale, weekStartsOn)}
+            <span className="chore-card-frequency-label">{frequencyParts.frequency}</span>
+            {frequencyParts.days ? (
+              <span className="chore-card-frequency-days">{frequencyParts.days}</span>
+            ) : null}
           </span>
         )}
         {value && <span className="chore-card-value">{value}</span>}

@@ -229,9 +229,9 @@ export const nl: Record<TranslationKey, string> = {
   'eventDetails.detailsAria': 'Afspraakgegevens: {title}',
   'eventDetails.repeats': 'Herhaalt {frequency}',
   'eventDetails.openEdit': 'Openen / bewerken',
-  'eventDetails.sameDayAllDay': '{date} · Hele dag',
-  'eventDetails.rangeAllDay': '{startDate} – {endDate} · Hele dag',
-  'eventDetails.sameDayTimed': '{date} · {startTime} – {endTime}',
+  'eventDetails.sameDayAllDay': '{date}',
+  'eventDetails.rangeAllDay': '{startDate} – {endDate}',
+  'eventDetails.sameDayTimed': '{startTime} – {endTime}',
   'eventDetails.rangeTimed': '{startDateTime} – {endDateTime}',
 
   // ---- settings: nav ----

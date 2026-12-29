@@ -61,13 +61,23 @@ export function EventDetailsPopover({ event, anchor, onClose, onEdit }: EventDet
   const endD = parseISO(event.end);
   const sameDay = format(startD, 'yyyy-MM-dd') === format(endD, 'yyyy-MM-dd');
   const fmt = (date: Date, pattern: string) => format(date, pattern, { locale: dateLocale });
-  const fullTime = event.allDay
-    ? sameDay
-      ? t('eventDetails.sameDayAllDay', { date: fmt(startD, 'EEE, MMM d') })
-      : t('eventDetails.rangeAllDay', { startDate: fmt(startD, 'MMM d'), endDate: fmt(endD, 'MMM d') })
-    : sameDay
-      ? t('eventDetails.sameDayTimed', { date: fmt(startD, 'EEE, MMM d'), startTime: fmt(startD, 'h:mm a'), endTime: fmt(endD, 'h:mm a') })
-      : t('eventDetails.rangeTimed', { startDateTime: fmt(startD, 'MMM d, h:mm a'), endDateTime: fmt(endD, 'MMM d, h:mm a') });
+  // Date and time stay on separate layout lines — no middot/pipe joiners.
+  const dateLine = sameDay
+    ? fmt(startD, 'EEE, MMM d')
+    : event.allDay
+      ? t('eventDetails.rangeAllDay', { startDate: fmt(startD, 'MMM d'), endDate: fmt(endD, 'MMM d') })
+      : t('eventDetails.rangeTimed', {
+        startDateTime: fmt(startD, 'MMM d, h:mm a'),
+        endDateTime: fmt(endD, 'MMM d, h:mm a'),
+      });
+  const timeLine = sameDay
+    ? (event.allDay
+      ? t('common.allDay')
+      : t('eventDetails.sameDayTimed', {
+        startTime: fmt(startD, 'h:mm a'),
+        endTime: fmt(endD, 'h:mm a'),
+      }))
+    : (event.allDay ? t('common.allDay') : null);
 
   return createPortal(
     <div
@@ -97,7 +107,10 @@ export function EventDetailsPopover({ event, anchor, onClose, onEdit }: EventDet
         </div>
 
         <div className="event-details-popover-meta">
-          <div className="event-details-popover-time">{fullTime}</div>
+          <div className="event-details-popover-time">
+            <span className="event-details-popover-date">{dateLine}</span>
+            {timeLine ? <span className="event-details-popover-when">{timeLine}</span> : null}
+          </div>
           <div className="event-details-popover-calendar">
             <span
               className="event-details-popover-calendar-dot"

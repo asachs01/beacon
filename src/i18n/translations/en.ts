@@ -143,7 +143,7 @@ export const en = {
   'dashboard.shoppingAddItemPlaceholder': 'Add item...',
   'dashboard.shoppingAddItem': 'Add item',
   'dashboard.shoppingLoading': 'Loading items...',
-  'dashboard.shoppingEmpty': 'No items yet — add one above',
+  'dashboard.shoppingEmpty': 'No items yet. Add one above.',
   'dashboard.shoppingCheckItem': 'Check {name}',
 
   // ---- weather conditions ----
@@ -235,9 +235,9 @@ export const en = {
   'eventDetails.detailsAria': 'Event details: {title}',
   'eventDetails.repeats': 'Repeats {frequency}',
   'eventDetails.openEdit': 'Open / edit',
-  'eventDetails.sameDayAllDay': '{date} · All day',
-  'eventDetails.rangeAllDay': '{startDate} – {endDate} · All day',
-  'eventDetails.sameDayTimed': '{date} · {startTime} – {endTime}',
+  'eventDetails.sameDayAllDay': '{date}',
+  'eventDetails.rangeAllDay': '{startDate} – {endDate}',
+  'eventDetails.sameDayTimed': '{startTime} – {endTime}',
   'eventDetails.rangeTimed': '{startDateTime} – {endDateTime}',
 
   // ---- settings: nav ----
@@ -916,7 +916,7 @@ export const en = {
   'chores.photoHint': 'Optional. A small picture for this chore. JPEG, PNG, WebP, or GIF, up to 700 KB.',
   'chores.namePlaceholder': 'e.g., Vacuum living room',
   'chores.anyone': 'Anyone',
-  'chores.empty': 'No chores yet — add one to get started',
+  'chores.empty': 'No chores yet. Add one to get started.',
   'chores.addMembersFirst': 'Add family members first to assign chores.',
   'chores.openChores': 'Open Chores',
   'chores.noChoresAssigned': 'No chores assigned',

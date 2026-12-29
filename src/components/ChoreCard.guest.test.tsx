@@ -89,7 +89,8 @@ describe('Checked off by Guest', () => {
         onUncomplete={() => {}}
       />,
     );
-    expect(screen.getByText('Daily · Mon, Wed')).toBeInTheDocument();
+    expect(screen.getByText('Daily')).toBeInTheDocument();
+    expect(screen.getByText('Mon, Wed')).toBeInTheDocument();
   });
 
   it('hides the frequency badge for plain daily chores', () => {

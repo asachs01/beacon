@@ -1,3 +1,16 @@
+import {
+  Calendar,
+  CalendarRange,
+  CheckSquare,
+  ClipboardList,
+  Clock,
+  List,
+  Radio,
+  ShoppingCart,
+  Thermometer,
+  ToggleLeft,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { CardDefinition } from '../../types/dashboard-cards';
 import { ClockWeatherCard } from './ClockWeatherCard';
 import { FamilyCalendarCard } from './FamilyCalendarCard';
@@ -15,7 +28,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'clock-weather': {
     type: 'clock-weather',
     displayNameKey: 'cards.clockWeather.displayName',
-    icon: '🕐',
+    icon: Clock,
     component: ClockWeatherCard,
     defaultConfig: {},
     defaultSize: 'lg',
@@ -24,7 +37,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'family-calendar': {
     type: 'family-calendar',
     displayNameKey: 'cards.familyCalendar.displayName',
-    icon: '📅',
+    icon: Calendar,
     component: FamilyCalendarCard,
     defaultConfig: { show_other: true },
     defaultSize: 'lg',
@@ -41,7 +54,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'agenda-today': {
     type: 'agenda-today',
     displayNameKey: 'cards.agendaToday.displayName',
-    icon: '📋',
+    icon: ClipboardList,
     component: AgendaTodayCard,
     defaultConfig: {},
     defaultSize: 'md',
@@ -50,7 +63,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'agenda-week': {
     type: 'agenda-week',
     displayNameKey: 'cards.agendaWeek.displayName',
-    icon: '🗓️',
+    icon: CalendarRange,
     component: AgendaWeekCard,
     defaultConfig: {},
     defaultSize: 'md',
@@ -59,7 +72,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   menu: {
     type: 'menu',
     displayNameKey: 'cards.menu.displayName',
-    icon: '🍽️',
+    icon: UtensilsCrossed,
     component: MenuCard,
     defaultConfig: {},
     defaultSize: 'sm',
@@ -68,7 +81,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   tasks: {
     type: 'tasks',
     displayNameKey: 'cards.tasks.displayName',
-    icon: '✅',
+    icon: CheckSquare,
     component: TasksCard,
     defaultConfig: {},
     defaultSize: 'sm',
@@ -77,7 +90,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   shopping: {
     type: 'shopping',
     displayNameKey: 'cards.shopping.displayName',
-    icon: '🛒',
+    icon: ShoppingCart,
     component: ShoppingCard,
     defaultConfig: { shoppingEntity: '' },
     defaultSize: 'sm',
@@ -89,7 +102,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'ha-entity': {
     type: 'ha-entity',
     displayNameKey: 'cards.haEntity.displayName',
-    icon: '📟',
+    icon: Radio,
     component: HaEntityCard,
     defaultConfig: { entity_id: '', title: '', subtitle: '' },
     defaultSize: 'sm',
@@ -103,7 +116,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'ha-entities-list': {
     type: 'ha-entities-list',
     displayNameKey: 'cards.haEntitiesList.displayName',
-    icon: '📶',
+    icon: List,
     component: HaEntitiesListCard,
     defaultConfig: { title: '', subtitle: '', entity_ids: [] },
     defaultSize: 'sm',
@@ -117,7 +130,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'ha-toggle': {
     type: 'ha-toggle',
     displayNameKey: 'cards.haToggle.displayName',
-    icon: '💡',
+    icon: ToggleLeft,
     component: HaToggleCard,
     defaultConfig: { entity_ids: [], title: '', subtitle: '' },
     defaultSize: 'sm',
@@ -131,7 +144,7 @@ export const cardRegistry: Record<string, CardDefinition> = {
   'home-sensors': {
     type: 'home-sensors',
     displayNameKey: 'cards.homeSensors.displayName',
-    icon: '🌡️',
+    icon: Thermometer,
     component: HomeSensorsCard,
     defaultConfig: {},
     defaultSize: 'md',
@@ -141,4 +154,9 @@ export const cardRegistry: Record<string, CardDefinition> = {
 
 export function getCardDefinition(type: string): CardDefinition | undefined {
   return cardRegistry[type];
+}
+
+/** Lucide icons are forwardRef objects (or functions) — never plain strings/emoji. */
+export function isLucideCardIcon(icon: CardDefinition['icon']): boolean {
+  return typeof icon === 'function' || (typeof icon === 'object' && icon !== null && '$$typeof' in icon);
 }

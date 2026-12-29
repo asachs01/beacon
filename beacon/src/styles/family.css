@@ -491,12 +491,19 @@
 }
 
 .chore-card-frequency {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em;
   margin-top: 2px;
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-muted);
   line-height: 1.2;
+}
+
+.chore-card-frequency-days {
+  font-weight: 400;
 }
 
 .chore-card-progress {
@@ -590,7 +597,6 @@
   justify-content: center;
   font-size: 0.7rem;
   font-weight: 600;
-  text-transform: uppercase;
 }
 
 /* Checkbox */
@@ -670,7 +676,7 @@
 }
 
 .streak-fire {
-  font-size: 1em;
+  flex-shrink: 0;
 }
 
 .streak-count {
@@ -684,12 +690,7 @@
 }
 
 .streak-badge--hot {
-  animation: streak-pulse 2s ease-in-out infinite;
-}
-
-@keyframes streak-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 146, 60, 0); }
-  50% { box-shadow: 0 0 12px 4px rgba(251, 146, 60, 0.2); }
+  background: rgba(251, 146, 60, 0.2);
 }
 
 /* --- Add Chore Form --- */

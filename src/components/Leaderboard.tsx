@@ -32,8 +32,6 @@ function getMonthRange(): [string, string] {
   return [localDayKey(start), localDayKey(end)];
 }
 
-const RANK_DECORATIONS = ['\u{1F947}', '\u{1F948}', '\u{1F949}'];
-
 export function Leaderboard({ open, onClose }: LeaderboardProps) {
   const { t } = useTranslation();
   const { members } = useFamily();
@@ -99,9 +97,7 @@ export function Leaderboard({ open, onClose }: LeaderboardProps) {
               className={`lb-row ${index < 3 ? 'lb-row--top' : ''}`}
               style={{ animationDelay: `${index * 60}ms` }}
             >
-              <span className="lb-rank">
-                {index < 3 ? RANK_DECORATIONS[index] : `#${index + 1}`}
-              </span>
+              <span className="lb-rank">#{index + 1}</span>
               <span
                 className="lb-avatar"
                 style={{ backgroundColor: entry.member.color + '22', borderColor: entry.member.color }}

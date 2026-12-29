@@ -23,14 +23,26 @@ export function shouldShowChoreFrequencyBadge(
   return days.length > 0 && days.length < 7;
 }
 
-/** "Weekly" or "Daily · Mon, Wed" for the chore card meta row. */
+/** Frequency label and optional weekday list, kept separate for layout (no middot/pipe). */
+export function choreFrequencyParts(
+  chore: Pick<Chore, 'frequency' | 'daysOfWeek'>,
+  t: (key: TranslationKey) => string,
+  locale: Locale,
+  weekStartsOn: number,
+): { frequency: string; days: string } {
+  return {
+    frequency: t(choreFrequencyKey(chore.frequency)),
+    days: formatChoreDays(chore.daysOfWeek, locale, weekStartsOn),
+  };
+}
+
+/** Single-line label for tests and aria text. Days follow the frequency with a space. */
 export function formatChoreFrequencyBadge(
   chore: Pick<Chore, 'frequency' | 'daysOfWeek'>,
   t: (key: TranslationKey) => string,
   locale: Locale,
   weekStartsOn: number,
 ): string {
-  const label = t(choreFrequencyKey(chore.frequency));
-  const days = formatChoreDays(chore.daysOfWeek, locale, weekStartsOn);
-  return days ? `${label} · ${days}` : label;
+  const { frequency, days } = choreFrequencyParts(chore, t, locale, weekStartsOn);
+  return days ? `${frequency} ${days}` : frequency;
 }

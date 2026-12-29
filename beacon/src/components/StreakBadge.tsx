@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Flame } from 'lucide-react';
 import { Streak } from '../types/family';
 import { useTranslation } from '../i18n';
 
@@ -16,15 +17,16 @@ export function StreakBadge({ streak, size = 'md' }: StreakBadgeProps) {
   const isHot = streak.current >= 7;
   const sizeClass = `streak-badge--${size}`;
   const hotClass = isHot ? 'streak-badge--hot' : '';
+  const iconSize = size === 'sm' ? 12 : size === 'lg' ? 18 : 14;
 
   return (
     <button
       type="button"
       className={`streak-badge ${sizeClass} ${hotClass}`}
       onClick={() => setShowLongest((v) => !v)}
-      title={t('streak.longestTooltip', { count: streak.longest })}
+      aria-label={t('streak.longestTooltip', { count: streak.longest })}
     >
-      <span className="streak-fire">🔥</span>
+      <Flame className="streak-fire" size={iconSize} strokeWidth={1.5} aria-hidden="true" />
       <span className="streak-count">
         {showLongest ? (
           <>
