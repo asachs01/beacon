@@ -55,7 +55,7 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(scheme).toContain('buildForArchiving = "YES"');
   });
 
-  it('exposes a reusable TestFlight workflow with ASC API secrets and distribution signing', () => {
+  it('exposes a reusable TestFlight workflow with ASC API secrets and automatic signing', () => {
     expect(workflow).toContain('workflow_call:');
     expect(workflow).toContain('workflow_dispatch:');
     expect(workflow).not.toMatch(/^\s*release:\s*$/m);
@@ -66,16 +66,35 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(workflow).toContain('APPLE_TEAM_ID');
     expect(workflow).toContain('-allowProvisioningUpdates');
     expect(workflow).toContain('CODE_SIGN_STYLE=Automatic');
-    expect(workflow).toContain('CODE_SIGN_IDENTITY="Apple Distribution"');
+    // Automatic signing must not force a distribution identity; that causes
+    // "conflicting provisioning settings" (exit 65) on archive.
+    expect(workflow).not.toMatch(/CODE_SIGN_IDENTITY\s*=/);
     expect(workflow).toContain('npx cap sync ios');
     expect(workflow).toContain('xcrun altool --upload-app');
     expect(workflow).toContain('APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64');
     expect(workflow).toContain('Upload only. Do not submit for App Store review.');
+    expect(workflow).toContain('report_xcode_failure');
     expect(workflow).not.toMatch(/\bsubmit_for_review\b|\bdeliver\s*\(/);
     expect(workflow).toContain('retention-days: 1');
     // Marketing version from tag without v; build is 1000 + run number.
     expect(workflow).toContain('version="${INPUT_TAG#v}"');
     expect(workflow).toContain('build=$((1000 + GITHUB_RUN_NUMBER))');
+  });
+
+  it('never sets CODE_SIGN_IDENTITY while using automatic signing in ios-testflight.yml', () => {
+    expect(workflow).toContain('CODE_SIGN_STYLE=Automatic');
+    expect(workflow).not.toMatch(/CODE_SIGN_IDENTITY\s*=/);
+    expect(workflow).toContain('Do not set CODE_SIGN_IDENTITY with CODE_SIGN_STYLE=Automatic');
+  });
+
+  it('guards report_xcode_failure against set -euo pipefail and SIGPIPE from grep|head', () => {
+    const fn = workflow.match(/report_xcode_failure\(\)\s*\{[\s\S]*?\n {10}\}/)?.[0];
+    expect(fn).toBeTruthy();
+    expect(fn).toContain('set +e');
+    expect(fn).toContain('set +o pipefail');
+    // Both summary extractions must tolerate grep exit 1 / SIGPIPE 141.
+    expect(fn).toMatch(/summary="\$\([\s\S]*?\)" \|\| true/);
+    expect(fn).toContain('::error::');
   });
 
   it('calls the TestFlight reusable workflow from release.yml when a version is cut', () => {

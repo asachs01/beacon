@@ -12,13 +12,18 @@
 #   APP_STORE_CONNECT_API_KEY_P8_BASE64   Base64-encoded AuthKey_XXXXXX.p8
 #
 # Signing uses Xcode automatic / cloud-managed certificates via
-# xcodebuild -allowProvisioningUpdates and the ASC API key. No distribution
-# certificate or provisioning profile secrets are required when the key can
-# manage signing assets (Admin role, or an existing cloud Distribution cert).
+# xcodebuild -allowProvisioningUpdates and the ASC API key. Do not set
+# CODE_SIGN_IDENTITY with CODE_SIGN_STYLE=Automatic (that causes conflicting
+# provisioning settings). Export with method app-store-connect handles
+# distribution signing. No distribution certificate or provisioning profile
+# secrets are required when the key can manage signing assets (Admin role,
+# or an existing cloud Distribution cert).
 #
-# An App Manager key that cannot create a Distribution certificate fails the
-# archive/export step with a message naming APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64
-# (plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64).
+# When archive/export fails, the job prints the actual xcodebuild error. If
+# that error is a missing Distribution certificate and an App Manager key
+# cannot create one, add APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (plus
+# APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64)
+# or use an Admin-role API key.
 #
 # CFBundleVersion defaults to 1000 + github.run_number so TestFlight builds stay
 # above local Xcode builds that use CURRENT_PROJECT_VERSION = 1, and so numbers
@@ -213,6 +218,38 @@ jobs:
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
           )
 
+          # Do not set CODE_SIGN_IDENTITY with CODE_SIGN_STYLE=Automatic.
+          # Forcing "Apple Distribution" produces "conflicting provisioning
+          # settings". Xcode picks the identity; export with method
+          # app-store-connect + -allowProvisioningUpdates re-signs for the store.
+          report_xcode_failure() {
+            # Caller may have set -euo pipefail again. grep exit 1 (no match)
+            # or SIGPIPE 141 (head closes early) must not abort before ::error::.
+            set +e
+            set +o pipefail
+            local phase="$1"
+            local status="$2"
+            local summary
+            summary="$(
+              grep -E 'error:|Provisioning|CodeSign|codesign|signing identity|certificate|Unable to log in' "$LOG_PATH" \
+                | head -8 \
+                | tr '\n' ' ' \
+                | sed 's/[[:space:]]\+/ /g' \
+                | cut -c1-800
+            )" || true
+            if [ -z "${summary:-}" ]; then
+              summary="$(
+                tail -n 30 "$LOG_PATH" \
+                  | tr '\n' ' ' \
+                  | sed 's/[[:space:]]\+/ /g' \
+                  | cut -c1-800
+              )" || true
+            fi
+            echo "::error::${phase} failed (exit ${status}). xcodebuild: ${summary:-} If the log shows a missing Apple Distribution certificate and the App Store Connect API key cannot create one (common for App Manager), add APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64) or use an Admin-role API key."
+            set -e
+            set -o pipefail
+          }
+
           set +e
           xcodebuild \
             -project ios/App/App.xcodeproj \
@@ -224,19 +261,13 @@ jobs:
             CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
             "${auth_args[@]}" \
             archive 2>&1 | tee "$LOG_PATH"
           archive_status=${PIPESTATUS[0]}
           set -e
 
           if [ "$archive_status" -ne 0 ]; then
-            if grep -Eiq \
-              'certificate|provisioning|signing|permission|not have permission|403|authentication|No profiles|requires a provisioning profile|Unable to log in' \
-              "$LOG_PATH"
-            then
-              echo "::error::Xcode automatic signing failed. An App Manager App Store Connect API key often cannot create an Apple Distribution certificate. Add repository secret APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (base64 of the .p12), plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64, or replace the API key with one that has the Admin role so cloud-managed signing can create the certificate."
-            fi
+            report_xcode_failure "Archive" "$archive_status"
             exit "$archive_status"
           fi
 
@@ -251,12 +282,7 @@ jobs:
           set -e
 
           if [ "$export_status" -ne 0 ]; then
-            if grep -Eiq \
-              'certificate|provisioning|signing|permission|not have permission|403|authentication|No profiles|requires a provisioning profile|Unable to log in' \
-              "$LOG_PATH"
-            then
-              echo "::error::IPA export failed under automatic signing. Add repository secret APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (base64 of the .p12), plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64, or use an Admin-role App Store Connect API key for cloud-managed certificates."
-            fi
+            report_xcode_failure "IPA export" "$export_status"
             exit "$export_status"
           fi
 
