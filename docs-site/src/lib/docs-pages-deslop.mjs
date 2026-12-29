@@ -249,7 +249,7 @@ function auditBuilt(root, part) {
  * scopes: which rule groups to run. Later docs deslop PRs add their group
  * here once the matching cleanup has landed.
  */
-export const DOCS_DESLOP_SCOPES = ['chrome', 'content'];
+export const DOCS_DESLOP_SCOPES = ['chrome', 'content', 'callouts'];
 
 export function auditDocsPagesDeslop(root = docsSiteRoot, scopes = DOCS_DESLOP_SCOPES) {
   const findings = [];
