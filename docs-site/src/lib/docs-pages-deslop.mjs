@@ -192,7 +192,12 @@ export function auditBuiltDocsText(root = docsSiteRoot) {
 function auditBuilt(root, part) {
   const findings = [];
   const dist = path.join(root, 'dist');
-  if (!existsSync(dist)) return findings;
+  if (!existsSync(dist)) {
+    // `npm test` runs before the build in CI, so dist/ may not exist yet.
+    // Say so loudly instead of skipping without a trace.
+    console.warn('[docs-pages-deslop] dist/ not found: built-page checks skipped. Run `npm run build` and rerun the tests to include them.');
+    return findings;
+  }
   for (const file of walk(dist)) {
     const r = rel(dist, file);
     if (!isDocsHtml(r) || r.split('/').includes('pagefind')) continue;

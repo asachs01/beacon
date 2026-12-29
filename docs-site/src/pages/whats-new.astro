@@ -2,15 +2,11 @@
 import DocsLayout from '@/layouts/DocsLayout.astro';
 import { formatReleaseDate, loadWhatsNew } from '@/lib/whats-new';
 import { marked } from 'marked';
+import { stripLeadingReleaseHeading } from '@/lib/whats-new-heading.mjs';
 
 marked.use({ gfm: true });
 
 const whatsNew = await loadWhatsNew();
-// GitHub and CHANGELOG notes start with their own "1.80.0 (2026-12-28)" heading.
-// The page already shows the version and date, so drop that repeated heading.
-function stripLeadingReleaseHeading(html: string): string {
-  return html.replace(/^\s*<h[12][^>]*>[\s\S]*?<\/h[12]>\s*/, '');
-}
 
 const releases = whatsNew.releases.slice(0, 20).map((release) => ({
   ...release,

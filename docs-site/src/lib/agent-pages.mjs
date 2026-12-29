@@ -1,3 +1,4 @@
+import { stripLeadingReleaseHeadingMarkdown } from './whats-new-heading.mjs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -165,7 +166,7 @@ function whatsNewAgentPage(whatsNew, siteUrl) {
     if (release.date) lines.push(formatReleaseDate(release.date), '');
     // Notes start with their own "1.80.0 (2026-12-28)" heading; the version and
     // date are already printed above, so drop that repeated heading.
-    const notes = (release.notes || '').replace(/^#{1,2}\s+\[?\d+\.\d+\.\d+[^\n]*\n*/, '').trim();
+    const notes = stripLeadingReleaseHeadingMarkdown(release.notes || '').trim();
     lines.push(notes || '_No notes for this release._', '');
   }
   return {
