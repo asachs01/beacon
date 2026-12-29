@@ -1,5 +1,5 @@
 /**
- * Marketing front-page deslop checks for beaconfamily.app `/`.
+ * Marketing front-page deslop checks for the docs-site `/` page.
  * Audits source copy/CSS and, when present, built dist/index.html.
  */
 import { existsSync, readFileSync } from 'node:fs';
