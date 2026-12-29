@@ -103,7 +103,7 @@ screen_saver_mode: clock
 1. Go back to the **Info** tab
 2. Click **Start**
 3. Wait a few seconds for the container to start
-4. Click **Open Web UI** in the sidebar panel, or navigate directly to your Home Assistant URL — Beacon appears as a sidebar panel with a calendar-clock icon. Prefer that sidebar panel (ingress); it sits behind your Home Assistant login. Do not map or forward Beacon's own port off your trusted home network. The add-on doesn't publish a port by default, so the sidebar panel needs no pairing. If you map the port by hand, devices that open it directly have to pair once.
+4. Click **Open Web UI** in the sidebar panel, or navigate directly to your Home Assistant URL. Beacon appears as a sidebar panel with a calendar-clock icon. Prefer that sidebar panel (ingress); it sits behind your Home Assistant login. Do not map or forward Beacon's own port off your trusted home network. The add-on doesn't publish a port by default, so the sidebar panel needs no pairing. If you map the port by hand, devices that open it directly have to pair once.
 
 :::caution
 Before Beacon 1.54.0, anyone who could reach Beacon's port could use its Home Assistant access (see the [security advisory](https://github.com/asachs01/beacon/security/advisories/GHSA-rj98-fx8p-896h)). Update to **1.54.3** or later and [pair your devices](/docs/getting-started/pairing/). Even unpaired, a device that reaches the port can read the small setup file the pairing screen loads. From Beacon 1.54.3 that's only your family name, the theme and whether auto dark mode is on; earlier versions also included Beacon's Home Assistant address (standalone and Docker installs) and a few more display settings. It can't read tokens or your family's data. Even then, keep Beacon's port on your trusted home network (your LAN) and never forward it to the internet or expose it beyond your LAN. In the add-on, use the Home Assistant sidebar panel (ingress) where you can; it sits behind your Home Assistant login. If you need remote access, use the add-on's ingress panel, Home Assistant's own remote access, a VPN, or a reverse proxy that requires authentication.
@@ -324,7 +324,7 @@ This is the most common calendar source. Follow every step carefully.
    - Click **Add Integration**
    - Search for **Google Calendar**
    - Upload the credentials JSON when prompted
-   - A browser window will open — sign in with your Google account
+   - A browser window will open. Sign in with your Google account
    - Grant calendar access
    - Home Assistant will create `calendar.*` entities for each of your Google calendars
 
@@ -333,7 +333,7 @@ This is the most common calendar source. Follow every step carefully.
    - You should see your calendars listed as colored filter pills above the week view
    - Events should appear on the correct days and times
 
-> **Using other calendar sources?** Beacon works with any calendar integration Home Assistant supports. CalDAV (Nextcloud, Fastmail, iCloud), ICS feeds, and the Local Calendar integration all work the same way — set them up in HA, and Beacon will discover them automatically.
+> **Using other calendar sources?** Beacon works with any calendar integration Home Assistant supports. CalDAV (Nextcloud, Fastmail, iCloud), ICS feeds, and the Local Calendar integration all work the same way. Set them up in HA, and Beacon will discover them automatically.
 
 ### Setting up the Local Calendar (no Google needed)
 
@@ -401,7 +401,7 @@ The signed Beacon APK is another way to put the app on a tablet. Download it fro
 
 1. Open Safari and navigate to your Beacon URL
 2. Tap the Share button and select **Add to Home Screen**
-3. Open the saved shortcut — it will launch in a pseudo-fullscreen mode
+3. Open the saved shortcut. It will launch in a pseudo-fullscreen mode
 4. Go to **Settings > Display & Brightness > Auto-Lock > Never**
 5. Enable **Guided Access** (Settings > Accessibility > Guided Access) to lock the iPad to Beacon
 
@@ -419,11 +419,11 @@ The signed Beacon APK is another way to put the app on a tablet. Download it fro
 
 ## Next steps
 
-- [Android app](/docs/getting-started/android/) — sideload the signed APK and point it at Home Assistant
-- [Visual Walkthrough](/docs/getting-started/walkthrough/) — screenshot tour of every view at desktop and mobile sizes
-- [Calendar](/docs/features/calendar/) — creating events, recurring events, drag-to-reschedule
-- [Dashboard](/docs/features/dashboard/) — understanding the dashboard layout
-- [Family Members](/docs/features/family/) — managing family members
-- [Configuration](/docs/customization/configuration/) — complete options reference
-- [Themes](/docs/customization/themes/) — changing the look and feel
-- [FAQ](/docs/reference/faq/) — common questions answered
+- [Android app](/docs/getting-started/android/): sideload the signed APK and point it at Home Assistant
+- [Visual Walkthrough](/docs/getting-started/walkthrough/): screenshot tour of every view at desktop and mobile sizes
+- [Calendar](/docs/features/calendar/): creating events, recurring events, drag-to-reschedule
+- [Dashboard](/docs/features/dashboard/): understanding the dashboard layout
+- [Family Members](/docs/features/family/): managing family members
+- [Configuration](/docs/customization/configuration/): complete options reference
+- [Themes](/docs/customization/themes/): changing the look and feel
+- [FAQ](/docs/reference/faq/): common questions answered

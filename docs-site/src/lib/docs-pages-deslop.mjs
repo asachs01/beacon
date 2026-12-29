@@ -89,6 +89,31 @@ export function findProseViolations(prose, label, { markdown = false } = {}) {
 }
 
 /** Pipe characters that join alternatives in prose, outside tables and code. */
+/**
+ * Em dashes in docs prose, and in frontmatter title and description.
+ * Code fences, inline code, and URLs are removed first, so an em dash in a
+ * code sample is not flagged. Other frontmatter fields are not checked.
+ */
+export function findEmDashes(markdown, label) {
+  const findings = [];
+  const frontmatter = markdown.match(/^---\n([\s\S]*?)\n---\n/);
+  if (frontmatter) {
+    frontmatter[1].split('\n').forEach((line, i) => {
+      if (/^(title|description):/.test(line) && line.includes('\u2014')) {
+        findings.push(`${label}:${i + 2}: em dash in frontmatter ${line.split(':')[0]}: ${line.trim().slice(0, 90)}`);
+      }
+    });
+  }
+  const withoutFrontmatter = markdown.replace(/^---\n[\s\S]*?\n---\n/, (fm) => fm.replace(/[^\n]/g, ' '));
+  const prose = stripMarkdownNonProse(withoutFrontmatter);
+  prose.split('\n').forEach((line, i) => {
+    if (line.includes('\u2014')) {
+      findings.push(`${label}:${i + 1}: em dash in docs prose: ${line.trim().slice(0, 90)}`);
+    }
+  });
+  return findings;
+}
+
 export function findPipeSeparators(markdown, label) {
   const findings = [];
   for (const line of stripMarkdownNonProse(markdown).split('\n')) {
@@ -172,6 +197,7 @@ export function auditDocsContentSource(root = docsSiteRoot) {
     const md = readFileSync(file, 'utf8');
     findings.push(...findProseViolations(stripMarkdownNonProse(md), label, { markdown: true }));
     findings.push(...findPipeSeparators(md, label));
+    findings.push(...findEmDashes(md, label));
   }
   return findings;
 }
@@ -223,7 +249,7 @@ function auditBuilt(root, part) {
  * scopes: which rule groups to run. Later docs deslop PRs add their group
  * here once the matching cleanup has landed.
  */
-export const DOCS_DESLOP_SCOPES = ['chrome'];
+export const DOCS_DESLOP_SCOPES = ['chrome', 'content'];
 
 export function auditDocsPagesDeslop(root = docsSiteRoot, scopes = DOCS_DESLOP_SCOPES) {
   const findings = [];

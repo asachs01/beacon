@@ -1,6 +1,6 @@
 ---
 title: "Grocery"
-description: "Set up grocery lists in Beacon with Home Assistant to-do lists, AnyList, and the HACS Grocy integration — including optional expiring and low-stock cards."
+description: "Set up grocery lists in Beacon with Home Assistant to-do lists, AnyList, and the HACS Grocy integration, including optional expiring and low-stock cards."
 order: 5
 ---
 
@@ -36,9 +36,9 @@ Grocy support requires the HACS integration [custom-components/grocy](https://gi
 
 Open **Settings → Integrations → Grocy**. All three switches start off.
 
-- **Grocy Integration** — shows a **Grocy** list on the Grocery screen and lets [Magic Import](/docs/features/magic-import/) add items to Grocy. The Grocy client stays on Grocy when this is on, even if the list is empty, instead of falling through to AnyList.
-- **Expiring products** — a dashboard card that reads `binary_sensor.grocy_expiring_products` (or the older id `sensor.grocy_expiring_products`) and keeps products whose `best_before_date` is within 3 days.
-- **Low stock** — a dashboard card that reads `binary_sensor.grocy_missing_products` (or the older id `sensor.grocy_missing_products`).
+- **Grocy Integration**: shows a **Grocy** list on the Grocery screen and lets [Magic Import](/docs/features/magic-import/) add items to Grocy. The Grocy client stays on Grocy when this is on, even if the list is empty, instead of falling through to AnyList.
+- **Expiring products**: a dashboard card that reads `binary_sensor.grocy_expiring_products` (or the older id `sensor.grocy_expiring_products`) and keeps products whose `best_before_date` is within 3 days.
+- **Low stock**: a dashboard card that reads `binary_sensor.grocy_missing_products` (or the older id `sensor.grocy_missing_products`).
 
 If a card's entity is missing, that card is not shown.
 
@@ -94,9 +94,9 @@ If you do not already have Grocy running:
 
 After the integration is set up, verify these entities exist in **Developer Tools > States**:
 
-- `sensor.grocy_shopping_list` — shopping list items (`products`)
-- `binary_sensor.grocy_expiring_products` — products nearing their best-before date (`expiring_products`). Older setups may still expose `sensor.grocy_expiring_products`.
-- `binary_sensor.grocy_missing_products` — products under minimum stock (`missing_products`). Older setups may still expose `sensor.grocy_missing_products`.
+- `sensor.grocy_shopping_list`: shopping list items (`products`)
+- `binary_sensor.grocy_expiring_products`: products nearing their best-before date (`expiring_products`). Older setups may still expose `sensor.grocy_expiring_products`.
+- `binary_sensor.grocy_missing_products`: products under minimum stock (`missing_products`). Older setups may still expose `sensor.grocy_missing_products`.
 
 ### Step 4: Turn Grocy on in Beacon
 
@@ -124,8 +124,8 @@ Open the Grocery view (shopping cart icon in the sidebar). The list selector inc
 
 The integration creates `todo.anylist_*` entities for each of your AnyList lists:
 
-- `todo.anylist_grocery` — your main grocery list
-- `todo.anylist_costco` — other lists you have in AnyList
+- `todo.anylist_grocery`: your main grocery list
+- `todo.anylist_costco`: other lists you have in AnyList
 
 ### Step 3: Open Beacon
 
@@ -160,7 +160,7 @@ You can also paste a list (or a message that includes one), or add a photo or PD
 2. If unchecked, it becomes checked
 3. If already checked, tapping unchecks it
 
-Updates are optimistic — the UI updates immediately while the API call happens in the background. On the Grocy list, that call is `grocy.update_generic` with `{ done: 1 }` or `{ done: 0 }`. It does not add the product to stock. A failed write shows **Couldn't update the Grocy shopping list.** and puts the check back. Home Assistant and local lists are unchanged.
+Updates are optimistic: the UI updates immediately while the API call happens in the background. On the Grocy list, that call is `grocy.update_generic` with `{ done: 1 }` or `{ done: 0 }`. It does not add the product to stock. A failed write shows **Couldn't update the Grocy shopping list.** and puts the check back. Home Assistant and local lists are unchanged.
 
 ### Item details
 
@@ -203,7 +203,7 @@ The Grocery view shows this when it cannot find a Home Assistant or local shoppi
 1. A Home Assistant to-do list or `todo.anylist_*` entity exists, and **Settings → Integrations** points Beacon at the right lists if you have set them
 2. Beacon is connected to Home Assistant (no "Connecting..." badge)
 
-An empty list shows **No items yet — add one above**. With **Grocy Integration** on, the **Grocy** list is still in the selector even when `sensor.grocy_shopping_list` is empty.
+An empty list shows **No items yet**, with a prompt to add one above. With **Grocy Integration** on, the **Grocy** list is still in the selector even when `sensor.grocy_shopping_list` is empty.
 
 ### Items do not sync back to Grocy
 

@@ -16,7 +16,7 @@ This needs Beacon **1.53.0** or later. The live socket only streams the entities
 
 1. Open **Settings → Integrations → Home sensors**.
 2. Turn on **Home sensors card**.
-3. Pick the entities you want under **Sensors**. The list is a separate request, `GET /beacon-api/home-sensors/entities`. Each row is only `entity_id`, `friendly_name`, `domain`, `device_class`, and `unit` — not the current state. In standalone mode, that list is whatever the Home Assistant user for the long-lived `HA_TOKEN` can see. Each entity can have its own optional **Name** and **Icon** (an emoji or a short label). Leave the name blank to use Home Assistant's friendly name.
+3. Pick the entities you want under **Sensors**. The list is a separate request, `GET /beacon-api/home-sensors/entities`. Each row is only `entity_id`, `friendly_name`, `domain`, `device_class`, and `unit`, but not the current state. In standalone mode, that list is whatever the Home Assistant user for the long-lived `HA_TOKEN` can see. Each entity can have its own optional **Name** and **Icon** (an emoji or a short label). Leave the name blank to use Home Assistant's friendly name.
 4. Turn on **Settings → Appearance → Advanced Dashboard** if it is not already on.
 5. On the dashboard, choose **Edit Dashboard** and add the **Home sensors** card. You can put it in the top bar, the main area, or the sidebar.
 

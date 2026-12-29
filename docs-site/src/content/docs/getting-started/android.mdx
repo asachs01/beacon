@@ -22,8 +22,8 @@ From Beacon **1.59.0**, the app can connect to the add-on and show its chores, l
 
 1. Open the [Beacon releases](https://github.com/asachs01/beacon/releases) page.
 2. On the release you want, download both files:
-   - `beacon-vX.Y.Z.apk` — the app
-   - `beacon-vX.Y.Z.apk.sha256` — the SHA-256 checksum
+   - `beacon-vX.Y.Z.apk`: the app
+   - `beacon-vX.Y.Z.apk.sha256`: the SHA-256 checksum
 
 Copy both files into the same folder. The checksum file names the APK, so the names have to stay together.
 
@@ -163,11 +163,11 @@ http:
 
 The setup screen names the failure. On the Android app it reads the real HTTP status, so these are separate cases:
 
-- **Add `https://localhost` to the CORS allowed origins** (older builds say **blocked this app**) — Home Assistant answered 200 or 401, and the app could not read that reply. Add the origin the message shows to **CORS allowed origins**, as described above.
-- **Add the proxy's address to trusted proxies** (older builds say **rejected the request (HTTP 400)**) — Home Assistant refused the request. This is usually a reverse proxy or Tailscale Serve sending `X-Forwarded-For`. Turn on **Trust X-Forwarded-For** and add the proxy to **Trusted proxies**, as described in [Tailscale or a reverse proxy](#tailscale-or-a-reverse-proxy). A quick check: open the same Home Assistant URL with `/api/` on the end in the phone's browser. HTTP 400 is this proxy rejection, not a missing CORS origin.
-- **HTTP 403** — Home Assistant refused the device. It may have banned the address after failed logins. Check `ip_bans.yaml` in the Home Assistant config directory, and the HTTP integration log.
-- **Connection failed (HTTP …)** — Home Assistant answered with another status, such as a 404 or a proxy error page. Check the URL and anything in front of Home Assistant.
-- **Could not reach Home Assistant** — nothing answered. Check the URL, and try the host's IP instead of `homeassistant.local`.
+- **Add `https://localhost` to the CORS allowed origins** (older builds say **blocked this app**): Home Assistant answered 200 or 401, and the app could not read that reply. Add the origin the message shows to **CORS allowed origins**, as described above.
+- **Add the proxy's address to trusted proxies** (older builds say **rejected the request (HTTP 400)**): Home Assistant refused the request. This is usually a reverse proxy or Tailscale Serve sending `X-Forwarded-For`. Turn on **Trust X-Forwarded-For** and add the proxy to **Trusted proxies**, as described in [Tailscale or a reverse proxy](#tailscale-or-a-reverse-proxy). A quick check: open the same Home Assistant URL with `/api/` on the end in the phone's browser. HTTP 400 is this proxy rejection, not a missing CORS origin.
+- **HTTP 403**: Home Assistant refused the device. It may have banned the address after failed logins. Check `ip_bans.yaml` in the Home Assistant config directory, and the HTTP integration log.
+- **Connection failed (HTTP …)**: Home Assistant answered with another status, such as a 404 or a proxy error page. Check the URL and anything in front of Home Assistant.
+- **Could not reach Home Assistant**: nothing answered. Check the URL, and try the host's IP instead of `homeassistant.local`.
 
 In a browser, Beacon cannot read the status of a blocked reply. That message names both usual causes: add the shown origin to **CORS allowed origins**, or add the proxy to **Trusted proxies** when a proxy is rejecting the request.
 

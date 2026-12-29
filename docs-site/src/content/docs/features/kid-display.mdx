@@ -1,6 +1,6 @@
 ---
 title: "Kid Display Mode"
-description: "Lock a wall-mounted screen or tablet to a single family member's routines and chores — ideal for kids' rooms and kiosk setups."
+description: "Lock a wall-mounted screen or tablet to a single family member's routines and chores, ideal for kids' rooms and kiosk setups."
 order: 12
 ---
 
@@ -57,8 +57,8 @@ Append `?display=<memberId>` to Beacon's URL. This is bookmarkable and is the be
 1. Open **Settings > Display**
 2. Under **Kid Display**, choose a family member
 3. Choose how to apply it:
-   - **Use on This Device** — persists the assignment for this browser/device via localStorage
-   - **Copy URL** — copies the bookmarkable `?display=<memberId>` URL for kiosk setups
+   - **Use on This Device**: persists the assignment for this browser/device via localStorage
+   - **Copy URL**: copies the bookmarkable `?display=<memberId>` URL for kiosk setups
 
 > **Note**: If both are present, the URL parameter takes precedence over the device-level (localStorage) assignment.
 
@@ -82,7 +82,7 @@ Routines are created per family member, not from the Kid Display screen itself:
 2. Click the **checklist icon** on the member's card
 3. Start from a template (Morning, After school, Bedtime, or Weekend) or create a routine with:
    - A **name**
-   - A **time of day** — morning, afternoon, or evening
+   - A **time of day**: morning, afternoon, or evening
    - An **ordered list of tasks** (add, remove, and reorder as needed)
    - An optional **picture** (emoji), **photo**, and **Due by** time on each step
 
@@ -101,7 +101,7 @@ Routine tasks and chores both use the same big cards:
 - Tap an incomplete item to mark it done
 - Tap **Oops, undo** in the next few seconds, or tap the item in the **Done** tray, to undo it
 
-Routine task completions **reset every day** automatically. Chore completions feed into the same streaks and leaderboard tracking used everywhere else in Beacon, recorded under that family member's ID — see [Chores](/docs/features/chores/) for how streaks and the leaderboard work. A [guest mode](/docs/features/guest-mode/) check-off is recorded the same way, including the guest label in the family app, but Kid Display does not show **Checked off by Guest**.
+Routine task completions **reset every day** automatically. Chore completions feed into the same streaks and leaderboard tracking used everywhere else in Beacon, recorded under that family member's ID. See [Chores](/docs/features/chores/) for how streaks and the leaderboard work. A [guest mode](/docs/features/guest-mode/) check-off is recorded the same way, including the guest label in the family app, but Kid Display does not show **Checked off by Guest**.
 
 ---
 
@@ -139,7 +139,7 @@ The way out is also described under [How do I hide the sidebar for wall tablets 
 
 ## Screen saver, night mode, and notifications
 
-- The normal [Screen Saver](/docs/features/screensaver/) behavior (dim mode, then the clock or the photo mode you chose) still runs on kid displays according to your usual Display settings — this keeps burn-in protection active on always-on screens. `screenSaverTimeout` defaults to 5 minutes. An intercom call wakes that display and holds it awake until the call ends.
+- The normal [Screen Saver](/docs/features/screensaver/) behavior (dim mode, then the clock or the photo mode you chose) still runs on kid displays according to your usual Display settings, which keeps burn-in protection active on always-on screens. `screenSaverTimeout` defaults to 5 minutes. An intercom call wakes that display and holds it awake until the call ends.
 - [Night mode](/docs/features/night-mode/) also runs on a kid display when it is turned on. The dim overlay does not capture taps, so children can still check off tasks. The hidden corner used to leave Kid Display stays open, including when Clock only is on.
 - Kid displays do **not** fire event push notifications and do not prompt for notification permission. See [Notifications](/docs/features/notifications/) for how that works on the full dashboard.
 
@@ -161,7 +161,7 @@ To leave, tap **Dismiss** or use the hidden corner gesture (see [Exiting Kid Dis
 
 ### The wrong routine (or no routine) is showing
 
-Only the first routine matching the current time-of-day period (morning, afternoon, evening) is displayed. If a member has multiple routines in the same period, check their order in **Settings > Family Members** — the checklist icon on their card.
+Only the first routine matching the current time-of-day period (morning, afternoon, evening) is displayed. If a member has multiple routines in the same period, check their order in **Settings > Family Members** (the checklist icon on their card). on their card.
 
 ### Chore completions aren't showing up on the leaderboard
 
@@ -169,4 +169,4 @@ Chore completions from Kid Display Mode are recorded under the same member ID us
 
 ### The "day" seems to roll over at the wrong local time
 
-Completions are date-stamped in UTC, consistent with how chores are recorded elsewhere in Beacon. If your timezone is far from UTC, the day can roll over during your local evening rather than at midnight local time. This is a known limitation — routine and chore state for "today" is always based on the UTC date.
+Completions are date-stamped in UTC, consistent with how chores are recorded elsewhere in Beacon. If your timezone is far from UTC, the day can roll over during your local evening rather than at midnight local time. This is a known limitation: routine and chore state for "today" is always based on the UTC date.
