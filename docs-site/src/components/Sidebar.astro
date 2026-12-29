@@ -17,7 +17,7 @@ function sectionHasActive(children: { href: string }[]): boolean {
 
 <aside class="w-64 shrink-0 hidden lg:block">
   <nav class="sidebar-nav sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto py-6 pr-4">
-    <ul class="sidebar-section-list mb-3">
+    <ul class="sidebar-section-list sidebar-whats-new mb-3">
       <li>
         <a
           href="/whats-new/"
@@ -58,10 +58,8 @@ function sectionHasActive(children: { href: string }[]): boolean {
     align-items: center;
     gap: 6px;
     padding: 6px 12px;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     color: var(--td-text-muted);
     cursor: pointer;
     list-style: none;
@@ -96,5 +94,10 @@ function sectionHasActive(children: { href: string }[]): boolean {
     display: flex;
     flex-direction: column;
     gap: 1px;
+  }
+
+  /* The mobile menu already lists What's New in its primary links. */
+  :global(#mobile-sidebar-content) .sidebar-whats-new {
+    display: none;
   }
 </style>

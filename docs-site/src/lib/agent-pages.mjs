@@ -163,7 +163,10 @@ function whatsNewAgentPage(whatsNew, siteUrl) {
   for (const release of releases) {
     lines.push(`## ${release.version}`, '');
     if (release.date) lines.push(formatReleaseDate(release.date), '');
-    lines.push(release.notes || '_No notes for this release._', '');
+    // Notes start with their own "1.80.0 (2026-12-28)" heading; the version and
+    // date are already printed above, so drop that repeated heading.
+    const notes = (release.notes || '').replace(/^#{1,2}\s+\[?\d+\.\d+\.\d+[^\n]*\n*/, '').trim();
+    lines.push(notes || '_No notes for this release._', '');
   }
   return {
     title,
