@@ -1,3 +1,10 @@
+## [1.80.1](https://github.com/asachs01/beacon/compare/v1.80.0...v1.80.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ios:** rename Decision.defer for Xcode 26 Swift keyword ([#391](https://github.com/asachs01/beacon/issues/391)) ([7cbe1a0](https://github.com/asachs01/beacon/commit/7cbe1a05e343e7e1008500f170ea30d8f6b3a937))
+
 # [1.80.0](https://github.com/asachs01/beacon/compare/v1.79.0...v1.80.0) (2026-12-28)
 
 
