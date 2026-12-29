@@ -1,3 +1,13 @@
+## [1.80.2](https://github.com/asachs01/beacon/compare/v1.80.1...v1.80.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui:** deslop Kid Display chrome, icons and layout ([#394](https://github.com/asachs01/beacon/issues/394)) ([ee0012e](https://github.com/asachs01/beacon/commit/ee0012e5b84237abf16a1d29da39c9cf59ca302e))
+* **ui:** deslop parent views copy, icons and layout ([#389](https://github.com/asachs01/beacon/issues/389)) ([626059b](https://github.com/asachs01/beacon/commit/626059bceef95ebc9b9a30e8e437f686cb04cee8))
+* **ui:** deslop settings middots, accents and sublabels ([#395](https://github.com/asachs01/beacon/issues/395)) ([173bf23](https://github.com/asachs01/beacon/commit/173bf23e3a26bc4250fbe539e8c4b3f1d8e8d8fe))
+* **ui:** deslop shared weather icons, music empty and timer chips ([#396](https://github.com/asachs01/beacon/issues/396)) ([5264b8b](https://github.com/asachs01/beacon/commit/5264b8b0785aa959bdb806f99f763f7294e61a36)), closes [#394](https://github.com/asachs01/beacon/issues/394)
+
 ## [1.80.1](https://github.com/asachs01/beacon/compare/v1.80.0...v1.80.1) (2026-12-29)
 
 
