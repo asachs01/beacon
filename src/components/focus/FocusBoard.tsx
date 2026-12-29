@@ -366,7 +366,8 @@ export function FocusBoard({
             aria-expanded={laterOpen}
             onClick={() => setLaterOpen((value) => !value)}
           >
-            {t('focus.laterCount', { count: String(later.length) })}
+            <span className="focus-later-label">{t('focus.later')}</span>
+            <span className="focus-later-count">{later.length}</span>
           </button>
           {laterOpen ? (
             <ul className="focus-later-list">

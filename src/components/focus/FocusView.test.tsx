@@ -178,3 +178,55 @@ describe('FocusView date locale', () => {
     expect(weekday.toLowerCase()).not.toBe('sat');
   });
 });
+
+describe('FocusView weather icons', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    seed();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(DUTCH_MORNING);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders distinct Lucide icons for shorts vs sun weather hints', () => {
+    const baseWeather = {
+      temperature: 82,
+      temperatureUnit: '°F',
+      condition: 'sunny',
+      humidity: 1,
+      windSpeed: 1,
+      forecast: [],
+    };
+
+    const { rerender } = render(
+      <FocusView
+        memberId="kid-1"
+        settings={settings}
+        onExit={() => {}}
+        weather={baseWeather}
+      />,
+    );
+    const shortsCard = document.querySelector('.focus-weather--shorts');
+    expect(shortsCard).toBeTruthy();
+    expect(shortsCard!.querySelector('.lucide-thermometer-sun')).toBeTruthy();
+    expect(shortsCard!.querySelector('.lucide-sun')).toBeNull();
+    expect(screen.getByText('Shorts day!')).toBeInTheDocument();
+
+    rerender(
+      <FocusView
+        memberId="kid-1"
+        settings={settings}
+        onExit={() => {}}
+        weather={{ ...baseWeather, temperature: 68 }}
+      />,
+    );
+    const sunCard = document.querySelector('.focus-weather--sun');
+    expect(sunCard).toBeTruthy();
+    expect(sunCard!.querySelector('.lucide-sun')).toBeTruthy();
+    expect(sunCard!.querySelector('.lucide-thermometer-sun')).toBeNull();
+    expect(screen.getByText('Sunny day!')).toBeInTheDocument();
+  });
+});

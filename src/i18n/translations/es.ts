@@ -1094,7 +1094,6 @@ export const es: Record<TranslationKey, string> = {
   'focus.clock': 'Reloj',
   'focus.empty': 'Todavía no hay nada. Un adulto puede añadir rutinas y tareas en Ajustes.',
   'focus.later': 'Luego',
-  'focus.laterCount': 'Luego · {count}',
   'focus.now': 'Ahora',
   'focus.next': 'Siguiente',
   'focus.doneTray': 'Hecho',
