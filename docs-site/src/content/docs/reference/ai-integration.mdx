@@ -147,7 +147,7 @@ Skills are domain knowledge files that teach Claude how Beacon works. They activ
 
 ## Voice API (built-in)
 
-Beacon's server exposes a REST endpoint for natural-language commands. It uses keyword matching — no LLM, no cloud service, and no added latency.
+Beacon's server exposes a REST endpoint for natural-language commands. It uses keyword matching, with no LLM, no cloud service, and no added latency.
 
 ### Endpoint
 
@@ -213,8 +213,8 @@ The [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server expo
 
 The server supports **two transports**:
 
-- **stdio** (default) — for Claude Code, Claude Desktop, and other MCP clients that spawn a local subprocess. The add-on does not start this mode.
-- **Streamable HTTP** — for a remote client. The add-on starts this only when you opt in. HTTP never listens without an API key of at least 32 characters.
+- **stdio** (default): for Claude Code, Claude Desktop, and other MCP clients that spawn a local subprocess. The add-on does not start this mode.
+- **Streamable HTTP**: for a remote client. The add-on starts this only when you opt in. HTTP never listens without an API key of at least 32 characters.
 
 **Security.** Turning MCP on gives whoever holds the key control of Home Assistant through Beacon. The MCP process calls Home Assistant with the add-on's Supervisor token (or the `SUPERVISOR_TOKEN` you set when you run the server yourself), which can change lists, calendars, media players, and the rest of the tools below. Treat `mcp_api_key` like a Home Assistant long-lived access token. Do not map port 3001 onto a network you do not trust. A missing or short key means the HTTP server does not listen.
 
@@ -317,15 +317,15 @@ Code Mode is inspired by Cloudflare's MCP Code Mode pattern: instead of advertis
 
 **SDK surface.** `execute` injects a frozen `beacon` object whose methods wrap the classic handlers:
 
-- `beacon.lists.*` — add / get / check / uncheck list items
-- `beacon.calendar.*` — get events, create an event
-- `beacon.media.*` — list players, control playback
+- `beacon.lists.*`: add / get / check / uncheck list items
+- `beacon.calendar.*`: get events, create an event
+- `beacon.media.*`: list players, control playback
 - `beacon.weather.get`
-- `beacon.chores.*` — manage, create, update, delete, list, balances, payouts
+- `beacon.chores.*`: manage, create, update, delete, list, balances, payouts
 - `beacon.family.listMembers`
 - `beacon.meals.getPlan` / `setPlan`
-- `beacon.settings.get` / `update` — read/write `beacon-settings.json` (sensitive keys such as `guestPin` are redacted)
-- `beacon.devices.list` — paired devices and access tokens (no session secrets)
+- `beacon.settings.get` / `update`: read/write `beacon-settings.json` (sensitive keys such as `guestPin` are redacted)
+- `beacon.devices.list`: paired devices and access tokens (no session secrets)
 
 **Sandbox.** Code runs in `node:vm` with `codeGeneration: { strings: false, wasm: false }`, an 8s timeout, an output size cap, and no `process`, `require`, `fs`, or `fetch`. Host credentials never enter the sandbox; only the injected `beacon` methods can reach Home Assistant or Beacon data files. The response is structured JSON plus any captured `console.log` lines.
 
@@ -347,12 +347,12 @@ return await beacon.chores.list();
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SUPERVISOR_TOKEN` | — | **Required for Home Assistant calls.** HA long-lived access token. Inside the add-on this is the Supervisor token. |
+| `SUPERVISOR_TOKEN` | (none) | **Required for Home Assistant calls.** HA long-lived access token. Inside the add-on this is the Supervisor token. |
 | `HA_URL` | `http://supervisor/core` | HA URL (change when running outside the add-on) |
 | `DATA_DIR` | `/data` | Beacon data directory (for chore/payout files) |
 | `MCP_TRANSPORT` | `stdio` | Set to `http` for Streamable HTTP. The add-on sets this only when `mcp_enabled` is on and the key is valid. |
 | `MCP_PORT` | `3001` | HTTP server port (only in HTTP mode) |
-| `MCP_API_KEY` | — | **Required for HTTP.** At least 32 characters. The process does not listen without it. |
+| `MCP_API_KEY` | (none) | **Required for HTTP.** At least 32 characters. The process does not listen without it. |
 | `MCP_MODE` | `classic` | Tool set for `/mcp` and stdio: `classic`, `code`, or `both`. `--code-mode` forces `code`. `/mcp/code` is always Code Mode. |
 | `BEACON_PLUGIN_ROOT` | `claude-plugin/` next to `mcp-server.cjs` | Optional. Override only when the plugin skills and commands are not beside the server. The add-on image already includes them at `/app/claude-plugin`. |
 
@@ -457,7 +457,7 @@ For volume, also pass `volume_level` (0.0 to 1.0).
 
 ## HA Custom Sentences (for HA Assist)
 
-Beacon ships with custom sentence and intent handler files for [Home Assistant Assist](https://www.home-assistant.io/voice_control/). Once installed, you can use voice commands through any Assist-enabled device — smart speakers, the HA companion app, or the Assist dialog in HA.
+Beacon ships with custom sentence and intent handler files for [Home Assistant Assist](https://www.home-assistant.io/voice_control/). Once installed, you can use voice commands through any Assist-enabled device, such as smart speakers, the HA companion app, or the Assist dialog in HA.
 
 ### Available voice commands
 

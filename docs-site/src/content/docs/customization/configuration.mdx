@@ -202,7 +202,7 @@ const config = getConfig();
 // config.screen_saver_mode    - clock, photos, or photos_clock (default clock)
 ```
 
-The config is cached after the first call — subsequent calls return the same object.
+The config is cached after the first call, and later calls return the same object.
 
 ### `window.__BEACON_CONFIG__`
 
@@ -313,7 +313,7 @@ This appears in the browser console when:
 2. `HA_TOKEN` is missing on a standalone container (Docker or Kubernetes). `HA_URL` must be set as well. Do not use `SUPERVISOR_TOKEN` outside the Home Assistant add-on.
 3. The runtime-config.js script did not generate correctly (add-on mode)
 
-Without a token, Beacon runs in demo mode — no data is fetched from Home Assistant.
+Without a token, Beacon runs in demo mode, and no data is fetched from Home Assistant.
 
 ### Weather entity not found
 

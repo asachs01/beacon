@@ -106,7 +106,7 @@ Paste a school email, a text, or a list, or add a photo or PDF, with **Import** 
 2. In the Event Details modal, click the **Delete** button (red, bottom-left of the modal)
 3. The event is removed immediately
 
-There is no confirmation dialog — deletion is immediate. If you delete an event by mistake, you will need to recreate it or restore it from your calendar provider (e.g., Google Calendar's trash).
+There is no confirmation dialog, so deletion is immediate. If you delete an event by mistake, you will need to recreate it or restore it from your calendar provider (e.g., Google Calendar's trash).
 
 Creating, editing, and deleting events are all blocked while [guest mode](/docs/features/guest-mode/) is on. The Delete button, the quick-add Event action, and **Open / edit** are hidden, empty days and hour cells do not start a new event, and events cannot be dragged.
 
@@ -127,7 +127,7 @@ Beacon supports creating recurring events with three frequencies:
 1. Open the New Event modal
 2. Fill in the title, calendar, and times as usual
 3. In the **Repeats** dropdown, select Daily, Weekly, or Monthly
-4. A new **Repeat until** date picker appears — set the end date for the recurrence
+4. A new **Repeat until** date picker appears. Set the end date for the recurrence
 5. Click **Create**
 
 ### How recurrence rules (rrules) work
@@ -187,7 +187,7 @@ Single-day all-day events appear in the all-day row below any multi-day spanning
 
 1. Open the New Event modal
 2. Toggle **All day** to ON
-3. The time fields disappear — only the date fields remain
+3. The time fields disappear, and only the date fields remain
 4. Fill in the start and end dates
 5. Click **Create**
 
@@ -259,7 +259,7 @@ Home Assistant's Local Calendar integration stores events on the HA server itsel
 
 - Events are created using `calendar.create_event`
 - Events are stored in a `.ics` file on the HA server
-- There is no external sync — the Local Calendar is the single source of truth
+- There is no external sync. The Local Calendar is the single source of truth
 
 ### CalDAV (Nextcloud, iCloud, Fastmail)
 
@@ -279,7 +279,7 @@ Set up the CalDAV integration in Home Assistant and Beacon will discover those c
 ### Events are missing or stale
 
 1. Week view fetches the visible week. Month view fetches the visible 6-week grid, which includes a few days of the neighboring months. Days outside that window are not loaded until you navigate to them.
-2. The auto-refresh interval is 5 minutes — wait or reload the page
+2. The auto-refresh interval is 5 minutes. Wait or reload the page
 3. Check that the calendar entity has events in Home Assistant: go to **Developer Tools > Services**, call `calendar.list_events` on the entity with a date range, and verify events are returned
 
 ### "Failed to save event" error
@@ -292,4 +292,4 @@ Set up the CalDAV integration in Home Assistant and Beacon will discover those c
 
 1. Verify your Home Assistant timezone is set correctly: **Settings > System > General > Time Zone**
 2. Check that your browser's timezone matches your HA timezone
-3. All-day events have no time component — if a timed event appears as all-day, the calendar source may be sending date-only start/end values
+3. All-day events have no time component. If a timed event appears as all-day, the calendar source may be sending date-only start/end values

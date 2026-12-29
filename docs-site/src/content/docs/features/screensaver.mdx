@@ -14,7 +14,7 @@ Beacon includes a built-in screen saver to protect wall-mounted displays from bu
 
 | Phase | Trigger | What happens |
 |-------|---------|-------------|
-| **Awake** | User interaction | Normal display — Beacon UI is fully visible |
+| **Awake** | User interaction | Normal display: Beacon UI is fully visible |
 | **Dim** | **Dim After** minutes of inactivity (default 5) | A semi-transparent dark overlay covers the screen |
 | **Screensaver** | **Screen Saver After** (`screenSaverTimeout`, default 5 minutes) | The configured screen saver replaces the UI |
 
@@ -52,9 +52,9 @@ To have the current temperature, condition, and weather icon move with the clock
 
 Photo modes reuse the Photos settings. They do not have a second copy of those options:
 
-- **Source** — `photoDirectory` (add-on option `photo_directory`)
-- **Interval** — `photoInterval`, in seconds (add-on option `photo_interval`)
-- **Transition** — `photoTransition`, fade or slide
+- **Source**: `photoDirectory` (add-on option `photo_directory`)
+- **Interval**: `photoInterval`, in seconds (add-on option `photo_interval`)
+- **Transition**: `photoTransition`, fade or slide
 
 Beacon loads those photos with the same photo loader as the Photos view. The slideshow advances on `photoInterval` and uses `photoTransition` for the change. A touch, click, or key still leaves the screensaver and returns to the view that was open. It does not open the Photos controls.
 
@@ -100,7 +100,7 @@ All event listeners use `{ passive: true }` to avoid interfering with normal inp
 
 The idle timer resets on every interaction, so continuous use keeps the display awake indefinitely.
 
-An intercom call wakes the display immediately. While a call is ringing (incoming or outgoing), connecting, or in progress — including Pop In — the dim overlay and the screensaver stay off on the main dashboard and on Kid Display. When the call ends, the idle timer starts again from that moment.
+An intercom call wakes the display immediately. While a call is ringing (incoming or outgoing), connecting, or in progress (including Pop In), the dim overlay and the screensaver stay off on the main dashboard and on Kid Display. When the call ends, the idle timer starts again from that moment.
 
 The Android app keeps the screen on (`FLAG_KEEP_SCREEN_ON`) so the tablet's own sleep timer does not turn the panel off before these phases run. Turn off a screensaver built into the tablet or a kiosk app (such as Portal or Immortal) and let Beacon dim the display.
 
@@ -152,7 +152,7 @@ The photo modes fall back to the clock when the Photos source returns nothing or
 
 1. Verify the touch events are reaching the browser (some kiosk apps intercept touch input)
 2. Try tapping multiple times or using a mouse click
-3. In very rare cases, the event listener may not be attached if the component did not mount correctly — reload the page
+3. In very rare cases, the event listener may not be attached if the component did not mount correctly. Reload the page
 
 ### Clock position does not change
 
@@ -164,4 +164,4 @@ Screen burn-in is a hardware issue that the software screensaver can only mitiga
 - Use the screensaver consistently (do not disable it)
 - Reduce the display brightness to 40-60%
 - Consider using a dark theme (Beacon Dark, Dracula, Monokai) which illuminates fewer pixels
-- Some displays have built-in pixel refresh features — enable them in the display's settings menu
+- Some displays have built-in pixel refresh features. Enable them in the display's settings menu

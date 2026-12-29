@@ -89,6 +89,22 @@ export function findProseViolations(prose, label, { markdown = false } = {}) {
 }
 
 /** Pipe characters that join alternatives in prose, outside tables and code. */
+/**
+ * Em dashes in docs prose. Frontmatter, code fences, inline code, and URLs are
+ * removed first, so an em dash in a code sample or in frontmatter is not flagged.
+ */
+export function findEmDashes(markdown, label) {
+  const findings = [];
+  const withoutFrontmatter = markdown.replace(/^---\n[\s\S]*?\n---\n/, (fm) => fm.replace(/[^\n]/g, ' '));
+  const prose = stripMarkdownNonProse(withoutFrontmatter);
+  prose.split('\n').forEach((line, i) => {
+    if (line.includes('\u2014')) {
+      findings.push(`${label}:${i + 1}: em dash in docs prose: ${line.trim().slice(0, 90)}`);
+    }
+  });
+  return findings;
+}
+
 export function findPipeSeparators(markdown, label) {
   const findings = [];
   for (const line of stripMarkdownNonProse(markdown).split('\n')) {
@@ -172,6 +188,7 @@ export function auditDocsContentSource(root = docsSiteRoot) {
     const md = readFileSync(file, 'utf8');
     findings.push(...findProseViolations(stripMarkdownNonProse(md), label, { markdown: true }));
     findings.push(...findPipeSeparators(md, label));
+    findings.push(...findEmDashes(md, label));
   }
   return findings;
 }

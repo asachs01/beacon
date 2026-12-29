@@ -6,7 +6,7 @@ order: 1
 
 # Dashboard
 
-The dashboard is Beacon's default view — the first thing you see when you open the app. It is designed to give you a glanceable summary of the day from across the room.
+The dashboard is Beacon's default view, and the first thing you see when you open the app. It is designed to give you a glanceable summary of the day from across the room.
 
 When [Magic Import](/docs/features/magic-import/) is on, an **Import** button sits at the lower left (just right of the press-to-talk button when that is on) so you can paste a school email, a text, or a list, or add a photo or PDF, and review the drafts before saving. The button is hidden in kiosk mode, and while [guest mode](/docs/features/guest-mode/) is on.
 
@@ -182,7 +182,7 @@ The widget is hidden entirely if there are no active countdowns and the add form
 
 | What to customize | How |
 |-------------------|-----|
-| Dashboard layout | **Settings > General > Dashboard Layout** — choose Family, Classic, or Compact |
+| Dashboard layout | **Settings > General > Dashboard Layout**: choose Family, Classic, or Compact |
 | Family member columns | Assign a `calendar_entity` to each member in **Settings > Family Members** |
 | Family name in greeting (Classic) | Set `family_name` in configuration |
 | Weather display | Set `weather_entity` in configuration; leave blank to hide weather |
@@ -199,7 +199,7 @@ The widget is hidden entirely if there are no active countdowns and the add form
 
 1. Verify you have a weather entity configured: check **Developer Tools > States** for entities starting with `weather.`
 2. Make sure the `weather_entity` config option matches the entity ID exactly
-3. Beacon fetches weather on connection — if HA is not connected, weather will be blank
+3. Beacon fetches weather on connection. If HA is not connected, weather will be blank
 
 ### Clock shows wrong time
 
