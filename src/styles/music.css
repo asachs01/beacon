@@ -238,11 +238,15 @@
 }
 
 .music-player-dropdown-playing {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--color-green-full);
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.01em;
+}
+
+.music-empty-icon {
+  margin-bottom: 16px;
+  color: var(--text-muted);
 }
 
 /* Album art */

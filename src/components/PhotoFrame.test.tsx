@@ -19,7 +19,7 @@ describe('photo weather', () => {
     expect(screen.queryByText(/Partly cloudy/)).not.toBeInTheDocument();
 
     rerender(<PhotoFrame showWeather weatherText={weatherText} />);
-    expect(screen.getByText('⛅ 34°F · Partly cloudy')).toBeInTheDocument();
+    expect(screen.getByText('34°F Partly cloudy')).toBeInTheDocument();
     const photo = screen.getByRole('img', { name: 'One' });
     fireEvent.click(photo);
     expect(screen.queryByText(/Partly cloudy/)).not.toBeInTheDocument();
@@ -31,7 +31,7 @@ describe('photo weather', () => {
 
   it('keeps zero Celsius and translates the condition', () => {
     const rain = { ...weather, temperature: 0, temperatureUnit: '°C', condition: 'rainy' };
-    expect(photoWeatherText(rain, createI18n('fr').t)).toBe('🌦️ 0°C · Pluvieux');
+    expect(photoWeatherText(rain, createI18n('fr').t)).toBe('0°C Pluvieux');
   });
 
   it('omits absent or invalid readings', () => {

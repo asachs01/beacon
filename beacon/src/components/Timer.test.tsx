@@ -121,21 +121,24 @@ describe('Timer view', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show calendar' }));
     expect(screen.getByText('Calendar view')).toBeInTheDocument();
-    expect(screen.queryByText('05:00')).not.toBeInTheDocument();
-    expect(screen.getByText('Rice · 05:00')).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Timer name (optional)')).not.toBeInTheDocument();
+    const chip = screen.getByRole('button', { name: /Open timers\. Rice 05:00/ });
+    expect(chip).toBeInTheDocument();
+    expect(chip.querySelector('.timer-chip-name')?.textContent).toBe('Rice');
+    expect(chip.querySelector('.timer-chip-time')?.textContent).toBe('05:00');
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
 
-    expect(screen.getByText('Rice · 04:58')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open timers\. Rice 04:58/ })).toBeInTheDocument();
     expect(storedEndsAt()).toBe(endsAt);
 
     unmount();
     vi.setSystemTime(T0 + 30_000);
     render(<Harness initial="other" />);
 
-    expect(screen.getByText('Rice · 04:30')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open timers\. Rice 04:30/ })).toBeInTheDocument();
     expect(storedEndsAt()).toBe(endsAt);
     expect(playSoundOnce).not.toHaveBeenCalled();
   });
