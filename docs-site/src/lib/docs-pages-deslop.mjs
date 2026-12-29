@@ -123,13 +123,64 @@ export function findPipeSeparators(markdown, label) {
   return findings;
 }
 
+function cssDeclarations(body) {
+  return body
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const i = part.indexOf(':');
+      if (i < 0) return null;
+      return { prop: part.slice(0, i).trim().toLowerCase(), value: part.slice(i + 1).trim() };
+    })
+    .filter(Boolean);
+}
+
+function isZeroBorderWidth(token) {
+  return /^(?:0(?:\.0+)?(?:px|em|rem|%)?|none)$/i.test(token);
+}
+
+function borderWidthIsAccent(value) {
+  const token = value.trim().split(/\s+/)[0] || '';
+  if (!token || /^(?:solid|dashed|dotted|double|groove|ridge|inset|outset|hidden)$/i.test(token)) return false;
+  return !isZeroBorderWidth(token);
+}
+
+function insetShadowIsLeftAccent(value) {
+  if (!/\binset\b/i.test(value)) return false;
+  const lengths = [...value.matchAll(/(-?\d*\.?\d+)(px|em|rem)?/gi)].map((m) => Number(m[1]));
+  return lengths.some((n) => n !== 0);
+}
+
+/** True when a callout rule paints a left or inline-start accent. */
+export function calloutRuleHasLeftAccent(body) {
+  const decls = cssDeclarations(body);
+  const widthOf = (side) => {
+    const shorthand = decls.find((d) => d.prop === `border-${side}`);
+    const width = decls.find((d) => d.prop === `border-${side}-width`);
+    if (width) return borderWidthIsAccent(width.value);
+    if (shorthand) return borderWidthIsAccent(shorthand.value);
+    return null;
+  };
+  for (const side of ['left', 'inline-start']) {
+    const accentWidth = widthOf(side);
+    if (accentWidth) return true;
+    const colored = decls.some((d) => d.prop === `border-${side}-color` || d.prop === `border-${side}-style`);
+    if (colored && accentWidth !== false) return true;
+    if (decls.some((d) => d.prop.startsWith(`border-${side}-`) && d.prop !== `border-${side}-width` && d.prop !== `border-${side}-color` && d.prop !== `border-${side}-style`)) {
+      if (accentWidth !== false) return true;
+    }
+  }
+  return decls.some((d) => d.prop === 'box-shadow' && insetShadowIsLeftAccent(d.value));
+}
+
 export function auditCalloutBorders(root = docsSiteRoot) {
   const findings = [];
   const read = (p) => readFileSync(path.join(root, p), 'utf8');
   const globalCss = read('src/styles/global.css');
   for (const selector of ['.prose blockquote', '.docs-caution', '.docs-note']) {
     const body = cssRuleBody(globalCss, selector);
-    if (/border-(?:left|inline-start)\s*:\s*(?!0|none)[^;]*\S/.test(body) || /border-left-width/.test(body)) {
+    if (calloutRuleHasLeftAccent(body)) {
       findings.push(`global.css: ${selector} uses a colored left-border accent`);
     }
   }
