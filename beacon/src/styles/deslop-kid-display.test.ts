@@ -34,7 +34,8 @@ describe('deslop kid display', () => {
     const view = readFileSync(path.join(FOCUS, 'FocusView.tsx'), 'utf8');
     expect(view).not.toMatch(/WEATHER_EMOJI/);
     expect(view).not.toMatch(/focus-weather-art/);
-    expect(view).toMatch(/CloudRain|Shirt|Sun/);
+    expect(view).toMatch(/CloudRain|Shirt|ThermometerSun|\bSun\b/);
+    expect(view).toMatch(/hint === 'shorts'[\s\S]*ThermometerSun/);
     expect(view).not.toMatch(EMOJI_UI);
   });
 
@@ -50,6 +51,17 @@ describe('deslop kid display', () => {
     expect(css).not.toMatch(/border-left:\s*4px\s+solid\s+var\(--focus-accent\)/);
     expect(css).not.toMatch(/\.focus-sparkles/);
     expect(css).not.toMatch(/0 0 28px var\(--color-brand\)/);
+    expect(css).not.toMatch(/focus-weather-art/);
+    // Inline-flex for Later label+count only — not the Hide/Show completed control.
+    const laterFlex = [...css.matchAll(/([^{};\n]*\.focus-later)\s*\{([^}]*)\}/g)];
+    const flexRules = laterFlex.filter(([, , body]) => /display:\s*inline-flex/.test(body));
+    expect(flexRules.length).toBeGreaterThan(0);
+    for (const [, selector] of flexRules) {
+      expect(selector).toMatch(/\.focus-later-block/);
+    }
+    // Wind-down lighthouse pulse is intentional product character — keep the keyframes wired.
+    expect(css).toMatch(/\.focus-view--winddown\s+\.focus-glow-1\s*\{[^}]*animation:\s*focus-glow/);
+    expect(css).toMatch(/@keyframes\s+focus-glow/);
   });
 
   it('avoids all-caps eyebrow labels on calendar week chrome', () => {

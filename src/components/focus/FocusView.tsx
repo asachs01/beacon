@@ -34,7 +34,7 @@ import {
 import { speakAloud, voicesAvailable } from './kid-speech';
 import { loadKidDisplayFonts } from './kid-fonts';
 import type { KidWeatherHint } from './kid-model';
-import { CloudRain, Palette, Shirt, Sun } from 'lucide-react';
+import { CloudRain, Palette, Shirt, Sun, ThermometerSun } from 'lucide-react';
 
 interface FocusViewProps {
   memberId: string;
@@ -475,7 +475,8 @@ function WeatherIcon({ hint }: { hint: KidWeatherHint }) {
   const props = { size: 32, strokeWidth: 1.5, 'aria-hidden': true as const };
   if (hint === 'rain') return <CloudRain {...props} />;
   if (hint === 'coat') return <Shirt {...props} />;
-  if (hint === 'shorts') return <Sun {...props} />;
+  // Shorts is a heat cue — ThermometerSun, not the same Sun used for a mild sunny day.
+  if (hint === 'shorts') return <ThermometerSun {...props} />;
   return <Sun {...props} />;
 }
 
