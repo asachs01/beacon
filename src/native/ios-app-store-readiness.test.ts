@@ -1,9 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const require = createRequire(import.meta.url);
+const { load: loadYaml } = require('js-yaml') as {
+  load: (input: string) => unknown;
+};
 
 function read(rel: string): string {
   return readFileSync(join(root, rel), 'utf8');
@@ -20,6 +25,7 @@ describe('iOS App Store / TestFlight readiness', () => {
   const workflow = read('.github/workflows/ios-testflight.yml');
   const releaseWorkflow = read('.github/workflows/release.yml');
   const pbxproj = read('ios/App/App.xcodeproj/project.pbxproj');
+  const patchScript = read('scripts/ios-patch-app-signing.py');
 
   it('declares export compliance as exempt encryption', () => {
     expect(infoPlist).toMatch(
@@ -56,6 +62,18 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(scheme).toContain('buildForArchiving = "YES"');
   });
 
+  it('parses every GitHub Actions workflow as YAML', () => {
+    const dir = join(root, '.github/workflows');
+    const files = readdirSync(dir).filter(
+      (name) => name.endsWith('.yml') || name.endsWith('.yaml'),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const name of files) {
+      const source = readFileSync(join(dir, name), 'utf8');
+      expect(() => loadYaml(source), name).not.toThrow();
+    }
+  });
+
   it('exposes a reusable TestFlight workflow with ASC upload and distribution cert secrets', () => {
     expect(workflow).toContain('workflow_call:');
     expect(workflow).toContain('workflow_dispatch:');
@@ -87,17 +105,43 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(workflow).toContain('Print :UUID');
     expect(workflow).toContain('Print :Name');
     expect(workflow).toContain('Provisioning Profiles');
-    expect(workflow).toContain('CODE_SIGN_STYLE=Manual');
-    expect(workflow).toContain('CODE_SIGN_IDENTITY="Apple Distribution"');
-    expect(workflow).toContain('PROVISIONING_PROFILE_SPECIFIER');
-    // Manual + identity is fine; Automatic + identity is the #387 conflict.
-    expect(workflow).not.toMatch(/CODE_SIGN_STYLE=Automatic/);
-    expect(workflow).toContain('signingStyle');
-    expect(workflow).toContain('<string>manual</string>');
-    expect(workflow).toContain('provisioningProfiles');
-    expect(workflow).toContain('com.sachshaus.beacon');
-    // Runtime ExportOptions under RUNNER_TEMP (works when checking out older tags).
+    expect(workflow).toContain('-T /usr/bin/codesign');
+    expect(workflow).toContain('-T /usr/bin/security');
+    expect(workflow).not.toMatch(/security import[\s\S]*?-A\b/);
+    // ExportOptions via PlistBuddy (YAML-safe); no column-0 XML heredoc.
     expect(workflow).toContain('EXPORT_OPTS="$RUNNER_TEMP/ExportOptions.plist"');
+    expect(workflow).toContain('PlistBuddy -c "Add :signingStyle string manual"');
+    expect(workflow).toContain(
+      'PlistBuddy -c "Add :provisioningProfiles:com.sachshaus.beacon string',
+    );
+    expect(workflow).not.toMatch(/^<\?xml\b/m);
+    expect(workflow).not.toMatch(/cat > "\$EXPORT_OPTS" <</);
+  });
+
+  it('scopes manual signing to the App target instead of global xcodebuild overrides', () => {
+    expect(patchScript).toContain('PRODUCT_BUNDLE_IDENTIFIER = com.sachshaus.beacon;');
+    expect(patchScript).toContain('"CODE_SIGN_STYLE": "Manual"');
+    expect(patchScript).toContain('Apple Distribution');
+    expect(patchScript).toContain('PROVISIONING_PROFILE_SPECIFIER');
+    expect(patchScript).toContain('Patched App-target manual signing');
+    expect(workflow).toContain('python3 "$PATCH_SCRIPT"');
+    expect(workflow).toContain('base64 -d > "$PATCH_SCRIPT"');
+    // Embedded blob must match scripts/ios-patch-app-signing.py exactly.
+    const embedded = workflow.match(
+      /printf '%s' '([A-Za-z0-9+/=]+)'\s*\\\s*\n\s*\| base64 -d > "\$PATCH_SCRIPT"/,
+    );
+    expect(embedded?.[1]).toBeTruthy();
+    expect(Buffer.from(embedded![1], 'base64').toString('utf8')).toBe(patchScript);
+    // Command-line overrides apply to CapApp-SPM too; keep them off archive.
+    const archiveInvocation = workflow.match(
+      /xcodebuild\s+\\\n(?:[^\n]*\\\n)*[^\n]*\barchive\b/,
+    )?.[0];
+    expect(archiveInvocation).toBeTruthy();
+    expect(archiveInvocation).not.toMatch(/CODE_SIGN_STYLE=/);
+    expect(archiveInvocation).not.toMatch(/CODE_SIGN_IDENTITY=/);
+    expect(archiveInvocation).not.toMatch(/PROVISIONING_PROFILE_SPECIFIER=/);
+    expect(archiveInvocation).not.toMatch(/DEVELOPMENT_TEAM=/);
+    expect(archiveInvocation).not.toMatch(/-allowProvisioningUpdates\b/);
   });
 
   it('always cleans up keychain, profile, and key files without printing secrets', () => {
@@ -107,6 +151,7 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(workflow).toContain('security delete-keychain');
     expect(workflow).toContain('Signing materials cleaned up');
     expect(workflow).toContain('Never echo secrets');
+    expect(workflow).toContain('patch-app-signing.py');
     // Must not dump secret env values into logs.
     expect(workflow).not.toMatch(/echo\s+"\$\{?APPLE_DISTRIBUTION_CERTIFICATE/);
     expect(workflow).not.toMatch(/echo\s+"\$\{?APPLE_PROVISIONING_PROFILE_BASE64/);

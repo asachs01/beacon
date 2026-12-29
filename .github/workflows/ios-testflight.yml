@@ -17,12 +17,17 @@
 # Signing is manual: the Distribution certificate and App Store profile are
 # imported on the runner. The App Manager ASC API key is used only to upload
 # the IPA (it cannot create cloud-managed Distribution certs). ExportOptions
-# are written in $RUNNER_TEMP so a workflow_dispatch that checks out an older
-# tag (for example v1.80.2) does not depend on that tag's ExportOptions.plist.
+# are built with PlistBuddy under $RUNNER_TEMP so a workflow_dispatch that
+# checks out an older tag (for example v1.80.2) does not depend on that tag's
+# ExportOptions.plist, and so the workflow YAML stays valid (no column-0 XML).
 #
-# Archive/export use CODE_SIGN_STYLE=Manual with CODE_SIGN_IDENTITY set to
-# Apple Distribution. Do not pair CODE_SIGN_IDENTITY with Automatic (that
-# caused conflicting provisioning settings; see #387).
+# Manual signing is applied only to App-target build settings in project.pbxproj
+# (bundle id com.sachshaus.beacon). Do not pass CODE_SIGN_STYLE,
+# CODE_SIGN_IDENTITY, or PROVISIONING_PROFILE_SPECIFIER as xcodebuild overrides:
+# those apply to every target, including CapApp-SPM package products that reject
+# provisioning profiles. Do not pair CODE_SIGN_IDENTITY with Automatic (#387).
+# Avoid allowProvisioningUpdates / Automatic archive signing so CI does not
+# mint extra "Created via API" development certificates.
 #
 # CFBundleVersion defaults to 1000 + github.run_number so TestFlight builds stay
 # above local Xcode builds that use CURRENT_PROJECT_VERSION = 1.
@@ -229,7 +234,8 @@ jobs:
           printf '%s' "$APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64" | tr -d '[:space:]' | base64 -d > "$CERT_PATH"
           security import "$CERT_PATH" \
             -P "$APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD" \
-            -A \
+            -T /usr/bin/codesign \
+            -T /usr/bin/security \
             -t cert \
             -f pkcs12 \
             -k "$KEYCHAIN_PATH"
@@ -257,35 +263,19 @@ jobs:
           cp "$PROFILE_PATH" "$PROFILE_DIR_LEGACY/${PROFILE_UUID}.mobileprovision"
           cp "$PROFILE_PATH" "$PROFILE_DIR_XCODE/${PROFILE_UUID}.mobileprovision"
 
-          # ExportOptions are generated here so an older checkout tag still exports.
+          # Build ExportOptions with PlistBuddy (no XML heredoc — column-0 "<?"
+          # would terminate the YAML block scalar and break workflow_call parse).
           EXPORT_OPTS="$RUNNER_TEMP/ExportOptions.plist"
-          cat > "$EXPORT_OPTS" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>method</key>
-	<string>app-store-connect</string>
-	<key>destination</key>
-	<string>export</string>
-	<key>signingStyle</key>
-	<string>manual</string>
-	<key>teamID</key>
-	<string>${APPLE_TEAM_ID}</string>
-	<key>provisioningProfiles</key>
-	<dict>
-		<key>com.sachshaus.beacon</key>
-		<string>${PROFILE_NAME}</string>
-	</dict>
-	<key>uploadSymbols</key>
-	<true/>
-	<key>manageAppVersionAndBuildNumber</key>
-	<false/>
-	<key>stripSwiftSymbols</key>
-	<true/>
-</dict>
-</plist>
-EOF
+          rm -f "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :destination string export" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :signingStyle string manual" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :teamID string ${APPLE_TEAM_ID}" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.sachshaus.beacon string ${PROFILE_NAME}" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :uploadSymbols bool true" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :manageAppVersionAndBuildNumber bool false" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :stripSwiftSymbols bool true" "$EXPORT_OPTS"
           plutil -lint "$EXPORT_OPTS"
 
           {
@@ -353,8 +343,21 @@ EOF
             set -o pipefail
           }
 
-          # Manual signing with the imported Distribution cert and App Store
-          # profile. CODE_SIGN_IDENTITY is safe with Manual (not Automatic).
+          # Scope Manual Distribution signing to the App target only. Global
+          # xcodebuild CODE_SIGN_* / PROVISIONING_PROFILE_SPECIFIER overrides
+          # also hit CapApp-SPM package products, which reject profiles.
+          # Patching works when the checked-out tag still has Automatic signing
+          # (for example v1.80.2). No allowProvisioningUpdates.
+          # Embed scripts/ios-patch-app-signing.py as base64 so this step stays
+          # valid YAML and does not depend on the checked-out tag's tree.
+          PROFILE_NAME="$(cat "$RUNNER_TEMP/beacon-profile-name.txt")"
+          export APPLE_TEAM_ID PROFILE_NAME
+          PATCH_SCRIPT="$RUNNER_TEMP/patch-app-signing.py"
+          # Keep in sync with scripts/ios-patch-app-signing.py (readiness test).
+          printf '%s' 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJQYXRjaCBBcHAtdGFyZ2V0IGJ1aWxkIHNldHRpbmdzIGZvciBtYW51YWwgRGlzdHJpYnV0aW9uIHNpZ25pbmcuCgpVc2VkIGJ5IC5naXRodWIvd29ya2Zsb3dzL2lvcy10ZXN0ZmxpZ2h0LnltbC4gVGhlIHdvcmtmbG93IGVtYmVkcyBhIGJhc2U2NApjb3B5IG9mIHRoaXMgZmlsZSBzbyBhIGNoZWNrb3V0IG9mIGFuIG9sZGVyIHRhZyAoZm9yIGV4YW1wbGUgdjEuODAuMikgc3RpbGwKZ2V0cyB0aGUgcGF0Y2ggd2l0aG91dCByZWx5aW5nIG9uIHRyZWUgY29udGVudHMuIEtlZXAgdGhlIHdvcmtmbG93IGJsb2IgaW4Kc3luYzogdGhlIHJlYWRpbmVzcyB0ZXN0IGNvbXBhcmVzIHRoZW0uCiIiIgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgb3MKaW1wb3J0IHJlCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKcGF0aCA9IFBhdGgoImlvcy9BcHAvQXBwLnhjb2RlcHJvai9wcm9qZWN0LnBieHByb2oiKQp0ZXh0ID0gcGF0aC5yZWFkX3RleHQoKQp0ZWFtID0gb3MuZW52aXJvblsiQVBQTEVfVEVBTV9JRCJdCnByb2ZpbGUgPSBvcy5lbnZpcm9uWyJQUk9GSUxFX05BTUUiXQpidW5kbGUgPSAiUFJPRFVDVF9CVU5ETEVfSURFTlRJRklFUiA9IGNvbS5zYWNoc2hhdXMuYmVhY29uOyIKZXNjID0gcHJvZmlsZS5yZXBsYWNlKCJcXCIsICJcXFxcIikucmVwbGFjZSgnIicsICdcXCInKQpzZXR0aW5ncyA9IHsKICAgICJDT0RFX1NJR05fU1RZTEUiOiAiTWFudWFsIiwKICAgICJDT0RFX1NJR05fSURFTlRJVFkiOiAnIkFwcGxlIERpc3RyaWJ1dGlvbiInLAogICAgIkRFVkVMT1BNRU5UX1RFQU0iOiB0ZWFtLAogICAgIlBST1ZJU0lPTklOR19QUk9GSUxFX1NQRUNJRklFUiI6ICciJXMiJyAlIGVzYywKfQoKCmRlZiBwYXRjaF9ibG9jayhtYXRjaDogcmUuTWF0Y2hbc3RyXSkgLT4gc3RyOgogICAgYmxvY2sgPSBtYXRjaC5ncm91cCgwKQogICAgaWYgYnVuZGxlIG5vdCBpbiBibG9jazoKICAgICAgICByZXR1cm4gYmxvY2sKICAgIGZvciBrZXksIHZhbHVlIGluIHNldHRpbmdzLml0ZW1zKCk6CiAgICAgICAgaWYgcmUuc2VhcmNoKHIiXGIlcyA9ICIgJSByZS5lc2NhcGUoa2V5KSwgYmxvY2spOgogICAgICAgICAgICBibG9jayA9IHJlLnN1YigKICAgICAgICAgICAgICAgIHIiJXMgPSBbXjtdKjsiICUgcmUuZXNjYXBlKGtleSksCiAgICAgICAgICAgICAgICAiJXMgPSAlczsiICUgKGtleSwgdmFsdWUpLAogICAgICAgICAgICAgICAgYmxvY2ssCiAgICAgICAgICAgICAgICBjb3VudD0xLAogICAgICAgICAgICApCiAgICAgICAgZWxzZToKICAgICAgICAgICAgYmxvY2sgPSBibG9jay5yZXBsYWNlKAogICAgICAgICAgICAgICAgYnVuZGxlLAogICAgICAgICAgICAgICAgIiVzID0gJXM7XG5cdFx0XHRcdCVzIiAlIChrZXksIHZhbHVlLCBidW5kbGUpLAogICAgICAgICAgICAgICAgMSwKICAgICAgICAgICAgKQogICAgcmV0dXJuIGJsb2NrCgoKbmV3X3RleHQsIGNvdW50ID0gcmUuc3VibihyImJ1aWxkU2V0dGluZ3MgPSBce1tee31dKlx9IiwgcGF0Y2hfYmxvY2ssIHRleHQpCmlmIGNvdW50IDwgMSBvciBidW5kbGUgbm90IGluIG5ld190ZXh0OgogICAgcmFpc2UgU3lzdGVtRXhpdCgKICAgICAgICAiQ291bGQgbm90IGZpbmQgQXBwIHRhcmdldCBidWlsZFNldHRpbmdzIHdpdGggY29tLnNhY2hzaGF1cy5iZWFjb24iCiAgICApCnBhdGgud3JpdGVfdGV4dChuZXdfdGV4dCkKcHJpbnQoIlBhdGNoZWQgQXBwLXRhcmdldCBtYW51YWwgc2lnbmluZyBpbiIsIHBhdGgpCg==' \
+            | base64 -d > "$PATCH_SCRIPT"
+          python3 "$PATCH_SCRIPT"
+
           set +e
           xcodebuild \
             -project ios/App/App.xcodeproj \
@@ -364,10 +367,6 @@ EOF
             -archivePath "$ARCHIVE_PATH" \
             MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             archive 2>&1 | tee "$LOG_PATH"
           archive_status=${PIPESTATUS[0]}
           set -e
@@ -451,6 +450,7 @@ EOF
             "${PROFILE_PLIST:-$RUNNER_TEMP/beacon.mobileprovision.plist}" \
             "${ASC_KEY_PATH:-}" \
             "${EXPORT_OPTIONS_PATH:-$RUNNER_TEMP/ExportOptions.plist}" \
+            "$RUNNER_TEMP/patch-app-signing.py" \
             "$RUNNER_TEMP/beacon-profile-uuid.txt" \
             "$RUNNER_TEMP/beacon-profile-name.txt" \
             "$RUNNER_TEMP/private_keys"/AuthKey_*.p8 \
