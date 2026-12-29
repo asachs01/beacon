@@ -39,15 +39,13 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(capacitorConfig).toContain("appId: 'com.sachshaus.beacon'");
     expect(capacitorConfig).toContain("scheme: 'Beacon'");
     expect(pbxproj).toContain('PRODUCT_BUNDLE_IDENTIFIER = com.sachshaus.beacon;');
-    expect(pbxproj).toContain('CODE_SIGN_STYLE = Automatic;');
-    expect(pbxproj).toContain('ProvisioningStyle = Automatic;');
   });
 
-  it('exports for App Store Connect with automatic signing', () => {
+  it('documents manual App Store export options for the bundle id', () => {
     expect(exportOptions).toContain('<string>app-store-connect</string>');
-    expect(exportOptions).toContain('<string>automatic</string>');
-    expect(exportOptions).toContain('$(APPLE_TEAM_ID)');
-    expect(exportOptions).not.toContain('provisioningProfiles');
+    expect(exportOptions).toContain('<string>manual</string>');
+    expect(exportOptions).toContain('com.sachshaus.beacon');
+    expect(exportOptions).toContain('provisioningProfiles');
   });
 
   it('checks in a shared App archive scheme for CI', () => {
@@ -58,7 +56,7 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(scheme).toContain('buildForArchiving = "YES"');
   });
 
-  it('exposes a reusable TestFlight workflow with ASC API secrets and automatic signing', () => {
+  it('exposes a reusable TestFlight workflow with ASC upload and distribution cert secrets', () => {
     expect(workflow).toContain('workflow_call:');
     expect(workflow).toContain('workflow_dispatch:');
     expect(workflow).not.toMatch(/^\s*release:\s*$/m);
@@ -67,27 +65,53 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(workflow).toContain('APP_STORE_CONNECT_ISSUER_ID');
     expect(workflow).toContain('APP_STORE_CONNECT_API_KEY_P8_BASE64');
     expect(workflow).toContain('APPLE_TEAM_ID');
-    expect(workflow).toContain('-allowProvisioningUpdates');
-    expect(workflow).toContain('CODE_SIGN_STYLE=Automatic');
-    // Automatic signing must not force a distribution identity; that causes
-    // "conflicting provisioning settings" (exit 65) on archive.
-    expect(workflow).not.toMatch(/CODE_SIGN_IDENTITY\s*=/);
+    expect(workflow).toContain('APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64');
+    expect(workflow).toContain('APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD');
+    expect(workflow).toContain('APPLE_PROVISIONING_PROFILE_BASE64');
     expect(workflow).toContain('npx cap sync ios');
     expect(workflow).toContain('xcrun altool --upload-app');
-    expect(workflow).toContain('APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64');
     expect(workflow).toContain('Upload only. Do not submit for App Store review.');
     expect(workflow).toContain('report_xcode_failure');
     expect(workflow).not.toMatch(/\bsubmit_for_review\b|\bdeliver\s*\(/);
     expect(workflow).toContain('retention-days: 1');
-    // Marketing version from tag without v; build is 1000 + run number.
     expect(workflow).toContain('version="${INPUT_TAG#v}"');
     expect(workflow).toContain('build=$((1000 + GITHUB_RUN_NUMBER))');
   });
 
-  it('never sets CODE_SIGN_IDENTITY while using automatic signing in ios-testflight.yml', () => {
-    expect(workflow).toContain('CODE_SIGN_STYLE=Automatic');
-    expect(workflow).not.toMatch(/CODE_SIGN_IDENTITY\s*=/);
-    expect(workflow).toContain('Do not set CODE_SIGN_IDENTITY with CODE_SIGN_STYLE=Automatic');
+  it('imports the distribution certificate and profile secrets instead of only mentioning them', () => {
+    expect(workflow).toContain('security create-keychain');
+    expect(workflow).toContain('security import');
+    expect(workflow).toMatch(/APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64[\s\S]*base64 -d/);
+    expect(workflow).toContain('APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD');
+    expect(workflow).toMatch(/APPLE_PROVISIONING_PROFILE_BASE64[\s\S]*base64 -d/);
+    expect(workflow).toContain('Print :UUID');
+    expect(workflow).toContain('Print :Name');
+    expect(workflow).toContain('Provisioning Profiles');
+    expect(workflow).toContain('CODE_SIGN_STYLE=Manual');
+    expect(workflow).toContain('CODE_SIGN_IDENTITY="Apple Distribution"');
+    expect(workflow).toContain('PROVISIONING_PROFILE_SPECIFIER');
+    // Manual + identity is fine; Automatic + identity is the #387 conflict.
+    expect(workflow).not.toMatch(/CODE_SIGN_STYLE=Automatic/);
+    expect(workflow).toContain('signingStyle');
+    expect(workflow).toContain('<string>manual</string>');
+    expect(workflow).toContain('provisioningProfiles');
+    expect(workflow).toContain('com.sachshaus.beacon');
+    // Runtime ExportOptions under RUNNER_TEMP (works when checking out older tags).
+    expect(workflow).toContain('EXPORT_OPTS="$RUNNER_TEMP/ExportOptions.plist"');
+  });
+
+  it('always cleans up keychain, profile, and key files without printing secrets', () => {
+    expect(workflow).toMatch(
+      /name:\s*Clean up signing materials\n\s+if:\s*always\(\)\s*&&\s*steps\.secrets\.outputs\.skip\s*!=\s*'true'/,
+    );
+    expect(workflow).toContain('security delete-keychain');
+    expect(workflow).toContain('Signing materials cleaned up');
+    expect(workflow).toContain('Never echo secrets');
+    // Must not dump secret env values into logs.
+    expect(workflow).not.toMatch(/echo\s+"\$\{?APPLE_DISTRIBUTION_CERTIFICATE/);
+    expect(workflow).not.toMatch(/echo\s+"\$\{?APPLE_PROVISIONING_PROFILE_BASE64/);
+    expect(workflow).not.toMatch(/echo\s+"\$\{?APP_STORE_CONNECT_API_KEY_P8/);
+    expect(workflow).not.toMatch(/echo\s+"\$\{?KEYCHAIN_PASSWORD/);
   });
 
   it('guards report_xcode_failure against set -euo pipefail and SIGPIPE from grep|head', () => {
@@ -95,8 +119,6 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(fn).toBeTruthy();
     expect(fn).toContain('set +e');
     expect(fn).toContain('set +o pipefail');
-    // Summary command substitutions must tolerate grep exit 1 / SIGPIPE 141
-    // (each assignment ends with || true so neither failure aborts).
     expect(fn).toMatch(/summary="\$\([\s\S]*?\)" \|\| true/);
     expect(fn).toContain('::error::');
   });
@@ -110,7 +132,7 @@ describe('iOS App Store / TestFlight readiness', () => {
     );
     expect(firstGrep).toBeGreaterThan(-1);
     expect(broaderGrep).toBeGreaterThan(firstGrep);
-    expect(fn).toContain("Prefer real compiler/signing diagnostics (error:)");
+    expect(fn).toContain('Prefer real compiler/signing diagnostics (error:)');
   });
 
   it('does not use defer as a Swift identifier in ios/App/App sources', () => {
@@ -121,7 +143,6 @@ describe('iOS App Store / TestFlight readiness', () => {
       const source = readFileSync(join(appDir, name), 'utf8');
       expect(source, name).not.toMatch(DEFER_AS_IDENTIFIER);
     }
-    // Capacitor plugin methods stay prepare/load/loadBundled/consumeLoadFailure.
     const plugin = read('ios/App/App/RemoteShellPlugin.swift');
     expect(plugin).toContain('case passthrough');
     expect(plugin).toContain('CAPPluginMethod(name: "prepare"');
