@@ -17,7 +17,7 @@ import { EventDetailsPopover } from './EventDetailsPopover';
 import { CalendarViewSwitcher } from './CalendarViewSwitcher';
 import { useWeatherForecast } from '../hooks/useWeatherForecast';
 import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
-import { weatherIcon } from '../types/weather-icons';
+import { WeatherGlyph } from './WeatherGlyph';
 import { useTranslation } from '../i18n';
 
 interface WeekCalendarProps {
@@ -538,7 +538,7 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
               <span className="week-header-day-number">{format(day, 'd')}</span>
               {wx && (
                 <span className="week-header-weather">
-                  <span className="week-header-weather-icon">{weatherIcon(wx.condition)}</span>
+                  <span className="week-header-weather-icon"><WeatherGlyph condition={wx.condition} size={16} /></span>
                   <span className="week-header-weather-temps">
                     {Math.round(wx.high)}° / {Math.round(wx.low)}°
                   </span>

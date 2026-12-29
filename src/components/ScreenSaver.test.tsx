@@ -15,7 +15,7 @@ const PHOTOS = [
   { url: '/photos/two.jpg', caption: 'Two', source: 'local' as const },
 ];
 
-const WEATHER = '⛅ 34°F · Partly cloudy';
+const WEATHER = '34°F Partly cloudy';
 
 function Host({
   mode = 'clock' as ScreenSaverMode,

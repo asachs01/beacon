@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { DashboardCardProps } from '../../types/dashboard-cards';
-import { weatherIcon, conditionLabel } from '../../types/weather-icons';
+import { conditionLabel } from '../../types/weather-icons';
+import { WeatherGlyph } from '../WeatherGlyph';
 import { useTranslation } from '../../i18n';
 
 export function ClockWeatherCard({ context }: DashboardCardProps) {
@@ -58,7 +59,7 @@ export function ClockWeatherCard({ context }: DashboardCardProps) {
           tabIndex={onWeatherClick ? 0 : undefined}
           onKeyDown={onWeatherClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') onWeatherClick(); } : undefined}
         >
-          <span className="dash-topbar-weather-icon">{weatherIcon(weather.condition)}</span>
+          <span className="dash-topbar-weather-icon"><WeatherGlyph condition={weather.condition} size={18} /></span>
           <span className="dash-topbar-weather-temp">{Math.round(weather.temperature)}°</span>
           <span className="dash-topbar-weather-cond">{conditionLabel(weather.condition, t)}</span>
         </div>

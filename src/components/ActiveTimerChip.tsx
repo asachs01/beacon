@@ -70,9 +70,12 @@ export function ActiveTimerChip({ showRunning, onOpen }: ActiveTimerChipProps) {
 
   const next = soonestRunning(running, now) ?? running[0];
   const time = formatTimerMs(remainingOf(next, now), 'up');
-  const label = running.length === 1
-    ? t('timer.chipRunningOne', { name: next.name, time })
-    : t('timer.chipRunningMany', { count: running.length, time });
+  const primary = running.length === 1
+    ? next.name
+    : t('timer.chipRunningManyCount', { count: running.length });
+  const ariaLabel = running.length === 1
+    ? t('timer.chipOpen', { label: `${next.name} ${time}` })
+    : t('timer.chipOpenManyRunning', { count: running.length, time });
 
   return (
     <div className="timer-chip-wrap">
@@ -80,10 +83,13 @@ export function ActiveTimerChip({ showRunning, onOpen }: ActiveTimerChipProps) {
         type="button"
         className="timer-chip"
         onClick={onOpen}
-        aria-label={t('timer.chipOpen', { label })}
+        aria-label={ariaLabel}
       >
         <TimerIcon size={16} aria-hidden="true" />
-        <span className="timer-chip-text">{label}</span>
+        <span className="timer-chip-text">
+          <span className="timer-chip-name">{primary}</span>
+          <span className="timer-chip-time">{time}</span>
+        </span>
       </button>
     </div>
   );
