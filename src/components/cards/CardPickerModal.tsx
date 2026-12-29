@@ -29,7 +29,9 @@ export function CardPickerModal({ region, onPick, onClose }: CardPickerModalProp
                 className="dash-card-picker-option"
                 onClick={() => onPick(def.type)}
               >
-                <span className="dash-card-picker-icon">{def.icon}</span>
+                <span className="dash-card-picker-icon" aria-hidden="true">
+                  <def.icon size={22} strokeWidth={1.5} />
+                </span>
                 <span className="dash-card-picker-name">{t(def.displayNameKey)}</span>
               </button>
             ))}

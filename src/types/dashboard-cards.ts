@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { CalendarEvent, WeatherData } from '../types';
 import { Chore, FamilyMember } from './family';
 import type { MealieEntry } from '../api/mealie';
@@ -155,7 +156,8 @@ export type CardConfigField =
 export interface CardDefinition {
   type: string;
   displayNameKey: TranslationKey;
-  icon: string;
+  /** Lucide icon component — never an emoji string. */
+  icon: LucideIcon;
   component: DashboardCardComponent;
   defaultConfig: Record<string, unknown>;
   defaultSize: CardSize;

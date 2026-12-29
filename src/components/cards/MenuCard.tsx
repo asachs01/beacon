@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Apple, Moon, Sun, Sunrise } from 'lucide-react';
 import { filterMealieDuplicates, mealieEntryCoversDay } from '../../api/mealie';
 import { DashboardCardProps } from '../../types/dashboard-cards';
 import { MEAL_TYPES, MealType } from '../../types/meals';
@@ -6,11 +7,11 @@ import { useTranslation } from '../../i18n';
 import { MealSlotEditor } from '../meals/MealSlotEditor';
 import { MealieMealRow } from '../meals/MealieMealRow';
 
-const MEAL_ICONS: Record<MealType, string> = {
-  Breakfast: '🌅',
-  Lunch: '☀️',
-  Dinner: '🌙',
-  Snack: '🍎',
+const MEAL_ICONS: Record<MealType, ReactNode> = {
+  Breakfast: <Sunrise size={18} strokeWidth={1.5} aria-hidden="true" />,
+  Lunch: <Sun size={18} strokeWidth={1.5} aria-hidden="true" />,
+  Dinner: <Moon size={18} strokeWidth={1.5} aria-hidden="true" />,
+  Snack: <Apple size={18} strokeWidth={1.5} aria-hidden="true" />,
 };
 
 /** Sidebar "Menu" section — today's meal plan, including empty days. */

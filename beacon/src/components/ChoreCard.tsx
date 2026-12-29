@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import {
-  formatChoreFrequencyBadge,
+  choreFrequencyParts,
   shouldShowChoreFrequencyBadge,
 } from '../display/chore-frequency';
 import { maxCompletionsOf } from '../api/chore-due';
@@ -95,9 +95,9 @@ export function ChoreCard({
 
   const value = formatCents(chore.value_cents, currencySymbol);
   const showFrequency = shouldShowChoreFrequencyBadge(chore);
-  const frequencyLabel = showFrequency
-    ? formatChoreFrequencyBadge(chore, t, dateLocale, weekStartsOn)
-    : '';
+  const frequencyParts = showFrequency
+    ? choreFrequencyParts(chore, t, dateLocale, weekStartsOn)
+    : null;
 
   return (
     <div
@@ -119,8 +119,13 @@ export function ChoreCard({
           {chore.icon && <span className="chore-card-icon">{chore.icon}</span>}
           <span className="chore-card-title">{chore.name}</span>
         </span>
-        {showFrequency && (
-          <span className="chore-card-frequency">{frequencyLabel}</span>
+        {frequencyParts && (
+          <span className="chore-card-frequency">
+            <span className="chore-card-frequency-label">{frequencyParts.frequency}</span>
+            {frequencyParts.days ? (
+              <span className="chore-card-frequency-days">{frequencyParts.days}</span>
+            ) : null}
+          </span>
         )}
         {showProgress && (
           <span className="chore-card-progress" aria-label={t('chores.periodProgress', { count: String(periodCount), max: String(maxCompletions) })}>

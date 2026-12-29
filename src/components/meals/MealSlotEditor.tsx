@@ -37,7 +37,6 @@ export function MealSlotEditor({
   const locale = lang === 'en' ? 'en-US' : lang;
   const mealLabel = t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
   const dayLabel = formatMealEditorDay(date, locale);
-  const heading = `${dayLabel} · ${mealLabel}`;
   const [name, setName] = useState(entry?.name ?? '');
   const [notes, setNotes] = useState(typeof entry?.notes === 'string' ? entry.notes : '');
   const [recipeId, setRecipeId] = useState(typeof entry?.recipe_id === 'string' ? entry.recipe_id : '');
@@ -104,7 +103,10 @@ export function MealSlotEditor({
         void handleSave();
       }}
     >
-      <h3 className="meal-editor-heading">{heading}</h3>
+      <h3 className="meal-editor-heading">
+        <span className="meal-editor-heading-day">{dayLabel}</span>
+        <span className="meal-editor-heading-meal">{mealLabel}</span>
+      </h3>
       <label className="meal-editor-field">
         <span>{t('meals.mealName')}</span>
         <input

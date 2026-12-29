@@ -74,8 +74,7 @@
   font-family: var(--font-family-heading);
   font-size: 0.72rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
   margin-bottom: 6px;
 }
@@ -275,11 +274,19 @@
   font-family: var(--font-family-heading);
   font-size: 15px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   min-width: 0;
   overflow-wrap: anywhere;
   line-height: 1.25;
+}
+
+.dash-member-avatar--icon {
+  font-size: 0;
+  color: var(--text-secondary);
+}
+
+.dash-member-avatar--icon svg {
+  display: block;
 }
 
 .dash-member-events {
@@ -347,9 +354,13 @@
 }
 
 .dash-menu-icon {
-  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
   line-height: 1;
   margin-top: 2px;
+  flex-shrink: 0;
 }
 
 .dash-menu-info {
@@ -360,10 +371,9 @@
 }
 
 .dash-menu-type {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -378,10 +388,9 @@
 
 .dash-sidebar-heading {
   font-family: var(--font-family-heading);
-  font-size: 0.7rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
   margin-bottom: 10px;
 }
@@ -392,8 +401,7 @@
   font-size: 18px;
   font-weight: 600;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.01em;
   margin-bottom: 16px;
   flex-shrink: 0;
 }
@@ -424,8 +432,7 @@
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   padding: 4px 10px;
   border-radius: 12px;
   cursor: pointer;
@@ -492,8 +499,7 @@
 .event-card-calendar {
   font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.01em;
   color: rgba(0, 0, 0, 0.5);
 }
 
@@ -1126,7 +1132,13 @@
 }
 
 .dash-card-picker-icon {
-  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
 }
 
 .dash-card-picker-entity-list {

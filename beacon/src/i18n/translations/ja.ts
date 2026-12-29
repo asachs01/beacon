@@ -229,9 +229,8 @@ export const ja: Record<TranslationKey, string> = {
   'eventDetails.detailsAria': '予定の詳細: {title}',
   'eventDetails.repeats': '{frequency}繰り返し',
   'eventDetails.openEdit': '開く / 編集',
-  'eventDetails.sameDayAllDay': '{date} ・終日',
-  'eventDetails.rangeAllDay': '{startDate} – {endDate} ・終日',
-  'eventDetails.sameDayTimed': '{date} ・{startTime} – {endTime}',
+  'eventDetails.rangeAllDay': '{startDate} – {endDate}',
+  'eventDetails.sameDayTimed': '{startTime} – {endTime}',
   'eventDetails.rangeTimed': '{startDateTime} – {endDateTime}',
 
   // ---- settings: nav ----

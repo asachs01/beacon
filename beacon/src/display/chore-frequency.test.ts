@@ -24,7 +24,7 @@ describe('chore frequency badge', () => {
     expect(shouldShowChoreFrequencyBadge({ frequency: 'daily', daysOfWeek: [1, 3, 5] })).toBe(true);
   });
 
-  it('formats weekly and day-limited labels', () => {
+  it('formats weekly and day-limited labels without middot or pipe separators', () => {
     const t = (key: string) => {
       if (key === 'chores.weekly') return 'Weekly';
       if (key === 'chores.daily') return 'Daily';
@@ -34,6 +34,9 @@ describe('chore frequency badge', () => {
     expect(formatChoreFrequencyBadge({ frequency: 'weekly' }, t, enUS, 0)).toBe('Weekly');
     expect(
       formatChoreFrequencyBadge({ frequency: 'daily', daysOfWeek: [1, 3] }, t, enUS, 0),
-    ).toBe('Daily · Mon, Wed');
+    ).toBe('Daily Mon, Wed');
+    expect(
+      formatChoreFrequencyBadge({ frequency: 'daily', daysOfWeek: [1, 3] }, t, enUS, 0),
+    ).not.toMatch(/[·|]/);
   });
 });
