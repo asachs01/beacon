@@ -12,7 +12,9 @@ enum RemoteShellRules {
     enum Decision {
         case allow
         case block
-        case defer
+        /// Leave the load to WebKit / Capacitor default handling (Android DEFER).
+        /// Named passthrough: `defer` is a Swift keyword and fails on Xcode 26+.
+        case passthrough
     }
 
     static func originKey(_ raw: String?) -> String? {
@@ -67,7 +69,7 @@ enum RemoteShellRules {
               let scheme = url.scheme?.lowercased() else {
             return .block
         }
-        if scheme == "data" || scheme == "blob" { return .defer }
+        if scheme == "data" || scheme == "blob" { return .passthrough }
         if url.user != nil || url.password != nil { return .block }
         guard let key = originKey(raw) else { return .block }
         if isShell(key) || (local != nil && key == originKey(local)) { return .allow }
@@ -76,7 +78,7 @@ enum RemoteShellRules {
             return .block
         }
         if scheme == "http" { return .block }
-        if scheme == "https" { return .defer }
+        if scheme == "https" { return .passthrough }
         return .block
     }
 }
@@ -190,7 +192,7 @@ public class RemoteShellPlugin: CAPPlugin, CAPBridgedPlugin {
             return NSNumber(value: false)
         case .block:
             return NSNumber(value: true)
-        case .defer:
+        case .passthrough:
             return nil
         }
     }
