@@ -63,8 +63,6 @@ function homeAgentPage(siteUrl) {
     '',
     page.lede,
     '',
-    page.proofPoints.join(' · '),
-    '',
     `[${page.primaryLabel}](${page.primaryHref})`,
     '',
     `[${page.secondaryLabel}](${page.secondaryHref})`,
@@ -75,19 +73,19 @@ function homeAgentPage(siteUrl) {
   for (const tab of page.showcase.tabs) {
     lines.push(`- ${tab.label}: ${tab.src}`);
   }
-  lines.push('', `## ${page.reasonsHeading}`, '', page.reasonsLede, '');
+  lines.push('', `## ${page.reasonsHeading}`, '');
   for (const reason of page.reasons) {
     lines.push(`### ${reason.title}`, '', reason.description, '');
   }
-  lines.push(`## ${page.capabilitiesHeading}`, '', page.capabilitiesLede, '');
+  lines.push(`## ${page.capabilitiesHeading}`, '');
   for (const capability of page.capabilities) {
     lines.push(`### ${capability.title}`, '', capability.description, '');
   }
-  lines.push(`## ${page.setupHeading}`, '', page.setupLede, '');
+  lines.push(`## ${page.setupHeading}`, '');
   for (const step of page.setupSteps) {
     lines.push(`${step.step}. **${step.title}** — ${step.description}`);
   }
-  lines.push('', `## ${page.docsHeading}`, '', page.docsLede, '');
+  lines.push('', `## ${page.docsHeading}`, '');
   for (const link of page.docLinks) {
     lines.push(`- [${link.title}](${link.href}): ${link.description}`);
   }

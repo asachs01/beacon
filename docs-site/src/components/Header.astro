@@ -17,7 +17,7 @@ function isActive(href: string, activePrefix: string): boolean {
 }
 ---
 
-<header class="sticky top-0 z-50 backdrop-blur-md border-b border-[var(--td-border)]" style="background-color: color-mix(in srgb, var(--td-header-bg, var(--td-bg)) 85%, transparent)">
+<header class="sticky top-0 z-50 border-b border-[var(--td-border)]" style="background-color: var(--td-header-bg, var(--td-bg))">
   <div class="container">
     <div class="flex items-center justify-between h-16">
       <a href="/" aria-label="Beacon Docs home" class="flex items-center gap-2 font-semibold text-lg">
@@ -98,7 +98,7 @@ function isActive(href: string, activePrefix: string): boolean {
 
 <!-- Mobile menu overlay -->
 <div id="mobile-menu" class="fixed inset-0 z-[100] hidden">
-  <div id="mobile-menu-backdrop" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+  <div id="mobile-menu-backdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="absolute inset-y-0 left-0 w-80 max-w-[85vw] border-r border-[var(--td-border)] overflow-y-auto shadow-2xl" style="background-color: var(--td-bg)">
     <div class="flex items-center justify-between h-16 px-4 border-b border-[var(--td-border)]">
       <span class="font-semibold">Navigation</span>
@@ -124,7 +124,7 @@ function isActive(href: string, activePrefix: string): boolean {
     </nav>
     <nav class="p-4" id="mobile-sidebar-content" aria-label="Documentation navigation">
       <div class="space-y-1" data-mobile-nav-fallback>
-        <p class="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--td-text-muted)]">Quick links</p>
+        <p class="px-3 pb-1 text-sm font-semibold text-[var(--td-text-muted)]">Quick links</p>
         <a href="/docs/getting-started/installation/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Install Beacon</a>
         <a href="/docs/getting-started/portal/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Meta Portal Setup</a>
         <a href="/docs/features/pop-in-and-calls/" class="block px-3 py-2 rounded-lg text-sm text-[var(--td-text-muted)] hover:text-[var(--td-text)] hover:bg-[var(--td-border)]/50 transition-colors">Pop In &amp; Calls</a>

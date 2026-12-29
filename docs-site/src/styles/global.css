@@ -153,6 +153,7 @@ code, pre {
 
 .nav-link {
   color: var(--td-text-muted);
+  font-weight: 500;
   transition: color 0.2s;
 }
 

@@ -17,16 +17,11 @@ const homeDescription = homePage.description;
   <Header />
 
   <main class="home-page">
-    <!-- Hero -->
     <section class="home-hero">
       <div class="container home-hero__grid">
         <div class="home-hero__copy">
-          <p class="home-eyebrow">
-            <span class="home-eyebrow__mark" aria-hidden="true"></span>
-            {homePage.brand}
-          </p>
           <h1 class="home-title home-title--hero">{homePage.h1}</h1>
-          <p class="home-lede home-lede--hero mt-5">
+          <p class="home-lede home-lede--hero">
             {homePage.lede}
           </p>
 
@@ -34,12 +29,6 @@ const homeDescription = homePage.description;
             <a href={homePage.primaryHref} class="btn btn-primary">{homePage.primaryLabel}</a>
             <a href={homePage.secondaryHref} class="btn btn-secondary">{homePage.secondaryLabel}</a>
           </div>
-
-          <ul class="home-proof" aria-label="Product facts">
-            {homePage.proofPoints.map((point) => (
-              <li class="home-proof__item">{point}</li>
-            ))}
-          </ul>
         </div>
 
         <div class="home-hero__showcase">
@@ -48,17 +37,14 @@ const homeDescription = homePage.description;
       </div>
     </section>
 
-    <!-- Why families switch -->
     <section class="home-section home-section--alt">
       <div class="container">
         <div class="home-section-head">
           <h2 class="home-title">{homePage.reasonsHeading}</h2>
-          <p class="home-lede">{homePage.reasonsLede}</p>
         </div>
         <div class="home-reasons">
-          {homePage.reasons.map((reason, index) => (
+          {homePage.reasons.map((reason) => (
             <article class="home-reason">
-              <span class="home-reason__index">0{index + 1}</span>
               <h3>{reason.title}</h3>
               <p>{reason.description}</p>
             </article>
@@ -67,12 +53,10 @@ const homeDescription = homePage.description;
       </div>
     </section>
 
-    <!-- Core capabilities -->
     <section class="home-section">
       <div class="container">
         <div class="home-section-head">
           <h2 class="home-title">{homePage.capabilitiesHeading}</h2>
-          <p class="home-lede">{homePage.capabilitiesLede}</p>
         </div>
         <div class="home-bento">
           {homePage.capabilities.map((capability) => (
@@ -85,17 +69,14 @@ const homeDescription = homePage.description;
       </div>
     </section>
 
-    <!-- Setup -->
     <section class="home-section home-section--alt">
       <div class="container">
         <div class="home-section-head">
           <h2 class="home-title">{homePage.setupHeading}</h2>
-          <p class="home-lede">{homePage.setupLede}</p>
         </div>
         <ol class="home-setup">
           {homePage.setupSteps.map((step) => (
             <li class="home-setup__step">
-              <span class="home-setup__number" aria-hidden="true">{step.step}</span>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
             </li>
@@ -104,12 +85,10 @@ const homeDescription = homePage.description;
       </div>
     </section>
 
-    <!-- Docs & comparisons -->
     <section class="home-section">
       <div class="container">
         <div class="home-section-head">
           <h2 class="home-title">{homePage.docsHeading}</h2>
-          <p class="home-lede">{homePage.docsLede}</p>
         </div>
         <div class="home-docs">
           {homePage.docLinks.map((link) => (
@@ -119,8 +98,7 @@ const homeDescription = homePage.description;
       </div>
     </section>
 
-    <!-- Final CTA -->
-    <section class="home-section" style="padding-top: 0">
+    <section class="home-section home-section--cta">
       <div class="container">
         <div class="home-cta">
           <h2>{homePage.ctaTitle}</h2>
