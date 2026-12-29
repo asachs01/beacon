@@ -1095,7 +1095,6 @@ export const ja: Record<TranslationKey, string> = {
   'focus.clock': '時計',
   'focus.empty': 'まだ予定がありません。保護者が設定でルーティンとお手伝いを追加できます。',
   'focus.later': 'あとで',
-  'focus.laterCount': 'あとで · {count}',
   'focus.now': 'いま',
   'focus.next': 'つぎ',
   'focus.doneTray': 'できた',

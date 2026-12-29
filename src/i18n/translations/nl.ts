@@ -1095,7 +1095,6 @@ export const nl: Record<TranslationKey, string> = {
   'focus.clock': 'Klok',
   'focus.empty': 'Nog niets gepland. Een ouder kan routines en klusjes toevoegen bij Instellingen.',
   'focus.later': 'Later',
-  'focus.laterCount': 'Later · {count}',
   'focus.now': 'Nu',
   'focus.next': 'Volgende',
   'focus.doneTray': 'Klaar',

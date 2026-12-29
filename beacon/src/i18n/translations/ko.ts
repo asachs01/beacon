@@ -1095,7 +1095,6 @@ export const ko: Record<TranslationKey, string> = {
   'focus.clock': '시계',
   'focus.empty': '아직 일정이 없습니다. 보호자가 설정에서 루틴과 심부름을 추가할 수 있습니다.',
   'focus.later': '나중에',
-  'focus.laterCount': '나중에 · {count}',
   'focus.now': '지금',
   'focus.next': '다음',
   'focus.doneTray': '완료',

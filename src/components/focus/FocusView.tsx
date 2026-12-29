@@ -471,17 +471,11 @@ export function FocusView({
   );
 }
 
-const WEATHER_EMOJI: Record<KidWeatherHint, string> = {
-  coat: '🧥',
-  shorts: '🩳',
-  rain: '☔',
-  sun: '☀️',
-};
-
 function WeatherIcon({ hint }: { hint: KidWeatherHint }) {
   const props = { size: 32, strokeWidth: 1.5, 'aria-hidden': true as const };
   if (hint === 'rain') return <CloudRain {...props} />;
   if (hint === 'coat') return <Shirt {...props} />;
+  if (hint === 'shorts') return <Sun {...props} />;
   return <Sun {...props} />;
 }
 
@@ -504,7 +498,6 @@ function WeatherCard({ hint }: { hint: KidWeatherHint }) {
   return (
     <aside className={`focus-weather focus-weather--${hint}`}>
       <WeatherIcon hint={hint} />
-      <span className="focus-weather-art" aria-hidden="true">{WEATHER_EMOJI[hint]}</span>
       <span className="focus-weather-copy">
         <strong>{t(WEATHER_TITLE[hint])}</strong>
         <span>{t(WEATHER_COPY[hint])}</span>

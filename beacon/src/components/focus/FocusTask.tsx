@@ -1,4 +1,4 @@
-import { Check, Volume2 } from 'lucide-react';
+import { Check, Star, Volume2 } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { kidPhotoImageUrl } from './kid-photo';
 import { pictureGlyph } from './kid-model';
@@ -81,18 +81,13 @@ export function FocusTask({
       {coins > 0 ? (
         <span className="focus-jar" aria-label={t('focus.coins', { count: String(coins) })}>
           {Array.from({ length: coins }, (_, index) => (
-            <span key={index} aria-hidden="true">⭐</span>
+            <Star key={index} className="focus-jar-star" size={18} strokeWidth={1.5} aria-hidden="true" />
           ))}
         </span>
       ) : null}
       {done ? (
         <span className="focus-pill-check" aria-hidden="true">
           <Check size={32} strokeWidth={1.5} />
-        </span>
-      ) : null}
-      {completing ? (
-        <span className="focus-sparkles" aria-hidden="true">
-          <span /><span /><span />
         </span>
       ) : null}
     </button>

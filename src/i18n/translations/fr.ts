@@ -1095,7 +1095,6 @@ export const fr: Record<TranslationKey, string> = {
   'focus.clock': 'Horloge',
   'focus.empty': 'Rien de prévu pour l’instant. Un parent peut ajouter des routines et des tâches dans Réglages.',
   'focus.later': 'Plus tard',
-  'focus.laterCount': 'Plus tard · {count}',
   'focus.now': 'Maintenant',
   'focus.next': 'Ensuite',
   'focus.doneTray': 'Fait',
