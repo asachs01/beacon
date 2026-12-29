@@ -951,13 +951,14 @@ export function SettingsView({
                     <div key={routine.id} className="settings-fm-card">
                       <div className="settings-fm-info">
                         <div className="settings-fm-name">{routine.name}</div>
-                        <div className="settings-fm-role">
-                          {routine.time_of_day} · {t(
+                        <div className="settings-fm-role settings-fm-role--meta">
+                          <span>{routine.time_of_day}</span>
+                          <span>{t(
                             routine.tasks.length === 1
                               ? 'settings.family.routineTaskCountSingular'
                               : 'settings.family.routineTaskCountPlural',
                             { n: routine.tasks.length },
-                          )}
+                          )}</span>
                         </div>
                       </div>
                       <div className="settings-fm-actions">
@@ -1210,10 +1211,10 @@ export function SettingsView({
                 </div>
                 <div className="settings-fm-info">
                   <div className="settings-fm-name">{member.name}</div>
-                  <div className="settings-fm-role">
-                    {member.role === 'parent' ? t('settings.family.parent') : t('settings.family.child')}
+                  <div className="settings-fm-role settings-fm-role--meta">
+                    <span>{member.role === 'parent' ? t('settings.family.parent') : t('settings.family.child')}</span>
                     {familyPinConfigured([member]) ? (
-                      <span className="settings-fm-pin-badge"> · {t('settings.family.pinSet')}</span>
+                      <span className="settings-fm-pin-badge">{t('settings.family.pinSet')}</span>
                     ) : null}
                   </div>
                 </div>
@@ -1835,8 +1836,9 @@ export function SettingsView({
             />
             <div>
               <div className="settings-row-label">{t('settings.integrations.connectionStatusLabel')}</div>
-              <div className="settings-row-sublabel">
-                {t(haStatusLabel())}{haUrl ? <> &middot; {haUrl}</> : null}
+              <div className="settings-row-sublabel settings-status-lines">
+                <span>{t(haStatusLabel())}</span>
+                {haUrl ? <span>{haUrl}</span> : null}
               </div>
             </div>
           </div>

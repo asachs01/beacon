@@ -55,21 +55,22 @@ export function MealieIntegrationStatus({
           />
           <div>
             <div className="settings-row-label">{t('settings.integrations.connectionStatusLabel')}</div>
-            <div className="settings-row-sublabel">
+            <div className="settings-row-sublabel settings-status-lines">
               {!status?.configured && t('settings.integrations.mealieNotConfigured')}
               {status?.configured && connected && (
                 <>
-                  {t('settings.integrations.connected')}
-                  {' · '}
-                  {when
-                    ? t('settings.integrations.mealieLastSync', { when })
-                    : t('settings.integrations.mealieWaiting')}
+                  <span>{t('settings.integrations.connected')}</span>
+                  <span>
+                    {when
+                      ? t('settings.integrations.mealieLastSync', { when })
+                      : t('settings.integrations.mealieWaiting')}
+                  </span>
                 </>
               )}
               {status?.configured && !connected && (
                 <>
-                  {t('meals.mealieUnavailable')}
-                  {status.error ? ` · ${status.error}` : ''}
+                  <span>{t('meals.mealieUnavailable')}</span>
+                  {status.error ? <span>{status.error}</span> : null}
                 </>
               )}
             </div>
