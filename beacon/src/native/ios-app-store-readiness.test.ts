@@ -87,6 +87,16 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(workflow).toContain('Do not set CODE_SIGN_IDENTITY with CODE_SIGN_STYLE=Automatic');
   });
 
+  it('guards report_xcode_failure against set -euo pipefail and SIGPIPE from grep|head', () => {
+    const fn = workflow.match(/report_xcode_failure\(\)\s*\{[\s\S]*?\n {10}\}/)?.[0];
+    expect(fn).toBeTruthy();
+    expect(fn).toContain('set +e');
+    expect(fn).toContain('set +o pipefail');
+    // Both summary extractions must tolerate grep exit 1 / SIGPIPE 141.
+    expect(fn).toMatch(/summary="\$\([\s\S]*?\)" \|\| true/);
+    expect(fn).toContain('::error::');
+  });
+
   it('calls the TestFlight reusable workflow from release.yml when a version is cut', () => {
     expect(releaseWorkflow).toContain('uses: ./.github/workflows/ios-testflight.yml');
     expect(releaseWorkflow).toMatch(

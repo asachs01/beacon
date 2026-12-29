@@ -223,6 +223,10 @@ jobs:
           # settings". Xcode picks the identity; export with method
           # app-store-connect + -allowProvisioningUpdates re-signs for the store.
           report_xcode_failure() {
+            # Caller may have set -euo pipefail again. grep exit 1 (no match)
+            # or SIGPIPE 141 (head closes early) must not abort before ::error::.
+            set +e
+            set +o pipefail
             local phase="$1"
             local status="$2"
             local summary
@@ -232,11 +236,18 @@ jobs:
                 | tr '\n' ' ' \
                 | sed 's/[[:space:]]\+/ /g' \
                 | cut -c1-800
-            )"
-            if [ -z "$summary" ]; then
-              summary="$(tail -n 30 "$LOG_PATH" | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g' | cut -c1-800)"
+            )" || true
+            if [ -z "${summary:-}" ]; then
+              summary="$(
+                tail -n 30 "$LOG_PATH" \
+                  | tr '\n' ' ' \
+                  | sed 's/[[:space:]]\+/ /g' \
+                  | cut -c1-800
+              )" || true
             fi
-            echo "::error::${phase} failed (exit ${status}). xcodebuild: ${summary} If the log shows a missing Apple Distribution certificate and the App Store Connect API key cannot create one (common for App Manager), add APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64) or use an Admin-role API key."
+            echo "::error::${phase} failed (exit ${status}). xcodebuild: ${summary:-} If the log shows a missing Apple Distribution certificate and the App Store Connect API key cannot create one (common for App Manager), add APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 (plus APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD and APPLE_PROVISIONING_PROFILE_BASE64) or use an Admin-role API key."
+            set -e
+            set -o pipefail
           }
 
           set +e
