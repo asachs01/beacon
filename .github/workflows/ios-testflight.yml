@@ -230,13 +230,24 @@ jobs:
             local phase="$1"
             local status="$2"
             local summary
+            # Prefer real compiler/signing diagnostics (error:) over xcodebuild
+            # command lines and Provisioning Profile path noise.
             summary="$(
-              grep -E 'error:|Provisioning|CodeSign|codesign|signing identity|certificate|Unable to log in' "$LOG_PATH" \
+              grep -E 'error:' "$LOG_PATH" \
                 | head -8 \
                 | tr '\n' ' ' \
                 | sed 's/[[:space:]]\+/ /g' \
                 | cut -c1-800
             )" || true
+            if [ -z "${summary:-}" ]; then
+              summary="$(
+                grep -E 'Provisioning|CodeSign|codesign|signing identity|certificate|Unable to log in' "$LOG_PATH" \
+                  | head -8 \
+                  | tr '\n' ' ' \
+                  | sed 's/[[:space:]]\+/ /g' \
+                  | cut -c1-800
+              )" || true
+            fi
             if [ -z "${summary:-}" ]; then
               summary="$(
                 tail -n 30 "$LOG_PATH" \

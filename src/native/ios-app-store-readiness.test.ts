@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +8,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 function read(rel: string): string {
   return readFileSync(join(root, rel), 'utf8');
 }
+
+/** Matches `defer` used as an identifier (not the Swift keyword statement). */
+const DEFER_AS_IDENTIFIER = /(?:\b(?:func|let|var|case|enum)\s+defer\b|\.defer\s*[\(;]|\.defer\b)/;
 
 describe('iOS App Store / TestFlight readiness', () => {
   const infoPlist = read('ios/App/App/Info.plist');
@@ -92,9 +95,37 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(fn).toBeTruthy();
     expect(fn).toContain('set +e');
     expect(fn).toContain('set +o pipefail');
-    // Both summary extractions must tolerate grep exit 1 / SIGPIPE 141.
+    // Summary command substitutions must tolerate grep exit 1 / SIGPIPE 141
+    // (each assignment ends with || true so neither failure aborts).
     expect(fn).toMatch(/summary="\$\([\s\S]*?\)" \|\| true/);
     expect(fn).toContain('::error::');
+  });
+
+  it('prioritizes error: lines in report_xcode_failure before broader signing noise', () => {
+    const fn = workflow.match(/report_xcode_failure\(\)\s*\{[\s\S]*?\n {10}\}/)?.[0];
+    expect(fn).toBeTruthy();
+    const firstGrep = fn!.indexOf("grep -E 'error:'");
+    const broaderGrep = fn!.search(
+      /grep -E 'Provisioning\|CodeSign\|codesign\|signing identity\|certificate\|Unable to log in'/,
+    );
+    expect(firstGrep).toBeGreaterThan(-1);
+    expect(broaderGrep).toBeGreaterThan(firstGrep);
+    expect(fn).toContain("Prefer real compiler/signing diagnostics (error:)");
+  });
+
+  it('does not use defer as a Swift identifier in ios/App/App sources', () => {
+    const appDir = join(root, 'ios/App/App');
+    const swiftFiles = readdirSync(appDir).filter((name) => name.endsWith('.swift'));
+    expect(swiftFiles.length).toBeGreaterThan(0);
+    for (const name of swiftFiles) {
+      const source = readFileSync(join(appDir, name), 'utf8');
+      expect(source, name).not.toMatch(DEFER_AS_IDENTIFIER);
+    }
+    // Capacitor plugin methods stay prepare/load/loadBundled/consumeLoadFailure.
+    const plugin = read('ios/App/App/RemoteShellPlugin.swift');
+    expect(plugin).toContain('case passthrough');
+    expect(plugin).toContain('CAPPluginMethod(name: "prepare"');
+    expect(plugin).toContain('CAPPluginMethod(name: "load"');
   });
 
   it('calls the TestFlight reusable workflow from release.yml when a version is cut', () => {
