@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  App Store Connect / TestFlight export options for the Beacon iOS shell.
-  Used by .github/workflows/ios-testflight.yml with Xcode automatic signing
-  (cloud-managed certificate and profile via the App Store Connect API key).
+  Reference export options for the Beacon iOS shell. The TestFlight workflow
+  writes a complete ExportOptions.plist under $RUNNER_TEMP (with the live
+  team ID and profile Name from APPLE_PROVISIONING_PROFILE_BASE64) so a
+  workflow_dispatch that checks out an older tag still exports correctly.
 -->
 <plist version="1.0">
 <dict>
@@ -12,9 +13,14 @@
 	<key>destination</key>
 	<string>export</string>
 	<key>signingStyle</key>
-	<string>automatic</string>
+	<string>manual</string>
 	<key>teamID</key>
 	<string>$(APPLE_TEAM_ID)</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.sachshaus.beacon</key>
+		<string>$(APPLE_PROVISIONING_PROFILE_NAME)</string>
+	</dict>
 	<key>uploadSymbols</key>
 	<true/>
 	<key>manageAppVersionAndBuildNumber</key>
