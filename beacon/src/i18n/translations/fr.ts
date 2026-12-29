@@ -742,6 +742,7 @@ export const fr: Record<TranslationKey, string> = {
   'timer.addMinute': 'Ajouter 1 minute',
   'timer.subtractMinute': 'Retirer 1 minute',
   'timer.chipOpen': 'Ouvrir les minuteurs. {label}',
+  'timer.chipOpenManyRunning': 'Ouvrir les minuteurs. {count} en cours, le prochain se termine dans {time}',
   'timer.chipRunningManyCount': '{count} minuteurs',
   'timer.chipDoneOne': '{name} est terminé',
   'timer.chipDoneMany': '{count} minuteurs sont terminés',

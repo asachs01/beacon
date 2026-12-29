@@ -742,6 +742,7 @@ export const es: Record<TranslationKey, string> = {
   'timer.addMinute': 'Añadir 1 minuto',
   'timer.subtractMinute': 'Restar 1 minuto',
   'timer.chipOpen': 'Abrir temporizadores. {label}',
+  'timer.chipOpenManyRunning': 'Abrir temporizadores. {count} en marcha, el siguiente termina en {time}',
   'timer.chipRunningManyCount': '{count} temporizadores',
   'timer.chipDoneOne': '{name} ha terminado',
   'timer.chipDoneMany': '{count} temporizadores han terminado',

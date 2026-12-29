@@ -17,12 +17,14 @@ const GUARDED = [
   path.join(TYPES, 'weather-icons.ts'),
   path.join(COMPONENTS, 'WeatherGlyph.tsx'),
   path.join(COMPONENTS, 'WeatherView.tsx'),
+  path.join(COMPONENTS, 'focus', 'FocusView.tsx'),
   path.join(COMPONENTS, 'MusicView.tsx'),
   path.join(COMPONENTS, 'ActiveTimerChip.tsx'),
   path.join(COMPONENTS, 'PhotoFrame.tsx'),
   path.join(STYLES, 'weather.css'),
   path.join(STYLES, 'music.css'),
   path.join(STYLES, 'widgets.css'),
+  path.join(STYLES, 'focus.css'),
 ];
 
 const EMOJI_UI = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u;
@@ -43,6 +45,16 @@ describe('deslop shared / empty states', () => {
     expect(view).not.toMatch(/weatherIcon/);
   });
 
+  it('keeps Kid Display weather Lucide-only (reconciles with deslop-kid-display)', () => {
+    const focus = readFileSync(path.join(COMPONENTS, 'focus', 'FocusView.tsx'), 'utf8');
+    expect(focus).not.toMatch(/WEATHER_EMOJI/);
+    expect(focus).not.toMatch(/focus-weather-art/);
+    expect(focus).toMatch(/ThermometerSun/);
+    expect(focus).not.toMatch(EMOJI_UI);
+    const css = readFileSync(path.join(STYLES, 'focus.css'), 'utf8');
+    expect(css).not.toMatch(/focus-weather-art/);
+  });
+
   it('uses a Lucide Music icon for the empty players state', () => {
     const music = readFileSync(path.join(COMPONENTS, 'MusicView.tsx'), 'utf8');
     expect(music).not.toContain('🎵');
@@ -55,6 +67,7 @@ describe('deslop shared / empty states', () => {
     expect(chip).not.toContain('·');
     expect(chip).toMatch(/timer-chip-name/);
     expect(chip).toMatch(/timer-chip-time/);
+    expect(chip).toMatch(/chipOpenManyRunning/);
     expect(chip).not.toMatch(/chipRunningOne|chipRunningMany'/);
   });
 

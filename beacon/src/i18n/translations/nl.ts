@@ -742,6 +742,7 @@ export const nl: Record<TranslationKey, string> = {
   'timer.addMinute': '1 minuut toevoegen',
   'timer.subtractMinute': '1 minuut aftrekken',
   'timer.chipOpen': 'Timers openen. {label}',
+  'timer.chipOpenManyRunning': 'Timers openen. {count} actief, volgende eindigt over {time}',
   'timer.chipRunningManyCount': '{count} timers',
   'timer.chipDoneOne': '{name} is klaar',
   'timer.chipDoneMany': '{count} timers zijn klaar',

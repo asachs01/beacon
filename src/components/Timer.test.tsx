@@ -121,11 +121,17 @@ describe('Timer view', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show calendar' }));
     expect(screen.getByText('Calendar view')).toBeInTheDocument();
+    // Timer view unmounted: no name field / card countdown. Chip keeps the only 05:00.
     expect(screen.queryByPlaceholderText('Timer name (optional)')).not.toBeInTheDocument();
+    expect(document.querySelector('.timer-card-time')).toBeNull();
+    expect(screen.queryByText((_, el) => (
+      el?.classList.contains('timer-card-time') === true && el.textContent === '05:00'
+    ))).not.toBeInTheDocument();
     const chip = screen.getByRole('button', { name: /Open timers\. Rice 05:00/ });
     expect(chip).toBeInTheDocument();
     expect(chip.querySelector('.timer-chip-name')?.textContent).toBe('Rice');
     expect(chip.querySelector('.timer-chip-time')?.textContent).toBe('05:00');
+    expect(screen.getAllByText('05:00')).toHaveLength(1);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
@@ -141,6 +147,45 @@ describe('Timer view', () => {
     expect(screen.getByRole('button', { name: /Open timers\. Rice 04:30/ })).toBeInTheDocument();
     expect(storedEndsAt()).toBe(endsAt);
     expect(playSoundOnce).not.toHaveBeenCalled();
+  });
+
+  it('names several running timers with which one ends next in the chip aria-label', () => {
+    localStorage.setItem(TIMERS_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      timers: [
+        {
+          id: 'a',
+          name: 'Pasta',
+          durationMs: 10 * 60_000,
+          status: 'running',
+          endsAt: T0 + 10 * 60_000,
+          remainingMs: 10 * 60_000,
+        },
+        {
+          id: 'b',
+          name: 'Rice',
+          durationMs: 5 * 60_000,
+          status: 'running',
+          endsAt: T0 + 5 * 60_000,
+          remainingMs: 5 * 60_000,
+        },
+        {
+          id: 'c',
+          name: 'Eggs',
+          durationMs: 8 * 60_000,
+          status: 'running',
+          endsAt: T0 + 8 * 60_000,
+          remainingMs: 8 * 60_000,
+        },
+      ],
+    }));
+
+    render(<Harness initial="other" />);
+    expect(screen.getByRole('button', {
+      name: 'Open timers. 3 running, next ends in 05:00',
+    })).toBeInTheDocument();
+    expect(screen.getByText('3 timers')).toBeInTheDocument();
+    expect(screen.getByText('05:00')).toBeInTheDocument();
   });
 
   it('rings on another view when the timer finishes and dismisses from that view', async () => {

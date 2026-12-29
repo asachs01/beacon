@@ -742,6 +742,7 @@ export const ko: Record<TranslationKey, string> = {
   'timer.addMinute': '1분 추가',
   'timer.subtractMinute': '1분 빼기',
   'timer.chipOpen': '타이머 열기. {label}',
+  'timer.chipOpenManyRunning': '타이머 열기. {count}개 실행 중, 다음은 {time}에 종료',
   'timer.chipRunningManyCount': '타이머 {count}개',
   'timer.chipDoneOne': '{name} 완료',
   'timer.chipDoneMany': '{count}개 타이머 완료',

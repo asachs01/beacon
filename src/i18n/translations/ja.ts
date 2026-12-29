@@ -742,6 +742,7 @@ export const ja: Record<TranslationKey, string> = {
   'timer.addMinute': '1分追加',
   'timer.subtractMinute': '1分減らす',
   'timer.chipOpen': 'タイマーを開く。{label}',
+  'timer.chipOpenManyRunning': 'タイマーを開く。{count}件実行中、次は{time}で終了',
   'timer.chipRunningManyCount': 'タイマー{count}件',
   'timer.chipDoneOne': '{name}が終了しました',
   'timer.chipDoneMany': '{count}件のタイマーが終了しました',

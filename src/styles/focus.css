@@ -1091,7 +1091,6 @@
   margin-bottom: 12px;
 }
 .focus-weather svg { color: var(--color-brand-text, var(--accent)); }
-.focus-weather-art { font-size: 2.75rem; line-height: 1; }
 .focus-weather-copy { display: flex; flex-direction: column; gap: 2px; }
 .focus-weather-copy span { color: var(--text-secondary); }
 
@@ -1279,7 +1278,6 @@
 .focus-view .focus-card-header { padding: 6px 12px 2px; }
 .focus-view .focus-card-title { font-size: 1rem; }
 .focus-view .focus-weather { padding: 6px 12px; margin: 0; font-size: 1.05rem; }
-.focus-view .focus-weather-art { font-size: 1.75rem; }
 .focus-view .focus-later {
   min-height: 72px;
   padding: 8px 16px;
@@ -1641,10 +1639,6 @@ html[data-theme="light"] .focus-view--winddown .focus-buddy .buddy-body {
     font-size: 0.95rem;
     gap: 10px;
     border-radius: 12px;
-  }
-
-  .focus-view .focus-weather-art {
-    font-size: 1.35rem;
   }
 
   .focus-view .focus-path {

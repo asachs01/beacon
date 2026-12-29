@@ -854,6 +854,7 @@ export const en = {
   'timer.addMinute': 'Add 1 minute',
   'timer.subtractMinute': 'Subtract 1 minute',
   'timer.chipOpen': 'Open timers. {label}',
+  'timer.chipOpenManyRunning': 'Open timers. {count} running, next ends in {time}',
   'timer.chipRunningManyCount': '{count} timers',
   'timer.chipDoneOne': '{name} is done',
   'timer.chipDoneMany': '{count} timers are done',
