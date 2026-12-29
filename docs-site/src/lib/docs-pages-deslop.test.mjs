@@ -1,8 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import {
   auditDocsPagesDeslop,
   findBareSkylight,
+  auditCalloutBorders,
+  calloutRuleHasLeftAccent,
   findEmDashes,
   findPipeSeparators,
   findProseViolations,
@@ -111,5 +116,51 @@ describe('em dash rule', () => {
     const fm = ['---', 'title: Welcome', 'sidebar:', '  label: Beacon \u2014 docs', '---', '', 'Body text without a dash.'].join('\n');
     assert.equal(findEmDashes(fm, 'x').length, 0);
     assert.equal(findEmDashes('A comma, a colon: and parentheses (like this).', 'x').length, 0);
+  });
+});
+
+function calloutRoot(ruleBody) {
+  const root = mkdtempSync(path.join(tmpdir(), 'callout-'));
+  mkdirSync(path.join(root, 'src/styles'), { recursive: true });
+  writeFileSync(path.join(root, 'src/styles/global.css'), `.docs-note { ${ruleBody} }
+`);
+  return root;
+}
+
+describe('callout left-border accents', () => {
+  it('flags non-zero left widths, including 0.5px', () => {
+    assert.equal(calloutRuleHasLeftAccent('border-left: 0.5px solid #c00;'), true);
+    assert.equal(calloutRuleHasLeftAccent('border-left: 1px solid #c00;'), true);
+    assert.equal(auditCalloutBorders(calloutRoot('border-left: 0.5px solid #c00;')).length, 1);
+  });
+
+  it('allows a zero or missing left border', () => {
+    for (const body of ['border-left: 0;', 'border-left: 0px solid #c00;', 'border-left: none;', 'padding: 1rem;']) {
+      assert.equal(calloutRuleHasLeftAccent(body), false, body);
+    }
+    assert.equal(auditCalloutBorders(calloutRoot('border-left: 0px solid #c00;')).length, 0);
+  });
+
+  it('flags border-left-color unless the left width is zero', () => {
+    assert.equal(calloutRuleHasLeftAccent('border-left-color: #c00;'), true);
+    assert.equal(calloutRuleHasLeftAccent('border-left-color: #c00; border-left-width: 0;'), false);
+  });
+
+  it('flags border-inline-start accents and allows a zero inline-start border', () => {
+    assert.equal(calloutRuleHasLeftAccent('border-inline-start: 3px solid #c00;'), true);
+    assert.equal(calloutRuleHasLeftAccent('border-inline-start-width: 2px;'), true);
+    assert.equal(calloutRuleHasLeftAccent('border-inline-start-color: #c00;'), true);
+    assert.equal(calloutRuleHasLeftAccent('border-inline-start: 0;'), false);
+    assert.equal(calloutRuleHasLeftAccent('border-inline-start-width: 0px;'), false);
+  });
+
+  it('flags an inset box-shadow left accent but not a zero or outset shadow', () => {
+    assert.equal(calloutRuleHasLeftAccent('box-shadow: inset 3px 0 0 #c00;'), true);
+    assert.equal(calloutRuleHasLeftAccent('box-shadow: inset 0 0 0 #c00;'), false);
+    assert.equal(calloutRuleHasLeftAccent('box-shadow: 3px 0 0 #c00;'), false);
+  });
+
+  it('passes for the current docs callout styles', () => {
+    assert.deepEqual(auditCalloutBorders(), []);
   });
 });
