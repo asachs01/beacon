@@ -31,19 +31,19 @@ const editUrl = editPath
     <main class="flex-1 min-w-0 py-8 lg:pl-8 lg:border-l lg:border-[var(--td-border)]">
       {faq && faq.length > 0 && <FAQSchema items={faq} />}
       <article class="prose">
-        {editUrl && (
-          <p class="not-prose mb-6 text-right">
-            <a
-              href={editUrl}
-              class="text-sm text-[var(--td-text-muted)] hover:text-[var(--td-link,var(--td-accent))]"
-            >
-              Edit this page on GitHub
-            </a>
-          </p>
-        )}
         <slot />
       </article>
       <Feedback pageTitle={title} pagePath={pagePath} />
+      {editUrl && (
+        <p class="mt-4 text-sm">
+          <a
+            href={editUrl}
+            class="text-[var(--td-text-muted)] hover:text-[var(--td-link,var(--td-accent))]"
+          >
+            Edit this page on GitHub
+          </a>
+        </p>
+      )}
     </main>
   </div>
   <Footer />

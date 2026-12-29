@@ -25,12 +25,22 @@ const sections = await getDocsSections();
       {section.blurb && <p>{section.blurb}</p>}
       <ul>
         {section.children.map((item) => (
-          <li>
+          <li class="docs-hub-item">
             <a href={item.href}>{item.label}</a>
-            {item.description && <> — {item.description}</>}
+            {item.description && <span class="docs-hub-description">{item.description}</span>}
           </li>
         ))}
       </ul>
     </section>
   ))}
 </DocsLayout>
+
+<style>
+  .docs-hub-item {
+    margin-bottom: 1rem;
+  }
+  .docs-hub-description {
+    display: block;
+    color: var(--td-text-muted);
+  }
+</style>
