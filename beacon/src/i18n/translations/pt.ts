@@ -543,7 +543,7 @@ export const pt: Record<TranslationKey, string> = {
   'settings.display.guestTimeoutHours': '{count} horas',
   'settings.display.kioskRevealSublabel': 'Mantém premido ou toca três vezes no canto superior para a barra lateral. PIN familiar se estiver definido.',
   'settings.display.voiceButtonLabel': 'Botão de voz',
-  'settings.display.voiceButtonSublabel': 'Mostra manter para falar na parede. Precisa de HTTPS ou localhost.',
+  'settings.display.voiceButtonSublabel': 'Mostra manter para falar na parede. Em HTTP fica a caixa de texto.',
   'settings.display.assistButtonLabel': 'Botão Assist',
   'settings.display.assistButtonSublabel': 'Mostra um botão para digitar comandos para o Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Importação mágica',

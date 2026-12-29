@@ -262,7 +262,7 @@ export function PhotoSourceSettings({
                   </button>
                   {album && (
                     <p className={`photo-album-note${album.warning ? ' photo-album-note--warn' : ''}`}>
-                      {album.title ? `${album.title}. ` : ''}
+                      {album.title ? <span className="photo-album-title">{album.title}</span> : null}
                       {albumNote(album, formatTime, t)}
                     </p>
                   )}

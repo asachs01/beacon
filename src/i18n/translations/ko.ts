@@ -543,7 +543,7 @@ export const ko: Record<TranslationKey, string> = {
   'settings.display.guestTimeoutHours': '{count}시간',
   'settings.display.kioskRevealSublabel': '위쪽 모서리를 길게 누르거나 세 번 탭하면 사이드바가 나타납니다. 가족 PIN이 있으면 필요합니다.',
   'settings.display.voiceButtonLabel': '음성 버튼',
-  'settings.display.voiceButtonSublabel': '벽에 길게 눌러 말하기를 표시합니다. HTTPS 또는 localhost가 필요합니다.',
+  'settings.display.voiceButtonSublabel': '벽에 길게 눌러 말하기를 표시합니다. HTTP에서는 텍스트 상자만 남습니다.',
   'settings.display.assistButtonLabel': 'Assist 버튼',
   'settings.display.assistButtonSublabel': 'Home Assistant Assist에 명령을 입력하는 버튼을 표시합니다.',
   'settings.display.magicImportLabel': '매직 가져오기',

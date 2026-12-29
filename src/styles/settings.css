@@ -44,10 +44,11 @@
   cursor: pointer;
   font-family: var(--font-family-body);
   font-size: 0.9rem;
+  /* Weight stays constant on selection — changing it shifts layout. */
   font-weight: 400;
   color: var(--text-secondary);
   text-align: left;
-  transition: all var(--transition);
+  transition: background var(--transition), color var(--transition);
 }
 
 .settings-nav-item:hover {
@@ -58,7 +59,6 @@
 .settings-nav-item--active {
   background: var(--bg-today);
   color: var(--color-brand-text, var(--accent));
-  font-weight: 600;
 }
 
 .settings-nav-item svg {
@@ -592,9 +592,20 @@ a.settings-btn {
 }
 
 .photo-album-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 100%;
+  min-width: 0;
   margin: 0;
   font-size: 0.8rem;
   color: var(--text-secondary);
+}
+
+.photo-album-title {
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .photo-album-note--warn {
@@ -843,10 +854,12 @@ a.settings-btn {
     padding: 12px 14px;
     white-space: nowrap;
     font-size: 0.82rem;
+    /* Reserve underline space so active state does not shift layout. */
+    border-bottom: 3px solid transparent;
   }
 
   .settings-nav-item--active {
-    font-weight: 600;
+    border-bottom-color: var(--accent);
   }
 
   .settings-content {

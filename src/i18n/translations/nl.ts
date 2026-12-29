@@ -543,7 +543,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.display.guestTimeoutHours': '{count} uur',
   'settings.display.kioskRevealSublabel': 'Lang indrukken of drie keer tikken in de bovenhoek voor de zijbalk. Gezins-PIN nodig als die is ingesteld.',
   'settings.display.voiceButtonLabel': 'Spraakknop',
-  'settings.display.voiceButtonSublabel': 'Toon vasthouden om te spreken op de muur. Heeft HTTPS of localhost nodig.',
+  'settings.display.voiceButtonSublabel': 'Toon vasthouden om te spreken op de muur. Bij HTTP blijft het tekstvak.',
   'settings.display.assistButtonLabel': 'Assist-knop',
   'settings.display.assistButtonSublabel': 'Toon een knop om opdrachten te typen voor Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Magische import',

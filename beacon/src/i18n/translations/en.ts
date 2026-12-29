@@ -584,7 +584,7 @@ export const en = {
   'settings.display.guestTimeoutHours': '{count} hours',
   'settings.display.kioskRevealSublabel': 'Long-press or triple-tap the top corner to show the sidebar. Needs the family PIN when one is set.',
   'settings.display.voiceButtonLabel': 'Voice button',
-  'settings.display.voiceButtonSublabel': 'Show hold-to-talk on the wall. Needs HTTPS or localhost.',
+  'settings.display.voiceButtonSublabel': 'Show hold-to-talk on the wall. Plain HTTP keeps the text box.',
   'settings.display.assistButtonLabel': 'Assist button',
   'settings.display.assistButtonSublabel': 'Show a button to type commands to Home Assistant Assist.',
   'settings.display.magicImportLabel': 'Magic Import',

@@ -543,7 +543,7 @@ export const ja: Record<TranslationKey, string> = {
   'settings.display.guestTimeoutHours': '{count}時間',
   'settings.display.kioskRevealSublabel': '上の角を長押し、または3回タップでサイドバー。家族 PIN があるときは必要です。',
   'settings.display.voiceButtonLabel': '音声ボタン',
-  'settings.display.voiceButtonSublabel': '壁に押し話しを表示。HTTPS か localhost が必要です。',
+  'settings.display.voiceButtonSublabel': '壁に押し話しを表示。HTTP ではテキスト欄だけになります。',
   'settings.display.assistButtonLabel': 'Assist ボタン',
   'settings.display.assistButtonSublabel': 'Home Assistant Assist にコマンドを入力するボタンを表示します。',
   'settings.display.magicImportLabel': 'マジック取り込み',
