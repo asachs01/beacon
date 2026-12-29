@@ -66,7 +66,9 @@ describe('Paired devices settings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(writeText).toHaveBeenCalledWith('raw-token-once');
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
-    expect(await screen.findByText(/Home Assistant automations · Access token/)).toBeInTheDocument();
+    const deviceLabel = await screen.findByText('Home Assistant automations');
+    expect(deviceLabel).toBeInTheDocument();
+    expect(deviceLabel.closest('.settings-row-label')?.textContent).toContain('Access token');
 
     vi.unstubAllGlobals();
   });

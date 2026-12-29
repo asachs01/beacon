@@ -139,9 +139,11 @@ export function IntercomSettings() {
             <div key={row.id}>
               <div className="settings-row">
                 <div>
-                  <div className="settings-row-label">
-                    {row.label}
-                    {row.current ? ` · ${t('settings.intercom.thisScreen')}` : ''}
+                  <div className="settings-row-label settings-row-label--stacked">
+                    <span>{row.label}</span>
+                    {row.current ? (
+                      <span className="settings-row-meta">{t('settings.intercom.thisScreen')}</span>
+                    ) : null}
                   </div>
                   {!row.current && canEditOthers && (
                     <div className="settings-row-sublabel">{t('settings.intercom.otherScreens')}</div>
