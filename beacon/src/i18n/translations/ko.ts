@@ -229,7 +229,6 @@ export const ko: Record<TranslationKey, string> = {
   'eventDetails.detailsAria': '일정 세부정보: {title}',
   'eventDetails.repeats': '{frequency} 반복',
   'eventDetails.openEdit': '열기 / 편집',
-  'eventDetails.sameDayAllDay': '{date}',
   'eventDetails.rangeAllDay': '{startDate} – {endDate}',
   'eventDetails.sameDayTimed': '{startTime} – {endTime}',
   'eventDetails.rangeTimed': '{startDateTime} – {endDateTime}',

@@ -1,15 +1,16 @@
 /**
- * Capture parent-view deslop before/after evidence into /opt/cursor/artifacts.
- * Does not write into docs-site/.
+ * Capture deslop before/after evidence for PR walkthroughs.
+ * Does not write into docs-site/. Default output is repo-local
+ * `artifacts/deslop/` (gitignored); override with DESLOP_OUT.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = process.env.DESLOP_OUT || '/opt/cursor/artifacts';
+const OUT = process.env.DESLOP_OUT || path.join(root, 'artifacts', 'deslop');
 const PORT = Number(process.env.DESLOP_PORT || 4177);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TAG = process.env.DESLOP_TAG || 'after';

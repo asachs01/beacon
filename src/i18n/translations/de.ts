@@ -229,7 +229,6 @@ export const de: Record<TranslationKey, string> = {
   'eventDetails.detailsAria': 'Termindetails: {title}',
   'eventDetails.repeats': 'Wiederholt sich {frequency}',
   'eventDetails.openEdit': 'Öffnen / bearbeiten',
-  'eventDetails.sameDayAllDay': '{date}',
   'eventDetails.rangeAllDay': '{startDate} – {endDate}',
   'eventDetails.sameDayTimed': '{startTime} – {endTime}',
   'eventDetails.rangeTimed': '{startDateTime} – {endDateTime}',

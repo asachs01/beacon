@@ -235,7 +235,6 @@ export const en = {
   'eventDetails.detailsAria': 'Event details: {title}',
   'eventDetails.repeats': 'Repeats {frequency}',
   'eventDetails.openEdit': 'Open / edit',
-  'eventDetails.sameDayAllDay': '{date}',
   'eventDetails.rangeAllDay': '{startDate} – {endDate}',
   'eventDetails.sameDayTimed': '{startTime} – {endTime}',
   'eventDetails.rangeTimed': '{startDateTime} – {endDateTime}',

@@ -229,7 +229,6 @@ export const pt: Record<TranslationKey, string> = {
   'eventDetails.detailsAria': 'Detalhes do evento: {title}',
   'eventDetails.repeats': 'Repete-se {frequency}',
   'eventDetails.openEdit': 'Abrir / editar',
-  'eventDetails.sameDayAllDay': '{date}',
   'eventDetails.rangeAllDay': '{startDate} – {endDate}',
   'eventDetails.sameDayTimed': '{startTime} – {endTime}',
   'eventDetails.rangeTimed': '{startDateTime} – {endDateTime}',
