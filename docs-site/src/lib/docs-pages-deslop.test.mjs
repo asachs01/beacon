@@ -86,17 +86,29 @@ describe('other prose rules', () => {
 });
 
 describe('em dash rule', () => {
+  it('flags an em dash in a frontmatter title or description', () => {
+    const desc = ['---', 'title: Welcome', 'description: Beacon \u2014 your family dashboard', '---', '', 'Body text.'].join('\n');
+    assert.equal(findEmDashes(desc, 'x').length, 1);
+    const title = ['---', 'title: Beacon \u2014 Welcome', 'description: A family dashboard.', '---', '', 'Body text.'].join('\n');
+    assert.equal(findEmDashes(title, 'x').length, 1);
+  });
+
+  it('does not flag a frontmatter title or description without an em dash', () => {
+    const fm = ['---', 'title: Welcome', 'description: Beacon, your family dashboard.', '---', '', 'Body text.'].join('\n');
+    assert.equal(findEmDashes(fm, 'x').length, 0);
+  });
+
   it('flags an em dash in docs prose', () => {
     assert.equal(findEmDashes('Beacon is a family dashboard \u2014 open source.', 'x').length, 1);
     assert.equal(findEmDashes('## Replace a setup \u2014 about 10 minutes', 'x').length, 1);
   });
 
-  it('does not flag an em dash in a code block, inline code, a URL, or frontmatter', () => {
+  it('does not flag an em dash in a code block, inline code, a URL, or a non-title frontmatter field', () => {
     const fence = ['```', 'status \u2014 ok', '```'].join('\n');
     assert.equal(findEmDashes(fence, 'x').length, 0);
     assert.equal(findEmDashes('Use the `a \u2014 b` token.', 'x').length, 0);
     assert.equal(findEmDashes('See https://example.com/a\u2014b for details.', 'x').length, 0);
-    const fm = ['---', 'title: Welcome', 'description: Beacon \u2014 your family dashboard', '---', '', 'Body text without a dash.'].join('\n');
+    const fm = ['---', 'title: Welcome', 'sidebar:', '  label: Beacon \u2014 docs', '---', '', 'Body text without a dash.'].join('\n');
     assert.equal(findEmDashes(fm, 'x').length, 0);
     assert.equal(findEmDashes('A comma, a colon: and parentheses (like this).', 'x').length, 0);
   });

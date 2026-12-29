@@ -90,11 +90,20 @@ export function findProseViolations(prose, label, { markdown = false } = {}) {
 
 /** Pipe characters that join alternatives in prose, outside tables and code. */
 /**
- * Em dashes in docs prose. Frontmatter, code fences, inline code, and URLs are
- * removed first, so an em dash in a code sample or in frontmatter is not flagged.
+ * Em dashes in docs prose, and in frontmatter title and description.
+ * Code fences, inline code, and URLs are removed first, so an em dash in a
+ * code sample is not flagged. Other frontmatter fields are not checked.
  */
 export function findEmDashes(markdown, label) {
   const findings = [];
+  const frontmatter = markdown.match(/^---\n([\s\S]*?)\n---\n/);
+  if (frontmatter) {
+    frontmatter[1].split('\n').forEach((line, i) => {
+      if (/^(title|description):/.test(line) && line.includes('\u2014')) {
+        findings.push(`${label}:${i + 2}: em dash in frontmatter ${line.split(':')[0]}: ${line.trim().slice(0, 90)}`);
+      }
+    });
+  }
   const withoutFrontmatter = markdown.replace(/^---\n[\s\S]*?\n---\n/, (fm) => fm.replace(/[^\n]/g, ' '));
   const prose = stripMarkdownNonProse(withoutFrontmatter);
   prose.split('\n').forEach((line, i) => {
