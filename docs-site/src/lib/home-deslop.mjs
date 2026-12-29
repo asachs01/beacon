@@ -1,5 +1,5 @@
 /**
- * Marketing front-page deslop checks for the docs-site `/` page.
+ * Deslop checks for the marketing front page (`/`).
  * Audits source copy/CSS and, when present, built dist/index.html.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -10,12 +10,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const docsSiteRoot = path.resolve(here, '../..');
 
 const BANNED_MARKETING_WORDS = /\b(secure|private|encrypted)\b/i;
-/** Zero-padded step labels like "01" / "02" as whole tokens (not asachs01). */
-const ZERO_PADDED_STEP = /\b0[1-9]\b/;
+/**
+ * Standalone zero-padded step labels like "01" / "02".
+ * Not preceded by a word char or "." (skips v1.05 and asachs01); not followed by digit or ".".
+ */
+const ZERO_PADDED_STEP = /(?<![\w.])0[1-9](?![\d.])/;
 const MIDDLE_DOT_SEP = /\S\s*·\s*\S/;
 const PIPE_WORD_SEP = /[A-Za-z0-9]\s+\|\s+[A-Za-z0-9]/;
 const BARE_SKYLIGHT = /\bSkylight\b(?!\s+Calendar)/;
 const SPARKLE = /(?:sparkle|✨|✦|✧)/i;
+
+/** Selectors whose solid-ish chrome fills may use gradients without counting as decoration. */
+const DEVICE_CHROME_SELECTOR = /product-showcase__(?:bezel|device|chin|sensor|home|screen)\b/;
 
 export function stripNonVisibleHtml(html) {
   return html
@@ -54,6 +60,85 @@ export function findViolationsInText(text, label) {
   return findings;
 }
 
+/** Split a CSS gradient argument list on top-level commas (nested () kept intact). */
+function splitTopLevel(args) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < args.length; i += 1) {
+    const ch = args[i];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth -= 1;
+    else if (ch === ',' && depth === 0) {
+      parts.push(args.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(args.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+/** Normalize a gradient stop to its color token (drop position / angle crumbs). */
+function stopColor(stop) {
+  const trimmed = stop.trim();
+  // Skip pure angle / side-or-corner / size keywords that aren't color stops.
+  if (/^(?:to\s|from\s|at\s|-?[\d.]+(?:deg|turn|rad|grad)\b)/i.test(trimmed)) return null;
+  if (/^(?:circle|ellipse|closest-|farthest-|[\d.]+%)\b/i.test(trimmed) && !/^(?:#|rgb|hsl|hwb|lab|lch|oklab|oklch|color|var|color-mix)/i.test(trimmed)) {
+    return null;
+  }
+  // Drop trailing position(s): "red 20%" / "#fff 0% 50%" / "rgb(0 0 0) 40%"
+  const color = trimmed
+    .replace(/(?:\s+-?[\d.]+%|\s+-?[\d.]+(?:px|em|rem|vh|vw))+(\s|$)/g, '$1')
+    .replace(/\s+-?[\d.]+%(?:\s+-?[\d.]+%)?\s*$/, '')
+    .trim();
+  return color || null;
+}
+
+export function gradientHasMultipleColors(gradientArgs) {
+  const colors = splitTopLevel(gradientArgs)
+    .map(stopColor)
+    .filter(Boolean)
+    .map((c) => c.replace(/\s+/g, ' ').toLowerCase());
+  if (colors.length <= 1) return false;
+  return new Set(colors).size > 1;
+}
+
+/** Find (linear|radial)-gradient(...) calls with balanced parentheses. */
+export function findGradientCalls(css) {
+  const calls = [];
+  const re = /(linear|radial)-gradient\s*\(/gi;
+  let match;
+  while ((match = re.exec(css)) !== null) {
+    const open = match.index + match[0].length - 1;
+    let depth = 0;
+    let end = -1;
+    for (let i = open; i < css.length; i += 1) {
+      if (css[i] === '(') depth += 1;
+      else if (css[i] === ')') {
+        depth -= 1;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end < 0) continue;
+    const full = css.slice(match.index, end + 1);
+    const args = css.slice(open + 1, end);
+    calls.push({ kind: match[1].toLowerCase(), full, args, index: match.index });
+    re.lastIndex = end + 1;
+  }
+  return calls;
+}
+
+function ruleSelectorBefore(css, index) {
+  const before = css.slice(0, index);
+  const brace = before.lastIndexOf('{');
+  if (brace < 0) return '';
+  const prevClose = before.lastIndexOf('}', brace);
+  return before.slice(prevClose + 1, brace).trim();
+}
+
 export function findViolationsInCss(css, label) {
   const findings = [];
   if (/text-transform:\s*uppercase/i.test(css)) {
@@ -68,15 +153,15 @@ export function findViolationsInCss(css, label) {
   if (/--home-glow/.test(css) || /box-shadow:\s*0\s+0\s+\d+px/.test(css)) {
     findings.push(`${label}: glow shadow / --home-glow`);
   }
-  // Decorative page gradients (hero/CTA), not solid device chrome fills.
-  if (/radial-gradient\s*\(/i.test(css)) {
-    findings.push(`${label}: radial-gradient`);
-  }
-  if (/linear-gradient\s*\(/i.test(css) && /home-hero|home-cta|home-bento|home-glow/i.test(css)) {
-    findings.push(`${label}: decorative linear-gradient`);
-  }
   if (/backdrop-blur|filter:\s*blur\(/i.test(css)) {
     findings.push(`${label}: decorative blur`);
+  }
+
+  for (const call of findGradientCalls(css)) {
+    const selector = ruleSelectorBefore(css, call.index);
+    if (DEVICE_CHROME_SELECTOR.test(selector)) continue;
+    if (!gradientHasMultipleColors(call.args)) continue;
+    findings.push(`${label}: decorative ${call.kind}-gradient`);
   }
   return findings;
 }
@@ -126,7 +211,7 @@ export function auditHomeMarketingSurface({ root = docsSiteRoot } = {}) {
 
   if (existsSync(distIndex)) {
     const html = readFileSync(distIndex, 'utf8');
-    // Scan the marketing main only — skip <title> "Page | Site" and chrome chrome.
+    // Scan the marketing main only — skip <title> "Page | Site" and chrome.
     const main = /<main\b[\s\S]*?<\/main>/i.exec(html)?.[0] || html;
     const visible = stripNonVisibleHtml(main);
     findings.push(...findViolationsInText(visible, 'dist/index.html visible text'));
@@ -140,7 +225,7 @@ export function auditHomeMarketingSurface({ root = docsSiteRoot } = {}) {
     if (/home-eyebrow|home-proof|home-reason__index|home-setup__number/.test(mainWithoutSvg)) {
       findings.push('dist/index.html: removed deslop UI class still present');
     }
-    // Shared header/footer still render on `/`; check those fragments too for utility classes.
+    // Shared header still renders on `/`; check it for utility classes.
     const header = /<header\b[\s\S]*?<\/header>/i.exec(html)?.[0] || '';
     if (/\buppercase\b|backdrop-blur|animate-pulse|bg-gradient-/.test(header)) {
       findings.push('dist/index.html header: uppercase / blur / gradient / pulse class');
