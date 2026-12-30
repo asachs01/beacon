@@ -103,11 +103,33 @@ class Driver:
         )
 
     def hide_keyboard(self) -> None:
+        # Never send Back — that can leave the add-member form.
         try:
-            self.d.hide_keyboard()
+            self.d.set_fastinput_ime(True)
         except Exception:
             pass
         time.sleep(0.3)
+
+    def edit_nodes(self):
+        return self.d(className="android.widget.EditText")
+
+    def find_edit(self, *, password: bool | None = None, hint_contains: str | None = None):
+        nodes = self.edit_nodes()
+        if not nodes.exists:
+            return None
+        for i in range(nodes.count):
+            info = nodes[i].info
+            hint = (info.get("hint") or "") + (info.get("contentDescription") or "")
+            text = info.get("text") or ""
+            is_password = bool(info.get("password"))
+            if password is True and not is_password and "****" not in text and "PIN" not in hint:
+                continue
+            if password is False and is_password:
+                continue
+            if hint_contains and hint_contains not in hint and hint_contains not in text:
+                continue
+            return nodes[i]
+        return None
 
     def swipe_up(self) -> None:
         self.d.swipe(0.55, 0.78, 0.55, 0.28, 0.25)
@@ -258,10 +280,12 @@ class Driver:
 
     def submit_pin(self, pin: str) -> None:
         self.wait_any_text(["Enter PIN", "PIN"], timeout=15)
-        pin_field = self.d(description="PIN")
-        if not pin_field.exists:
-            pin_field = self.d(className="android.widget.EditText")
-        if not pin_field.exists:
+        pin_field = (
+            self.find_edit(password=True)
+            or (self.d(description="PIN") if self.d(description="PIN").exists else None)
+            or (self.d(className="android.widget.EditText") if self.d(className="android.widget.EditText").exists else None)
+        )
+        if pin_field is None:
             raise AssertionError("PIN field not found")
         self.set_edit(pin_field, pin)
         self.hide_keyboard()
@@ -346,20 +370,16 @@ class Driver:
                 self.tap_text("Child")
             self.hide_keyboard()
             self.scroll_to_text("Family PIN", timeout=25)
-            pin = self.d(description="Family PIN")
-            if pin.exists:
-                self.set_edit(pin, MEMBER_PIN)
-            else:
-                edits = self.d(className="android.widget.EditText")
-                filled = False
-                for i in range(edits.count):
-                    info = edits[i].info
-                    if info.get("password") or (info.get("hint") or "") == "****":
-                        self.set_edit(edits[i], MEMBER_PIN)
-                        filled = True
-                        break
-                if not filled:
-                    raise RuntimeError("Family PIN field not found")
+            # WebView maps aria-label to hint, not content-desc. The field also
+            # exposes placeholder text "****".
+            pin = self.find_edit(password=True, hint_contains="Family PIN")
+            if pin is None:
+                pin = self.find_edit(password=True)
+            if pin is None and self.d(text="****").exists:
+                pin = self.d(text="****")
+            if pin is None:
+                raise RuntimeError("Family PIN field not found")
+            self.set_edit(pin, MEMBER_PIN)
             self.hide_keyboard()
             self.scroll_to_text("Add Member", timeout=20)
             buttons = self.d(text="Add Member")
@@ -375,20 +395,20 @@ class Driver:
             self.open_settings()
             self.tap_nav("Integrations")
             self.wait_text("Calendar feeds", timeout=20)
-            if self.has_text("Feed name"):
-                self.set_field_near_placeholder("Feed name", ICS_FEED_NAME)
-            else:
-                edits = self.d(className="android.widget.EditText")
-                self.set_edit(edits[0], ICS_FEED_NAME)
-            url_field = None
-            edits = self.d(className="android.widget.EditText")
-            for i in range(edits.count):
-                info = edits[i].info
-                hint = (info.get("hint") or "") + (info.get("text") or "")
-                if "http" in hint.lower() or "ical" in hint.lower() or "calendar.google" in hint.lower():
-                    url_field = edits[i]
-                    break
+            name_field = self.find_edit(hint_contains="Feed name")
+            if name_field is None:
+                edits = self.edit_nodes()
+                if not edits.exists:
+                    raise RuntimeError("No ICS name field")
+                name_field = edits[0]
+            self.set_edit(name_field, ICS_FEED_NAME)
+            url_field = (
+                self.find_edit(hint_contains="https://")
+                or self.find_edit(hint_contains="ical")
+                or self.find_edit(hint_contains="calendar.google")
+            )
             if url_field is None:
+                edits = self.edit_nodes()
                 url_field = edits[edits.count - 1]
             self.set_edit(url_field, self.ics_url)
             self.hide_keyboard()
@@ -433,9 +453,7 @@ class Driver:
             time.sleep(0.8)
             if self.has_text("Open Settings") or self.has_text("Exit Kid Display"):
                 raise AssertionError("Wrong PIN should not unlock parent menu")
-            if self.has_text("Enter PIN") or self.has_desc("PIN") or self.d(
-                className="android.widget.EditText"
-            ).exists:
+            if self.has_text("Enter PIN") or self.find_edit(password=True) is not None:
                 self.submit_pin(MEMBER_PIN)
             else:
                 self.unlock_kid_display(MEMBER_PIN)
