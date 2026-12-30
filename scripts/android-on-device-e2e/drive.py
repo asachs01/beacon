@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import uiautomator2 as u2
+from PIL import Image
 
 PKG = "com.sachshaus.beacon"
 SHARE_PKG = "com.sachshaus.beacon.e2eshare"
@@ -307,6 +308,64 @@ class Driver:
             )
         return detail
 
+    def assert_fab_clears_last_assignee(self) -> str:
+        """Fail if the Omni-Add FAB overlaps a calendar task assignee badge."""
+        path = self.shot_dir / "a-demo-fab-check.png"
+        self.d.screenshot(str(path))
+        im = Image.open(path).convert("RGB")
+        w, h = im.size
+        px = im.load()
+
+        blues: list[tuple[int, int]] = []
+        for y in range(max(0, h - 420), h - 80, 2):
+            for x in range(max(0, w - 280), w - 8, 2):
+                r, g, b = px[x, y]
+                if b > 180 and r < 130 and 70 < g < 210:
+                    blues.append((x, y))
+        if not blues:
+            raise AssertionError("Omni-Add FAB not found in calendar screenshot")
+        fab_l = min(p[0] for p in blues)
+        fab_t = min(p[1] for p in blues)
+        fab_r = max(p[0] for p in blues)
+        fab_b = max(p[1] for p in blues)
+
+        overlapping: list[str] = []
+        checked = 0
+        for name in ("Alex", "Jordan", "Sam", "Riley"):
+            nodes = self.d(text=name, className="android.widget.TextView")
+            if not nodes.exists:
+                continue
+            for i in range(nodes.count):
+                bounds = nodes[i].info.get("bounds") or {}
+                top = int(bounds.get("top", 0))
+                # Filter pills sit in the header; assignee names are in the
+                # calendar Tasks list on the right.
+                if top < 400:
+                    continue
+                left = int(bounds.get("left", 0)) - 36
+                right = int(bounds.get("right", 0)) + 8
+                bottom = int(bounds.get("bottom", 0)) + 8
+                top -= 8
+                checked += 1
+                overlaps = not (
+                    right <= fab_l or left >= fab_r or bottom <= fab_t or top >= fab_b
+                )
+                if overlaps:
+                    overlapping.append(f"{name}@{bounds}")
+
+        detail = (
+            f"fab=({fab_l},{fab_t})-({fab_r},{fab_b}) "
+            f"assignees_checked={checked} overlapping={overlapping or 'none'}"
+        )
+        print(f"    fab-check {detail}", flush=True)
+        if checked == 0:
+            raise AssertionError("No calendar task assignee badges found")
+        if overlapping:
+            raise AssertionError(
+                f"Omni-Add FAB covers a task assignee badge ({detail})"
+            )
+        return detail
+
     def open_settings(self) -> None:
         self.dismiss_checklist_if_present()
         self.tap_nav("Settings")
@@ -411,7 +470,8 @@ class Driver:
             self.tap_nav("Calendar")
             self.wait_text("Rivera", timeout=30)
             inset = self.assert_webview_reaches_nav_bar()
-            return f"Demo loaded with Rivera family; {inset}"
+            fab = self.assert_fab_clears_last_assignee()
+            return f"Demo loaded with Rivera family; {inset}; {fab}"
 
         self.step("a-demo", "Fresh install → Try Demo → demo loads", run)
 
