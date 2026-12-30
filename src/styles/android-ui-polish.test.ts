@@ -36,6 +36,10 @@ describe('Android UI polish', () => {
     expect(block(BEACON_CSS, '.header-separator')).toMatch(/margin:\s*0\s+16px/);
   });
 
+  it('keeps the offline connection badge spaced from the date when header gap is 0', () => {
+    expect(block(BEACON_CSS, '.connection-status')).toMatch(/margin-left:\s*16px/);
+  });
+
   it('keeps settings nav icons clear of their labels via svg margin', () => {
     expect(block(SETTINGS_CSS, '.settings-nav-item')).toMatch(/gap:\s*0/);
     expect(block(SETTINGS_CSS, '.settings-nav-item svg')).toMatch(/margin-right:\s*12px/);

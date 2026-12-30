@@ -1510,6 +1510,9 @@ a:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   gap: 6px;
+  /* .header-left uses gap: 0 (margin-based name/date spacing); keep the
+     offline badge clear of the date. */
+  margin-left: 16px;
   font-size: 0.75rem;
   color: var(--text-muted);
 }

@@ -218,12 +218,11 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
           }
         }
       } else {
-        // Timed multi-day: compare the written YYYY-MM-DD prefixes, not the
-        // host-local calendar days. A 6–8 PM event with a fixed -04:00 offset
-        // crosses UTC midnight and would otherwise become a false multi-day bar.
-        const startDayKey = event.start.slice(0, 10);
-        const endDayKey = event.end.slice(0, 10);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(startDayKey) && startDayKey !== endDayKey) {
+        // Timed multi-day must use the same local calendar days as span layout
+        // below. Comparing raw ISO date prefixes drops Z-suffixed evenings that
+        // stay on one local day (e.g. 23:00Z–01:00Z in America/New_York).
+        const spanDays = differenceInCalendarDays(eventEnd, eventStart);
+        if (spanDays >= 1) {
           multiDayEvents.push(event);
         } else {
           for (const day of days) {

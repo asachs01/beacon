@@ -23,12 +23,13 @@ export const DEMO_INSTANT = '2026-06-17T10:30:00-04:00';
 export const DEMO_TIME_ZONE = 'America/New_York';
 export const DEMO_DAY = '2026-06-17';
 
-const ZONE = '-04:00';
-
+/** Wall-clock local ISO (no offset). Keeps evening events on one calendar day
+ *  in any host TZ — a fixed -04:00 suffix crossed UTC midnight and became a
+ *  false multi-day bar when WeekCalendar classifies by local days. */
 function at(day: string, hour: number, minute = 0): string {
   const hh = String(hour).padStart(2, '0');
   const mm = String(minute).padStart(2, '0');
-  return `2026-06-${day}T${hh}:${mm}:00${ZONE}`;
+  return `2026-06-${day}T${hh}:${mm}:00`;
 }
 
 export const DEMO_MEMBERS: FamilyMember[] = [

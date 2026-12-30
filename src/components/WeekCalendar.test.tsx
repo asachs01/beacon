@@ -185,32 +185,76 @@ describe('WeekCalendar weekStartsOn', () => {
     expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
   });
 
-  it('does not treat a same-date evening timed event as a multi-day bar in UTC', () => {
-    // 8–10 PM with a fixed -04:00 offset crosses UTC midnight; the written
-    // date prefix must still keep it in the timed grid.
-    render(
-      <WeekCalendar
-        events={[
-          {
-            id: 'pizza',
-            title: 'Pizza night',
-            start: '2026-09-24T20:00:00-04:00',
-            end: '2026-09-24T22:00:00-04:00',
-            allDay: false,
-            calendarId: 'cal-1',
-            calendarName: 'Family',
-            color: '#14b8a6',
-          },
-        ]}
-        hiddenCalendars={new Set()}
-        onEventClick={vi.fn()}
-        onSlotClick={vi.fn()}
-        weekStartsOn={0}
-      />,
-    );
+  it('keeps a Z-suffixed evening event on the timed grid in America/New_York', () => {
+    // 6–8 PM EST as Z (23:00Z–01:00Z) crosses the UTC date line. Prefix-based
+    // classification pushed it into multi-day with span 0 and dropped it.
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    // Thursday in EST so the suite week includes the event day.
+    vi.setSystemTime(new Date('2026-01-15T12:00:00'));
+    try {
+      expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('America/New_York');
+      render(
+        <WeekCalendar
+          events={[
+            {
+              id: 'pizza',
+              title: 'Pizza night',
+              start: '2026-01-15T23:00:00.000Z', // 6 PM EST
+              end: '2026-01-16T01:00:00.000Z', // 8 PM EST
+              allDay: false,
+              calendarId: 'cal-1',
+              calendarName: 'Family',
+              color: '#14b8a6',
+            },
+          ]}
+          hiddenCalendars={new Set()}
+          onEventClick={vi.fn()}
+          onSlotClick={vi.fn()}
+          weekStartsOn={0}
+        />,
+      );
 
-    expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
-    expect(document.querySelector('[data-event-id="pizza"]')).toBeTruthy();
+      expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
+      expect(document.querySelector('[data-event-id="pizza"]')).toBeTruthy();
+    } finally {
+      if (previousTz === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTz;
+      vi.setSystemTime(TODAY);
+    }
+  });
+
+  it('keeps a fixed-offset evening event on the timed grid when TZ is America/New_York', () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      render(
+        <WeekCalendar
+          events={[
+            {
+              id: 'dinner',
+              title: 'Dinner',
+              start: '2026-09-24T20:00:00-04:00',
+              end: '2026-09-24T22:00:00-04:00',
+              allDay: false,
+              calendarId: 'cal-1',
+              calendarName: 'Family',
+              color: '#14b8a6',
+            },
+          ]}
+          hiddenCalendars={new Set()}
+          onEventClick={vi.fn()}
+          onSlotClick={vi.fn()}
+          weekStartsOn={0}
+        />,
+      );
+
+      expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
+      expect(document.querySelector('[data-event-id="dinner"]')).toBeTruthy();
+    } finally {
+      if (previousTz === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTz;
+    }
   });
 
   it('starts the week on Sunday when weekStartsOn is 0', () => {
