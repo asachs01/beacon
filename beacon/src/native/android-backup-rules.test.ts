@@ -24,6 +24,9 @@ const SECRET_EXCLUDES: ReadonlyArray<Pick<BackupRule, 'domain' | 'path'>> = [
   { domain: 'sharedpref', path: 'CapacitorStorage.xml' },
   { domain: 'sharedpref', path: 'CapacitorStorage.xml.bak' },
   { domain: 'root', path: 'app_webview' },
+  // Keystore-backed vault: calendar passwords, OAuth tokens, and account labels.
+  { domain: 'sharedpref', path: 'WSSecureStorageSharedPreferences.xml' },
+  { domain: 'sharedpref', path: 'WSSecureStorageSharedPreferences.xml.bak' },
 ];
 
 function rulesIn(xml: string): BackupRule[] {

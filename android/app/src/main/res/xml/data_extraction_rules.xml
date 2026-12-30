@@ -9,10 +9,14 @@
         <exclude domain="sharedpref" path="CapacitorStorage.xml" />
         <exclude domain="sharedpref" path="CapacitorStorage.xml.bak" />
         <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml" />
+        <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml.bak" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="CapacitorStorage.xml" />
         <exclude domain="sharedpref" path="CapacitorStorage.xml.bak" />
         <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml" />
+        <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml.bak" />
     </device-transfer>
 </data-extraction-rules>

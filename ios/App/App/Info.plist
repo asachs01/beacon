@@ -22,6 +22,19 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.sachshaus.beacon.msauth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>msauth.com.sachshaus.beacon</string>
+			</array>
+		</dict>
+		<!-- BEACON_GOOGLE_OAUTH_SCHEME -->
+<!-- /BEACON_GOOGLE_OAUTH_SCHEME -->
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

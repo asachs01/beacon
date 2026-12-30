@@ -45,7 +45,18 @@ function sanitizeDeviceCalendarSettingsImport(value: unknown): {
   };
 }
 
-/** Keys seeded and included in on-device JSON backups. */
+/**
+ * Local keys that must never enter a Beacon JSON backup.
+ * Direct sign-in prefs can embed account emails / iCloud account numbers in
+ * calendar IDs, and credentials cannot be restored from a backup anyway.
+ */
+export const ON_DEVICE_BACKUP_EXCLUDED_KEYS = [
+  'beacon-direct-calendar-settings',
+] as const;
+
+const BACKUP_EXCLUDED = new Set<string>(ON_DEVICE_BACKUP_EXCLUDED_KEYS);
+
+/** Keys used for on-device JSON persistence. Some are excluded from backups. */
 export const ON_DEVICE_JSON_KEYS = [
   'beacon_family_members',
   'beacon_chores',
@@ -63,6 +74,8 @@ export const ON_DEVICE_JSON_KEYS = [
   'beacon-ics-cache',
   // Opt-in + selected calendar ids only — OS event data is never stored here.
   'beacon-device-calendar-settings',
+  // Direct sign-in prefs (local only — excluded from Beacon JSON backups).
+  'beacon-direct-calendar-settings',
   'beacon-on-device-weather-location',
   'beacon-on-device-weather-cache',
   'beacon-on-device-screensaver-index',
@@ -144,10 +157,11 @@ export async function removeOnDeviceData(key: string): Promise<void> {
   }
 }
 
-/** Snapshot every known on-device JSON key for backup. */
+/** Snapshot on-device JSON keys for backup (skips unrestorable / identifying keys). */
 export async function exportOnDeviceJsonState(): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   for (const key of ON_DEVICE_JSON_KEYS) {
+    if (BACKUP_EXCLUDED.has(key)) continue;
     const value = await loadOnDeviceData<unknown>(key, null);
     if (value !== null) out[key] = value;
   }
@@ -175,11 +189,11 @@ export function sanitizeIcsFeedsForImport(value: unknown): SanitizedIcsFeed[] {
   });
 }
 
-/** Replace on-device JSON keys from a backup object. Unknown keys are ignored. */
+/** Replace on-device JSON keys from a backup object. Unknown and excluded keys are ignored. */
 export async function importOnDeviceJsonState(state: Record<string, unknown>): Promise<void> {
   const allowed = new Set<string>(ON_DEVICE_JSON_KEYS);
   for (const [key, value] of Object.entries(state)) {
-    if (!allowed.has(key)) continue;
+    if (!allowed.has(key) || BACKUP_EXCLUDED.has(key)) continue;
     if (value === undefined) continue;
     if (key === ICS_FEEDS_IMPORT_KEY) {
       await saveOnDeviceData(key, sanitizeIcsFeedsForImport(value));

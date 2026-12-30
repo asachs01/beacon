@@ -1,15 +1,21 @@
+## [Unreleased]
+
+### Features
+
+* scroll the on-device E2E to the calendar feed fields when Integrations settings content is long
+
+### Bug Fixes
+
+* tap Android on-device E2E WebView buttons at their center, and retry **Use on this device** if the welcome screen is still showing
+* retry Android debug APK assembly when Maven Central returns 429 Too Many Requests
+* wait for the Android share sheet to finish listing targets before tapping Save to Downloads, and retry if the chooser stays open
+
 # [1.82.0](https://github.com/asachs01/beacon/compare/v1.81.2...v1.82.0) (2026-12-30)
 
 
 ### Features
 
 * show and edit on-device OS calendars in standalone mode ([#412](https://github.com/asachs01/beacon/issues/412)) ([1c66fe0](https://github.com/asachs01/beacon/commit/1c66fe0aaad32c3fe9aa49f7e9654e3c7df75e66)), closes [#408](https://github.com/asachs01/beacon/issues/408)
-
-## [Unreleased]
-
-### Features
-
-* on-device mode can show and edit calendars already synced to the phone or tablet (Google, Outlook, iCloud, and other device calendars), behind an opt-in Settings toggle with OS permission prompts
 
 ### Bug Fixes
 

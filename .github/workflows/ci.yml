@@ -71,17 +71,36 @@ jobs:
       - run: npm ci
 
       - name: Build web assets
+        env:
+          VITE_GOOGLE_IOS_CLIENT_ID: ${{ vars.VITE_GOOGLE_IOS_CLIENT_ID }}
+          VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+          VITE_MICROSOFT_CLIENT_ID: ${{ vars.VITE_MICROSOFT_CLIENT_ID }}
         run: npm run build
 
       - name: Sync Capacitor Android project
-        run: npx cap sync android
+        env:
+          VITE_GOOGLE_IOS_CLIENT_ID: ${{ vars.VITE_GOOGLE_IOS_CLIENT_ID }}
+          VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+          VITE_MICROSOFT_CLIENT_ID: ${{ vars.VITE_MICROSOFT_CLIENT_ID }}
+        run: |
+          npx cap sync android
+          node scripts/apply-google-oauth-schemes.mjs
 
       - name: Unit-test and assemble debug APK
         working-directory: android
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
+          for attempt in 1 2 3 4; do
+            if ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace; then
+              break
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              exit 1
+            fi
+            echo "Gradle assemble failed (attempt ${attempt}); retrying after Maven 429 / transient download errors"
+            sleep $((attempt * 20))
+          done
           test -f app/build/outputs/apk/debug/app-debug.apk
 
   # iOS native compile/launch lives in ios-xcode27-verify.yml (Xcode 27.2 on

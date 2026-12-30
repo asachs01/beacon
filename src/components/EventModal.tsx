@@ -284,8 +284,8 @@ export function EventModal({
       setError(t('eventModal.errorReadOnly'));
       return;
     }
-    // One-time device events need an explicit second tap. Recurring device
-    // events use the recurrence-scope dialog in App instead.
+    // One-time device and signed-in events need an explicit second tap.
+    // Recurring events use the recurrence-scope dialog in App instead.
     if (needsDeviceEventDeleteConfirm(event) && !confirmDelete) {
       setConfirmDelete(true);
       if (confirmDeleteTimerRef.current) clearTimeout(confirmDeleteTimerRef.current);

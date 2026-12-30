@@ -205,10 +205,17 @@ jobs:
 
       - name: Build web assets and sync Capacitor iOS
         if: steps.secrets.outputs.skip != 'true'
+        env:
+          # Gate direct iCloud CalDAV for TestFlight only (off in public Android / web).
+          VITE_DIRECT_ICLOUD: 'true'
+          VITE_GOOGLE_IOS_CLIENT_ID: ${{ vars.VITE_GOOGLE_IOS_CLIENT_ID }}
+          VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+          VITE_MICROSOFT_CLIENT_ID: ${{ vars.VITE_MICROSOFT_CLIENT_ID }}
         run: |
           set -euo pipefail
           npm run build
           npx cap sync ios
+          node scripts/apply-google-oauth-schemes.mjs
 
       - name: Write App Store Connect API key
         if: steps.secrets.outputs.skip != 'true'

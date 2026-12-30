@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DeviceCalendarControls } from '../hooks/useDeviceCalendars';
+import type { DirectCalendarControls } from '../hooks/useDirectCalendars';
+import { DirectCalendarSettings } from './DirectCalendarSettings';
 import { CALENDAR_COLOR_PRESETS } from '../types';
 import { nativeIdFromDeviceCalendarId } from '../calendar-sources/types';
 import { exportOnDeviceBackupFile, importOnDeviceBackupFile } from '../on-device/backup-io';
@@ -28,10 +30,11 @@ export interface OnDeviceIcsControls {
 interface OnDeviceSettingsProps {
   ics?: OnDeviceIcsControls;
   deviceCalendars?: DeviceCalendarControls;
+  directCalendars?: DirectCalendarControls;
   onConnectServer?: () => void;
 }
 
-export function OnDeviceSettings({ ics, deviceCalendars, onConnectServer }: OnDeviceSettingsProps) {
+export function OnDeviceSettings({ ics, deviceCalendars, directCalendars, onConnectServer }: OnDeviceSettingsProps) {
   const { t } = useTranslation();
   const [location, setLocation] = useState<OnDeviceWeatherLocation | null>(null);
   const [query, setQuery] = useState('');
@@ -303,6 +306,10 @@ export function OnDeviceSettings({ ics, deviceCalendars, onConnectServer }: OnDe
             </>
           )}
         </div>
+      )}
+
+      {directCalendars && (
+        <DirectCalendarSettings direct={directCalendars} deviceCalendars={deviceCalendars} />
       )}
 
       {ics && (

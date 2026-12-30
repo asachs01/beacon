@@ -12,4 +12,7 @@
     <exclude domain="sharedpref" path="CapacitorStorage.xml.bak" />
     <!-- System WebView data directory: cookies, localStorage, IndexedDB. -->
     <exclude domain="root" path="app_webview" />
+    <!-- Keystore-backed calendar sign-in secrets (@aparajita/capacitor-secure-storage). -->
+    <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml" />
+    <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml.bak" />
 </full-backup-content>

@@ -15,6 +15,7 @@ import shlex
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -123,15 +124,47 @@ class Driver:
     def edit_nodes(self):
         return self.d(className="android.widget.EditText")
 
+    def _edit_dump_attrs(self) -> list[dict[str, str]]:
+        """WebView placeholders land in accessibility `hint`. uiautomator2 `.info`
+        often omits that key, so match against the hierarchy dump as well."""
+        try:
+            root = ET.fromstring(self.d.dump_hierarchy())
+        except Exception:
+            return []
+        attrs: list[dict[str, str]] = []
+        for node in root.iter("node"):
+            if node.attrib.get("class") == "android.widget.EditText":
+                attrs.append(node.attrib)
+        return attrs
+
+    @staticmethod
+    def _bounds_key(bounds) -> str:
+        if isinstance(bounds, dict):
+            return (
+                f"[{bounds.get('left')},{bounds.get('top')}]"
+                f"[{bounds.get('right')},{bounds.get('bottom')}]"
+            )
+        return str(bounds or "")
+
     def find_edit(self, *, password: bool | None = None, hint_contains: str | None = None):
         nodes = self.edit_nodes()
         if not nodes.exists:
             return None
+        dump_edits = self._edit_dump_attrs()
+        dump_by_bounds = {attrs.get("bounds", ""): attrs for attrs in dump_edits}
         for i in range(nodes.count):
             info = nodes[i].info
-            hint = (info.get("hint") or "") + (info.get("contentDescription") or "")
-            text = info.get("text") or ""
-            is_password = bool(info.get("password"))
+            dump = dump_by_bounds.get(self._bounds_key(info.get("bounds"))) or (
+                dump_edits[i] if i < len(dump_edits) else {}
+            )
+            hint = (
+                (info.get("hint") or "")
+                + (dump.get("hint") or "")
+                + (info.get("contentDescription") or "")
+                + (dump.get("content-desc") or "")
+            )
+            text = (info.get("text") or "") or (dump.get("text") or "")
+            is_password = bool(info.get("password")) or dump.get("password") == "true"
             if password is True and not is_password and "****" not in text and "PIN" not in hint:
                 continue
             if password is False and is_password:
@@ -192,28 +225,89 @@ class Driver:
         time.sleep(0.4)
         self.scroll_to_text("Start", timeout=15)
 
-    def tap_text(self, text: str, timeout: float = 30.0) -> None:
-        self.wait_text(text, timeout=timeout).click()
+    def tap_node(self, node) -> None:
+        """Send a real touch at the node center.
+
+        WebView accessibility ACTION_CLICK can focus a button without firing
+        its JS handler, which left onboarding stuck on Welcome.
+        """
+        info = node.info or {}
+        bounds = info.get("bounds") or {}
+        left = int(bounds.get("left") or 0)
+        top = int(bounds.get("top") or 0)
+        right = int(bounds.get("right") or 0)
+        bottom = int(bounds.get("bottom") or 0)
+        if right > left and bottom > top:
+            self.d.click((left + right) // 2, (top + bottom) // 2)
+        else:
+            node.click()
         time.sleep(0.6)
 
-    def tap_text_scrolled(self, text: str, timeout: float = 30.0) -> None:
-        self.scroll_to_text(text, timeout=timeout).click()
+    def tap_text(self, text: str, timeout: float = 30.0) -> None:
+        self.tap_node(self.wait_text(text, timeout=timeout))
+
+    def tap_clickable_label(self, text: str, timeout: float = 30.0) -> None:
+        """Tap the clickable share-sheet row that contains `text`.
+
+        Chooser labels are not themselves clickable. A center tap on the
+        subtitle can land while the list is still rebuilding after direct-share
+        targets arrive, and ChooserActivity then drops the gesture.
+        """
+        node = self.wait_text(text, timeout=timeout)
+        try:
+            root = ET.fromstring(self.d.dump_hierarchy())
+        except Exception:
+            self.tap_node(node)
+            return
+        match = None
+        for candidate in root.iter("node"):
+            label = candidate.attrib.get("text") or ""
+            if label == text or text in label:
+                match = candidate
+                break
+        if match is None:
+            self.tap_node(node)
+            return
+        clickable = match
+        parent = {child: ancestor for ancestor in root.iter("node") for child in ancestor}
+        while clickable is not None and clickable.attrib.get("clickable") != "true":
+            clickable = parent.get(clickable)
+        bounds = (clickable if clickable is not None else match).attrib.get("bounds") or ""
+        parsed = self._parse_bounds(bounds)
+        if parsed is None:
+            self.tap_node(node)
+            return
+        left, top, right, bottom = parsed
+        self.d.click((left + right) // 2, (top + bottom) // 2)
         time.sleep(0.6)
+
+    @staticmethod
+    def _parse_bounds(bounds: str) -> tuple[int, int, int, int] | None:
+        if not (bounds.startswith("[") and "][" in bounds):
+            return None
+        try:
+            left_top, right_bottom = bounds.split("][")
+            left, top = left_top.lstrip("[").split(",")
+            right, bottom = right_bottom.rstrip("]").split(",")
+            return int(left), int(top), int(right), int(bottom)
+        except ValueError:
+            return None
+
+    def tap_text_scrolled(self, text: str, timeout: float = 30.0) -> None:
+        self.tap_node(self.scroll_to_text(text, timeout=timeout))
 
     def tap_nav(self, label: str, timeout: float = 30.0) -> None:
         """Sidebar / settings nav items expose their label as text in the WebView."""
         deadline = time.time() + timeout
         while time.time() < deadline:
             if self.d(text=label).exists:
-                self.d(text=label).click()
-                time.sleep(0.6)
+                self.tap_node(self.d(text=label))
                 return
             if self.has_desc(label):
                 node = self.d(description=label)
                 if not node.exists:
                     node = self.d(descriptionContains=label)
-                node.click()
-                time.sleep(0.6)
+                self.tap_node(node)
                 return
             time.sleep(0.4)
         raise TimeoutError(f"Timed out waiting for nav: {label!r}")
@@ -563,10 +657,20 @@ class Driver:
             self.launch_fresh()
             self.wait_text("Welcome to Beacon", timeout=60)
             self.tap_text("Use on this device (no server)")
-            deadline = time.time() + 60
+            started = time.time()
+            deadline = started + 60
+            retried = False
             while time.time() < deadline:
                 if self.has_text("Settings") or self.has_text("Skip for now"):
                     break
+                if (
+                    not retried
+                    and time.time() - started >= 8
+                    and self.has_text("Welcome to Beacon")
+                ):
+                    self.tap_text("Use on this device (no server)", timeout=5)
+                    retried = True
+                    continue
                 time.sleep(0.5)
             self.dismiss_checklist_if_present()
             if not (self.has_text("Settings") or self.has_desc("Settings")):
@@ -622,13 +726,22 @@ class Driver:
         def add_ics():
             self.open_settings()
             self.tap_nav("Integrations")
-            self.wait_text("Calendar feeds", timeout=20)
-            name_field = self.find_edit(hint_contains="Feed name")
+            # Direct sign-in sits above the feed form. The placeholder is a
+            # hint, not visible text, and the heading can be on screen while
+            # the weather search box is the only EditText.
+            try:
+                self.scroll_to_text("Calendar feeds (ICS)", timeout=25)
+            except TimeoutError:
+                pass
+            deadline = time.time() + 25
+            name_field = None
+            while time.time() < deadline:
+                name_field = self.find_edit(hint_contains="Feed name")
+                if name_field is not None:
+                    break
+                self.swipe_up()
             if name_field is None:
-                edits = self.edit_nodes()
-                if not edits.exists:
-                    raise RuntimeError("No ICS name field")
-                name_field = edits[0]
+                raise RuntimeError("No ICS name field")
             self.set_edit(name_field, ICS_FEED_NAME)
             url_field = (
                 self.find_edit(hint_contains="https://")
@@ -636,10 +749,10 @@ class Driver:
                 or self.find_edit(hint_contains="calendar.google")
             )
             if url_field is None:
-                edits = self.edit_nodes()
-                url_field = edits[edits.count - 1]
+                raise RuntimeError("No ICS URL field")
             self.set_edit(url_field, self.ics_url)
             self.hide_keyboard()
+            self.scroll_to_text("Add feed", timeout=15)
             self.tap_text("Add feed")
             deadline = time.time() + 45
             while time.time() < deadline:
@@ -885,23 +998,35 @@ class Driver:
             self.scroll_to_text("Export backup (JSON)", timeout=30)
             self.tap_text("Export backup (JSON)")
             deadline = time.time() + 30
-            chosen = False
+            label = ""
             while time.time() < deadline:
                 if self.has_text("Save to Downloads"):
-                    self.tap_text("Save to Downloads")
-                    chosen = True
+                    label = "Save to Downloads"
                     break
                 if self.has_text("Beacon E2E Share Catcher"):
-                    self.tap_text("Beacon E2E Share Catcher")
-                    chosen = True
+                    label = "Beacon E2E Share Catcher"
                     break
                 time.sleep(0.4)
-            if not chosen:
+            if not label:
                 raise AssertionError("Share sheet did not show Save to Downloads target")
-            time.sleep(3)
-            if not self.backup_on_device():
-                raise AssertionError("Backup file not found in shared storage after share")
-            return f"Backup shared to Downloads as {BACKUP_NAME}"
+            # ChooserActivity rebuilds the list when Drive and other targets
+            # resolve. Wait until that pass finishes before the first tap.
+            time.sleep(2.5)
+            if self.has_text("Save to Downloads"):
+                label = "Save to Downloads"
+            elif self.has_text("Beacon E2E Share Catcher"):
+                label = "Beacon E2E Share Catcher"
+            self.tap_clickable_label(label, timeout=10)
+            retry_deadline = time.time() + 15
+            while time.time() < retry_deadline:
+                if self.backup_on_device():
+                    return f"Backup shared to Downloads as {BACKUP_NAME}"
+                if self.has_text("Save to Downloads"):
+                    self.tap_clickable_label("Save to Downloads", timeout=5)
+                elif self.has_text("Beacon E2E Share Catcher"):
+                    self.tap_clickable_label("Beacon E2E Share Catcher", timeout=5)
+                time.sleep(0.8)
+            raise AssertionError("Backup file not found in shared storage after share")
 
         self.step("b6-export", "Export backup via real share sheet to Downloads", export_share)
 

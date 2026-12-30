@@ -72,10 +72,15 @@ jobs:
       - run: npm ci
 
       - name: Build web assets and sync Capacitor iOS
+        env:
+          VITE_GOOGLE_IOS_CLIENT_ID: ${{ vars.VITE_GOOGLE_IOS_CLIENT_ID }}
+          VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+          VITE_MICROSOFT_CLIENT_ID: ${{ vars.VITE_MICROSOFT_CLIENT_ID }}
         run: |
           set -euo pipefail
           npm run build
           npx cap sync ios
+          node scripts/apply-google-oauth-schemes.mjs
 
       - name: Build for iOS 27 simulator
         id: build
