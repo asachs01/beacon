@@ -1,6 +1,6 @@
 ---
 title: "Install Beacon with an AI assistant"
-description: "Copy-paste steps an AI assistant can walk a parent through to install Beacon as a Home Assistant add-on, as a Docker container, or as an Android app sideloaded from GitHub releases."
+description: "Copy-paste steps an AI assistant can walk a parent through to install Beacon as a Home Assistant add-on, as a Docker container, as an Android app from GitHub releases, or on one tablet with no server."
 order: 3.2
 ---
 
@@ -16,7 +16,7 @@ To use it, give your assistant this page's address and say which route you want.
 - Give one step at a time and wait for the person to say what they see.
 - Keep Beacon's port (`3000/tcp`) on the home network. Never tell anyone to forward it to the internet. For remote access, point to [Deployment](/docs/getting-started/deployment/#reverse-proxy-setup).
 - If a step fails, use the page linked under that step. Don't guess at settings that aren't written there.
-- The Android app is installed from a file on GitHub. It is not on the Play Store, and there is no iOS app.
+- The Android app is installed from a file on GitHub. It is not on the Play Store. iOS is not on the App Store yet; use a TestFlight build only when the maintainer has shared one.
 
 ## Pick a route
 
@@ -24,9 +24,10 @@ To use it, give your assistant this page's address and say which route you want.
 |---|---|
 | Home Assistant with add-ons (Home Assistant OS or Supervised) | [Route 1: Home Assistant add-on](#route-1-home-assistant-add-on) |
 | A computer or server that runs Docker | [Route 2: Docker](#route-2-docker) |
-| An Android tablet or phone that should show Beacon as an app | [Route 3: Android app](#route-3-android-app-sideloaded) |
+| An Android tablet that should connect to a Beacon server or Home Assistant | [Route 3: Android app](#route-3-android-app-sideloaded) |
+| One Android or iOS tablet and no Beacon server or Home Assistant | [Route 4: On this device (no server)](#route-4-on-this-device-no-server) |
 
-Route 3 needs Route 1 running first, unless you use **Connect directly to Home Assistant** (see the Android route).
+Route 3 needs Route 1 running first when the family chooses **I run the Beacon add-on**. **Connect directly to Home Assistant** needs a reachable Home Assistant URL instead. Route 4 needs neither.
 
 ---
 
@@ -102,6 +103,7 @@ Full page: [Android app](/docs/getting-started/android/). The APK comes from [Gi
 1. Choose how the app will get its data:
    - **I run the Beacon add-on.** Do Route 1 first and map the add-on port, as shown above. This needs Beacon 1.59.0 or later on both the app and the add-on.
    - **Connect directly to Home Assistant.** The app talks to Home Assistant with its address and a long-lived access token. No pairing, and Beacon's own data stays on that device. Home Assistant has to allow the app's origin, so follow [Point Beacon at your Home Assistant URL](/docs/getting-started/android/#point-beacon-at-your-home-assistant-url) on the Android page.
+   - **Use on this device (no server).** Skip to [Route 4](#route-4-on-this-device-no-server).
 2. On the release you want, download both files into the same folder:
    - `beacon-vX.Y.Z.apk`
    - `beacon-vX.Y.Z.apk.sha256`
@@ -152,17 +154,33 @@ Leave Meta Portal system apps alone, and only install Beacon. See the [Meta Port
 
 ---
 
+## Route 4: On this device (no server)
+
+Full page: [On this device (no server)](/docs/getting-started/on-device/).
+
+1. Install the Android APK from [GitHub releases](https://github.com/asachs01/beacon/releases) as in Route 3 steps 2-5 (or install an iOS TestFlight build when one is available). The app is not on Google Play or the App Store yet.
+2. Open Beacon. On the first screen, choose **Use on this device (no server)**.
+3. Add family members under **Settings → Family Members** (**+ Add Member**).
+4. Add an ICS calendar feed under **Settings → Integrations** (**On this device** → **Calendar feeds (ICS)** → **Add feed**).
+5. Set weather under the same **On this device** panel (**Weather location** → search a city or zip / postal code).
+6. Choose **Export backup (JSON)** and save the file somewhere off the tablet. Uninstalling the app, clearing app storage, or relying on Android backup alone can erase the on-device copy; Android may skip WebView data. Keep that JSON elsewhere if you care about recovering it.
+
+Do not tell the family that devices sync in this mode. Music, Assist, Intercom, pairing, and MCP are unavailable here.
+
+---
+
 ## Check that it worked
 
 - The dashboard shows the family name, a clock and the date.
-- The device shows as paired under **Settings → Devices** (for port, Docker and Android setups).
-- Next, connect calendars and add family members. See [Getting Started](/docs/getting-started/installation/#first-time-setup).
+- The device shows as paired under **Settings → Devices** (for port, Docker and Android add-on setups). On-device mode has no **Devices** section and does not pair.
+- Next, connect calendars and add family members. See [Getting Started](/docs/getting-started/installation/#first-time-setup) for server installs, or [On this device (no server)](/docs/getting-started/on-device/) for the tablet-only path.
 
 ## Related
 
 - [Getting Started](/docs/getting-started/installation/)
 - [Deployment](/docs/getting-started/deployment/)
 - [Android app](/docs/getting-started/android/)
+- [On this device (no server)](/docs/getting-started/on-device/)
 - [Meta Portal](/docs/getting-started/portal/)
 - [Pairing a device](/docs/getting-started/pairing/)
 - [FAQ](/docs/reference/faq/)
