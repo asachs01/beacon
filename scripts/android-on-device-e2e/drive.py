@@ -329,8 +329,26 @@ class Driver:
         fab_r = max(p[0] for p in blues)
         fab_b = max(p[1] for p in blues)
 
+        def row_is_painted(top: int, bottom: int) -> bool:
+            # WebView 83 still exposes clipped overflow nodes as visible.
+            # A painted task row has dark title pixels left of the FAB.
+            dark = 0
+            total = 0
+            y0 = max(0, top)
+            y1 = min(h, bottom)
+            x0 = max(0, w - 420)
+            x1 = max(x0 + 1, fab_l - 8)
+            for y in range(y0, y1, 2):
+                for x in range(x0, x1, 3):
+                    r, g, b = px[x, y]
+                    total += 1
+                    if r < 80 and g < 80 and b < 80:
+                        dark += 1
+            return total > 0 and dark >= 6
+
         overlapping: list[str] = []
         checked = 0
+        skipped_clipped = 0
         for name in ("Alex", "Jordan", "Sam", "Riley"):
             nodes = self.d(text=name, className="android.widget.TextView")
             if not nodes.exists:
@@ -342,24 +360,32 @@ class Driver:
                 # calendar Tasks list on the right.
                 if top < 400:
                     continue
+                bottom = int(bounds.get("bottom", 0))
+                if not row_is_painted(top, bottom):
+                    skipped_clipped += 1
+                    continue
                 left = int(bounds.get("left", 0)) - 36
                 right = int(bounds.get("right", 0)) + 8
-                bottom = int(bounds.get("bottom", 0)) + 8
-                top -= 8
+                pad_bottom = bottom + 8
+                pad_top = top - 8
                 checked += 1
                 overlaps = not (
-                    right <= fab_l or left >= fab_r or bottom <= fab_t or top >= fab_b
+                    right <= fab_l
+                    or left >= fab_r
+                    or pad_bottom <= fab_t
+                    or pad_top >= fab_b
                 )
                 if overlaps:
                     overlapping.append(f"{name}@{bounds}")
 
         detail = (
             f"fab=({fab_l},{fab_t})-({fab_r},{fab_b}) "
-            f"assignees_checked={checked} overlapping={overlapping or 'none'}"
+            f"assignees_checked={checked} clipped_skipped={skipped_clipped} "
+            f"overlapping={overlapping or 'none'}"
         )
         print(f"    fab-check {detail}", flush=True)
         if checked == 0:
-            raise AssertionError("No calendar task assignee badges found")
+            raise AssertionError("No painted calendar task assignee badges found")
         if overlapping:
             raise AssertionError(
                 f"Omni-Add FAB covers a task assignee badge ({detail})"
