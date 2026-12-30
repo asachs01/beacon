@@ -74,7 +74,8 @@ describe('on-device setup guide', () => {
     assert.match(section4b, /Export backup \(JSON\)/);
     assert.match(section4b, /Android cloud backup \/ device transfer leave out the Keystore copy of the password/);
     assert.match(section4b, /that path is separate from Beacon's JSON export/);
-    assert.match(section4b, /does not include the Apple Account email, the account label, the password, or the calendar events/);
+    assert.match(section4b, /does not include the iCloud connection/);
+    assert.doesNotMatch(section4b, /can keep which calendars you selected/);
     assert.doesNotMatch(section4b, /email and .*password.*left out of backups/);
     assert.doesNotMatch(section4b, /password stays in the device Keychain \/ Keystore and is left out of backups/);
 
