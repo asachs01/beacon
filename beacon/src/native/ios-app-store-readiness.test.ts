@@ -94,6 +94,12 @@ describe('iOS App Store / TestFlight readiness', () => {
     expect(workflow).toContain('retention-days: 1');
     expect(workflow).toContain('version="${INPUT_TAG#v}"');
     expect(workflow).toContain('build=$((1000 + GITHUB_RUN_NUMBER))');
+    // ITMS-90725: archive with the iOS 27 SDK on a pinned stable Xcode 27.
+    expect(workflow).toContain('runs-on: xcode-27');
+    expect(workflow).toContain(
+      'DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer',
+    );
+    expect(workflow).not.toMatch(/runs-on:\s*macos-latest/);
   });
 
   it('imports the distribution certificate and profile secrets instead of only mentioning them', () => {

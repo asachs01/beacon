@@ -1,0 +1,223 @@
+# Prove Capacitor iOS builds with the iOS 27 SDK (Xcode 27), launches under
+# UIScene, and renders real UI in an iOS 27 simulator. Path-filtered so routine
+# PRs do not pay for a macOS runner. Does not upload to TestFlight.
+#
+# Pin a stable Xcode 27 minor via DEVELOPER_DIR (not Xcode.app / the image
+# default, and not an RC path). Keep in sync with ios-testflight.yml.
+
+name: iOS Xcode 27 verify
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/native/ios-*.ts'
+      - 'src/native/ios-*.test.ts'
+      - '.github/workflows/ios-xcode27-verify.yml'
+      - '.github/workflows/ios-testflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-xcode27-verify-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-sim-launch:
+    name: Build, SDK check, simulator launch
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # Prefer a device that exists on the 27.2 runtime of the xcode-27 image.
+      SIM_DEVICE_NAME: iPhone 18 Pro
+      SIM_OS: '27.2'
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Confirm pinned Xcode 27 toolchain
+        run: |
+          set -euo pipefail
+          expected="Xcode 27.2"
+          actual="$(xcodebuild -version | head -1)"
+          echo "xcodebuild -version:"
+          xcodebuild -version
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Expected $expected (via DEVELOPER_DIR=$DEVELOPER_DIR), got $actual"
+            exit 1
+          fi
+          xcodebuild -showsdks | tee "$RUNNER_TEMP/showsdks.txt"
+          if ! grep -Eq 'iphoneos27\.' "$RUNNER_TEMP/showsdks.txt"; then
+            echo "::error::Pinned Xcode does not expose an iOS 27 device SDK"
+            exit 1
+          fi
+          if ! grep -Eq 'iphonesimulator27\.' "$RUNNER_TEMP/showsdks.txt"; then
+            echo "::error::Pinned Xcode does not expose an iOS 27 simulator SDK"
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Build web assets and sync Capacitor iOS
+        run: |
+          set -euo pipefail
+          npm run build
+          npx cap sync ios
+
+      - name: Build for iOS 27 simulator
+        id: build
+        run: |
+          set -euo pipefail
+          DEST="platform=iOS Simulator,name=${SIM_DEVICE_NAME},OS=${SIM_OS}"
+          LOG_PATH="$RUNNER_TEMP/xcodebuild-sim.log"
+          DERIVED="$RUNNER_TEMP/DerivedData"
+          set +e
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "$DEST" \
+            -derivedDataPath "$DERIVED" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$LOG_PATH"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Simulator build failed (exit ${status})"
+            tail -n 80 "$LOG_PATH" || true
+            exit "$status"
+          fi
+          APP="$(find "$DERIVED/Build/Products" -type d -name 'App.app' | head -1)"
+          if [ -z "$APP" ] || [ ! -d "$APP" ]; then
+            echo "::error::App.app not found under $DERIVED/Build/Products"
+            find "$DERIVED/Build/Products" -maxdepth 3 -type d || true
+            exit 1
+          fi
+          echo "APP_PATH=$APP" >> "$GITHUB_ENV"
+          echo "Built $APP"
+
+      - name: Confirm built app reports iOS 27 SDK
+        run: |
+          set -euo pipefail
+          PLIST="$APP_PATH/Info.plist"
+          test -f "$PLIST"
+          # Prefer DTSDKName from the built product; fall back to SDKROOT from
+          # the build settings dump when Xcode omits DT* keys on simulator apps.
+          SDK_NAME="$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$PLIST" 2>/dev/null || true)"
+          if [ -z "$SDK_NAME" ]; then
+            SDK_NAME="$(/usr/libexec/PlistBuddy -c 'Print :DTSDKBuild' "$PLIST" 2>/dev/null || true)"
+          fi
+          echo "DTSDKName/DTSDKBuild from App.app Info.plist: ${SDK_NAME:-<missing>}"
+          /usr/libexec/PlistBuddy -c 'Print' "$PLIST" | grep -E 'DTSDK|DTPlatform|MinimumOS' || true
+          SETTINGS="$RUNNER_TEMP/build-settings.txt"
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -showBuildSettings \
+            CODE_SIGNING_ALLOWED=NO \
+            > "$SETTINGS"
+          SDKROOT="$(awk -F' = ' '/^[[:space:]]*SDKROOT = / {print $2; exit}' "$SETTINGS")"
+          echo "SDKROOT=$SDKROOT"
+          if [[ "${SDK_NAME:-}" == iphone*27* ]] || [[ "${SDKROOT:-}" == *iPhoneSimulator27* ]] || [[ "${SDKROOT:-}" == *iPhoneOS27* ]]; then
+            echo "Confirmed iOS 27 SDK (DTSDKName=${SDK_NAME:-n/a}, SDKROOT=$SDKROOT)"
+          else
+            echo "::error::Built app did not report an iOS 27 SDK (DTSDKName=${SDK_NAME:-n/a}, SDKROOT=${SDKROOT:-n/a})"
+            exit 1
+          fi
+          # Minimum deployment target must stay 15.0 unless Xcode forces a bump.
+          MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST" 2>/dev/null || true)"
+          echo "MinimumOSVersion=${MIN_OS:-<missing>}"
+          if [ -n "$MIN_OS" ] && [ "$MIN_OS" != "15.0" ]; then
+            echo "::warning::MinimumOSVersion changed from 15.0 to $MIN_OS"
+          fi
+
+      - name: Launch in iOS 27 simulator and capture UI screenshot
+        run: |
+          set -euo pipefail
+          ARTIFACT_DIR="$RUNNER_TEMP/ios-xcode27-artifacts"
+          mkdir -p "$ARTIFACT_DIR"
+          # Resolve UDID via scripts/ios-pick-simulator.py (YAML-safe; BSD awk
+          # on macOS lacks gawk's match third argument).
+          UDID="$(python3 scripts/ios-pick-simulator.py)" || true
+          if [ -z "$UDID" ]; then
+            echo "Available devices:"
+            xcrun simctl list devices available
+            echo "::error::Could not find simulator '$SIM_DEVICE_NAME' for iOS $SIM_OS"
+            exit 1
+          fi
+          echo "Using simulator UDID=$UDID"
+          xcrun simctl bootstatus "$UDID" -b || xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP_PATH"
+          # Bundle id matches Capacitor appId / PRODUCT_BUNDLE_IDENTIFIER.
+          BUNDLE_ID="com.sachshaus.beacon"
+          LAUNCH_OUT="$ARTIFACT_DIR/launch.txt"
+          # simctl launch prints "bundle.id: <pid>". Capture that PID, wait for
+          # WKWebView to paint, then confirm the process is still alive (UIScene
+          # abort would kill it immediately with the iOS 27 SDK).
+          set +e
+          LAUNCH_LINE="$(xcrun simctl launch "$UDID" "$BUNDLE_ID" 2>"$LAUNCH_OUT")"
+          launch_status=$?
+          set -e
+          echo "$LAUNCH_LINE" | tee -a "$LAUNCH_OUT"
+          if [ "$launch_status" -ne 0 ]; then
+            echo "::error::simctl launch failed (exit ${launch_status})"
+            cat "$LAUNCH_OUT" || true
+            exit "$launch_status"
+          fi
+          PID="$(printf '%s\n' "$LAUNCH_LINE" | sed -nE 's/.*: ([0-9]+)$/\1/p' | tail -1)"
+          echo "launched pid=$PID"
+          sleep 12
+          if [ -z "${PID:-}" ]; then
+            echo "::error::Could not parse PID from simctl launch output"
+            cat "$LAUNCH_OUT" || true
+            exit 1
+          fi
+          if ! xcrun simctl spawn "$UDID" kill -0 "$PID" 2>/dev/null; then
+            echo "::error::Beacon pid $PID is not running after launch (UIScene / SDK failure?)"
+            cat "$LAUNCH_OUT" || true
+            xcrun simctl spawn "$UDID" log show --last 2m --predicate 'eventMessage CONTAINS "UIScene" OR processImagePath CONTAINS "Beacon" OR processImagePath CONTAINS "App"' 2>/dev/null | tail -n 80 || true
+            exit 1
+          fi
+          SCREENSHOT="$ARTIFACT_DIR/beacon-ios27-simulator.png"
+          xcrun simctl io "$UDID" screenshot "$SCREENSHOT"
+          test -f "$SCREENSHOT"
+          BYTES="$(wc -c < "$SCREENSHOT" | tr -d ' ')"
+          echo "Screenshot bytes=$BYTES"
+          # A real UI capture is tens of KB+; a failed/black tiny PNG is not.
+          if [ "$BYTES" -lt 20000 ]; then
+            echo "::error::Screenshot is suspiciously small (${BYTES} bytes); UI may not have rendered"
+            exit 1
+          fi
+          # Copy into the workspace so upload-artifact can find it reliably.
+          mkdir -p scripts/ios-xcode27-verify/artifacts
+          cp "$SCREENSHOT" scripts/ios-xcode27-verify/artifacts/beacon-ios27-simulator.png
+          cp "$LAUNCH_OUT" scripts/ios-xcode27-verify/artifacts/launch.txt || true
+          {
+            echo "PID=$PID"
+            echo "UDID=$UDID"
+            echo "SDK pin: Xcode 27.2 / iOS Simulator $SIM_OS"
+          } > scripts/ios-xcode27-verify/artifacts/process.txt
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+
+      - name: Upload simulator screenshot and launch logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode27-verify
+          path: scripts/ios-xcode27-verify/artifacts/
+          if-no-files-found: warn
+          retention-days: 14
