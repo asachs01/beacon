@@ -1,0 +1,179 @@
+---
+title: "On this device (no server)"
+description: "Set up Beacon on an Android or iOS tablet with no Beacon server and no Home Assistant. Family data stays on that one device."
+order: 6.1
+---
+
+# On this device (no server)
+
+This guide is for a parent setting up Beacon on a cheap wall tablet when you do not want a Beacon server or Home Assistant. Everything runs in the Beacon app on that one tablet.
+
+Choose this path when the tablet is the whole setup: calendars, chores, lists, meals, weather, and photos all live on the device.
+
+If you already run Home Assistant or Docker, use the [Getting Started](/docs/getting-started/installation/) guide or the [Android app](/docs/getting-started/android/) pairing steps instead.
+
+:::caution[This tablet holds the only copy of your family's data]
+In **Use on this device (no server)** mode, Beacon keeps family members, chores, lists, meals, calendar feeds, settings, photos, and PINs on this tablet only. There is no Beacon server copy and no automatic sync to another phone or tablet.
+
+**Uninstalling the app erases that data**, unless you already saved a backup somewhere off the device (email, cloud drive, USB, another computer).
+
+**Clearing the app's storage or data** in Android or iOS Settings does the same: Beacon's on-device copy is removed.
+
+Android may still back up a few small app settings, but Beacon leaves the in-app browser storage (where this family data lives) out of Android's cloud backup and device-to-device transfer. Do not count on an OS backup to restore your Beacon household. Use **Export backup (JSON)** and keep that file somewhere you can find later.
+:::
+
+---
+
+## 1. Install the Beacon app
+
+**Android**
+
+1. Follow [Install the Android app](/docs/getting-started/android/) to download the signed APK from [GitHub releases](https://github.com/asachs01/beacon/releases), check the checksum, and install it.
+2. The app is not on Google Play yet. You install the release file yourself (sideload).
+
+**iOS**
+
+Beacon is not on the App Store yet. When the maintainer shares a TestFlight build, install it from that invite. The first-launch choices below are the same as on Android.
+
+You need [Beacon v1.81.0](https://github.com/asachs01/beacon/releases/tag/v1.81.0) or later. That release adds the **Use on this device (no server)** choice on the connection screen. Older apps only offer the Beacon add-on and Home Assistant options.
+
+---
+
+## 2. Choose on-device mode on first launch
+
+1. Open Beacon.
+2. On the first screen, choose **Use on this device (no server)**.
+3. The description under that choice says: keep lists, chores, calendars, and photos on this device; no Beacon server or Home Assistant required; weather uses Open-Meteo; calendar feeds you add are downloaded from their providers; and data is erased if you uninstall the app, so export a backup to keep it.
+
+Beacon then opens the dashboard. It seeds a **Grocery** list and a **To-Do** list. You do not pair a device and you do not enter a Home Assistant URL or token.
+
+To leave this mode later, open **Settings → Integrations** (the panel titled **On this device**) or **Settings → About**, then choose **Connect to a Beacon server**. Export a backup first if you want to keep this tablet's data. The confirm dialog asks whether to leave on-device mode and choose a Beacon server or Home Assistant connection.
+
+---
+
+## 3. Add family members
+
+1. Open **Settings** (gear), then **Family Members**.
+2. Choose **+ Add Member**.
+3. Fill in:
+   - **Name**
+   - **Avatar**
+   - **Color**
+   - **Role**: **Parent** or **Child**
+   - **Family PIN** (optional): 4-6 digits. The sublabel says it unlocks Settings and parent controls on this display.
+4. Choose **Add Member**.
+5. Repeat for each person.
+
+A setup checklist may ask you to add a family member and set a PIN. Calendar and weather checklist steps from the server install are skipped in this mode.
+
+---
+
+## 4. Add a calendar feed
+
+Beacon does not use Home Assistant calendars here. It fetches ICS / iCal feed URLs directly from the tablet (on the native app, through Capacitor's HTTP so the feed is not blocked by browser CORS rules).
+
+1. Open **Settings → Integrations**. The panel title is **On this device**.
+2. Under **Calendar feeds (ICS)**, enter a **Feed name** and an `https://` (or `http://`) calendar URL.
+3. Choose **Add feed**.
+4. Use **Refresh feeds** when you want Beacon to pull events again.
+
+The description in Settings says you can add Google, Apple, Outlook, or other ICS / iCal feed URLs, and that Beacon downloads each feed from its provider. **Events from a feed are read-only.** Create and edit events on Beacon's own local calendar on the Calendar view.
+
+Typical sources:
+
+- Google Calendar: the calendar's secret iCal address from Google Calendar settings
+- Apple iCloud: a public or shared ICS URL
+- Outlook / Microsoft 365: an ICS publish URL
+
+If the URL is wrong, Beacon shows **Enter an http:// or https:// calendar URL.** or **Could not add that feed.**
+
+---
+
+## 5. Set weather
+
+Weather comes from [Open-Meteo](https://open-meteo.com/) (forecast and city / postal-code lookup). No API key. Results are cached on the device so the last fetch can still show when the network is down. Beacon does not read the tablet's GPS or device location; it only uses the city or postal code you type. Before each weather request, Beacon rounds the place's coordinates to one decimal place (about 10 km), so Open-Meteo sees an approximate location.
+
+1. Open **Settings → Integrations** (**On this device**).
+2. Under **Weather location**, type a city or zip / postal code in **City or zip / postal code**.
+3. Choose **Search**, then tap the matching place.
+4. Use **Clear location** to remove it.
+
+When no location is set, Settings shows **No location set. Search for a city or postal code. The search and weather requests go to Open-Meteo.** When a place is set, it shows **Showing weather for** followed by the place name, plus the credit link **Weather data by Open-Meteo.com** (also shown on the dashboard weather card).
+
+---
+
+## 6. Family PINs
+
+Optional **Family PIN** values (4-6 digits) live in an on-device vault as salted hashes, not as plain digits in the member list. They unlock Settings and parent controls on this display (kiosk navigation, leaving Kid Display, leaving guest mode, and approving Magic Import when that feature is on).
+
+Set or change a PIN under **Settings → Family Members**: edit the person, use **Family PIN**, then **Add Member** or **Save Changes**. When a PIN is already stored, the row shows **PIN set** with **Change** and **Remove**.
+
+Guest mode has its own **Guest PIN** under **Settings → Display**. A guest PIN cannot match a family PIN.
+
+Wrong tries are limited on this device. After several incorrect attempts Beacon shows **Too many incorrect attempts. Try again in a moment.** and waits before allowing more tries.
+
+### If you forget a PIN
+
+Beacon has no "forgot PIN" reset. There is no recovery email and no pairing code in this mode.
+
+What you can do:
+
+1. If you still know another family member's PIN, use that to open Settings, edit the person, choose **Remove** or **Change**, and set a new PIN.
+2. If you have a JSON backup from before the forgotten PIN (or a backup with a PIN you know), open **Settings → Integrations → Import backup (JSON)** and restore it.
+3. If you cannot open Settings at all, clearing the app's storage or uninstalling Beacon removes the forgotten PIN **and** the rest of the on-device household. Only do that if you already exported a backup you can import afterward, or you are willing to start over.
+
+---
+
+## 7. Backup: export and restore
+
+1. Open **Settings → Integrations** (**On this device**).
+2. Under **Backup**, choose **Export backup (JSON)**. The Backup description says this data is stored only on this device and is erased if you uninstall the app.
+3. On a phone or tablet, use the share sheet or Downloads to put the file somewhere off the device (email to yourself, cloud drive, computer). Success text: **Backup saved. Use the share sheet or Downloads to keep the file.**
+4. To restore, choose **Import backup (JSON)**, pick the file, and wait for **Backup restored. Reloading…**
+
+A backup includes on-device family data, settings, calendar feeds, photos, and PIN hashes (not plain PIN digits). The file must be an on-device backup Beacon recognizes. Messages you may see:
+
+- **This backup is too large (max 25 MB).**
+- **This backup uses an unsupported schema version.**
+- **Could not import that file.**
+
+Export on a schedule you will remember. A backup left only inside the tablet is lost with the app.
+
+---
+
+## 8. What this mode does not include
+
+These need a Beacon server, Home Assistant, or both, so they are unavailable or hidden here:
+
+- **Music** (sidebar tab)
+- **Voice** settings and Home Assistant Assist
+- **Devices** settings, device pairing, Pop In, and Intercom / Calls
+- Home Assistant grocery bridges (**Grocy**, **AnyList**) and HA to-do lists beyond Beacon's built-in lists
+- Home sensors and other HA entity cards
+- Privilege switches that turn Home Assistant devices on or off
+- The MCP server and MCP tools (there is no Beacon server process on the tablet)
+- Live sync of chores, lists, or settings to another tablet or phone
+
+You still get the dashboard, local calendar events, ICS feeds, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
+
+Outside connections in this mode are limited to what you configure: Open-Meteo for weather, and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. There is no Beacon cloud account.
+
+---
+
+## 9. Data does not sync between devices
+
+Each tablet or phone that chooses **Use on this device (no server)** keeps its own copy. Checking off a chore on one device does not update another.
+
+To copy data to a second device, **Export backup (JSON)** on the first, move the file over, then **Import backup (JSON)** on the second. After that, the two copies diverge again unless you repeat the export and import.
+
+For a household that needs several screens sharing one set of lists and chores, install Beacon as a [Home Assistant add-on or Docker server](/docs/getting-started/installation/) and [pair each device](/docs/getting-started/pairing/).
+
+---
+
+## Related
+
+- [Install the Android app](/docs/getting-started/android/)
+- [Getting Started](/docs/getting-started/installation/)
+- [Family Members](/docs/features/family/)
+- [Calendar](/docs/features/calendar/)
+- [FAQ](/docs/reference/faq/)
