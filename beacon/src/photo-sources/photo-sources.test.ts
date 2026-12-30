@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Capacitor } from '@capacitor/core';
 import {
   assertGooglePhotoUrl,
+  assertMicrosoftApiUrl,
   assertMicrosoftPhotoUrl,
   microsoftPhotoRedirectHeaders,
 } from '../calendar-sources/direct/hosts';
@@ -12,7 +13,8 @@ import { resetMemorySecretsForTests, vaultGet, vaultSet } from '../calendar-sour
 import { enterOnDeviceMode, exitOnDeviceMode } from '../on-device/mode';
 import { listScreensaverPhotoIds } from '../on-device/blobs';
 import { pickGooglePhotos, setPickerClockForTests } from './google-picker';
-import { listOneDriveChildren, refreshOneDriveFolder } from './onedrive';
+import { MAX_PHOTO_BYTES } from './limits';
+import { downloadOneDriveImage, listOneDriveChildren, refreshOneDriveFolder } from './onedrive';
 import { loadOnDevicePhotoSettings, sanitizeOnDevicePhotoSettings } from './settings';
 
 function res(partial: Partial<NativeHttpResponse> & { status: number }): NativeHttpResponse {
@@ -30,14 +32,27 @@ describe('on-device photo hosts', () => {
     expect(() => assertGooglePhotoUrl('https://evil.example/p')).toThrow(/google_photo_host_not_allowed/);
   });
 
-  it('allows Graph and OneDrive download hosts and strips the bearer token after redirect', () => {
+  it('allows Graph and real OneDrive download hosts, not arbitrary live.com sites', () => {
     expect(assertMicrosoftPhotoUrl('https://graph.microsoft.com/v1.0/me/drive/root/children').hostname).toBe('graph.microsoft.com');
     expect(assertMicrosoftPhotoUrl('https://public.bn.files.1drv.com/file').hostname).toBe('public.bn.files.1drv.com');
+    expect(assertMicrosoftPhotoUrl('https://contoso.sharepoint.com/sites/x/_layouts/download.aspx').hostname).toBe('contoso.sharepoint.com');
+    expect(assertMicrosoftPhotoUrl('https://storage.live.com/items/abc').hostname).toBe('storage.live.com');
+    expect(assertMicrosoftPhotoUrl('https://onedrive.live.com/download').hostname).toBe('onedrive.live.com');
+    expect(assertMicrosoftPhotoUrl('https://my.microsoftpersonalcontent.com/x').hostname).toBe('my.microsoftpersonalcontent.com');
+    expect(() => assertMicrosoftPhotoUrl('https://outlook.live.com/mail')).toThrow(/microsoft_photo_host_not_allowed/);
+    expect(() => assertMicrosoftPhotoUrl('https://evil.live.com/file')).toThrow(/microsoft_photo_host_not_allowed/);
     expect(() => assertMicrosoftPhotoUrl('https://evil.example/file')).toThrow(/microsoft_photo_host_not_allowed/);
     expect(microsoftPhotoRedirectHeaders('https://graph.microsoft.com/v1.0/me', { Authorization: 'Bearer t' })).toEqual({
       Authorization: 'Bearer t',
     });
     expect(microsoftPhotoRedirectHeaders('https://public.bn.files.1drv.com/file', { Authorization: 'Bearer t' })).toEqual({});
+  });
+
+  it('keeps bearer-authenticated Graph JSON on graph.microsoft.com only', () => {
+    expect(assertMicrosoftApiUrl('https://graph.microsoft.com/v1.0/me/drive/root/children').hostname).toBe('graph.microsoft.com');
+    expect(() => assertMicrosoftApiUrl('https://contoso.sharepoint.com/sites/x')).toThrow(/microsoft_host_not_allowed/);
+    expect(() => assertMicrosoftApiUrl('https://public.bn.files.1drv.com/file')).toThrow(/microsoft_host_not_allowed/);
+    expect(() => assertMicrosoftApiUrl('https://storage.live.com/items/abc')).toThrow(/microsoft_host_not_allowed/);
   });
 });
 
@@ -111,6 +126,7 @@ describe('Google Photos Picker and OneDrive folder', () => {
         });
       }
       if (req.url.startsWith('https://lh3.googleusercontent.com/p/one')) {
+        expect(req.url).toContain('=w2048-h2048');
         expect(req.responseType).toBe('base64');
         expect(req.headers?.Authorization).toBe('Bearer photo-token');
         return res({ status: 200, url: req.url, data: b64('jpeg-bytes') });
@@ -125,16 +141,61 @@ describe('Google Photos Picker and OneDrive folder', () => {
     expect(await listScreensaverPhotoIds()).toEqual(settings.google.blobIds);
   });
 
+  it('retries a smaller Google rendition when the first response is over the size cap', async () => {
+    setPickerClockForTests({
+      now: () => Date.now(),
+      sleep: async () => undefined,
+      open: async () => undefined,
+    });
+    const huge = 'x'.repeat(MAX_PHOTO_BYTES + 1);
+    setHttpTransportForTests(async (req) => {
+      if (req.url.endsWith('/sessions') && req.method === 'POST') {
+        return res({
+          status: 200,
+          url: req.url,
+          data: JSON.stringify({
+            id: 'sess2',
+            pickerUri: 'https://photos.google.com/picker/sess2',
+            mediaItemsSet: true,
+          }),
+        });
+      }
+      if (req.url.includes('/mediaItems')) {
+        return res({
+          status: 200,
+          url: req.url,
+          data: JSON.stringify({
+            mediaItems: [
+              { mediaFile: { baseUrl: 'https://lh3.googleusercontent.com/p/big', mimeType: 'image/jpeg' } },
+            ],
+          }),
+        });
+      }
+      if (req.url.includes('=w2048-h2048')) {
+        return res({ status: 200, url: req.url, data: b64(huge) });
+      }
+      if (req.url.includes('=w1280-h1280')) {
+        return res({ status: 200, url: req.url, data: b64('small-enough') });
+      }
+      if (req.method === 'DELETE') return res({ status: 200, url: req.url, data: '' });
+      throw new Error(`unexpected ${req.method} ${req.url}`);
+    });
+
+    await expect(pickGooglePhotos()).resolves.toBe(1);
+  });
+
   it('lists OneDrive folders and stores images from the chosen folder', async () => {
     setHttpTransportForTests(async (req) => {
       if (req.url.includes('/me/drive/root/children')) {
+        expect(req.url).toContain('graph.microsoft.com');
+        expect(req.headers?.Authorization).toBe('Bearer drive-token');
         return res({
           status: 200,
           url: req.url,
           data: JSON.stringify({
             value: [
               { id: 'fold1', name: 'Family', folder: { childCount: 2 } },
-              { id: 'skip', name: 'note.txt', file: { mimeType: 'text/plain' } },
+              { id: 'skip', name: 'note.txt', file: { mimeType: 'text/plain' }, size: 12 },
             ],
           }),
         });
@@ -144,7 +205,7 @@ describe('Google Photos Picker and OneDrive folder', () => {
           status: 200,
           url: req.url,
           data: JSON.stringify({
-            value: [{ id: 'img1', name: 'a.jpg', file: { mimeType: 'image/jpeg' } }],
+            value: [{ id: 'img1', name: 'a.jpg', file: { mimeType: 'image/jpeg' }, size: 1200 }],
           }),
         });
       }
@@ -172,5 +233,44 @@ describe('Google Photos Picker and OneDrive folder', () => {
     expect(settings.onedrive.folderName).toBe('Family');
     expect(settings.onedrive.blobIds).toHaveLength(1);
     expect(await vaultGet('microsoft.photos.access')).toBe('drive-token');
+  });
+
+  it('rejects a Graph nextLink that leaves graph.microsoft.com before sending the bearer token', async () => {
+    setHttpTransportForTests(async (req) => {
+      expect(req.url).toContain('graph.microsoft.com');
+      return res({
+        status: 200,
+        url: req.url,
+        data: JSON.stringify({
+          value: [],
+          '@odata.nextLink': 'https://contoso.sharepoint.com/_api/spoof',
+        }),
+      });
+    });
+    await expect(listOneDriveChildren()).rejects.toThrow(/microsoft_host_not_allowed/);
+  });
+
+  it('uses a Graph thumbnail when metadata says the original is over the size cap', async () => {
+    const calls: string[] = [];
+    setHttpTransportForTests(async (req) => {
+      calls.push(req.url);
+      if (req.url.includes('/thumbnails/0/c2048x2048/content')) {
+        return res({
+          status: 302,
+          url: req.url,
+          headers: { location: 'https://public.bn.files.1drv.com/thumb.jpg' },
+        });
+      }
+      if (req.url === 'https://public.bn.files.1drv.com/thumb.jpg') {
+        expect(req.headers?.Authorization).toBeUndefined();
+        return res({ status: 200, url: req.url, data: b64('thumb-bytes') });
+      }
+      throw new Error(`unexpected ${req.method} ${req.url}`);
+    });
+
+    const bytes = await downloadOneDriveImage({ id: 'huge1', size: MAX_PHOTO_BYTES + 50_000 }, 'drive-token');
+    expect(bytes).not.toBeNull();
+    expect(calls.some((url) => url.includes('/content') && !url.includes('thumbnails'))).toBe(false);
+    expect(calls.some((url) => url.includes('/thumbnails/0/c2048x2048/content'))).toBe(true);
   });
 });

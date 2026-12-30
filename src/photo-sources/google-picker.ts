@@ -5,13 +5,25 @@
 
 import { Browser } from '@capacitor/browser';
 import { getValidAccessToken } from '../calendar-sources/direct/oauth';
-import { assertGooglePhotoUrl } from '../calendar-sources/direct/hosts';
+import { assertGooglePhotoUrl, parseHttpsUrl } from '../calendar-sources/direct/hosts';
 import { requestAllowlisted, requestAllowlistedBytes } from '../calendar-sources/direct/http';
 import { addScreensaverPhotoBytes, listScreensaverPhotoIds, removeScreensaverPhoto } from '../on-device/blobs';
 import { isImageMime, MAX_ON_DEVICE_PHOTOS, MAX_PHOTO_BYTES } from './limits';
 import { loadOnDevicePhotoSettings, saveOnDevicePhotoSettings } from './settings';
 
 const PICKER = 'https://photospicker.googleapis.com/v1';
+const PICKER_HOST = 'photospicker.googleapis.com';
+/** Try a wall-display size first, then a smaller frame if that still exceeds the cap. */
+const GOOGLE_RENDITIONS = ['w2048-h2048', 'w1280-h1280', 'w1024-h1024'] as const;
+
+/** Picker API JSON with the bearer token — photospicker only, not googleusercontent CDNs. */
+function assertGooglePickerApiUrl(url: string): URL {
+  const parsed = parseHttpsUrl(url);
+  const host = parsed.hostname.toLowerCase();
+  if (host === PICKER_HOST) return parsed;
+  // Token refresh / discovery never lands here; keep oauth hosts out of picker JSON.
+  throw new Error('google_picker_host_not_allowed');
+}
 
 export interface PickerClock {
   now: () => number;
@@ -51,7 +63,7 @@ async function pickerJson(url: string, method: string, token: string, body?: str
       },
       data: body,
     },
-    assertGooglePhotoUrl,
+    assertGooglePickerApiUrl,
   );
   if (res.status === 401 || res.status === 403) throw new Error('oauth_reconnect_required');
   if (res.status < 200 || res.status >= 300) throw new Error('google_photos_picker_failed');
@@ -61,6 +73,20 @@ async function pickerJson(url: string, method: string, token: string, body?: str
   } catch {
     throw new Error('google_photos_picker_failed');
   }
+}
+
+async function downloadGoogleRendition(baseUrl: string, token: string): Promise<ArrayBuffer | null> {
+  for (const size of GOOGLE_RENDITIONS) {
+    const file = await requestAllowlistedBytes(
+      { url: `${baseUrl}=${size}`, method: 'GET', headers: { Authorization: `Bearer ${token}` } },
+      assertGooglePhotoUrl,
+    );
+    if (file.status < 200 || file.status >= 300) continue;
+    if (file.bytes.byteLength === 0) continue;
+    if (file.bytes.byteLength > MAX_PHOTO_BYTES) continue;
+    return file.bytes;
+  }
+  return null;
 }
 
 async function replaceGoogleBlobs(nextIds: string[]): Promise<void> {
@@ -126,14 +152,9 @@ export async function pickGooglePhotos(): Promise<number> {
     const room = Math.max(0, MAX_ON_DEVICE_PHOTOS - kept);
     const downloaded: string[] = [];
     for (const item of items.slice(0, room)) {
-      const url = `${item.baseUrl}=w2048-h2048`;
-      const file = await requestAllowlistedBytes(
-        { url, method: 'GET', headers: { Authorization: `Bearer ${token}` } },
-        assertGooglePhotoUrl,
-      );
-      if (file.status < 200 || file.status >= 300) continue;
-      if (file.bytes.byteLength === 0 || file.bytes.byteLength > MAX_PHOTO_BYTES) continue;
-      downloaded.push(await addScreensaverPhotoBytes(file.bytes, item.mimeType));
+      const bytes = await downloadGoogleRendition(item.baseUrl, token);
+      if (!bytes) continue;
+      downloaded.push(await addScreensaverPhotoBytes(bytes, item.mimeType));
     }
     await replaceGoogleBlobs(downloaded);
     return downloaded.length;

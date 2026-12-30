@@ -65,14 +65,28 @@ export function assertGooglePhotoUrl(url: string): URL {
   return parsed;
 }
 
+/** Preauthenticated OneDrive / SharePoint download hosts (never get the bearer token). */
+const MICROSOFT_PHOTO_DOWNLOAD_SUFFIXES = [
+  '1drv.com',
+  'microsoftpersonalcontent.com',
+  'onedrive.com',
+  'sharepoint.com',
+  'sharepoint-df.com',
+  'sharepoint.us',
+  'sharepoint-df.us',
+  'storage.live.com',
+] as const;
+
+function hostOrSuffix(host: string, allowed: string): boolean {
+  return host === allowed || host.endsWith(`.${allowed}`);
+}
+
 export function isMicrosoftPhotoHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   if (MICROSOFT_API_HOSTS.has(host)) return true;
-  return host.endsWith('.sharepoint.com')
-    || host.endsWith('.files.1drv.com')
-    || host.endsWith('.onedrive.com')
-    || host === 'onedrive.live.com'
-    || host.endsWith('.live.com');
+  // Exact personal OneDrive web host — not a blanket *.live.com allowlist.
+  if (host === 'onedrive.live.com') return true;
+  return MICROSOFT_PHOTO_DOWNLOAD_SUFFIXES.some((suffix) => hostOrSuffix(host, suffix));
 }
 
 export function assertMicrosoftPhotoUrl(url: string): URL {
