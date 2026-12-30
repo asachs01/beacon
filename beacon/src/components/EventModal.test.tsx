@@ -189,6 +189,32 @@ describe('EventModal', () => {
     expect(onDelete).toHaveBeenCalledWith('device:a', 'evt-1');
   });
 
+  it('requires a second tap before deleting a one-time signed-in event', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    render(
+      <EventModal
+        event={makeEvent({
+          sourceKind: 'google',
+          isPartOfSeries: false,
+          calendarId: 'google:primary',
+          calendarName: 'Personal',
+        })}
+        calendars={[{ id: 'google:primary', name: 'Personal', color: '#3b82f6', sourceKind: 'google' }]}
+        onSave={vi.fn()}
+        onDelete={onDelete}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Confirm delete' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    expect(onDelete).toHaveBeenCalledWith('google:primary', 'evt-1');
+  });
+
   it('deletes a non-device event on the first tap', async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();

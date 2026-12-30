@@ -28,6 +28,20 @@ describe('needsDeviceEventDeleteConfirm', () => {
     expect(needsDeviceEventDeleteConfirm(event({ isPartOfSeries: true }))).toBe(false);
   });
 
+  it('requires confirm for one-time signed-in events', () => {
+    expect(needsDeviceEventDeleteConfirm(event({
+      id: 'google-ev:1',
+      calendarId: 'google:primary',
+      sourceKind: 'google',
+    }))).toBe(true);
+    expect(needsDeviceEventDeleteConfirm(event({
+      id: 'microsoft-ev:1',
+      calendarId: 'microsoft:cal',
+      sourceKind: 'microsoft',
+      isPartOfSeries: true,
+    }))).toBe(false);
+  });
+
   it('skips confirm for non-device events', () => {
     expect(needsDeviceEventDeleteConfirm(event({
       id: 'local-1',

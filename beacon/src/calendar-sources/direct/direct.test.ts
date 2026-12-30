@@ -414,9 +414,9 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
   });
 
   it('creates, edits, and deletes a Google event', async () => {
-    const calls: Array<{ method: string; url: string }> = [];
+    const calls: Array<{ method: string; url: string; body?: string }> = [];
     setHttpTransportForTests(async (req) => {
-      calls.push({ method: req.method, url: req.url });
+      calls.push({ method: req.method, url: req.url, body: req.data });
       return res({ status: req.method === 'DELETE' ? 204 : 200, url: req.url, data: '{}' });
     });
     const source = createGoogleCalendarSource();
@@ -428,6 +428,10 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
     expect(calls[0].url).toContain('/calendars/primary/events');
     expect(calls[1].url).toContain('/events/evt1');
     expect(calls[2].url).toContain('/events/evt1');
+    const patch = JSON.parse(calls[1].body || '{}') as Record<string, unknown>;
+    expect(patch).not.toHaveProperty('attendees');
+    expect(patch).not.toHaveProperty('reminders');
+    expect(patch.summary).toBe('Pickup');
   });
 
   it('lists Microsoft calendars from a mock', async () => {
@@ -447,9 +451,9 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
   });
 
   it('creates, edits, and deletes a Microsoft event', async () => {
-    const calls: Array<{ method: string; url: string }> = [];
+    const calls: Array<{ method: string; url: string; body?: string }> = [];
     setHttpTransportForTests(async (req) => {
-      calls.push({ method: req.method, url: req.url });
+      calls.push({ method: req.method, url: req.url, body: req.data });
       return res({ status: req.method === 'DELETE' ? 204 : 200, url: req.url, data: '{}' });
     });
     const source = createMicrosoftCalendarSource();
@@ -461,6 +465,11 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
     expect(calls[0].url).toContain('/me/calendars/cal-ms/events');
     expect(calls[1].url).toContain('/me/events/evt9');
     expect(calls[2].url).toContain('/me/events/evt9');
+    const patch = JSON.parse(calls[1].body || '{}') as Record<string, unknown>;
+    expect(patch).not.toHaveProperty('attendees');
+    expect(patch).not.toHaveProperty('reminderMinutesBeforeStart');
+    expect(patch).not.toHaveProperty('isReminderOn');
+    expect(patch.subject).toBe('Pickup');
   });
 
   it('refreshes an expired Google access token', async () => {
@@ -579,6 +588,34 @@ END:VCALENDAR`;
     expect(next).toContain('RRULE:FREQ=WEEKLY');
     expect(next).toMatch(/DTSTART:20260401T/);
     expect(next).not.toMatch(/DTSTART:20260408T/);
+  });
+
+  it('keeps iCloud attendees and alarms when editing title and times', () => {
+    const ics = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:one
+SUMMARY:Practice
+DTSTART:20260401T160000Z
+DTEND:20260401T170000Z
+ATTENDEE:mailto:guest@example.com
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR`;
+    const next = applyIcsMutation(ics, {
+      uid: 'one',
+      data: {
+        summary: 'Pickup',
+        start_date_time: '2026-04-01T17:00:00',
+        end_date_time: '2026-04-01T18:00:00',
+      },
+    });
+    expect(next).toContain('SUMMARY:Pickup');
+    expect(next).toContain('ATTENDEE:mailto:guest@example.com');
+    expect(next).toContain('BEGIN:VALARM');
+    expect(next).toContain('TRIGGER:-PT15M');
   });
 
   it('deletes one iCloud occurrence with EXDATE and keeps the master RRULE', () => {

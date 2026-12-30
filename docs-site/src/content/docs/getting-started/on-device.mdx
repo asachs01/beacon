@@ -107,7 +107,9 @@ The same Settings panel can sign in directly. This path talks to the provider fr
 
 If a signed-in calendar looks like one already shown from the device calendar list, Beacon warns that events may appear twice.
 
-Remote events are not written into Beacon JSON backups. Backups keep only which calendars you selected.
+**Beacon doesn't upload these events or copy them into backups.** Backups keep only which calendars you selected.
+
+Editing a signed-in event updates that event in place. Beacon does not move signed-in events between calendars (that would drop guests and reminders). Deleting a one-time signed-in event asks you to confirm first.
 
 ---
 

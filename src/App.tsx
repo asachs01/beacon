@@ -762,8 +762,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         }
         assertWritableCalendarTarget(screenCalendars, calendarId);
         assertCanRelocateEvent(selectedEvent, calendarId);
-        // Recurring device events require an explicit scope — never silently rewrite a series.
-        // Cross-calendar moves of series are rejected above; same-calendar edits prompt here.
+        // Recurring device and signed-in events require an explicit scope — never silently rewrite a series.
+        // Cross-calendar moves of those events are rejected above; same-calendar edits prompt here.
         if (
           (isDeviceCalendarEvent(selectedEvent) || isDirectCalendarEvent(selectedEvent))
           && selectedEvent.isPartOfSeries

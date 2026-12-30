@@ -52,6 +52,31 @@ describe('calendarsSelectableInEventModal', () => {
     ]);
   });
 
+  it('only offers the current calendar when editing a signed-in event', () => {
+    const googleCal: CalendarInfo = {
+      id: 'google:primary',
+      name: 'Personal',
+      color: '#3b82f6',
+      readOnly: false,
+      sourceKind: 'google',
+    };
+    const other: CalendarInfo = {
+      id: 'microsoft:cal',
+      name: 'Work',
+      color: '#0078d4',
+      readOnly: false,
+      sourceKind: 'microsoft',
+    };
+    const editing = event({
+      id: 'google-ev:1',
+      calendarId: 'google:primary',
+      sourceKind: 'google',
+    });
+    expect(
+      calendarsSelectableInEventModal([googleCal, other, writable], editing).map((c) => c.id),
+    ).toEqual(['google:primary']);
+  });
+
   it('only offers the current calendar when editing a device event', () => {
     const editing = event({ calendarId: 'device:a' });
     expect(
@@ -101,6 +126,30 @@ describe('assertWritableCalendarTarget / assertCanRelocateEvent', () => {
     expect(() => assertCanRelocateEvent(event({ isPartOfSeries: false }), 'device:other')).toThrow(
       /guests and reminders/i,
     );
+  });
+
+  it('blocks moving any signed-in event across calendars', () => {
+    const google = event({
+      id: 'google-ev:1',
+      calendarId: 'google:primary',
+      calendarName: 'Personal',
+      sourceKind: 'google',
+      isPartOfSeries: false,
+    });
+    expect(() => assertCanRelocateEvent(google, 'google:other')).toThrow(
+      /Signed-in calendar events can't be moved/i,
+    );
+    expect(() => assertCanRelocateEvent(google, 'google:primary')).not.toThrow();
+    expect(() => assertCanRelocateEvent(
+      event({
+        id: 'icloud-ev:1',
+        calendarId: 'icloud:home',
+        sourceKind: 'icloud',
+        isPartOfSeries: true,
+        seriesMasterId: 'series',
+      }),
+      'microsoft:cal',
+    )).toThrow(/guests and reminders/i);
   });
 });
 
