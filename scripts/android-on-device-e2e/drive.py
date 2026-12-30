@@ -15,6 +15,7 @@ import shlex
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -123,15 +124,47 @@ class Driver:
     def edit_nodes(self):
         return self.d(className="android.widget.EditText")
 
+    def _edit_dump_attrs(self) -> list[dict[str, str]]:
+        """WebView placeholders land in accessibility `hint`. uiautomator2 `.info`
+        often omits that key, so match against the hierarchy dump as well."""
+        try:
+            root = ET.fromstring(self.d.dump_hierarchy())
+        except Exception:
+            return []
+        attrs: list[dict[str, str]] = []
+        for node in root.iter("node"):
+            if node.attrib.get("class") == "android.widget.EditText":
+                attrs.append(node.attrib)
+        return attrs
+
+    @staticmethod
+    def _bounds_key(bounds) -> str:
+        if isinstance(bounds, dict):
+            return (
+                f"[{bounds.get('left')},{bounds.get('top')}]"
+                f"[{bounds.get('right')},{bounds.get('bottom')}]"
+            )
+        return str(bounds or "")
+
     def find_edit(self, *, password: bool | None = None, hint_contains: str | None = None):
         nodes = self.edit_nodes()
         if not nodes.exists:
             return None
+        dump_edits = self._edit_dump_attrs()
+        dump_by_bounds = {attrs.get("bounds", ""): attrs for attrs in dump_edits}
         for i in range(nodes.count):
             info = nodes[i].info
-            hint = (info.get("hint") or "") + (info.get("contentDescription") or "")
-            text = info.get("text") or ""
-            is_password = bool(info.get("password"))
+            dump = dump_by_bounds.get(self._bounds_key(info.get("bounds"))) or (
+                dump_edits[i] if i < len(dump_edits) else {}
+            )
+            hint = (
+                (info.get("hint") or "")
+                + (dump.get("hint") or "")
+                + (info.get("contentDescription") or "")
+                + (dump.get("content-desc") or "")
+            )
+            text = (info.get("text") or "") or (dump.get("text") or "")
+            is_password = bool(info.get("password")) or dump.get("password") == "true"
             if password is True and not is_password and "****" not in text and "PIN" not in hint:
                 continue
             if password is False and is_password:
@@ -625,6 +658,10 @@ class Driver:
             # Direct sign-in sits above the feed form. The placeholder is a
             # hint, not visible text, and the heading can be on screen while
             # the weather search box is the only EditText.
+            try:
+                self.scroll_to_text("Calendar feeds (ICS)", timeout=25)
+            except TimeoutError:
+                pass
             deadline = time.time() + 25
             name_field = None
             while time.time() < deadline:
