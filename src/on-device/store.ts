@@ -12,7 +12,6 @@ import { isOnDeviceMode } from './mode';
 const ICS_FEEDS_IMPORT_KEY = 'beacon-ics-feeds';
 /** Preferences only (enabled + selected ids). Never event payloads. */
 const DEVICE_CALENDAR_SETTINGS_IMPORT_KEY = 'beacon-device-calendar-settings';
-const DIRECT_CALENDAR_SETTINGS_IMPORT_KEY = 'beacon-direct-calendar-settings';
 
 /** Inline sanitizer — avoid importing calendar-sources (circular with store). */
 function sanitizeDeviceCalendarSettingsImport(value: unknown): {
@@ -46,45 +45,18 @@ function sanitizeDeviceCalendarSettingsImport(value: unknown): {
   };
 }
 
-function sanitizeDirectProviderImport(value: unknown): {
-  connected: boolean;
-  accountLabel: string;
-  selectedIds: string[];
-  colorOverrides: Record<string, string>;
-  hideDuplicateWarning: boolean;
-} {
-  if (!value || typeof value !== 'object') {
-    return { connected: false, accountLabel: '', selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false };
-  }
-  const raw = value as Record<string, unknown>;
-  const selectedIds = Array.isArray(raw.selectedIds)
-    ? raw.selectedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
-    : [];
-  const colorOverrides: Record<string, string> = {};
-  if (raw.colorOverrides && typeof raw.colorOverrides === 'object') {
-    for (const [key, color] of Object.entries(raw.colorOverrides as Record<string, unknown>)) {
-      if (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)) colorOverrides[key] = color;
-    }
-  }
-  return {
-    connected: raw.connected === true,
-    accountLabel: typeof raw.accountLabel === 'string' ? raw.accountLabel.slice(0, 200) : '',
-    selectedIds: [...new Set(selectedIds)],
-    colorOverrides,
-    hideDuplicateWarning: raw.hideDuplicateWarning === true,
-  };
-}
+/**
+ * Local keys that must never enter a Beacon JSON backup.
+ * Direct sign-in prefs can embed account emails / iCloud account numbers in
+ * calendar IDs, and credentials cannot be restored from a backup anyway.
+ */
+export const ON_DEVICE_BACKUP_EXCLUDED_KEYS = [
+  'beacon-direct-calendar-settings',
+] as const;
 
-function sanitizeDirectCalendarSettingsImport(value: unknown) {
-  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
-  return {
-    icloud: sanitizeDirectProviderImport(raw.icloud),
-    google: sanitizeDirectProviderImport(raw.google),
-    microsoft: sanitizeDirectProviderImport(raw.microsoft),
-  };
-}
+const BACKUP_EXCLUDED = new Set<string>(ON_DEVICE_BACKUP_EXCLUDED_KEYS);
 
-/** Keys seeded and included in on-device JSON backups. */
+/** Keys used for on-device JSON persistence. Some are excluded from backups. */
 export const ON_DEVICE_JSON_KEYS = [
   'beacon_family_members',
   'beacon_chores',
@@ -102,7 +74,7 @@ export const ON_DEVICE_JSON_KEYS = [
   'beacon-ics-cache',
   // Opt-in + selected calendar ids only — OS event data is never stored here.
   'beacon-device-calendar-settings',
-  // Direct sign-in prefs only — tokens and event caches are never stored here.
+  // Direct sign-in prefs (local only — excluded from Beacon JSON backups).
   'beacon-direct-calendar-settings',
   'beacon-on-device-weather-location',
   'beacon-on-device-weather-cache',
@@ -185,10 +157,11 @@ export async function removeOnDeviceData(key: string): Promise<void> {
   }
 }
 
-/** Snapshot every known on-device JSON key for backup. */
+/** Snapshot on-device JSON keys for backup (skips unrestorable / identifying keys). */
 export async function exportOnDeviceJsonState(): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   for (const key of ON_DEVICE_JSON_KEYS) {
+    if (BACKUP_EXCLUDED.has(key)) continue;
     const value = await loadOnDeviceData<unknown>(key, null);
     if (value !== null) out[key] = value;
   }
@@ -216,11 +189,11 @@ export function sanitizeIcsFeedsForImport(value: unknown): SanitizedIcsFeed[] {
   });
 }
 
-/** Replace on-device JSON keys from a backup object. Unknown keys are ignored. */
+/** Replace on-device JSON keys from a backup object. Unknown and excluded keys are ignored. */
 export async function importOnDeviceJsonState(state: Record<string, unknown>): Promise<void> {
   const allowed = new Set<string>(ON_DEVICE_JSON_KEYS);
   for (const [key, value] of Object.entries(state)) {
-    if (!allowed.has(key)) continue;
+    if (!allowed.has(key) || BACKUP_EXCLUDED.has(key)) continue;
     if (value === undefined) continue;
     if (key === ICS_FEEDS_IMPORT_KEY) {
       await saveOnDeviceData(key, sanitizeIcsFeedsForImport(value));
@@ -228,10 +201,6 @@ export async function importOnDeviceJsonState(state: Record<string, unknown>): P
     }
     if (key === DEVICE_CALENDAR_SETTINGS_IMPORT_KEY) {
       await saveOnDeviceData(key, sanitizeDeviceCalendarSettingsImport(value));
-      continue;
-    }
-    if (key === DIRECT_CALENDAR_SETTINGS_IMPORT_KEY) {
-      await saveOnDeviceData(key, sanitizeDirectCalendarSettingsImport(value));
       continue;
     }
     await saveOnDeviceData(key, value);

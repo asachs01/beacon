@@ -5,6 +5,7 @@ import { assertGoogleApiUrl } from './hosts';
 import { getValidAccessToken } from './oauth';
 import { nativeIdFromDirectCalendarId, toDirectCalendarId } from './ids';
 import { loadDirectCalendarSettings } from './settings';
+import { vaultGetAccountLabel } from './vault';
 import { getDirectCache, setDirectCache } from './cache';
 import { applySeriesAllTimes, untilBeforeInstance } from './series-edit';
 
@@ -114,6 +115,7 @@ export function createGoogleCalendarSource(): CalendarSource {
       const json = await gfetch(`${API}/users/me/calendarList`);
       const items = Array.isArray(json.items) ? json.items : [];
       const selected = new Set(settings.google.selectedIds);
+      const accountLabel = await vaultGetAccountLabel('google');
       const listed: CalendarSourceInfo[] = items.map((item: Record<string, unknown>) => ({
         id: toDirectCalendarId('google', String(item.id)),
         name: String(item.summary || 'Calendar'),
@@ -121,7 +123,7 @@ export function createGoogleCalendarSource(): CalendarSource {
           || (typeof item.backgroundColor === 'string' ? item.backgroundColor : '#3b82f6'),
         sourceKind: 'google',
         readOnly: item.accessRole === 'reader' || item.accessRole === 'freeBusyReader',
-        accountLabel: settings.google.accountLabel,
+        accountLabel,
       }));
       const visible = selected.size === 0 ? listed : listed.filter((c) => selected.has(nativeIdFromDirectCalendarId(c.id) || ''));
       const cached = getDirectCache('google');

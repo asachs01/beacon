@@ -10,14 +10,31 @@ import { googleReversedClientScheme, isGoogleSignInConfigured, isMicrosoftSignIn
 import { pkceChallengeS256, parseOAuthRedirect, buildAuthorizeUrl, oauthRedirectMatches } from './pkce';
 import { redactSecrets } from './redact';
 import { looksLikeDeviceDuplicate, duplicateWarningNeeded } from './duplicates';
-import { vaultClearProvider, vaultGet, vaultSet, resetMemorySecretsForTests, setSecretStoreForTests } from './vault';
+import {
+  vaultClearProvider,
+  vaultGet,
+  vaultGetAccountLabel,
+  vaultSet,
+  vaultSetAccountLabel,
+  resetMemorySecretsForTests,
+  setSecretStoreForTests,
+} from './vault';
 import { listICloudCalendars, putICloudEvent, ICloudAuthError, ICloudConflictError } from './icloud/client';
 import { createGoogleCalendarSource } from './google-adapter';
 import { createMicrosoftCalendarSource } from './microsoft-adapter';
 import { getValidAccessToken, resumePendingOAuth, setOAuthRuntimeForTests, signInMicrosoft } from './oauth';
-import { saveDirectCalendarSettings, DEFAULT_DIRECT_CALENDAR_SETTINGS } from './settings';
+import {
+  loadDirectCalendarSettings,
+  saveDirectCalendarSettings,
+  DEFAULT_DIRECT_CALENDAR_SETTINGS,
+} from './settings';
 import { enterOnDeviceMode, exitOnDeviceMode } from '../../on-device/mode';
-import { exportOnDeviceJsonState, ON_DEVICE_JSON_KEYS } from '../../on-device/store';
+import {
+  exportOnDeviceJsonState,
+  importOnDeviceJsonState,
+  ON_DEVICE_BACKUP_EXCLUDED_KEYS,
+  ON_DEVICE_JSON_KEYS,
+} from '../../on-device/store';
 import { clearDirectCache } from './cache';
 
 function res(partial: Partial<NativeHttpResponse> & { status: number }): NativeHttpResponse {
@@ -245,26 +262,69 @@ describe('redaction, vault, duplicates, backup', () => {
     })).toBe(true);
   });
 
-  it('backs up direct prefs only and never tokens or events', async () => {
+  it('keeps direct connection state and account labels out of Beacon backups', async () => {
     expect(ON_DEVICE_JSON_KEYS).toContain('beacon-direct-calendar-settings');
+    expect(ON_DEVICE_BACKUP_EXCLUDED_KEYS).toContain('beacon-direct-calendar-settings');
     expect(ON_DEVICE_JSON_KEYS.some((k) => /direct-calendar-events|oauth|icloud-password/i.test(k))).toBe(false);
+    await vaultSet('icloud.email', 'a@icloud.com');
+    await vaultSet('icloud.password', 'app-specific');
     await saveDirectCalendarSettings({
       ...DEFAULT_DIRECT_CALENDAR_SETTINGS,
       icloud: {
         connected: true,
-        accountLabel: 'a@icloud.com',
-        selectedIds: ['cal'],
-        colorOverrides: {},
+        selectedIds: ['https://p01-caldav.icloud.com/12345/calendars/home/'],
+        colorOverrides: { 'https://p01-caldav.icloud.com/12345/calendars/home/': '#ff0000' },
+        hideDuplicateWarning: false,
+      },
+      google: {
+        connected: true,
+        selectedIds: ['person@gmail.com'],
+        colorOverrides: { 'person@gmail.com': '#00ff00' },
         hideDuplicateWarning: false,
       },
     });
     const snap = await exportOnDeviceJsonState();
-    expect(JSON.stringify(snap)).not.toContain('app-specific');
-    expect(snap['beacon-direct-calendar-settings']).toMatchObject({
-      icloud: { connected: true, accountLabel: 'a@icloud.com' },
+    const json = JSON.stringify(snap);
+    expect(snap['beacon-direct-calendar-settings']).toBeUndefined();
+    expect(json).not.toContain('app-specific');
+    expect(json).not.toContain('a@icloud.com');
+    expect(json).not.toContain('person@gmail.com');
+    expect(json).not.toContain('12345');
+    expect(await vaultGet('icloud.email')).toBe('a@icloud.com');
+  });
+
+  it('ignores direct settings when restoring an older backup that included them', async () => {
+    await importOnDeviceJsonState({
+      'beacon-direct-calendar-settings': {
+        icloud: {
+          connected: true,
+          accountLabel: 'leaked@icloud.com',
+          selectedIds: ['https://p01-caldav.icloud.com/999/calendars/home/'],
+          colorOverrides: {},
+          hideDuplicateWarning: false,
+        },
+      },
     });
+    expect(await loadDirectCalendarSettings()).toEqual(DEFAULT_DIRECT_CALENDAR_SETTINGS);
+    expect(await vaultGet('icloud.email')).toBeNull();
+  });
+
+  it('stores account labels in the vault, not localStorage settings', async () => {
+    await vaultSet('icloud.email', 'vault@icloud.com');
+    await vaultSetAccountLabel('google', 'Google');
+    await saveDirectCalendarSettings({
+      ...DEFAULT_DIRECT_CALENDAR_SETTINGS,
+      icloud: { connected: true, selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
+      google: { connected: true, selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
+    });
+    const raw = JSON.parse(localStorage.getItem('beacon-direct-calendar-settings') || '{}');
+    expect(JSON.stringify(raw)).not.toContain('vault@icloud.com');
+    expect(JSON.stringify(raw)).not.toContain('accountLabel');
+    expect(await vaultGetAccountLabel('icloud')).toBe('vault@icloud.com');
+    expect(await vaultGetAccountLabel('google')).toBe('Google');
   });
 });
+
 
 describe('mocked iCloud / Google / Microsoft providers', () => {
   beforeEach(async () => {
@@ -277,10 +337,12 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
     await vaultSet('google.expiry', String(Date.now() + 60_000));
     await vaultSet('microsoft.access', 'ms-access');
     await vaultSet('microsoft.expiry', String(Date.now() + 60_000));
+    await vaultSetAccountLabel('google', 'Google');
+    await vaultSetAccountLabel('microsoft', 'Outlook');
     await saveDirectCalendarSettings({
-      icloud: { connected: true, accountLabel: 'a@icloud.com', selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
-      google: { connected: true, accountLabel: 'Google', selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
-      microsoft: { connected: true, accountLabel: 'Outlook', selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
+      icloud: { connected: true, selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
+      google: { connected: true, selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
+      microsoft: { connected: true, selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false },
     });
   });
   afterEach(() => {

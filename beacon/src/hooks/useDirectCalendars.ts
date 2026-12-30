@@ -11,7 +11,11 @@ import {
   saveDirectCalendarSettings,
   type DirectCalendarSettings,
 } from '../calendar-sources/direct/settings';
-import { vaultClearProvider, vaultSet } from '../calendar-sources/direct/vault';
+import {
+  vaultClearProvider,
+  vaultSet,
+  vaultSetAccountLabel,
+} from '../calendar-sources/direct/vault';
 import { clearDirectCache } from '../calendar-sources/direct/cache';
 import { discoverICloudHome, ICloudAuthError } from '../calendar-sources/direct/icloud/client';
 import { resumePendingOAuth, signInGoogle, signInMicrosoft } from '../calendar-sources/direct/oauth';
@@ -188,12 +192,12 @@ export function useDirectCalendars(
       await vaultClearProvider('icloud');
       throw err;
     }
+    const current = await loadDirectCalendarSettings();
     const next = {
-      ...(await loadDirectCalendarSettings()),
+      ...current,
       icloud: {
-        ...(await loadDirectCalendarSettings()).icloud,
+        ...current.icloud,
         connected: true,
-        accountLabel: email.trim(),
       },
     };
     await persist(next);
@@ -203,10 +207,11 @@ export function useDirectCalendars(
 
   const connectGoogle = useCallback(async () => {
     await signInGoogle();
+    await vaultSetAccountLabel('google', 'Google');
     const current = await loadDirectCalendarSettings();
     await persist({
       ...current,
-      google: { ...current.google, connected: true, accountLabel: 'Google' },
+      google: { ...current.google, connected: true },
     });
     setReconnect(null);
     await refresh();
@@ -214,10 +219,11 @@ export function useDirectCalendars(
 
   const connectMicrosoft = useCallback(async () => {
     await signInMicrosoft();
+    await vaultSetAccountLabel('microsoft', 'Outlook');
     const current = await loadDirectCalendarSettings();
     await persist({
       ...current,
-      microsoft: { ...current.microsoft, connected: true, accountLabel: 'Outlook' },
+      microsoft: { ...current.microsoft, connected: true },
     });
     setReconnect(null);
     await refresh();
@@ -231,7 +237,6 @@ export function useDirectCalendars(
       ...current,
       [provider]: {
         connected: false,
-        accountLabel: '',
         selectedIds: [],
         colorOverrides: {},
         hideDuplicateWarning: false,

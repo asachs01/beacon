@@ -5,6 +5,7 @@ import { assertMicrosoftApiUrl } from './hosts';
 import { getValidAccessToken } from './oauth';
 import { nativeIdFromDirectCalendarId, toDirectCalendarId } from './ids';
 import { loadDirectCalendarSettings } from './settings';
+import { vaultGetAccountLabel } from './vault';
 import { getDirectCache, setDirectCache } from './cache';
 import { applySeriesAllTimes, untilDateBeforeInstance } from './series-edit';
 
@@ -125,6 +126,7 @@ export function createMicrosoftCalendarSource(): CalendarSource {
       const json = await mfetch(`${GRAPH}/me/calendars`);
       const items = Array.isArray(json.value) ? json.value : [];
       const selected = new Set(settings.microsoft.selectedIds);
+      const accountLabel = await vaultGetAccountLabel('microsoft');
       const listed: CalendarSourceInfo[] = items.map((item: Record<string, unknown>) => ({
         id: toDirectCalendarId('microsoft', String(item.id)),
         name: String(item.name || 'Calendar'),
@@ -132,7 +134,7 @@ export function createMicrosoftCalendarSource(): CalendarSource {
           || (typeof item.hexColor === 'string' && item.hexColor.startsWith('#') ? item.hexColor : '#0078d4'),
         sourceKind: 'microsoft',
         readOnly: item.canEdit === false,
-        accountLabel: settings.microsoft.accountLabel,
+        accountLabel,
       }));
       const visible = selected.size === 0 ? listed : listed.filter((c) => selected.has(nativeIdFromDirectCalendarId(c.id) || ''));
       const cached = getDirectCache('microsoft');

@@ -1,15 +1,18 @@
 /**
- * Direct calendar preferences (no secrets, no event payloads).
+ * Direct calendar preferences (no secrets, no event payloads, no account labels).
+ * Account emails/labels live in the credential vault. This whole key is excluded
+ * from Beacon JSON backups because selected calendar IDs can embed emails or
+ * account numbers and credentials cannot be restored from a backup anyway.
  */
 
 import { loadOnDeviceData, loadOnDeviceSync, saveOnDeviceData } from '../../on-device/store';
 import type { DirectProvider } from './ids';
+import { vaultGet, vaultSet, vaultSetAccountLabel } from './vault';
 
 export const DIRECT_CALENDAR_SETTINGS_KEY = 'beacon-direct-calendar-settings';
 
 export interface DirectProviderSettings {
   connected: boolean;
-  accountLabel: string;
   selectedIds: string[];
   colorOverrides: Record<string, string>;
   /** User dismissed the duplicate warning for this provider. */
@@ -24,7 +27,6 @@ export interface DirectCalendarSettings {
 
 const EMPTY: DirectProviderSettings = {
   connected: false,
-  accountLabel: '',
   selectedIds: [],
   colorOverrides: {},
   hideDuplicateWarning: false,
@@ -38,7 +40,7 @@ export const DEFAULT_DIRECT_CALENDAR_SETTINGS: DirectCalendarSettings = {
 
 function normalizeProvider(value: unknown): DirectProviderSettings {
   if (!value || typeof value !== 'object') return { ...EMPTY };
-  const raw = value as Partial<DirectProviderSettings>;
+  const raw = value as Partial<DirectProviderSettings> & { accountLabel?: unknown };
   const selectedIds = Array.isArray(raw.selectedIds)
     ? raw.selectedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
     : [];
@@ -50,7 +52,6 @@ function normalizeProvider(value: unknown): DirectProviderSettings {
   }
   return {
     connected: raw.connected === true,
-    accountLabel: typeof raw.accountLabel === 'string' ? raw.accountLabel.slice(0, 200) : '',
     selectedIds: [...new Set(selectedIds)],
     colorOverrides,
     hideDuplicateWarning: raw.hideDuplicateWarning === true,
@@ -73,12 +74,43 @@ export function normalizeDirectCalendarSettings(value: unknown): DirectCalendarS
   };
 }
 
+/** Move leftover accountLabel fields from localStorage into the vault once. */
+async function migrateAccountLabelsFromLocal(raw: unknown): Promise<boolean> {
+  if (!raw || typeof raw !== 'object') return false;
+  let changed = false;
+  const row = raw as Record<string, unknown>;
+  for (const provider of ['icloud', 'google', 'microsoft'] as const) {
+    const entry = row[provider];
+    if (!entry || typeof entry !== 'object') continue;
+    const label = (entry as { accountLabel?: unknown }).accountLabel;
+    if (typeof label !== 'string' || !label.trim()) continue;
+    if (provider === 'icloud') {
+      if (!(await vaultGet('icloud.email'))) {
+        await vaultSet('icloud.email', label.trim().slice(0, 200));
+      }
+    } else {
+      const existing = await vaultGet(
+        provider === 'google' ? 'google.accountLabel' : 'microsoft.accountLabel',
+      );
+      if (!existing) await vaultSetAccountLabel(provider, label);
+    }
+    changed = true;
+  }
+  return changed;
+}
+
 export function loadDirectCalendarSettingsSync(): DirectCalendarSettings {
   return normalizeDirectCalendarSettings(loadOnDeviceSync(DIRECT_CALENDAR_SETTINGS_KEY, null));
 }
 
 export async function loadDirectCalendarSettings(): Promise<DirectCalendarSettings> {
-  return normalizeDirectCalendarSettings(await loadOnDeviceData(DIRECT_CALENDAR_SETTINGS_KEY, null));
+  const raw = await loadOnDeviceData(DIRECT_CALENDAR_SETTINGS_KEY, null);
+  const migrated = await migrateAccountLabelsFromLocal(raw);
+  const normalized = normalizeDirectCalendarSettings(raw);
+  if (migrated) {
+    await saveOnDeviceData(DIRECT_CALENDAR_SETTINGS_KEY, normalized);
+  }
+  return normalized;
 }
 
 export async function saveDirectCalendarSettings(next: DirectCalendarSettings): Promise<void> {

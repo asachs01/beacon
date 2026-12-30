@@ -2,6 +2,7 @@ import type { CalendarEvent } from '../../../types';
 import type { CalendarSource, CalendarSourceInfo, EventMutationOptions } from '../../types';
 import { nativeIdFromDirectCalendarId, toDirectCalendarId } from '../ids';
 import { loadDirectCalendarSettings } from '../settings';
+import { vaultGetAccountLabel } from '../vault';
 import { getDirectCache, setDirectCache } from '../cache';
 import {
   deleteICloudEvent,
@@ -40,13 +41,14 @@ export function createICloudCalendarSource(): CalendarSource {
       if (!settings.icloud.connected) return [];
       const native = await listICloudCalendars();
       const selected = new Set(settings.icloud.selectedIds);
+      const accountLabel = await vaultGetAccountLabel('icloud');
       const listed = native.map((cal) => ({
         id: toDirectCalendarId('icloud', hrefId(cal.href)),
         name: cal.name,
         color: settings.icloud.colorOverrides[cal.href] || cal.color,
         sourceKind: 'icloud' as const,
         readOnly: cal.readOnly,
-        accountLabel: settings.icloud.accountLabel,
+        accountLabel,
       }));
       const visible = selected.size === 0 ? listed : listed.filter((c) => selected.has(hrefFromId(nativeIdFromDirectCalendarId(c.id) || '')));
       const cached = getDirectCache('icloud');
