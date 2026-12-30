@@ -2,6 +2,7 @@
 
 ### Features
 
+* on-device Photo Frame can add pictures from the system picker
 * scroll the on-device E2E to the calendar feed fields when Integrations settings content is long
 
 ### Bug Fixes

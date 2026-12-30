@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { DeviceCalendarControls } from '../hooks/useDeviceCalendars';
 import type { DirectCalendarControls } from '../hooks/useDirectCalendars';
 import { DirectCalendarSettings } from './DirectCalendarSettings';
+import { DirectPhotoSettings } from './DirectPhotoSettings';
 import { CALENDAR_COLOR_PRESETS } from '../types';
 import { nativeIdFromDeviceCalendarId } from '../calendar-sources/types';
 import { exportOnDeviceBackupFile, importOnDeviceBackupFile } from '../on-device/backup-io';
@@ -137,11 +138,13 @@ export function OnDeviceSettings({ ics, deviceCalendars, directCalendars, onConn
     })();
   }, [t]);
 
-  const handlePhotoUpload = useCallback(async (file: File | null) => {
-    if (!file) return;
+  const handlePhotoUpload = useCallback(async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
     try {
-      const dataUrl = await downscaleBackgroundImage(file);
-      await addScreensaverPhoto(dataUrl);
+      for (const file of Array.from(files)) {
+        const dataUrl = await downscaleBackgroundImage(file);
+        await addScreensaverPhoto(dataUrl);
+      }
       setPhotoCount((await listScreensaverPhotoIds()).length);
     } catch {
       /* ignore */
@@ -397,12 +400,15 @@ export function OnDeviceSettings({ ics, deviceCalendars, directCalendars, onConn
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
             onChange={(e) => {
-              const file = e.target.files?.[0] ?? null;
-              void handlePhotoUpload(file);
+              void handlePhotoUpload(e.target.files);
               e.target.value = '';
             }}
           />
+          <DirectPhotoSettings onPhotosChanged={() => {
+            void listScreensaverPhotoIds().then((ids) => setPhotoCount(ids.length));
+          }} />
           {photoCount > 0 && (
             <button
               type="button"

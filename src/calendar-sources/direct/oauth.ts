@@ -12,13 +12,17 @@ import { buildAuthorizeUrl, oauthRedirectMatches, parseOAuthRedirect, pkceChalle
 import { vaultGet, vaultRemove, vaultSet, type DirectSecretKey } from './vault';
 import { redactSecrets } from './redact';
 import {
+  GOOGLE_PHOTOS_SCOPES,
   GOOGLE_SCOPES,
+  MICROSOFT_PHOTOS_SCOPES,
   MICROSOFT_SCOPES,
   googleClientIdForPlatform,
   googleRedirectUri,
   microsoftClientId,
   microsoftRedirectUri,
 } from './config';
+
+export type OAuthSlot = 'google' | 'microsoft' | 'google-photos' | 'microsoft-photos';
 
 export interface TokenSet {
   accessToken: string;
@@ -125,28 +129,41 @@ function parseTokenResponse(raw: string): TokenSet {
   };
 }
 
+function slotPrefix(slot: OAuthSlot): 'google' | 'microsoft' | 'google.photos' | 'microsoft.photos' {
+  if (slot === 'google-photos') return 'google.photos';
+  if (slot === 'microsoft-photos') return 'microsoft.photos';
+  return slot;
+}
+
+function slotFamily(slot: OAuthSlot): 'google' | 'microsoft' {
+  return slot === 'microsoft' || slot === 'microsoft-photos' ? 'microsoft' : 'google';
+}
+
 async function persistTokens(
-  provider: 'google' | 'microsoft',
+  slot: OAuthSlot,
   tokens: TokenSet,
 ): Promise<void> {
-  const accessKey = `${provider}.access` as DirectSecretKey;
-  const refreshKey = `${provider}.refresh` as DirectSecretKey;
-  const expiryKey = `${provider}.expiry` as DirectSecretKey;
+  const prefix = slotPrefix(slot);
+  const accessKey = `${prefix}.access` as DirectSecretKey;
+  const refreshKey = `${prefix}.refresh` as DirectSecretKey;
+  const expiryKey = `${prefix}.expiry` as DirectSecretKey;
   await vaultSet(accessKey, tokens.accessToken);
   await vaultSet(expiryKey, String(tokens.expiresAt));
   if (tokens.refreshToken) await vaultSet(refreshKey, tokens.refreshToken);
 }
 
 async function refreshTokens(
-  provider: 'google' | 'microsoft',
+  slot: OAuthSlot,
 ): Promise<TokenSet> {
-  const refresh = await vaultGet(`${provider}.refresh` as DirectSecretKey);
+  const prefix = slotPrefix(slot);
+  const family = slotFamily(slot);
+  const refresh = await vaultGet(`${prefix}.refresh` as DirectSecretKey);
   if (!refresh) throw new Error('oauth_reconnect_required');
-  const clientId = provider === 'google' ? googleClientIdForPlatform() : microsoftClientId();
-  const tokenUrl = provider === 'google'
+  const clientId = family === 'google' ? googleClientIdForPlatform() : microsoftClientId();
+  const tokenUrl = family === 'google'
     ? 'https://oauth2.googleapis.com/token'
     : 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
-  const policy = provider === 'google' ? assertGoogleApiUrl : assertMicrosoftApiUrl;
+  const policy = family === 'google' ? assertGoogleApiUrl : assertMicrosoftApiUrl;
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
     client_id: clientId,
@@ -165,21 +182,22 @@ async function refreshTokens(
   if (res.status < 200 || res.status >= 300) throw new Error('oauth_refresh_failed');
   const tokens = parseTokenResponse(res.data);
   if (!tokens.refreshToken) tokens.refreshToken = refresh;
-  await persistTokens(provider, tokens);
+  await persistTokens(slot, tokens);
   return tokens;
 }
 
-export async function getValidAccessToken(provider: 'google' | 'microsoft'): Promise<string> {
-  const access = await vaultGet(`${provider}.access` as DirectSecretKey);
-  const expiryRaw = await vaultGet(`${provider}.expiry` as DirectSecretKey);
+export async function getValidAccessToken(slot: OAuthSlot): Promise<string> {
+  const prefix = slotPrefix(slot);
+  const access = await vaultGet(`${prefix}.access` as DirectSecretKey);
+  const expiryRaw = await vaultGet(`${prefix}.expiry` as DirectSecretKey);
   const expiry = expiryRaw ? Number(expiryRaw) : 0;
   if (access && expiry > Date.now()) return access;
-  const refreshed = await refreshTokens(provider);
+  const refreshed = await refreshTokens(slot);
   return refreshed.accessToken;
 }
 
 async function runPkce(opts: {
-  provider: 'google' | 'microsoft';
+  provider: OAuthSlot;
   clientId: string;
   redirectUri: string;
   authorizeEndpoint: string;
@@ -230,11 +248,15 @@ async function runPkce(opts: {
 }
 
 interface PendingOAuth {
-  provider: 'google' | 'microsoft';
+  provider: OAuthSlot;
   verifier: string;
   state: string;
   redirectUri: string;
   createdAt: number;
+}
+
+function isOAuthSlot(value: unknown): value is OAuthSlot {
+  return value === 'google' || value === 'microsoft' || value === 'google-photos' || value === 'microsoft-photos';
 }
 
 async function readPending(): Promise<PendingOAuth | null> {
@@ -242,7 +264,7 @@ async function readPending(): Promise<PendingOAuth | null> {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as PendingOAuth;
-    if (parsed.provider !== 'google' && parsed.provider !== 'microsoft') return null;
+    if (!isOAuthSlot(parsed.provider)) return null;
     if (!parsed.verifier || !parsed.state || !parsed.redirectUri) return null;
     if (Date.now() - parsed.createdAt > 10 * 60 * 1000) {
       await vaultRemove('oauth.pending');
@@ -276,11 +298,12 @@ async function finishPendingRedirectNow(redirected: string): Promise<void> {
     await vaultRemove('oauth.pending');
     throw new Error('oauth_state_mismatch');
   }
-  const clientId = pending.provider === 'google' ? googleClientIdForPlatform() : microsoftClientId();
-  const tokenUrl = pending.provider === 'google'
+  const family = slotFamily(pending.provider);
+  const clientId = family === 'google' ? googleClientIdForPlatform() : microsoftClientId();
+  const tokenUrl = family === 'google'
     ? 'https://oauth2.googleapis.com/token'
     : 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
-  const policy = pending.provider === 'google' ? assertGoogleApiUrl : assertMicrosoftApiUrl;
+  const policy = family === 'google' ? assertGoogleApiUrl : assertMicrosoftApiUrl;
   try {
     const tokens = await exchangeCode({
       tokenUrl,
@@ -356,4 +379,41 @@ export async function signInMicrosoft(): Promise<void> {
     scopes: MICROSOFT_SCOPES,
     policy: assertMicrosoftApiUrl,
   });
+}
+
+export async function signInGooglePhotos(): Promise<void> {
+  const clientId = googleClientIdForPlatform();
+  const redirectUri = googleRedirectUri();
+  if (!clientId || !redirectUri) throw new Error('google_not_configured');
+  await runPkce({
+    provider: 'google-photos',
+    clientId,
+    redirectUri,
+    authorizeEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: 'https://oauth2.googleapis.com/token',
+    scopes: GOOGLE_PHOTOS_SCOPES,
+    policy: assertGoogleApiUrl,
+    extra: { access_type: 'offline', prompt: 'consent' },
+  });
+}
+
+export async function signInMicrosoftPhotos(): Promise<void> {
+  const clientId = microsoftClientId();
+  if (!clientId) throw new Error('microsoft_not_configured');
+  await runPkce({
+    provider: 'microsoft-photos',
+    clientId,
+    redirectUri: microsoftRedirectUri(),
+    authorizeEndpoint: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+    tokenUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+    scopes: MICROSOFT_PHOTOS_SCOPES,
+    policy: assertMicrosoftApiUrl,
+  });
+}
+
+export async function disconnectPhotoSlot(slot: 'google-photos' | 'microsoft-photos'): Promise<void> {
+  const prefix = slotPrefix(slot);
+  await vaultRemove(`${prefix}.access` as DirectSecretKey);
+  await vaultRemove(`${prefix}.refresh` as DirectSecretKey);
+  await vaultRemove(`${prefix}.expiry` as DirectSecretKey);
 }

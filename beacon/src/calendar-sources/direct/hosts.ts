@@ -53,4 +53,50 @@ export function assertMicrosoftApiUrl(url: string): URL {
   return parsed;
 }
 
+export function isGooglePhotoHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (GOOGLE_API_HOSTS.has(host) || host === 'photospicker.googleapis.com') return true;
+  return host === 'googleusercontent.com' || host.endsWith('.googleusercontent.com');
+}
+
+export function assertGooglePhotoUrl(url: string): URL {
+  const parsed = parseHttpsUrl(url);
+  if (!isGooglePhotoHost(parsed.hostname)) throw new Error('google_photo_host_not_allowed');
+  return parsed;
+}
+
+export function isMicrosoftPhotoHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (MICROSOFT_API_HOSTS.has(host)) return true;
+  return host.endsWith('.sharepoint.com')
+    || host.endsWith('.files.1drv.com')
+    || host.endsWith('.onedrive.com')
+    || host === 'onedrive.live.com'
+    || host.endsWith('.live.com');
+}
+
+export function assertMicrosoftPhotoUrl(url: string): URL {
+  const parsed = parseHttpsUrl(url);
+  if (!isMicrosoftPhotoHost(parsed.hostname)) throw new Error('microsoft_photo_host_not_allowed');
+  return parsed;
+}
+
+/** Graph download redirects land on a preauthenticated file host. Drop the bearer token there. */
+export function microsoftPhotoRedirectHeaders(
+  nextUrl: string,
+  headers: Record<string, string> | undefined,
+): Record<string, string> | undefined {
+  if (!headers) return headers;
+  try {
+    const host = new URL(nextUrl).hostname.toLowerCase();
+    if (MICROSOFT_API_HOSTS.has(host)) return headers;
+  } catch {
+    return headers;
+  }
+  const next = { ...headers };
+  delete next.Authorization;
+  delete next.authorization;
+  return next;
+}
+
 export type HostPolicy = (url: string) => URL;

@@ -157,13 +157,15 @@ The music overlay is always visible (it does not auto-hide with the photo contro
 
 ## Photo sources
 
-Beacon combines three sources, then shuffles them:
+On a Beacon server, the slideshow combines three sources, then shuffles them:
 
 | Source | Description |
 |--------|-------------|
 | `ha_media` | Photos from HA's media browser root directory |
 | `local` | Photos from the folder chosen in Settings (a `/media` path or any `media-source://` id) |
 | `google_photos` | Photos already downloaded from link-shared Google Photos albums |
+
+In **Use on this device** mode there is no Beacon server. Photos come from the system picker, from Google Photos Picker, and from a OneDrive folder. See [On this device](/docs/getting-started/on-device/).
 
 ## Google Photos shared albums
 

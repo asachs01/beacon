@@ -100,6 +100,12 @@ On the Beacon iOS and Android apps (not the browser), **Settings → Integration
 Editing a device event updates it in place. Beacon does not move device events between calendars (that would drop guests and reminders). Deleting a one-time device event asks you to confirm first (**Confirm delete**). Recurring device events use Beacon's usual recurrence scope dialog. Device calendars need the native app in on-device mode.
 
 
+## 4b. Photos for the frame and screensaver
+
+Under **Photo Frame & screensaver**, add pictures with the system photo picker. Beacon stores those copies on this device. The picker does not need a photo-library permission.
+
+---
+
 ---
 
 ## 5. Set weather
@@ -167,7 +173,7 @@ These need a Beacon server, Home Assistant, or both, so they are unavailable or 
 - The MCP server and MCP tools (there is no Beacon server process on the tablet)
 - Live sync of chores, lists, or settings to another tablet or phone
 
-You still get the dashboard, local calendar events, ICS feeds, optional device calendars on the native app, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
+You still get the dashboard, local calendar events, ICS feeds, optional device calendars on the native app, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photos under **Photo Frame & screensaver** (system photo picker).
 
 Outside connections in this mode are limited to what you configure: Open-Meteo for weather and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. Device calendars are read and written through the operating system on the tablet. Beacon doesn't upload those events or copy them into backups; the device may sync changes to the calendar provider. There is no Beacon cloud account.
 

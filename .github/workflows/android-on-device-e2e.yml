@@ -10,6 +10,8 @@ on:
       - 'src/hooks/useDirectCalendars.ts'
       - 'src/components/OnDeviceSettings.tsx'
       - 'src/components/DirectCalendarSettings.tsx'
+      - 'src/components/DirectPhotoSettings.tsx'
+      - 'src/photo-sources/**'
       - 'src/components/RecurrenceScopeDialog.tsx'
       - 'src/components/OnboardingView.tsx'
       - 'src/components/OpenMeteoCredit.tsx'
