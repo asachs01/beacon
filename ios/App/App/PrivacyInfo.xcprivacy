@@ -5,7 +5,10 @@
 
   Beacon does not collect personal data for the Beacon project. Family data
   stays on the family's own Beacon / Home Assistant server and on-device
-  storage. This manifest matches that "Data Not Collected" stance and declares
+  storage. Optional device-calendar access (EventKit) reads and writes the
+  calendars already on the phone or tablet when the user opts in; that data
+  never leaves the device through Beacon and is not included in Beacon
+  backups. This manifest matches that "Data Not Collected" stance and declares
   the required-reason APIs Capacitor, Preferences, and WKWebView use.
 -->
 <plist version="1.0">

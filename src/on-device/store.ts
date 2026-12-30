@@ -10,6 +10,40 @@ import { isOnDeviceMode } from './mode';
 
 /** Same key as `ics-feeds.ts` — kept local to avoid a circular import. */
 const ICS_FEEDS_IMPORT_KEY = 'beacon-ics-feeds';
+/** Preferences only (enabled + selected ids). Never event payloads. */
+const DEVICE_CALENDAR_SETTINGS_IMPORT_KEY = 'beacon-device-calendar-settings';
+
+/** Inline sanitizer — avoid importing calendar-sources (circular with store). */
+function sanitizeDeviceCalendarSettingsImport(value: unknown): {
+  enabled: boolean;
+  selectedIds: string[];
+  colorOverrides: Record<string, string>;
+} {
+  if (!value || typeof value !== 'object') {
+    return { enabled: false, selectedIds: [], colorOverrides: {} };
+  }
+  const raw = value as {
+    enabled?: unknown;
+    selectedIds?: unknown;
+    colorOverrides?: unknown;
+  };
+  const selectedIds = Array.isArray(raw.selectedIds)
+    ? raw.selectedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : [];
+  const colorOverrides: Record<string, string> = {};
+  if (raw.colorOverrides && typeof raw.colorOverrides === 'object') {
+    for (const [key, color] of Object.entries(raw.colorOverrides as Record<string, unknown>)) {
+      if (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)) {
+        colorOverrides[key] = color;
+      }
+    }
+  }
+  return {
+    enabled: raw.enabled === true,
+    selectedIds: [...new Set(selectedIds)],
+    colorOverrides,
+  };
+}
 
 /** Keys seeded and included in on-device JSON backups. */
 export const ON_DEVICE_JSON_KEYS = [
@@ -27,6 +61,8 @@ export const ON_DEVICE_JSON_KEYS = [
   'beacon-settings',
   'beacon-ics-feeds',
   'beacon-ics-cache',
+  // Opt-in + selected calendar ids only — OS event data is never stored here.
+  'beacon-device-calendar-settings',
   'beacon-on-device-weather-location',
   'beacon-on-device-weather-cache',
   'beacon-on-device-screensaver-index',
@@ -147,6 +183,10 @@ export async function importOnDeviceJsonState(state: Record<string, unknown>): P
     if (value === undefined) continue;
     if (key === ICS_FEEDS_IMPORT_KEY) {
       await saveOnDeviceData(key, sanitizeIcsFeedsForImport(value));
+      continue;
+    }
+    if (key === DEVICE_CALENDAR_SETTINGS_IMPORT_KEY) {
+      await saveOnDeviceData(key, sanitizeDeviceCalendarSettingsImport(value));
       continue;
     }
     await saveOnDeviceData(key, value);

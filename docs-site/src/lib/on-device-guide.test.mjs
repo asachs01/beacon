@@ -34,12 +34,11 @@ describe('on-device setup guide', () => {
     assert.match(md, /^## 4a\. Calendars already on this device$/m);
     assert.match(prose, /Calendars on this device/);
     assert.match(prose, /Use device calendars/);
-    assert.match(prose, /does not ask on app launch/);
+    assert.match(prose, /not on app launch/);
     assert.match(prose, /Turn off device calendars/);
     assert.match(prose, /can add, edit and delete events/);
     assert.match(prose, /Beacon doesn't upload these events or copy them into backups/);
     assert.match(prose, /device may sync changes/);
-    assert.match(prose, /on\/off setting, the calendar IDs you selected, and color overrides/);
     assert.match(prose, /Deleting a one-time device event asks you to confirm first/);
     assert.match(prose, /Confirm delete/);
     assert.match(prose, /does not move device events between calendars/);

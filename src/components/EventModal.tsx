@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { format, parseISO, addMonths } from 'date-fns';
 import { CalendarEvent, CalendarInfo, RecurrenceFrequency } from '../types';
+import { needsDeviceEventDeleteConfirm } from '../calendar-sources/event-delete-confirm';
 import { useTranslation } from '../i18n';
 
 interface EventModalProps {
@@ -18,6 +19,12 @@ interface EventModalProps {
   onClose: () => void;
   prefillDate?: string | null;
   prefillTime?: string | null;
+  /**
+   * When a stacked dialog (e.g. recurrence scope) is open above this modal,
+   * mark it inert so cancel/dismiss of that dialog returns focus here without
+   * the underlying form receiving clicks.
+   */
+  inert?: boolean;
 }
 
 export interface EventFormData {
@@ -100,6 +107,7 @@ export function EventModal({
   onClose,
   prefillDate,
   prefillTime,
+  inert = false,
 }: EventModalProps) {
   const { t } = useTranslation();
   const isEditing = !!event;
@@ -126,6 +134,8 @@ export function EventModal({
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const confirmDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Whether the user has manually edited the end date/time in this session.
   // While false, changing the start auto-shifts the end to preserve the
@@ -137,6 +147,11 @@ export function EventModal({
 
   useEffect(() => {
     endTouchedRef.current = false;
+    setConfirmDelete(false);
+    if (confirmDeleteTimerRef.current) {
+      clearTimeout(confirmDeleteTimerRef.current);
+      confirmDeleteTimerRef.current = null;
+    }
     if (event) {
       setForm({
         summary: event.title,
@@ -152,6 +167,12 @@ export function EventModal({
       });
     }
     setError(null);
+    return () => {
+      if (confirmDeleteTimerRef.current) {
+        clearTimeout(confirmDeleteTimerRef.current);
+        confirmDeleteTimerRef.current = null;
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event]);
 
@@ -237,6 +258,10 @@ export function EventModal({
       setError(t('eventModal.errorNoStableIdEdit'));
       return;
     }
+    if (isEditing && event?.readOnly) {
+      setError(t('eventModal.errorReadOnly'));
+      return;
+    }
 
     setError(null);
     setSubmitting(true);
@@ -255,6 +280,23 @@ export function EventModal({
       setError(t('eventModal.errorNoStableIdDelete'));
       return;
     }
+    if (event.readOnly) {
+      setError(t('eventModal.errorReadOnly'));
+      return;
+    }
+    // One-time device events need an explicit second tap. Recurring device
+    // events use the recurrence-scope dialog in App instead.
+    if (needsDeviceEventDeleteConfirm(event) && !confirmDelete) {
+      setConfirmDelete(true);
+      if (confirmDeleteTimerRef.current) clearTimeout(confirmDeleteTimerRef.current);
+      confirmDeleteTimerRef.current = setTimeout(() => setConfirmDelete(false), 3000);
+      return;
+    }
+    setConfirmDelete(false);
+    if (confirmDeleteTimerRef.current) {
+      clearTimeout(confirmDeleteTimerRef.current);
+      confirmDeleteTimerRef.current = null;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -267,19 +309,30 @@ export function EventModal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-overlay"
+      onClick={inert ? undefined : onClose}
+      aria-hidden={inert || undefined}
+      style={inert ? { pointerEvents: 'none' } : undefined}
+    >
+      <div className="modal" onClick={(e) => e.stopPropagation()} inert={inert || undefined}>
         <form onSubmit={handleSubmit}>
           <div className="modal-header">
             <h2 className="modal-title">
               {isEditing ? t('eventModal.editTitle') : t('eventModal.newTitle')}
+              {event?.readOnly ? ` (${t('eventModal.readOnlyBadge')})` : ''}
             </h2>
-            <button type="button" className="modal-close" onClick={onClose}>
+            <button type="button" className="modal-close" onClick={onClose} disabled={inert}>
               &#x2715;
             </button>
           </div>
 
           <div className="modal-body">
+            {event?.readOnly && (
+              <p className="settings-row-sublabel" style={{ marginTop: 0 }}>
+                {t('eventModal.errorReadOnly')}
+              </p>
+            )}
             <div className="form-field">
               <label className="form-label" htmlFor="event-title">{t('eventModal.titleLabel')}</label>
               <input
@@ -290,6 +343,7 @@ export function EventModal({
                 onChange={(e) => updateField('summary', e.target.value)}
                 placeholder={t('eventModal.titlePlaceholder')}
                 autoFocus
+                disabled={!!event?.readOnly}
               />
             </div>
 
@@ -300,9 +354,12 @@ export function EventModal({
                 className="form-select"
                 value={form.calendarId}
                 onChange={(e) => updateField('calendarId', e.target.value)}
+                disabled={!!event?.readOnly}
               >
                 {calendars.map((cal) => (
-                  <option key={cal.id} value={cal.id}>{cal.name}</option>
+                  <option key={cal.id} value={cal.id}>
+                    {cal.name}{cal.readOnly ? ` (${t('eventModal.readOnlyBadge')})` : ''}
+                  </option>
                 ))}
               </select>
             </div>
@@ -421,7 +478,7 @@ export function EventModal({
           <div className="modal-footer">
             {isEditing && allowDelete && (
               <button type="button" className="btn btn--danger" onClick={handleDelete} disabled={submitting}>
-                {t('common.delete')}
+                {confirmDelete ? t('eventModal.deleteConfirmDevice') : t('common.delete')}
               </button>
             )}
             <div className="modal-footer-right">

@@ -91,18 +91,14 @@ If the URL is wrong, Beacon shows **Enter an http:// or https:// calendar URL.**
 
 ## 4a. Calendars already on this device
 
-On the Beacon iOS and Android apps (not the browser), **Settings → Integrations** opens the panel titled **On this device**. Under **Calendars on this device**, Beacon can show calendars the tablet already syncs (Google, iCloud, Outlook, and others). Beacon can add, edit and delete events in those calendars through the operating system. **Beacon doesn't upload these events or copy them into backups.** The device may sync changes to Google, Apple, Microsoft or another calendar provider under the device's own settings.
+On the Beacon iOS and Android apps (not the browser), **Settings → Integrations → Calendars on this device** can show calendars the tablet already syncs (Google, iCloud, Outlook, and others). Beacon can add, edit and delete events in those calendars through the operating system. **Beacon doesn't upload these events or copy them into backups.** The device may sync changes to Google, Apple, Microsoft or another calendar provider under the device's own settings.
 
-1. Tap **Use device calendars**. Beacon then asks the system for calendar access. It does not ask on app launch.
-2. Grant **full** calendar access. Write-only / "Add Events Only" is not enough to list calendars; Settings will say so and point you to system Settings. On iOS, the system permission prompt explains that Beacon shows your calendars and lets you add, edit and delete events in them.
-3. Choose which calendars to show, optionally set a **Calendar color**, and use **Refresh calendars** when you want Beacon to reload the list.
-4. To stop, tap **Turn off device calendars**. Beacon stops reading those calendars. The calendars remain available in the device calendar app, and the device may sync them to the calendar provider.
+1. Tap **Use device calendars**. Beacon asks for calendar access then (not on app launch). Grant **full** access. Write-only / "Add Events Only" is not enough to list calendars.
+2. Choose which calendars to show, optionally set a **Calendar color**, and use **Refresh calendars** when needed. On iOS, the system permission prompt explains that Beacon shows your calendars and lets you add, edit and delete events in them.
+3. Tap **Turn off device calendars** to stop. The calendars remain available in the device calendar app, and the device may sync them to the calendar provider.
 
-Backups keep only the on/off setting, the calendar IDs you selected, and color overrides, not the calendar events themselves.
+Editing a device event updates it in place. Beacon does not move device events between calendars (that would drop guests and reminders). Deleting a one-time device event asks you to confirm first (**Confirm delete**). Recurring device events use Beacon's usual recurrence scope dialog. Device calendars need the native app in on-device mode.
 
-Editing a device event in Beacon updates that event in place. Beacon does not move device events between calendars (that would drop guests and reminders); change the calendar in the device calendar app, or edit the event without changing calendars. Deleting a one-time device event asks you to confirm first (**Confirm delete**). Recurring device events use Beacon's usual recurrence scope dialog when you edit or delete part of a series.
-
-Device calendars are unavailable in the browser build and when the app is connected to a Beacon server or Home Assistant; Settings shows that they need the native app in on-device mode.
 
 ---
 

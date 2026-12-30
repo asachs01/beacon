@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { DeviceCalendarControls } from '../hooks/useDeviceCalendars';
 import { CALENDAR_COLOR_PRESETS } from '../types';
+import { nativeIdFromDeviceCalendarId } from '../calendar-sources/types';
 import { exportOnDeviceBackupFile, importOnDeviceBackupFile } from '../on-device/backup-io';
 import { addScreensaverPhoto, listScreensaverPhotoIds, removeScreensaverPhoto } from '../on-device/blobs';
 import type { IcsFeed } from '../on-device/ics-feeds';
@@ -25,10 +27,11 @@ export interface OnDeviceIcsControls {
 
 interface OnDeviceSettingsProps {
   ics?: OnDeviceIcsControls;
+  deviceCalendars?: DeviceCalendarControls;
   onConnectServer?: () => void;
 }
 
-export function OnDeviceSettings({ ics, onConnectServer }: OnDeviceSettingsProps) {
+export function OnDeviceSettings({ ics, deviceCalendars, onConnectServer }: OnDeviceSettingsProps) {
   const { t } = useTranslation();
   const [location, setLocation] = useState<OnDeviceWeatherLocation | null>(null);
   const [query, setQuery] = useState('');
@@ -190,6 +193,117 @@ export function OnDeviceSettings({ ics, onConnectServer }: OnDeviceSettingsProps
           </ul>
         )}
       </div>
+
+      {deviceCalendars && (
+        <div className="settings-group">
+          <div className="settings-group-title">{t('settings.onDevice.deviceCalTitle')}</div>
+          <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
+            {t('settings.onDevice.deviceCalDesc')}
+          </p>
+          {!deviceCalendars.available && (
+            <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
+              {t('settings.onDevice.deviceCalUnavailable')}
+            </p>
+          )}
+          {deviceCalendars.available && deviceCalendars.access === 'denied' && (
+            <p className="settings-row-sublabel" style={{ padding: '0 20px 8px', color: 'var(--color-danger, #ef4444)' }}>
+              {t('settings.onDevice.deviceCalPermissionDenied')}
+            </p>
+          )}
+          {deviceCalendars.available && deviceCalendars.access === 'writeOnly' && (
+            <p className="settings-row-sublabel" style={{ padding: '0 20px 8px', color: 'var(--color-danger, #ef4444)' }}>
+              {t('settings.onDevice.deviceCalWriteOnly')}
+            </p>
+          )}
+          {deviceCalendars.available && deviceCalendars.access === 'prompt' && !deviceCalendars.settings.enabled && (
+            <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
+              {t('settings.onDevice.deviceCalPermissionNeeded')}
+            </p>
+          )}
+          {deviceCalendars.available && (
+            <div style={{ padding: '0 20px 12px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {!deviceCalendars.settings.enabled ? (
+                <button
+                  type="button"
+                  className="settings-btn settings-btn--primary"
+                  onClick={() => { void deviceCalendars.enable(); }}
+                >
+                  {t('settings.onDevice.deviceCalEnable')}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="settings-btn"
+                    onClick={() => { void deviceCalendars.disable(); }}
+                  >
+                    {t('settings.onDevice.deviceCalDisable')}
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-btn"
+                    disabled={deviceCalendars.refreshing}
+                    onClick={() => { void deviceCalendars.refresh(); }}
+                  >
+                    {deviceCalendars.refreshing
+                      ? t('settings.onDevice.deviceCalRefreshing')
+                      : t('settings.onDevice.deviceCalRefresh')}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {deviceCalendars.available && deviceCalendars.settings.enabled && deviceCalendars.access === 'granted' && (
+            <>
+              {deviceCalendars.availableCalendars.length === 0 && (
+                <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
+                  {t('settings.onDevice.deviceCalEmpty')}
+                </p>
+              )}
+              {deviceCalendars.availableCalendars.map((cal) => {
+                const nativeId = nativeIdFromDeviceCalendarId(cal.id) || cal.id;
+                const checked = deviceCalendars.settings.selectedIds.includes(nativeId);
+                return (
+                  <div key={cal.id} className="settings-row" style={{ alignItems: 'flex-start' }}>
+                    <label className="settings-row-label settings-row-label--stacked" style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...deviceCalendars.settings.selectedIds, nativeId]
+                              : deviceCalendars.settings.selectedIds.filter((id) => id !== nativeId);
+                            void deviceCalendars.setSelectedIds(next);
+                          }}
+                        />
+                        <span>{cal.name}</span>
+                        {cal.readOnly && (
+                          <span className="settings-row-sublabel">{t('settings.onDevice.deviceCalReadOnly')}</span>
+                        )}
+                      </span>
+                      {cal.accountLabel && (
+                        <span className="settings-row-sublabel">{cal.accountLabel}</span>
+                      )}
+                    </label>
+                    <select
+                      className="settings-select"
+                      value={cal.color}
+                      aria-label={t('settings.onDevice.deviceCalColor')}
+                      onChange={(e) => { void deviceCalendars.setColor(nativeId, e.target.value); }}
+                    >
+                      {CALENDAR_COLOR_PRESETS.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                    <span style={{ width: 14, height: 14, borderRadius: 4, background: cal.color, marginTop: 6, flexShrink: 0 }} />
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
 
       {ics && (
         <div className="settings-group">
