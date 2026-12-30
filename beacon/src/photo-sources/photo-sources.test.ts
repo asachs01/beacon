@@ -63,13 +63,53 @@ describe('on-device photo hosts', () => {
 });
 
 describe('photo source settings', () => {
-  it('drops tokens and unknown blob ids from a backup import', () => {
+  it('drops tokens and unknown blob ids from local settings sanitizing', () => {
     const clean = sanitizeOnDevicePhotoSettings({
       google: { connected: true, blobIds: ['abcdabcdabcdabcd', 'nope'], accessToken: 'secret' },
       onedrive: { connected: true, folderId: 'folder', folderName: 'Photos', blobIds: [], refreshToken: 'secret' },
     });
     expect(clean.google.blobIds).toEqual(['abcdabcdabcdabcd']);
     expect(JSON.stringify(clean)).not.toContain('secret');
+  });
+
+  it('keeps cloud photo connection state out of Beacon JSON backups', async () => {
+    const { exportOnDeviceJsonState, importOnDeviceJsonState, ON_DEVICE_BACKUP_EXCLUDED_KEYS } = await import('../on-device/store');
+    const { saveOnDevicePhotoSettings, loadOnDevicePhotoSettings, DEFAULT_ON_DEVICE_PHOTO_SETTINGS } = await import('./settings');
+    expect(ON_DEVICE_BACKUP_EXCLUDED_KEYS).toContain('beacon-on-device-photo-sources');
+    await saveOnDevicePhotoSettings({
+      google: { connected: true, blobIds: ['abcdabcdabcdabcd'] },
+      onedrive: {
+        connected: true,
+        folderId: 'folder-xyz',
+        folderName: 'Family Photos',
+        blobIds: ['abcdabcdabcdabcd'],
+        lastRefresh: '2026-12-30T00:00:00.000Z',
+      },
+    });
+    const snap = await exportOnDeviceJsonState();
+    const json = JSON.stringify(snap);
+    expect(snap['beacon-on-device-photo-sources']).toBeUndefined();
+    expect(json).not.toContain('folder-xyz');
+    expect(json).not.toContain('Family Photos');
+    expect(json).not.toContain('abcdabcdabcdabcd');
+
+    await importOnDeviceJsonState({
+      'beacon-on-device-photo-sources': {
+        google: { connected: true, blobIds: ['ffffffffffffffff'] },
+        onedrive: { connected: true, folderId: 'leaked', folderName: 'Leaked', blobIds: [], lastRefresh: null },
+      },
+    });
+    expect(await loadOnDevicePhotoSettings()).toEqual({
+      google: { connected: true, blobIds: ['abcdabcdabcdabcd'] },
+      onedrive: {
+        connected: true,
+        folderId: 'folder-xyz',
+        folderName: 'Family Photos',
+        blobIds: ['abcdabcdabcdabcd'],
+        lastRefresh: '2026-12-30T00:00:00.000Z',
+      },
+    });
+    expect(DEFAULT_ON_DEVICE_PHOTO_SETTINGS.google.connected).toBe(false);
   });
 });
 

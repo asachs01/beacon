@@ -98,15 +98,29 @@ export function DirectPhotoSettings({ onPhotosChanged }: { onPhotosChanged: () =
     setEntries(rows);
   };
 
+  // Hide the cloud photo panel entirely when this build has no photo providers.
+  if (!googleReady && !microsoftReady) return null;
   if (!settings) return null;
+
+  const sourcesDescKey = googleReady && microsoftReady
+    ? 'settings.onDevice.photosSourcesDescBoth'
+    : googleReady
+      ? 'settings.onDevice.photosSourcesDescGoogle'
+      : 'settings.onDevice.photosSourcesDescOneDrive';
+
+  const icloudNoteKey = googleReady && microsoftReady
+    ? 'settings.onDevice.icloudPhotosNoteBoth'
+    : googleReady
+      ? 'settings.onDevice.icloudPhotosNoteGoogle'
+      : 'settings.onDevice.icloudPhotosNoteOneDrive';
 
   return (
     <>
       <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
-        {t('settings.onDevice.photosSourcesDesc')}
+        {t(sourcesDescKey)}
       </p>
       <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
-        {t('settings.onDevice.icloudPhotosNote')}
+        {t(icloudNoteKey)}
       </p>
 
       {googleReady && (
