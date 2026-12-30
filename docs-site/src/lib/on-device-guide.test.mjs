@@ -36,8 +36,10 @@ describe('on-device setup guide', () => {
     assert.match(prose, /does not ask on app launch/);
     assert.match(prose, /Turn off device calendars/);
     assert.match(prose, /on\/off setting, the calendar IDs you selected, and color overrides/);
-    assert.match(prose, /Deleting a one-time device event asks for confirmation first/);
-    assert.match(prose, /You cannot move a device event to a different calendar inside Beacon/);
+    assert.match(prose, /Deleting a one-time device event asks you to confirm first/);
+    assert.match(prose, /Confirm delete/);
+    assert.match(prose, /does not move device events between calendars/);
+    assert.match(prose, /drop guests and reminders/);
     assert.match(prose, /device-calendar preferences/);
     assert.doesNotMatch(prose, /Connect iCloud|app-specific password|Photos Picker/);
   });
