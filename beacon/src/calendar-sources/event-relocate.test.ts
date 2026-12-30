@@ -78,8 +78,19 @@ describe('assertWritableCalendarTarget / assertCanRelocateEvent', () => {
 
   it('blocks moving a recurring device series across calendars', () => {
     const series = event({ isPartOfSeries: true, seriesMasterId: 'master-1' });
-    expect(() => assertCanRelocateEvent(series, 'device:other')).toThrow(/Recurring device-calendar/i);
+    expect(() => assertCanRelocateEvent(series, 'device:other')).toThrow(/Recurring calendar events/i);
     expect(() => assertCanRelocateEvent(series, 'device:a')).not.toThrow();
+  });
+
+  it('blocks moving a recurring direct-sign-in series across calendars', () => {
+    const series = event({
+      id: 'google-ev:1',
+      calendarId: 'google:primary',
+      sourceKind: 'google',
+      isPartOfSeries: true,
+      seriesMasterId: 'master-1',
+    });
+    expect(() => assertCanRelocateEvent(series, 'google:other')).toThrow(/Recurring calendar events/i);
   });
 
   it('allows moving a one-off device event', () => {

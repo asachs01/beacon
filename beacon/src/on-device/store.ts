@@ -12,6 +12,7 @@ import { isOnDeviceMode } from './mode';
 const ICS_FEEDS_IMPORT_KEY = 'beacon-ics-feeds';
 /** Preferences only (enabled + selected ids). Never event payloads. */
 const DEVICE_CALENDAR_SETTINGS_IMPORT_KEY = 'beacon-device-calendar-settings';
+const DIRECT_CALENDAR_SETTINGS_IMPORT_KEY = 'beacon-direct-calendar-settings';
 
 /** Inline sanitizer — avoid importing calendar-sources (circular with store). */
 function sanitizeDeviceCalendarSettingsImport(value: unknown): {
@@ -45,6 +46,44 @@ function sanitizeDeviceCalendarSettingsImport(value: unknown): {
   };
 }
 
+function sanitizeDirectProviderImport(value: unknown): {
+  connected: boolean;
+  accountLabel: string;
+  selectedIds: string[];
+  colorOverrides: Record<string, string>;
+  hideDuplicateWarning: boolean;
+} {
+  if (!value || typeof value !== 'object') {
+    return { connected: false, accountLabel: '', selectedIds: [], colorOverrides: {}, hideDuplicateWarning: false };
+  }
+  const raw = value as Record<string, unknown>;
+  const selectedIds = Array.isArray(raw.selectedIds)
+    ? raw.selectedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : [];
+  const colorOverrides: Record<string, string> = {};
+  if (raw.colorOverrides && typeof raw.colorOverrides === 'object') {
+    for (const [key, color] of Object.entries(raw.colorOverrides as Record<string, unknown>)) {
+      if (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)) colorOverrides[key] = color;
+    }
+  }
+  return {
+    connected: raw.connected === true,
+    accountLabel: typeof raw.accountLabel === 'string' ? raw.accountLabel.slice(0, 200) : '',
+    selectedIds: [...new Set(selectedIds)],
+    colorOverrides,
+    hideDuplicateWarning: raw.hideDuplicateWarning === true,
+  };
+}
+
+function sanitizeDirectCalendarSettingsImport(value: unknown) {
+  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  return {
+    icloud: sanitizeDirectProviderImport(raw.icloud),
+    google: sanitizeDirectProviderImport(raw.google),
+    microsoft: sanitizeDirectProviderImport(raw.microsoft),
+  };
+}
+
 /** Keys seeded and included in on-device JSON backups. */
 export const ON_DEVICE_JSON_KEYS = [
   'beacon_family_members',
@@ -63,6 +102,8 @@ export const ON_DEVICE_JSON_KEYS = [
   'beacon-ics-cache',
   // Opt-in + selected calendar ids only — OS event data is never stored here.
   'beacon-device-calendar-settings',
+  // Direct sign-in prefs only — tokens and event caches are never stored here.
+  'beacon-direct-calendar-settings',
   'beacon-on-device-weather-location',
   'beacon-on-device-weather-cache',
   'beacon-on-device-screensaver-index',
@@ -187,6 +228,10 @@ export async function importOnDeviceJsonState(state: Record<string, unknown>): P
     }
     if (key === DEVICE_CALENDAR_SETTINGS_IMPORT_KEY) {
       await saveOnDeviceData(key, sanitizeDeviceCalendarSettingsImport(value));
+      continue;
+    }
+    if (key === DIRECT_CALENDAR_SETTINGS_IMPORT_KEY) {
+      await saveOnDeviceData(key, sanitizeDirectCalendarSettingsImport(value));
       continue;
     }
     await saveOnDeviceData(key, value);

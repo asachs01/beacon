@@ -89,6 +89,26 @@ If the URL is wrong, Beacon shows **Enter an http:// or https:// calendar URL.**
 
 ---
 
+## 4a. Calendars already on this device
+
+On the iOS and Android apps, **Settings → Integrations → Calendars on this device** can show calendars the tablet already syncs (Google, iCloud, Outlook, and others). Beacon reads and writes those calendars through the operating system. Events stay in the device calendar app. They are not uploaded to a Beacon server and they are not stored in Beacon backups.
+
+Turn on **Use device calendars**, grant calendar access, then choose which calendars to show.
+
+## 4b. Sign in to iCloud, Google, or Outlook
+
+The same Settings panel can sign in directly. This path talks to the provider from the tablet. There is no Beacon backend.
+
+**iCloud.** Enter your Apple Account email and an **app-specific password** from [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords. Two-factor authentication must be on. An app-specific password is not limited to Calendar: it also grants access to iCloud Mail and Contacts. Changing the Apple Account password revokes every app-specific password. Beacon stores the password in the device Keychain / Keystore and sends it only over HTTPS to Apple CalDAV hosts (`caldav.icloud.com` and `pNN-caldav.icloud.com`).
+
+**Google Calendar** and **Outlook / Microsoft 365** stay hidden unless the app was built with the matching public client ID (`VITE_GOOGLE_IOS_CLIENT_ID`, `VITE_GOOGLE_ANDROID_CLIENT_ID`, or `VITE_MICROSOFT_CLIENT_ID`). Sign-in uses the system browser and PKCE. Tokens stay in the Keychain / Keystore. Disconnect removes the credentials and the in-memory event cache.
+
+If a signed-in calendar looks like one already shown from the device calendar list, Beacon warns that events may appear twice.
+
+Remote events are not written into Beacon JSON backups. Backups keep only which calendars you selected.
+
+---
+
 ## 5. Set weather
 
 Weather comes from [Open-Meteo](https://open-meteo.com/) (forecast and city / postal-code lookup). No API key. Results are cached on the device so the last fetch can still show when the network is down. Beacon does not read the tablet's GPS or device location; it only uses the city or postal code you type. Before each weather request, Beacon rounds the place's coordinates to one decimal place (about 10 km), so Open-Meteo sees an approximate location.
@@ -156,7 +176,7 @@ These need a Beacon server, Home Assistant, or both, so they are unavailable or 
 
 You still get the dashboard, local calendar events, ICS feeds, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
 
-Outside connections in this mode are limited to what you configure: Open-Meteo for weather, and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. There is no Beacon cloud account.
+Outside connections in this mode are limited to what you configure: Open-Meteo for weather, the ICS URLs you add for calendar feeds, device calendars you opt into, and iCloud / Google / Microsoft accounts you sign in to. Those fetches go from the tablet to those hosts. There is no Beacon cloud account.
 
 ---
 

@@ -1,0 +1,56 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { I18nContext, createI18n } from '../../i18n';
+import { DirectCalendarSettings } from '../../components/DirectCalendarSettings';
+import type { DirectCalendarControls } from '../../hooks/useDirectCalendars';
+import { DEFAULT_DIRECT_CALENDAR_SETTINGS } from './settings';
+
+function controls(partial: Partial<DirectCalendarControls> = {}): DirectCalendarControls {
+  return {
+    available: true,
+    settings: DEFAULT_DIRECT_CALENDAR_SETTINGS,
+    googleConfigured: false,
+    microsoftConfigured: false,
+    calendars: [],
+    events: [],
+    refreshing: false,
+    error: null,
+    reconnect: null,
+    connectIcloud: vi.fn(),
+    connectGoogle: vi.fn(),
+    connectMicrosoft: vi.fn(),
+    disconnect: vi.fn(),
+    setSelectedIds: vi.fn(),
+    setColor: vi.fn(),
+    dismissDuplicateWarning: vi.fn(),
+    refresh: vi.fn(),
+    createEvent: vi.fn(),
+    updateEvent: vi.fn(),
+    deleteEvent: vi.fn(),
+    ...partial,
+  };
+}
+
+describe('DirectCalendarSettings', () => {
+  it('explains app-specific passwords and hides Google/Microsoft without client IDs', () => {
+    render(
+      <I18nContext.Provider value={createI18n('en')}>
+        <DirectCalendarSettings direct={controls()} />
+      </I18nContext.Provider>,
+    );
+    expect(screen.getAllByText(/app-specific password/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/iCloud Mail and Contacts/i)).toBeInTheDocument();
+    expect(screen.queryByText('Google Calendar')).toBeNull();
+    expect(screen.queryByText('Outlook / Microsoft 365')).toBeNull();
+  });
+
+  it('shows Google connect only when the client ID is configured', () => {
+    render(
+      <I18nContext.Provider value={createI18n('en')}>
+        <DirectCalendarSettings direct={controls({ googleConfigured: true })} />
+      </I18nContext.Provider>,
+    );
+    expect(screen.getByText('Google Calendar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Connect Google Calendar' })).toBeInTheDocument();
+  });
+});

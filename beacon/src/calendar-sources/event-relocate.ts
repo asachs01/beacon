@@ -9,6 +9,7 @@
 
 import type { CalendarEvent, CalendarInfo } from '../types';
 import { isDeviceCalendarEvent } from './types';
+import { isDirectCalendarEvent } from './direct/ids';
 
 export function calendarsSelectableInEventModal(
   calendars: CalendarInfo[],
@@ -41,10 +42,10 @@ export function assertCanRelocateEvent(event: CalendarEvent, targetCalendarId: s
   if (event.readOnly) {
     throw new Error('This calendar is read-only. Events here cannot be changed in Beacon.');
   }
-  if (isDeviceCalendarEvent(event) && event.isPartOfSeries) {
+  if ((isDeviceCalendarEvent(event) || isDirectCalendarEvent(event)) && event.isPartOfSeries) {
     throw new Error(
-      "Recurring device-calendar events can't be moved to another calendar in Beacon. "
-        + 'Change the calendar in your device calendar app, or edit this event without changing calendars.',
+      "Recurring calendar events can't be moved to another calendar in Beacon. "
+        + 'Change the calendar in the provider app, or edit this event without changing calendars.',
     );
   }
 }

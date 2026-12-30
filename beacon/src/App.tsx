@@ -80,6 +80,8 @@ import { seedOnDeviceDefaults } from './on-device/seed';
 import { onDeviceHiddenTabs, showConnectionBanners, showHaSurfaces } from './on-device/gating';
 import { useIcsFeeds } from './hooks/useIcsFeeds';
 import { useDeviceCalendars } from './hooks/useDeviceCalendars';
+import { useDirectCalendars } from './hooks/useDirectCalendars';
+import { isDirectCalendarEvent, isDirectCalendarId } from './calendar-sources/direct/ids';
 import type { EventMutationOptions, RecurrenceEditScope } from './calendar-sources/types';
 import { isDeviceCalendarEvent, isDeviceCalendarId } from './calendar-sources/types';
 import {
@@ -327,6 +329,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const onDeviceMode = isOnDeviceMode();
   const ics = useIcsFeeds(onDeviceMode);
   const deviceCals = useDeviceCalendars(onDeviceMode && isNative());
+  const directCals = useDirectCalendars(onDeviceMode && isNative());
   const haUi = showHaSurfaces(onDeviceMode, demoMode);
   const connectionBanners = showConnectionBanners(onDeviceMode, demoMode);
 
@@ -343,18 +346,18 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       ? DEMO_CALENDARS
       : [
           { ...localCal.calendar, color: localCalendarColor, sourceKind: 'local' as const, readOnly: false },
-          ...(onDeviceMode ? [...deviceCals.calendars, ...ics.calendars] : haCalendars),
+          ...(onDeviceMode ? [...deviceCals.calendars, ...directCals.calendars, ...ics.calendars] : haCalendars),
         ]),
-    [demoMode, onDeviceMode, localCal.calendar, localCalendarColor, haCalendars, ics.calendars, deviceCals.calendars],
+    [demoMode, onDeviceMode, localCal.calendar, localCalendarColor, haCalendars, ics.calendars, deviceCals.calendars, directCals.calendars],
   );
   const events = useMemo(
     () => (demoMode
       ? getDemoEvents()
       : [
           ...localCal.events.map((ev) => ({ ...ev, color: localCalendarColor, sourceKind: 'local' as const })),
-          ...(onDeviceMode ? [...deviceCals.events, ...ics.events] : haEvents),
+          ...(onDeviceMode ? [...deviceCals.events, ...directCals.events, ...ics.events] : haEvents),
         ].sort((a, b) => a.start.localeCompare(b.start))),
-    [demoMode, onDeviceMode, localCal.events, localCalendarColor, haEvents, ics.events, deviceCals.events],
+    [demoMode, onDeviceMode, localCal.events, localCalendarColor, haEvents, ics.events, deviceCals.events, directCals.events],
   );
   const effectiveHiddenTabs = useMemo(
     () => onDeviceHiddenTabs(onDeviceMode, settings.hiddenTabs),
@@ -377,10 +380,12 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       localCal.createEvent(eventData);
     } else if (isDeviceCalendarId(calendarId)) {
       await deviceCals.createEvent(calendarId, eventData);
+    } else if (isDirectCalendarId(calendarId)) {
+      await directCals.createEvent(calendarId, eventData);
     } else if (!onDeviceMode) {
       await createHaEvent(calendarId, eventData);
     }
-  }, [localCal, createHaEvent, guest.active, onDeviceMode, deviceCals]);
+  }, [localCal, createHaEvent, guest.active, onDeviceMode, deviceCals, directCals]);
 
   const updateEvent = useCallback(async (
     calendarId: string,
@@ -393,10 +398,12 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       localCal.updateEvent(uid, eventData);
     } else if (isDeviceCalendarId(calendarId)) {
       await deviceCals.updateEvent(calendarId, uid, eventData, options);
+    } else if (isDirectCalendarId(calendarId)) {
+      await directCals.updateEvent(calendarId, uid, eventData, options);
     } else if (!onDeviceMode) {
       await updateHaEvent(calendarId, uid, eventData);
     }
-  }, [localCal, updateHaEvent, guest.active, onDeviceMode, deviceCals]);
+  }, [localCal, updateHaEvent, guest.active, onDeviceMode, deviceCals, directCals]);
 
   const deleteEvent = useCallback(async (
     calendarId: string,
@@ -408,10 +415,12 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       localCal.deleteEvent(uid);
     } else if (isDeviceCalendarId(calendarId)) {
       await deviceCals.deleteEvent(calendarId, uid, options);
+    } else if (isDirectCalendarId(calendarId)) {
+      await directCals.deleteEvent(calendarId, uid, options);
     } else if (!onDeviceMode) {
       await deleteHaEvent(calendarId, uid);
     }
-  }, [localCal, deleteHaEvent, guest.active, onDeviceMode, deviceCals]);
+  }, [localCal, deleteHaEvent, guest.active, onDeviceMode, deviceCals, directCals]);
 
   const { weather, error: weatherError } = useWeather(client);
   const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
@@ -756,7 +765,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         // Recurring device events require an explicit scope — never silently rewrite a series.
         // Cross-calendar moves of series are rejected above; same-calendar edits prompt here.
         if (
-          isDeviceCalendarEvent(selectedEvent)
+          (isDeviceCalendarEvent(selectedEvent) || isDirectCalendarEvent(selectedEvent))
           && selectedEvent.isPartOfSeries
           && calendarId === selectedEvent.calendarId
         ) {
@@ -828,7 +837,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       if (selectedEvent && selectedEvent.id === eventId && selectedEvent.readOnly) {
         throw new Error('This calendar is read-only.');
       }
-      if (selectedEvent && selectedEvent.id === eventId && isDeviceCalendarEvent(selectedEvent) && selectedEvent.isPartOfSeries) {
+      if (selectedEvent && selectedEvent.id === eventId && (isDeviceCalendarEvent(selectedEvent) || isDirectCalendarEvent(selectedEvent)) && selectedEvent.isPartOfSeries) {
         setRecurrenceScopeError(null);
         setRecurrenceScopePrompt({
           mode: 'delete',
@@ -895,7 +904,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
     if (event.readOnly) return;
     // Recurring device events need an explicit scope dialog — drag would silently rewrite a series.
-    if (isDeviceCalendarEvent(event) && event.isPartOfSeries) return;
+    if ((isDeviceCalendarEvent(event) || isDirectCalendarEvent(event)) && event.isPartOfSeries) return;
     try {
       const oldStart = new Date(event.start);
       const oldEnd = new Date(event.end);
@@ -1158,6 +1167,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       onDeviceMode={onDeviceMode}
       icsFeeds={onDeviceMode ? ics : undefined}
       deviceCalendars={onDeviceMode ? deviceCals : undefined}
+      directCalendars={onDeviceMode ? directCals : undefined}
       calendars={calendars}
       onEnterFocusMode={handleEnterFocusMode}
       focusSection={settingsFocusSection}
