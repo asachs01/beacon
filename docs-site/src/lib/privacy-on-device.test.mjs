@@ -66,6 +66,9 @@ describe('privacy policy on-device coverage', () => {
   it('covers iCloud Calendar CalDAV and app-specific password limits', () => {
     const md = readFileSync(privacyPath, 'utf8');
     const prose = stripMarkdownNonProse(md);
+    const icloudBullet = md.match(/- \*\*iCloud Calendar\.\*\*[^\n]+/)?.[0] ?? '';
+    const androidBackup = md.match(/\*\*Android backup and device transfer\.\*\*[^\n]+/)?.[0] ?? '';
+    const backups = md.match(/\*\*Backups\.\*\*[^\n]+/)?.[0] ?? '';
 
     assert.match(prose, /iCloud Calendar/);
     assert.match(prose, /Connect iCloud/);
@@ -76,6 +79,34 @@ describe('privacy policy on-device coverage', () => {
     assert.match(prose, /Keychain or Keystore/);
     assert.match(prose, /Disconnect/);
     assert.match(md, /account\.apple\.com/);
+
+    // Edits go to iCloud; events are memory-only — do not claim Beacon "doesn't upload" iCloud events.
+    assert.match(icloudBullet, /saves edits you make back to iCloud/);
+    assert.match(icloudBullet, /holds events in memory for display/);
+    assert.doesNotMatch(icloudBullet, /doesn't upload these events or copy them into backups/);
+
+    // Distinguish Beacon JSON export from Android/iOS system backup.
+    assert.match(backups, /Beacon's own backup file, not Android or iOS system backup/);
+    assert.match(androidBackup, /separate from Beacon's own \*\*Export backup \(JSON\)\*\* file/);
+    assert.match(icloudBullet, /system backup path is separate from Beacon's JSON export/);
+
+    // System-backup exclusion claim is only the Keystore/Keychain password — not the email/label.
+    assert.match(androidBackup, /Keystore \/ Keychain copy of the password is left out of Android cloud backup and device transfer/);
+    assert.match(icloudBullet, /Android cloud backup and device transfer leave out the Keystore copy of the app-specific password/);
+    assert.doesNotMatch(androidBackup, /email.*left out of (Android )?(cloud )?backup|left out of backups and device transfer/);
+    assert.doesNotMatch(icloudBullet, /email and app-specific password are stored in the device Keychain or Keystore and are left out of backups/);
+    assert.doesNotMatch(icloudBullet, /email.*left out of backups and device transfer/);
+
+    // Beacon JSON: no email / account label / password / events (selected calendar IDs may remain).
+    assert.match(backups, /does not include .*Apple Account email \/ account label/);
+    assert.match(icloudBullet, /does not include the Apple Account email, the account label shown in Settings, the app-specific password/);
+    assert.doesNotMatch(icloudBullet, /account label, selected calendar IDs and colors\), not the password/);
+
+    // Disconnect clears this device; revoke the password in the Apple Account.
+    assert.match(icloudBullet, /delete Beacon's iCloud copy on this device/);
+    assert.match(icloudBullet, /Revoking the app-specific password itself is done in your Apple Account/);
+    assert.match(prose, /deletes Beacon's iCloud copy on this device/);
+
     assert.doesNotMatch(prose, /Photos Picker|Microsoft Graph|OneDrive|Limited Use/);
   });
 

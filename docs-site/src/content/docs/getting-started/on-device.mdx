@@ -108,11 +108,14 @@ On the Beacon iOS and Android apps in on-device mode, **Settings → Integration
 
 1. Create an **app-specific password** at [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords. Two-factor authentication must be on.
 2. In Beacon, enter your Apple Account email and that app-specific password, then tap **Connect iCloud**.
-3. Choose which calendars to show and optionally set colors. Use **Disconnect** to remove the stored password and stop syncing.
+3. Choose which calendars to show and optionally set colors.
+4. Tap **Disconnect** to delete Beacon's iCloud copy on this device (the stored password, the in-memory event cache, and the connection preferences).
 
-An app-specific password is not limited to Calendar. It also grants access to iCloud Mail and Contacts. Store it only on this device and disconnect to revoke Beacon's copy. Changing your Apple Account password revokes every app-specific password.
+An app-specific password is not limited to Calendar. It also grants access to iCloud Mail and Contacts. Store it only on this device. **Disconnect** removes Beacon's copy on this tablet; revoking the password itself is done in your Apple Account. Changing your Apple Account password revokes every app-specific password.
 
-Beacon talks to Apple over HTTPS from this device on `caldav.icloud.com` and `pNN-caldav.icloud.com` only. The password stays in the device Keychain / Keystore and is left out of backups. Beacon JSON backups keep only which calendars you selected (and related preferences), not the password and not the calendar events themselves. If Apple rejects the saved password, Settings asks you to connect again.
+Beacon talks to Apple over HTTPS from this device on `caldav.icloud.com` and `pNN-caldav.icloud.com` only, and sends the app-specific password only to those Apple calendar servers. The password stays in the device Keychain / Keystore. Events are held in memory for display. Edits you make in Beacon are saved to iCloud. Beacon's **Export backup (JSON)** file can keep which calendars you selected and related preferences; it does not include the Apple Account email, the account label, the password, or the calendar events. Android cloud backup / device transfer leave out the Keystore copy of the password; that path is separate from Beacon's JSON export. If Apple rejects the saved password, Settings asks you to connect again.
+
+Editing an iCloud event updates that event in place on iCloud. Beacon does not move signed-in events between calendars (that would drop guests and reminders). Deleting a one-time signed-in event asks you to confirm first (**Confirm delete**).
 
 If a signed-in iCloud calendar looks like one already shown under **Calendars on this device**, Beacon can warn that events may appear twice.
 
@@ -162,7 +165,7 @@ What you can do:
 3. On a phone or tablet, use the share sheet or Downloads to put the file somewhere off the device (email to yourself, cloud drive, computer). Success text: **Backup saved. Use the share sheet or Downloads to keep the file.**
 4. To restore, choose **Import backup (JSON)**, pick the file, and wait for **Backup restored. Reloading…**
 
-A backup includes on-device family data, settings, calendar feeds, device-calendar preferences (on/off, selected calendar IDs and colors), iCloud Calendar preferences (connected flag, selected calendar IDs and colors), photos, and PIN hashes (not plain PIN digits). Beacon doesn't upload device calendar events or copy them into backups. iCloud calendar events and the iCloud app-specific password are not included either. The file must be an on-device backup Beacon recognizes. Messages you may see:
+A backup includes on-device family data, settings, calendar feeds, device-calendar preferences (on/off, selected calendar IDs and colors), iCloud Calendar preferences (connected flag, selected calendar IDs and colors), photos, and PIN hashes (not plain PIN digits). Beacon doesn't upload device calendar events or copy them into backups. iCloud calendar events, the iCloud app-specific password, and the Apple Account email / account label are not included either. The file must be an on-device backup Beacon recognizes. Messages you may see:
 
 - **This backup is too large (max 25 MB).**
 - **This backup uses an unsupported schema version.**
@@ -187,7 +190,7 @@ These need a Beacon server, Home Assistant, or both, so they are unavailable or 
 
 You still get the dashboard, local calendar events, ICS feeds, optional device calendars on the native app, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
 
-Outside connections in this mode are limited to what you configure: Open-Meteo for weather, the ICS URLs you add for calendar feeds, and an iCloud Calendar account you sign in to. Those fetches go from the tablet to those hosts. Device calendars are read and written through the operating system on the tablet. Beacon doesn't upload those events or copy them into backups; the device may sync changes to the calendar provider. There is no Beacon cloud account.
+Outside connections in this mode are limited to what you configure: Open-Meteo for weather, the ICS URLs you add for calendar feeds, and an iCloud Calendar account you sign in to. Those fetches go from the tablet to those hosts. Device calendars are read and written through the operating system on the tablet. Beacon doesn't upload those device-calendar events or copy them into backups; the device may sync changes to the calendar provider. Edits you make to an iCloud Calendar connection are saved to iCloud. There is no Beacon cloud account.
 
 ---
 
