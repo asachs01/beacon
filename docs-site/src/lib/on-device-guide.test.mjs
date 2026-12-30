@@ -29,18 +29,27 @@ describe('on-device setup guide', () => {
   it('documents device calendars with exact Settings labels and edit limits', () => {
     const md = readFileSync(guidePath, 'utf8');
     const prose = stripMarkdownNonProse(md);
+    const section4a = md.match(/## 4a\. Calendars already on this device[\s\S]*?(?=\n## )/)?.[0] ?? '';
 
     assert.match(md, /^## 4a\. Calendars already on this device$/m);
     assert.match(prose, /Calendars on this device/);
     assert.match(prose, /Use device calendars/);
     assert.match(prose, /does not ask on app launch/);
     assert.match(prose, /Turn off device calendars/);
+    assert.match(prose, /can add, edit and delete events/);
+    assert.match(prose, /Beacon doesn't upload these events or copy them into backups/);
+    assert.match(prose, /device may sync changes/);
     assert.match(prose, /on\/off setting, the calendar IDs you selected, and color overrides/);
     assert.match(prose, /Deleting a one-time device event asks you to confirm first/);
     assert.match(prose, /Confirm delete/);
     assert.match(prose, /does not move device events between calendars/);
     assert.match(prose, /drop guests and reminders/);
     assert.match(prose, /device-calendar preferences/);
+    assert.doesNotMatch(section4a, /stay on the device|stay in the device calendar store/i);
+    assert.doesNotMatch(md, /OS calendar APIs/);
+    assert.doesNotMatch(md, /event payloads/);
+    assert.doesNotMatch(prose, /Device calendar events themselves stay/i);
+    assert.doesNotMatch(prose, /Events stay in the device calendar app/i);
     assert.doesNotMatch(prose, /Connect iCloud|app-specific password|Photos Picker/);
   });
 });

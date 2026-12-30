@@ -41,19 +41,28 @@ describe('privacy policy on-device coverage', () => {
   it('covers device calendars only (no direct iCloud or Google/Microsoft yet)', () => {
     const md = readFileSync(privacyPath, 'utf8');
     const prose = stripMarkdownNonProse(md);
+    const deviceBullet = md.match(/- \*\*Device calendars\.\*\*[^\n]+/)?.[0] ?? '';
 
     assert.match(prose, /Device calendars/);
     assert.match(prose, /Calendars on this device/);
     assert.match(prose, /Use device calendars/);
     assert.match(prose, /not earlier, and not on app launch/);
+    assert.match(prose, /can add, edit and delete events/);
+    assert.match(prose, /Beacon doesn't upload these events or copy them into backups/);
+    assert.match(prose, /device may sync changes/);
     assert.match(prose, /on\/off setting, which calendar IDs you chose to show, and optional color overrides/);
     assert.match(prose, /does not include device calendar events/);
     assert.match(prose, /Turn off device calendars/);
-    assert.match(prose, /does not upload them/);
     assert.match(md, /\| Calendar \(on-device mode, only after you tap \*\*Use device calendars\*\*\) \|/);
     assert.match(md, /READ_CALENDAR/);
     assert.match(md, /WRITE_CALENDAR/);
-    assert.match(md, /\*\*Effective date:\*\* _\(hold draft: set at merge\)_/);
+    assert.match(md, /\*\*Effective date:\*\* December 30, 2026/);
+    assert.doesNotMatch(md, /\*\*Effective date:\*\* _\(hold draft/);
+    assert.doesNotMatch(md, /OS calendar APIs/);
+    assert.doesNotMatch(md, /event payloads/);
+    assert.doesNotMatch(deviceBullet, /stay on the device|stay in the device calendar store/i);
+    assert.doesNotMatch(prose, /Device calendars stay on the device/i);
+    assert.doesNotMatch(prose, /Those events stay in the device calendar store/i);
     assert.doesNotMatch(prose, /app-specific password/);
     assert.doesNotMatch(prose, /caldav\.icloud\.com/);
     assert.doesNotMatch(prose, /Google Calendar API|Photos Picker|Microsoft Graph|OneDrive/);

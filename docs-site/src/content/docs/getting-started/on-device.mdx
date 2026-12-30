@@ -91,14 +91,14 @@ If the URL is wrong, Beacon shows **Enter an http:// or https:// calendar URL.**
 
 ## 4a. Calendars already on this device
 
-On the Beacon iOS and Android apps (not the browser), **Settings → Integrations** opens the panel titled **On this device**. Under **Calendars on this device**, Beacon can show calendars the tablet already syncs (Google, iCloud, Outlook, and others). Beacon reads and writes those calendars through the operating system. **Beacon doesn't upload these events or copy them into backups.**
+On the Beacon iOS and Android apps (not the browser), **Settings → Integrations** opens the panel titled **On this device**. Under **Calendars on this device**, Beacon can show calendars the tablet already syncs (Google, iCloud, Outlook, and others). Beacon can add, edit and delete events in those calendars through the operating system. **Beacon doesn't upload these events or copy them into backups.** The device may sync changes to Google, Apple, Microsoft or another calendar provider under the device's own settings.
 
 1. Tap **Use device calendars**. Beacon then asks the system for calendar access. It does not ask on app launch.
 2. Grant **full** calendar access. Write-only / "Add Events Only" is not enough to list calendars; Settings will say so and point you to system Settings. On iOS, the system permission prompt explains that Beacon shows your calendars and lets you add, edit and delete events in them.
 3. Choose which calendars to show, optionally set a **Calendar color**, and use **Refresh calendars** when you want Beacon to reload the list.
-4. To stop, tap **Turn off device calendars**. Beacon stops reading those calendars. Events stay in the device calendar app.
+4. To stop, tap **Turn off device calendars**. Beacon stops reading those calendars. The calendars remain available in the device calendar app, and the device may sync them to the calendar provider.
 
-Backups keep only the on/off setting, the calendar IDs you selected, and color overrides (not event payloads).
+Backups keep only the on/off setting, the calendar IDs you selected, and color overrides, not the calendar events themselves.
 
 Editing a device event in Beacon updates that event in place. Beacon does not move device events between calendars (that would drop guests and reminders); change the calendar in the device calendar app, or edit the event without changing calendars. Deleting a one-time device event asks you to confirm first (**Confirm delete**). Recurring device events use Beacon's usual recurrence scope dialog when you edit or delete part of a series.
 
@@ -148,7 +148,7 @@ What you can do:
 3. On a phone or tablet, use the share sheet or Downloads to put the file somewhere off the device (email to yourself, cloud drive, computer). Success text: **Backup saved. Use the share sheet or Downloads to keep the file.**
 4. To restore, choose **Import backup (JSON)**, pick the file, and wait for **Backup restored. Reloading…**
 
-A backup includes on-device family data, settings, calendar feeds, device-calendar preferences (on/off, selected calendar IDs and colors), photos, and PIN hashes (not plain PIN digits). Device calendar events themselves stay in the OS calendar and are not included. The file must be an on-device backup Beacon recognizes. Messages you may see:
+A backup includes on-device family data, settings, calendar feeds, device-calendar preferences (on/off, selected calendar IDs and colors), photos, and PIN hashes (not plain PIN digits). Beacon doesn't upload device calendar events or copy them into backups. The file must be an on-device backup Beacon recognizes. Messages you may see:
 
 - **This backup is too large (max 25 MB).**
 - **This backup uses an unsupported schema version.**
@@ -173,7 +173,7 @@ These need a Beacon server, Home Assistant, or both, so they are unavailable or 
 
 You still get the dashboard, local calendar events, ICS feeds, optional device calendars on the native app, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
 
-Outside connections in this mode are limited to what you configure: Open-Meteo for weather, and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. Device calendars use the OS calendar APIs on the tablet and do not send events through Beacon to the internet. There is no Beacon cloud account.
+Outside connections in this mode are limited to what you configure: Open-Meteo for weather, and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. Device calendars are read and written through the operating system on the tablet. Beacon doesn't upload those events or copy them into backups; the device may sync changes to the calendar provider. There is no Beacon cloud account.
 
 ---
 
