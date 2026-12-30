@@ -6,37 +6,37 @@ order: 1
 
 # Privacy policy
 
-**Effective date:** December 15, 2026
+**Effective date:** December 30, 2026
 
-This policy covers the Beacon app for Android (published on Google Play) and for iOS (TestFlight / App Store when published) by the Beacon project. Beacon is open-source software. The app is a screen for a Beacon server or a Home Assistant server that you run yourself. It does not work on its own. A **Try Demo** option on the connection screen lets you explore sample data without a server; that data stays on the device.
+This policy covers the Beacon app for Android (published on Google Play) and for iOS (TestFlight / App Store when published) by the Beacon project. Beacon is open-source software. The app is normally a screen for a Beacon server or a Home Assistant server that you run yourself. On the Android and iOS apps, you can also choose **Use on this device (no server)** to keep your family's data on that device. A **Try Demo** option on the connection screen lets you explore sample data without a server; that data stays on the device.
 
 In this policy, "your server" means the Beacon add-on, the Beacon Docker container, or the Home Assistant instance whose address you enter in the app.
 
 ## The short version
 
-- The app sends your family's data only to your server, at the address you enter.
+- The app sends your family's data only to your server, at the address you enter. In on-device mode, your family's data stays on the device, and the app contacts outside services only for weather and for calendar feeds you add, as described under [On-device mode](#on-device-mode), and for a Google font if you choose one under [Features that use other services](#features-that-use-other-services).
 - The Beacon project does not run a server for the app, and it receives no data from it. There is no Beacon account, and no analytics, crash reporting, advertising or tracking code in the app.
-- Calls and Pop Ins go directly between two of your paired screens on your home network. They are not relayed or recorded.
-- A few features reach outside your home only when you set them up, such as a Google font or a Google Photos album. They're listed under [Features that use other services](#features-that-use-other-services).
+- Calls and Pop Ins go directly between two of your paired screens on your home network. They are not relayed or recorded. Calls and Pop Ins are not available in on-device mode.
+- A few features reach outside your home only when you set them up, such as a Google font or a Google Photos album. They're listed under [Features that use other services](#features-that-use-other-services). On-device weather and calendar feeds are listed under [On-device mode](#on-device-mode).
 
 ## What the app handles
 
-The app shows and edits data that lives on your server:
+When the app is connected to your server, it shows and edits data that lives on that server. In [on-device mode](#on-device-mode), the same kinds of family data live on the device instead:
 
-- **Calendars:** events from the calendars you connect through Home Assistant, and events you add or change in Beacon.
-- **Family members:** the names, emoji avatars, colors, roles and optional PINs you set up for each family member. PINs are checked on your Beacon server.
+- **Calendars:** events from the calendars you connect through Home Assistant, events you add or change in Beacon, and in on-device mode events from ICS feeds you add plus local events on the device.
+- **Family members:** the names, emoji avatars, colors, roles and optional PINs you set up for each family member. With a Beacon server, PINs are checked on that server. In on-device mode, PINs are checked in the app's on-device vault on that device.
 - **Chores, routines and lists:** chores, completions, streaks, routines, grocery and to-do lists.
 - **Routine and chore photos:** a photo you pick for a chore, a routine step or a savings goal. See [Routine and chore photos](#routine-and-chore-photos).
 - **Meals:** meal plans you enter in Beacon, or read-only meal plans from Mealie if you connect it on your server.
-- **Photos:** photos from your Home Assistant media folders, or from link-shared Google Photos albums that your server has already downloaded.
-- **Camera and microphone:** live audio and video during a Call or Pop In, and a photo you take for [Magic Import](/docs/features/magic-import/).
-- **Pairing and sign-in details:** your server's address, plus either a device session token from pairing with the family PIN or a 6-digit code, or a Home Assistant access token if you connect straight to Home Assistant.
+- **Photos:** photos from your Home Assistant media folders, or from link-shared Google Photos albums that your server has already downloaded, or photos you upload on the device in on-device mode.
+- **Camera and microphone:** live audio and video during a Call or Pop In, and a photo you take for [Magic Import](/docs/features/magic-import/). Calls, Pop In and Magic Import photo upload to Home Assistant need a server connection.
+- **Pairing and sign-in details:** your server's address, plus either a device session token from pairing with the family PIN or a 6-digit code, or a Home Assistant access token if you connect straight to Home Assistant. On-device mode does not pair and does not store a server address or Home Assistant token.
 
 ## Where data is stored
 
-**On your server.** Calendars, chores, lists, meals, family members, photos and settings are stored by your Beacon server or your Home Assistant instance. You control that data, how long it's kept and who can reach it.
+**On your server.** When you use a Beacon server or Home Assistant connection, calendars, chores, lists, meals, family members, photos and settings are stored by your Beacon server or your Home Assistant instance. You control that data, how long it's kept and who can reach it.
 
-**On the device.** The app keeps your server's address and its device session token or Home Assistant tokens in its private app storage, so it can reconnect after a restart. Some display settings and recent data may also be cached there. **Settings → About → Disconnect / switch mode** clears the server address, the device session and any stored Home Assistant credentials. Uninstalling the app removes its storage.
+**On the device.** The app keeps your server's address and its device session token or Home Assistant tokens in its private app storage, so it can reconnect after a restart. Some display settings and recent data may also be cached there. In on-device mode, the family's data itself is stored on the device; see [On-device mode](#on-device-mode). **Settings → About → Disconnect / switch mode** (or **Connect to a Beacon server** in on-device mode) clears the server address, the device session and any stored Home Assistant credentials, or leaves on-device mode. Uninstalling the app removes its storage.
 
 **Android backup and device transfer.** Starting with [v1.64.2](https://github.com/asachs01/beacon/releases/tag/v1.64.2), Beacon leaves these out of Android's Google backup and device-to-device transfer: the saved server address, the Home Assistant tokens, the device session from pairing, and the in-app browser's storage, which holds cookies, display settings, the guest PIN, uploaded fonts and cached Beacon data. Android backup is still on for the rest of the app's storage. Today that's a few small app settings, such as which permissions Android has already asked for and an install ID, and none of your family's data or sign-in details. Because the sign-in details aren't copied, a tablet or phone restored from a backup or transfer doesn't come back connected. Enter your server URL and token again, or pair again.
 
@@ -48,7 +48,9 @@ When you add a photo to a chore, a routine step or a savings goal, Beacon shrink
 
 ## Where data goes
 
-The app connects to your server at the address you enter, and nowhere else for your family's data. Your server may in turn connect to services you've set up there, such as Google Calendar or CalDAV through Home Assistant, or Mealie. Those connections are made by your server under your settings, not by the app.
+Outside on-device mode, the app connects to your server at the address you enter, and nowhere else for your family's data. Your server may in turn connect to services you've set up there, such as Google Calendar or CalDAV through Home Assistant, or Mealie. Those connections are made by your server under your settings, not by the app.
+
+In on-device mode, your family's data stays on the device. The app contacts outside services only for weather, for calendar feeds you add, and for optional features listed below, as described under [On-device mode](#on-device-mode) and [Features that use other services](#features-that-use-other-services).
 
 The Beacon project receives none of this data. Beacon has no account system, no telemetry and no developer server for the app to report to.
 
@@ -66,6 +68,18 @@ These reach outside your home only when you turn them on:
 - **Media from other hosts.** If a photo, album art or other media in Home Assistant points to an outside address, the app loads it from that address, the same way a browser would.
 - **Links.** Links in the app, such as the link to Beacon's GitHub page, open only when you tap them.
 
+## On-device mode
+
+On the Android and iOS apps, **Use on this device (no server)** runs Beacon without a Beacon server or Home Assistant. Family members, chores, lists, meals, local calendar events, settings, photos and backgrounds are stored on that device, in the app's storage. The Beacon project receives none of this data.
+
+On-device mode makes these network requests:
+
+- **Weather location search.** When you search for a city or postal code under **Settings → Integrations** (the **On this device** panel → **Weather location**), the text you typed is sent to Open-Meteo's geocoding service (`geocoding-api.open-meteo.com`). Beacon does not use your device's location.
+- **Weather.** If you choose a location, Beacon sends that place's coordinates to Open-Meteo (`api.open-meteo.com`) to get the weather. It does this when the app opens, when you change the location, and about every 10 to 30 minutes while the app is open. Open-Meteo receives the coordinates and your device's IP address. Open-Meteo says it keeps server logs, which may include coordinates, for up to 90 days. See [Open-Meteo's terms and privacy policy](https://open-meteo.com/en/terms). Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Calendar feeds.** If you add an ICS calendar feed, Beacon downloads that feed from the address you entered, when you add it, when the app opens, about every 30 minutes, and when you tap **Refresh feeds**. The calendar provider receives the feed address, which can include a private access token, and your device's IP address. Feeds are read-only.
+
+**Backups.** You can export a JSON backup from **Settings → Integrations** (the **On this device** panel → **Backup**). The file is saved on the device or passed to the share sheet, and where it goes is your choice. Uninstalling the app, or clearing its storage, deletes the on-device data. Export a backup first if you want to keep it.
+
 ## Calls and Pop In
 
 Calls and Pop Ins work only between screens paired with your Beacon server. Your server connects the two screens, then the audio and video go directly between them on your home network. Beacon never uses a relay (TURN) server, and the server never receives the audio or video. Beacon doesn't record calls. The connection between the two screens is encrypted by the WebRTC standard the browser engine uses.
@@ -78,7 +92,7 @@ The app asks for:
 
 | Permission | Why |
 | --- | --- |
-| Internet | To reach your server on your network, or over the internet if you set it up that way. |
+| Internet | To reach your server on your network, or over the internet if you set it up that way. In on-device mode, to reach Open-Meteo for weather and the calendar feed addresses you add. |
 | Camera | For video in Calls and Pop In, and for taking a photo in Magic Import. Android asks the first time a feature needs it. |
 | Microphone (record audio) | For audio in Calls and Pop In. The Android app has no hold-to-talk, so it uses the microphone for nothing else. Android asks the first time a call or Pop In needs it. |
 | Modify audio settings | Lets the in-app browser route call audio. It has no prompt and doesn't give access to recordings. |
@@ -93,7 +107,7 @@ The app connects using the address you enter. If that address starts with `https
 
 Beacon can mark a screen as a kid screen, and it has a [Kid Display](/docs/features/kid-display/) mode that shows one family member's routine and chores. A kid screen can receive a Pop In and can place or answer a Call, but it can't start a Pop In or change its own kid screen setting. Leaving Kid Display asks for a family PIN when one is set.
 
-The app is set up and managed by a parent or other adult on the family's own server. It doesn't ask children for personal information, and it sends nothing about them to the Beacon project. Family member names and avatars are stored only on your server.
+The app is set up and managed by a parent or other adult on the family's own server, or on the family's own tablet in on-device mode. It doesn't ask children for personal information, and it sends nothing about them to the Beacon project. Family member names and avatars are stored on your server, or on the device in on-device mode.
 
 ## Deleting your data
 
@@ -102,6 +116,7 @@ Your data is on your server and on your devices, so you can delete it at any tim
 - Remove family members, events, chores, lists, meals or photos in Beacon or Home Assistant.
 - Revoke a paired screen in **Settings → Devices**.
 - Use **Settings → About → Disconnect / switch mode**, or uninstall the app, to clear what's stored on a device.
+- In on-device mode, uninstall the app or clear its storage to remove the on-device household. Export a JSON backup first if you want to keep a copy.
 - Uninstall the Beacon add-on, or delete the container and its data volume, to remove the server's data.
 
 The Beacon project holds no copy of your data, so there's nothing for it to delete.
