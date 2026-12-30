@@ -1,3 +1,48 @@
+## [1.80.2](https://github.com/asachs01/beacon/compare/v1.80.1...v1.80.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui:** deslop Kid Display chrome, icons and layout ([#394](https://github.com/asachs01/beacon/issues/394)) ([ee0012e](https://github.com/asachs01/beacon/commit/ee0012e5b84237abf16a1d29da39c9cf59ca302e))
+* **ui:** deslop parent views copy, icons and layout ([#389](https://github.com/asachs01/beacon/issues/389)) ([626059b](https://github.com/asachs01/beacon/commit/626059bceef95ebc9b9a30e8e437f686cb04cee8))
+* **ui:** deslop settings middots, accents and sublabels ([#395](https://github.com/asachs01/beacon/issues/395)) ([173bf23](https://github.com/asachs01/beacon/commit/173bf23e3a26bc4250fbe539e8c4b3f1d8e8d8fe))
+* **ui:** deslop shared weather icons, music empty and timer chips ([#396](https://github.com/asachs01/beacon/issues/396)) ([5264b8b](https://github.com/asachs01/beacon/commit/5264b8b0785aa959bdb806f99f763f7294e61a36)), closes [#394](https://github.com/asachs01/beacon/issues/394)
+
+## [1.80.1](https://github.com/asachs01/beacon/compare/v1.80.0...v1.80.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ios:** rename Decision.defer for Xcode 26 Swift keyword ([#391](https://github.com/asachs01/beacon/issues/391)) ([7cbe1a0](https://github.com/asachs01/beacon/commit/7cbe1a05e343e7e1008500f170ea30d8f6b3a937))
+
+# [1.80.0](https://github.com/asachs01/beacon/compare/v1.79.0...v1.80.0) (2026-12-28)
+
+
+### Features
+
+* support max_completions for multi-count chores in UI and Kid Display ([#365](https://github.com/asachs01/beacon/issues/365)) ([edb7a57](https://github.com/asachs01/beacon/commit/edb7a573f16dca9db27aae1528c4fcd983260dfe)), closes [#363](https://github.com/asachs01/beacon/issues/363)
+
+# [1.79.0](https://github.com/asachs01/beacon/compare/v1.78.0...v1.79.0) (2026-12-28)
+
+
+### Features
+
+* add intercom call sound effects ([#362](https://github.com/asachs01/beacon/issues/362)) ([29a5390](https://github.com/asachs01/beacon/commit/29a5390443b0c4cbef2ffdbb73c497d77d1ae376))
+
+# [1.78.0](https://github.com/asachs01/beacon/compare/v1.77.2...v1.78.0) (2026-12-28)
+
+
+### Features
+
+* multi-room intercom calling and drop-in ([#357](https://github.com/asachs01/beacon/issues/357)) ([be29af9](https://github.com/asachs01/beacon/commit/be29af932b499dd593dcc7952f2dcf82e7e79b73)), closes [#345](https://github.com/asachs01/beacon/issues/345)
+
+## [1.77.2](https://github.com/asachs01/beacon/compare/v1.77.1...v1.77.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* paginate sensor list in Settings > Integrations ([#383](https://github.com/asachs01/beacon/issues/383)) ([27e5fa1](https://github.com/asachs01/beacon/commit/27e5fa1c3717aed87f875243feaa9eabbb0029a2))
+
 ## [1.77.1](https://github.com/asachs01/beacon/compare/v1.77.0...v1.77.1) (2026-12-24)
 
 

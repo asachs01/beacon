@@ -361,10 +361,9 @@
 }
 
 .timer-custom-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -532,10 +531,16 @@
 }
 
 .timer-chip-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.timer-chip-time {
   font-variant-numeric: tabular-nums;
 }
 
@@ -662,10 +667,9 @@
 }
 
 .countdown-days-label {
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 

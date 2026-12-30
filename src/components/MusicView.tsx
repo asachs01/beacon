@@ -8,6 +8,7 @@ import {
   Volume2,
   VolumeX,
   ChevronDown,
+  Music,
 } from 'lucide-react';
 import { MediaPlayer } from '../types/music';
 import { useTranslation } from '../i18n';
@@ -51,7 +52,7 @@ export function MusicView({
     return (
       <div className="music-view" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 40 }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🎵</div>
+          <Music className="music-empty-icon" size={48} strokeWidth={1.5} aria-hidden="true" />
           <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: 8 }}>{t('music.noPlayers')}</h2>
           <p style={{ fontSize: '0.9rem' }}>{t('music.noPlayersDesc')}</p>
         </div>

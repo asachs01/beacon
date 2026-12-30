@@ -2,15 +2,17 @@
 import DocsLayout from '@/layouts/DocsLayout.astro';
 import { formatReleaseDate, loadWhatsNew } from '@/lib/whats-new';
 import { marked } from 'marked';
+import { stripLeadingReleaseHeading } from '@/lib/whats-new-heading.mjs';
 
 marked.use({ gfm: true });
 
 const whatsNew = await loadWhatsNew();
+
 const releases = whatsNew.releases.slice(0, 20).map((release) => ({
   ...release,
   headingDate: formatReleaseDate(release.date),
-  html: String(marked.parse(release.notes || '_No notes for this release._', { async: false }))
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, ''),
+  html: stripLeadingReleaseHeading(String(marked.parse(release.notes || '_No notes for this release._', { async: false }))
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')),
 }));
 ---
 

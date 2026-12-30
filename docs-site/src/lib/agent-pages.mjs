@@ -1,3 +1,4 @@
+import { stripLeadingReleaseHeadingMarkdown } from './whats-new-heading.mjs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,8 +64,6 @@ function homeAgentPage(siteUrl) {
     '',
     page.lede,
     '',
-    page.proofPoints.join(' · '),
-    '',
     `[${page.primaryLabel}](${page.primaryHref})`,
     '',
     `[${page.secondaryLabel}](${page.secondaryHref})`,
@@ -75,19 +74,19 @@ function homeAgentPage(siteUrl) {
   for (const tab of page.showcase.tabs) {
     lines.push(`- ${tab.label}: ${tab.src}`);
   }
-  lines.push('', `## ${page.reasonsHeading}`, '', page.reasonsLede, '');
+  lines.push('', `## ${page.reasonsHeading}`, '');
   for (const reason of page.reasons) {
     lines.push(`### ${reason.title}`, '', reason.description, '');
   }
-  lines.push(`## ${page.capabilitiesHeading}`, '', page.capabilitiesLede, '');
+  lines.push(`## ${page.capabilitiesHeading}`, '');
   for (const capability of page.capabilities) {
     lines.push(`### ${capability.title}`, '', capability.description, '');
   }
-  lines.push(`## ${page.setupHeading}`, '', page.setupLede, '');
+  lines.push(`## ${page.setupHeading}`, '');
   for (const step of page.setupSteps) {
     lines.push(`${step.step}. **${step.title}** — ${step.description}`);
   }
-  lines.push('', `## ${page.docsHeading}`, '', page.docsLede, '');
+  lines.push('', `## ${page.docsHeading}`, '');
   for (const link of page.docLinks) {
     lines.push(`- [${link.title}](${link.href}): ${link.description}`);
   }
@@ -165,7 +164,10 @@ function whatsNewAgentPage(whatsNew, siteUrl) {
   for (const release of releases) {
     lines.push(`## ${release.version}`, '');
     if (release.date) lines.push(formatReleaseDate(release.date), '');
-    lines.push(release.notes || '_No notes for this release._', '');
+    // Notes start with their own "1.80.0 (2026-12-28)" heading; the version and
+    // date are already printed above, so drop that repeated heading.
+    const notes = stripLeadingReleaseHeadingMarkdown(release.notes || '').trim();
+    lines.push(notes || '_No notes for this release._', '');
   }
   return {
     title,

@@ -77,6 +77,29 @@ describe('privilege switch decisions', () => {
     });
   });
 
+  it('keeps privileges incomplete until a multi-count chore reaches max_completions', () => {
+    const multi: Chore = { ...chore('stella'), max_completions: 2 };
+    const one = privilegeDecision(child(), [multi], [done('stella')], localDate, zone);
+    expect(one).toMatchObject({
+      service: 'turn_off',
+      reason: 'incomplete',
+      progress: { completed: 0, total: 1 },
+    });
+
+    const two = privilegeDecision(
+      child(),
+      [multi],
+      [done('stella'), done('stella', '2026-11-21T02:00:00.000Z')],
+      localDate,
+      zone,
+    );
+    expect(two).toMatchObject({
+      service: 'turn_on',
+      reason: 'complete',
+      progress: { completed: 1, total: 1 },
+    });
+  });
+
   it('turns the switch off at local midnight without using the UTC date', () => {
     const member = child();
     const chores = [chore('dishes')];

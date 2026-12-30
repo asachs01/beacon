@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  App Store Connect / TestFlight export options for the Beacon iOS shell.
-  Used by .github/workflows/ios-release.yml. Requires a Distribution
-  provisioning profile that matches PRODUCT_BUNDLE_IDENTIFIER
-  (com.sachshaus.beacon).
+  Reference export options for the Beacon iOS shell. The TestFlight workflow
+  writes a complete ExportOptions.plist under $RUNNER_TEMP (with the live
+  team ID and profile Name from APPLE_PROVISIONING_PROFILE_BASE64) so a
+  workflow_dispatch that checks out an older tag still exports correctly.
 -->
 <plist version="1.0">
 <dict>
 	<key>method</key>
-	<string>app-store</string>
+	<string>app-store-connect</string>
 	<key>destination</key>
 	<string>export</string>
 	<key>signingStyle</key>
@@ -25,5 +25,7 @@
 	<true/>
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>
+	<key>stripSwiftSymbols</key>
+	<true/>
 </dict>
 </plist>

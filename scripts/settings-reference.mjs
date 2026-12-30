@@ -105,8 +105,8 @@ const COPY = {
   voiceButton: {
     labelKey: 'settings.display.voiceButtonLabel',
     descriptionKey: 'settings.display.voiceButtonSublabel',
-    // en.ts keeps the web wording; the Android-only note lives here.
-    descriptionNote: 'The Android app (v1.65.4 and later) has no hold-to-talk mic: there this setting is called "Assist button", and it shows or hides the button for typing a command.',
+    // Wall UI keeps a short HTTP fallback line; longer troubleshooting lives here + press-to-talk docs.
+    descriptionNote: 'On by default in the Home Assistant add-on. The mic needs HTTPS or localhost; ingress over HTTPS works. The Android app (v1.65.4 and later) has no hold-to-talk mic: there this setting is called "Assist button", and it shows or hides the button for typing a command.',
   },
   magicImport: { labelKey: 'settings.display.magicImportLabel', descriptionKey: 'settings.display.magicImportSublabel' },
   magicImportUseHaAgent: { labelKey: 'settings.display.magicImportHaAgentLabel', descriptionKey: 'settings.display.magicImportHaAgentSublabel' },

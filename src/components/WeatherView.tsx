@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { format, parseISO, isSameDay } from 'date-fns';
 import { RefreshCw, ChevronDown, Droplets, Wind } from 'lucide-react';
-import { weatherIcon, conditionLabel } from '../types/weather-icons';
+import { conditionLabel } from '../types/weather-icons';
+import { WeatherGlyph } from './WeatherGlyph';
 import { haFetch, callHaService, hasToken } from '../api/ha-rest';
 import { getConfig } from '../config';
 import { useTranslation } from '../i18n';
@@ -187,7 +188,7 @@ export function WeatherView() {
       <section className="weather-current">
         <div className="weather-current-main">
           <span className="weather-current-icon">
-            {weatherIcon(current.state)}
+            <WeatherGlyph condition={current.state} size={48} />
           </span>
           <div className="weather-current-temp-block">
             <span className="weather-current-temp">
@@ -258,7 +259,7 @@ export function WeatherView() {
                   <span className="weather-forecast-day">{dayName}</span>
                   <span className="weather-forecast-date">{dateLabel}</span>
                   <span className="weather-forecast-icon">
-                    {weatherIcon(day.condition)}
+                    <WeatherGlyph condition={day.condition} size={28} />
                   </span>
                   <div className="weather-forecast-temps">
                     <span className="weather-forecast-high">{Math.round(day.temperature)}°</span>
@@ -305,7 +306,7 @@ export function WeatherView() {
                     return (
                       <div key={hour.datetime} className="weather-hourly-card">
                         <span className="weather-hourly-time">{format(time, 'h a')}</span>
-                        <span className="weather-hourly-icon">{weatherIcon(hour.condition)}</span>
+                        <span className="weather-hourly-icon"><WeatherGlyph condition={hour.condition} size={20} /></span>
                         <span className="weather-hourly-temp">{Math.round(hour.temperature)}°</span>
                         {hour.precipitation_probability != null && (
                           <span className="weather-hourly-precip">

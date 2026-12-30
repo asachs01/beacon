@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Chore, formatChoreValue } from '../../types/family';
+import { maxCompletionsOf } from '../../api/chore-due';
 import { hapticMedium, hapticSuccess } from '../../hooks/useHaptics';
 import { useTranslation } from '../../i18n';
 import { FocusTask, type FocusTaskLayout } from './FocusTask';
@@ -8,8 +9,11 @@ import { coinCount, formatDueClock, prefersReducedMotion } from './kid-model';
 interface FocusChoresProps {
   chores: Chore[];
   completedIds: Set<string>;
+  /** Period completion counts keyed by chore id (for max_completions > 1). */
+  periodCounts?: Record<string, number>;
   currencySymbol: string;
   onToggle: (choreId: string) => void;
+  onDecrement?: (choreId: string) => void;
   layout?: Extract<FocusTaskLayout, 'card' | 'row'>;
   pictureRewards?: boolean;
   timeFormat?: '12h' | '24h';
@@ -20,8 +24,10 @@ interface FocusChoresProps {
 export function FocusChores({
   chores,
   completedIds,
+  periodCounts = {},
   currencySymbol,
   onToggle,
+  onDecrement,
   layout = 'row',
   pictureRewards = false,
   timeFormat = '12h',
@@ -60,6 +66,10 @@ export function FocusChores({
         {chores.map((chore) => {
           const done = completedIds.has(chore.id);
           const money = chore.value_cents > 0 ? formatChoreValue(chore.value_cents, currencySymbol) : '';
+          const max = maxCompletionsOf(chore);
+          const count = periodCounts[chore.id] ?? 0;
+          const progress = max > 1 ? `${count}/${max}` : null;
+          const showDecrement = Boolean(onDecrement) && max > 1 && count > 0 && count < max;
           return (
             <li key={chore.id}>
               <FocusTask
@@ -70,11 +80,13 @@ export function FocusChores({
                 reward={pictureRewards ? undefined : money || undefined}
                 coins={pictureRewards ? coinCount(chore.value_cents) : 0}
                 due={formatDueClock(chore.dueBy, timeFormat)}
+                progress={progress}
                 emphasized={emphasizeFirst && chore.id === firstOpen}
                 completing={animatingId === chore.id}
                 layout={layout}
                 onSpeak={onSpeak ? () => onSpeak(chore.name) : undefined}
                 onClick={() => handleToggle(chore.id)}
+                onDecrement={showDecrement ? () => onDecrement?.(chore.id) : undefined}
               />
             </li>
           );

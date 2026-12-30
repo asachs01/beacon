@@ -157,30 +157,4 @@ export function cameraIsLive(stream: MediaStream | null, cameraEnabled: boolean)
 }
 
 /** Two short tones. No audio file. A failure still leaves the preview running. */
-export function playPopInChime(): void {
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const start = ctx.currentTime;
-    [880, 1174].forEach((freq, index) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      const at = start + index * 0.18;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.08, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + 0.24);
-    });
-    window.setTimeout(() => {
-      void ctx.close();
-    }, 800);
-  } catch {
-    /* The preview still runs when the chime cannot play. */
-  }
-}
+export { playPopInChime } from './call-sounds';

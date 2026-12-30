@@ -63,7 +63,7 @@ A manual toggle in Home Assistant is left alone until the next one of those mome
 
 ## Events
 
-Events are fired by the **add-on server**, with the Supervisor token, when someone checks or unchecks a chore in Beacon. The browser tells the add-on (`POST /beacon-action/chore-events`) after the completion is saved. Any client using the add-on — the wall tablet, another browser on the ingress URL, Kid Display — goes through that path.
+Events are fired by the **add-on server**, with the Supervisor token, when someone checks or unchecks a chore in Beacon. The browser tells the add-on (`POST /beacon-action/chore-events`) after the completion is saved. Any client using the add-on (the wall tablet, another browser on the ingress URL, Kid Display) goes through that path.
 
 Standalone mode does not fire these events. There is no add-on process to post them. The chore still saves. Beacon logs that the events were skipped.
 

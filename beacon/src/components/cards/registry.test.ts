@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cardRegistry, getCardDefinition } from './registry';
+import { cardRegistry, getCardDefinition, isLucideCardIcon } from './registry';
 
 const definitions = Object.entries(cardRegistry);
 
@@ -7,6 +7,13 @@ describe('card registry contract', () => {
   it('keys every definition by its own type', () => {
     definitions.forEach(([type, definition]) => {
       expect(definition.type).toBe(type);
+    });
+  });
+
+  it('uses Lucide icons instead of emoji for every card type', () => {
+    definitions.forEach(([type, definition]) => {
+      expect(isLucideCardIcon(definition.icon), type).toBe(true);
+      expect(typeof definition.icon === 'string', type).toBe(false);
     });
   });
 

@@ -44,11 +44,11 @@
   cursor: pointer;
   font-family: var(--font-family-body);
   font-size: 0.9rem;
+  /* Weight stays constant on selection — changing it shifts layout. */
   font-weight: 400;
   color: var(--text-secondary);
   text-align: left;
-  transition: all var(--transition);
-  border-left: 3px solid transparent;
+  transition: background var(--transition), color var(--transition);
 }
 
 .settings-nav-item:hover {
@@ -59,8 +59,6 @@
 .settings-nav-item--active {
   background: var(--bg-today);
   color: var(--color-brand-text, var(--accent));
-  font-weight: 500;
-  border-left-color: var(--accent);
 }
 
 .settings-nav-item svg {
@@ -107,11 +105,10 @@
 
 .settings-group-title {
   font-family: var(--font-family-heading);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   padding: 12px 20px 4px;
 }
 
@@ -137,11 +134,30 @@
   flex-shrink: 0;
 }
 
+.settings-row-label--stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.settings-row-meta {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
 .settings-row-sublabel {
   font-size: 0.78rem;
   color: var(--text-secondary);
   margin-top: 2px;
   font-weight: 400;
+}
+
+.settings-status-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 /* Sidebar tabs list (Appearance) */
@@ -428,12 +444,10 @@
 
 .settings-status-dot--connected {
   background: var(--color-success, #22c55e);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--color-success, #22c55e) 40%, transparent);
 }
 
 .settings-status-dot--disconnected {
   background: var(--color-error, #ef4444);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--color-error, #ef4444) 40%, transparent);
 }
 
 /* --- Color picker circles --- */
@@ -578,9 +592,20 @@ a.settings-btn {
 }
 
 .photo-album-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 100%;
+  min-width: 0;
   margin: 0;
   font-size: 0.8rem;
   color: var(--text-secondary);
+}
+
+.photo-album-title {
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .photo-album-note--warn {
@@ -693,6 +718,22 @@ a.settings-btn {
   font-size: 0.78rem;
   color: var(--text-secondary);
   text-transform: capitalize;
+}
+
+.settings-fm-role--meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-transform: none;
+}
+
+.settings-fm-role--meta > span:first-child {
+  text-transform: capitalize;
+}
+
+.settings-fm-pin-badge {
+  font-weight: 500;
 }
 
 .settings-fm-actions {
@@ -813,13 +854,12 @@ a.settings-btn {
     padding: 12px 14px;
     white-space: nowrap;
     font-size: 0.82rem;
-    border-left: none;
+    /* Reserve underline space so active state does not shift layout. */
     border-bottom: 3px solid transparent;
   }
 
   .settings-nav-item--active {
     border-bottom-color: var(--accent);
-    border-left-color: transparent;
   }
 
   .settings-content {

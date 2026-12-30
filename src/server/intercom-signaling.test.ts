@@ -320,6 +320,71 @@ describe('intercom signaling hub', () => {
     expect(hub.peerCount()).toBe(1);
   });
 
+  it('lets a caller open an outbound mesh to several rooms while keeping callees single-call', () => {
+    const hub = createIntercomHub({
+      deviceExists: (id: string) => id === A || id === B || id === C,
+    });
+    const kitchen = fakeSocket();
+    const den = fakeSocket();
+    const hall = fakeSocket();
+    hub.attach(kitchen, device(A, 'Kitchen'));
+    hub.attach(den, device(B, 'Den'));
+    hub.attach(hall, device(C, 'Hall'));
+
+    send(kitchen, { type: 'invite', callId: 'call-mesh1', targetDeviceId: B, dropIn: false });
+    send(kitchen, { type: 'invite', callId: 'call-mesh2', targetDeviceId: C, dropIn: false });
+    expect(ofType(den, 'invite')).toHaveLength(1);
+    expect(ofType(hall, 'invite')).toHaveLength(1);
+    expect(hub.callCount()).toBe(2);
+    expect(ofType(kitchen, 'error').some((message) => message.code === 'busy')).toBe(false);
+
+    send(den, { type: 'invite', callId: 'call-busy1', targetDeviceId: C, dropIn: false });
+    expect(ofType(den, 'error').at(-1)).toMatchObject({ code: 'busy', callId: 'call-busy1' });
+    expect(ofType(hall, 'invite')).toHaveLength(1);
+
+    send(hall, { type: 'decline', callId: 'call-mesh2' });
+    expect(hub.callCount()).toBe(1);
+    expect(ofType(kitchen, 'decline').at(-1)).toMatchObject({ callId: 'call-mesh2' });
+    expect(ofType(den, 'invite')).toHaveLength(1);
+
+    send(kitchen, { type: 'hangup', callId: 'call-mesh1' });
+    expect(hub.callCount()).toBe(0);
+  });
+
+  it('caps outbound mesh size and still marks a mesh caller busy as a callee', () => {
+    const extra = ['c', 'd', 'e', 'f'].map((ch) => ch.repeat(32));
+    const hub = createIntercomHub({
+      deviceExists: (id: string) => id === A || id === B || extra.includes(id),
+    });
+    const kitchen = fakeSocket();
+    hub.attach(kitchen, device(A, 'Kitchen'));
+    const peers = [B, ...extra].map((id, index) => {
+      const socket = fakeSocket();
+      hub.attach(socket, device(id, `Room${index}`));
+      return socket;
+    });
+    for (let i = 0; i < 4; i += 1) {
+      send(kitchen, {
+        type: 'invite',
+        callId: `call-cap${i}`,
+        targetDeviceId: [B, ...extra][i],
+        dropIn: false,
+      });
+    }
+    expect(hub.callCount()).toBe(4);
+    send(kitchen, {
+      type: 'invite',
+      callId: 'call-cap4',
+      targetDeviceId: extra[3],
+      dropIn: false,
+    });
+    expect(ofType(kitchen, 'error').at(-1)).toMatchObject({ code: 'busy', callId: 'call-cap4' });
+    expect(hub.callCount()).toBe(4);
+
+    send(peers[0], { type: 'invite', callId: 'call-to-kit', targetDeviceId: A, dropIn: false });
+    expect(ofType(peers[0], 'error').at(-1)).toMatchObject({ code: 'busy', callId: 'call-to-kit' });
+  });
+
   it('relays a recvonly video answer from a camera-off screen and rejects sendrecv', () => {
     const hub = createIntercomHub({
       screenOf: (id: string) => (id === A ? { cameraEnabled: true } : { cameraEnabled: false }),

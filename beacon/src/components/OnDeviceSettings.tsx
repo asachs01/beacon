@@ -223,8 +223,10 @@ export function OnDeviceSettings({ ics, onConnectServer }: OnDeviceSettingsProps
           {ics.feeds.map((feed) => (
             <div key={feed.id} className="settings-row" style={{ alignItems: 'flex-start' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="settings-row-label">{feed.name}</div>
-                <div className="settings-row-sublabel" style={{ wordBreak: 'break-all' }}>{feed.url}</div>
+                <div className="settings-row-label settings-row-label--stacked">
+                  <span>{feed.name}</span>
+                  <span className="settings-row-sublabel" style={{ wordBreak: 'break-all' }}>{feed.url}</span>
+                </div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                   <input
                     type="text"

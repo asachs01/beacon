@@ -35,9 +35,9 @@ Open **Meals** in the sidebar to see a week of Breakfast, Lunch, Dinner, and Sna
 
 Tap a cell to add, edit, or delete a meal. An empty cell says **Add meal**. The editor asks for:
 
-- **Meal name** — required to save a meal. Saving an existing meal with the name left blank deletes that slot.
-- **Notes** — optional
-- **Recipe** — none, a recipe you already saved in Beacon, or **New recipe**
+- **Meal name**: required to save a meal. Saving an existing meal with the name left blank deletes that slot.
+- **Notes**: optional
+- **Recipe**: none, a recipe you already saved in Beacon, or **New recipe**
 
 **Delete meal** removes that date and meal type. **Cancel** closes the editor without saving.
 
@@ -62,7 +62,7 @@ Beacon's [MCP server](/docs/reference/ai-integration/#mcp-server-for-llm-agents)
 
 With the Beacon plugin for Claude Code, `/whats-for-dinner` shows today's plan. You can also just ask your assistant something like "put tacos on Tuesday for dinner".
 
-`beacon_set_meal_plan` **merges by default**. Each entry adds or updates the one slot for that date and meal type. An entry with no id still matches on date and meal type. A null or empty name clears that slot. Meals on other dates stay put. Pass `replace: true` to replace the whole plan with the entries you send — that is the previous replace-all behavior.
+`beacon_set_meal_plan` **merges by default**. Each entry adds or updates the one slot for that date and meal type. An entry with no id still matches on date and meal type. A null or empty name clears that slot. Meals on other dates stay put. Pass `replace: true` to replace the whole plan with the entries you send. That is the previous replace-all behavior.
 
 **Changed in 1.48.0.** `beacon_set_meal_plan` now adds or updates only the meals you send instead of replacing the whole plan. Pass `replace: true` for the old behavior. A null or empty name clears that one date and meal slot.
 

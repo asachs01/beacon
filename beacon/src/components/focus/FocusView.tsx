@@ -34,7 +34,7 @@ import {
 import { speakAloud, voicesAvailable } from './kid-speech';
 import { loadKidDisplayFonts } from './kid-fonts';
 import type { KidWeatherHint } from './kid-model';
-import { CloudRain, Palette, Shirt, Sun } from 'lucide-react';
+import { CloudRain, Palette, Shirt, Sun, ThermometerSun } from 'lucide-react';
 
 interface FocusViewProps {
   memberId: string;
@@ -205,6 +205,14 @@ export function FocusView({
     return ids;
   }, [memberChores, choresApi.isChoreCompletedToday, memberId]);
 
+  const chorePeriodCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const chore of memberChores) {
+      counts[chore.id] = choresApi.getChorePeriodProgress(chore.id, memberId).count;
+    }
+    return counts;
+  }, [memberChores, choresApi.getChorePeriodProgress, memberId]);
+
   if (!member) return null;
 
   const displayColor = mineDraft?.color ?? member.color;
@@ -338,11 +346,13 @@ export function FocusView({
             }}
             chores={memberChores}
             completedChoreIds={completedChoreIds}
+            periodCounts={chorePeriodCounts}
             onToggleChore={(choreId) => (
               completedChoreIds.has(choreId)
                 ? choresApi.uncompleteChore(choreId, memberId)
                 : choresApi.completeChore(choreId, memberId, guestActive ? 'guest' : undefined)
             )}
+            onUncompleteChore={(choreId) => choresApi.uncompleteChore(choreId, memberId)}
             currencySymbol={settings.currencySymbol || '$'}
             timeFormat={timeFormat}
             sounds={sounds}
@@ -461,17 +471,12 @@ export function FocusView({
   );
 }
 
-const WEATHER_EMOJI: Record<KidWeatherHint, string> = {
-  coat: '🧥',
-  shorts: '🩳',
-  rain: '☔',
-  sun: '☀️',
-};
-
 function WeatherIcon({ hint }: { hint: KidWeatherHint }) {
   const props = { size: 32, strokeWidth: 1.5, 'aria-hidden': true as const };
   if (hint === 'rain') return <CloudRain {...props} />;
   if (hint === 'coat') return <Shirt {...props} />;
+  // Shorts is a heat cue — ThermometerSun, not the same Sun used for a mild sunny day.
+  if (hint === 'shorts') return <ThermometerSun {...props} />;
   return <Sun {...props} />;
 }
 
@@ -494,7 +499,6 @@ function WeatherCard({ hint }: { hint: KidWeatherHint }) {
   return (
     <aside className={`focus-weather focus-weather--${hint}`}>
       <WeatherIcon hint={hint} />
-      <span className="focus-weather-art" aria-hidden="true">{WEATHER_EMOJI[hint]}</span>
       <span className="focus-weather-copy">
         <strong>{t(WEATHER_TITLE[hint])}</strong>
         <span>{t(WEATHER_COPY[hint])}</span>

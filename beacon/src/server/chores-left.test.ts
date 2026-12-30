@@ -65,6 +65,47 @@ describe('listChoresLeft', () => {
     expect(result.response).toBe('Ada has 1 chore left: Vacuum.');
   });
 
+  it('keeps a multi-count chore listed until max_completions is reached', () => {
+    const members = [{ id: 'ada', name: 'Ada', role: 'child' }];
+    const chores = [
+      {
+        id: 'stella',
+        name: 'Feed Stella',
+        assigned_to: ['ada'],
+        frequency: 'daily',
+        max_completions: 2,
+        value_cents: 0,
+      },
+    ];
+    const partial = listChoresLeft({
+      members,
+      chores,
+      completions: [
+        { chore_id: 'stella', member_id: 'ada', completed_at: '2026-07-05T02:00:00Z' },
+      ],
+      name: 'Ada',
+      now: NOW,
+      timeZone: 'America/New_York',
+    });
+    expect(partial.left).toEqual([
+      { chore_id: 'stella', chore_title: 'Feed Stella', member_id: 'ada', member_name: 'Ada' },
+    ]);
+
+    const done = listChoresLeft({
+      members,
+      chores,
+      completions: [
+        { chore_id: 'stella', member_id: 'ada', completed_at: '2026-07-05T01:00:00Z' },
+        { chore_id: 'stella', member_id: 'ada', completed_at: '2026-07-05T02:00:00Z' },
+      ],
+      name: 'Ada',
+      now: NOW,
+      timeZone: 'America/New_York',
+    });
+    expect(done.left).toEqual([]);
+    expect(done.response).toBe("Ada is done with today's chores.");
+  });
+
   it('says when that person is finished or has no chores', () => {
     const { members, chores } = chart();
     const done = listChoresLeft({

@@ -1,4 +1,4 @@
-import { Check, Volume2 } from 'lucide-react';
+import { Check, Star, Volume2 } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { pictureGlyph } from './kid-model';
 import { useResolvedKidPhotoUrl } from './useResolvedKidPhotoUrl';
@@ -14,11 +14,15 @@ interface FocusTaskProps {
   reward?: string;
   coins?: number;
   due?: string | null;
+  /** Multi-count progress label, e.g. "1/2". */
+  progress?: string | null;
   emphasized?: boolean;
   completing?: boolean;
   layout?: FocusTaskLayout;
   onSpeak?: () => void;
   onClick: () => void;
+  /** Decrement one completion without toggling done (multi-count chores). */
+  onDecrement?: () => void;
 }
 
 /**
@@ -34,11 +38,13 @@ export function FocusTask({
   reward,
   coins = 0,
   due,
+  progress = null,
   emphasized = false,
   completing = false,
   layout = 'row',
   onSpeak,
   onClick,
+  onDecrement,
 }: FocusTaskProps) {
   const { t } = useTranslation();
   const picture = useResolvedKidPhotoUrl(photo);
@@ -68,13 +74,14 @@ export function FocusTask({
         <span className="focus-pill-icon" aria-hidden="true">{glyph}</span>
       )}
       <span className="focus-pill-label">{label}</span>
+      {progress ? <span className="focus-task-progress">{progress}</span> : null}
       {layout === 'now' && !done ? <span className="focus-did-it">{t('focus.iDidIt')}</span> : null}
       {due ? <span className="focus-due">{t('focus.dueBy', { time: due })}</span> : null}
       {reward ? <span className="focus-pill-reward">{reward}</span> : null}
       {coins > 0 ? (
         <span className="focus-jar" aria-label={t('focus.coins', { count: String(coins) })}>
           {Array.from({ length: coins }, (_, index) => (
-            <span key={index} aria-hidden="true">⭐</span>
+            <Star key={index} className="focus-jar-star" size={18} strokeWidth={1.5} aria-hidden="true" />
           ))}
         </span>
       ) : null}
@@ -83,12 +90,20 @@ export function FocusTask({
           <Check size={32} strokeWidth={1.5} />
         </span>
       ) : null}
-      {completing ? (
-        <span className="focus-sparkles" aria-hidden="true">
-          <span /><span /><span />
-        </span>
-      ) : null}
     </button>
+    {onDecrement ? (
+      <button
+        type="button"
+        className="focus-decrement"
+        aria-label={t('chores.undoOneCompletion', { name: label })}
+        onClick={(event) => {
+          event.stopPropagation();
+          onDecrement();
+        }}
+      >
+        −1
+      </button>
+    ) : null}
     {onSpeak ? (
       <button type="button" className="focus-speak" aria-label={t('focus.readAloudItem', { name: label })} onClick={onSpeak}>
         <Volume2 size={24} strokeWidth={1.5} aria-hidden="true" />

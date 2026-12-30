@@ -936,8 +936,16 @@ a:focus:not(:focus-visible) {
 }
 
 .event-details-popover-time {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   font-weight: 500;
   color: var(--text-primary);
+}
+
+.event-details-popover-when {
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 .event-details-popover-calendar {

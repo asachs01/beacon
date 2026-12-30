@@ -9,10 +9,11 @@ import { useSettings } from '../hooks/useSettings';
 import { useTranslation } from '../i18n';
 import { choreDaysToSave, formatChoreDays, weekdayName, weekdayOrder } from '../display/chore-days';
 import {
-  formatChoreFrequencyBadge,
+  choreFrequencyParts,
   shouldShowChoreFrequencyBadge,
 } from '../display/chore-frequency';
 import { guestCompletionBy } from '../display/guest-mode';
+import { normalizeMaxCompletions } from '../api/chore-due';
 import { KidTaskFields } from './focus/KidTaskFields';
 
 const EMPTY_CHORE_FORM = {
@@ -20,6 +21,7 @@ const EMPTY_CHORE_FORM = {
   value_cents: 100,
   frequency: 'daily' as Chore['frequency'],
   daysOfWeek: [] as number[],
+  max_completions: 1,
   assigned_to: [] as string[],
   icon: '🧹',
   photo: '',
@@ -78,6 +80,9 @@ function UnassignedChoreCard({
 
   const value = formatChoreValue(chore.value_cents, currencySymbol);
   const showFrequency = shouldShowChoreFrequencyBadge(chore);
+  const frequencyParts = showFrequency
+    ? choreFrequencyParts(chore, t, dateLocale, weekStartsOn)
+    : null;
 
   return (
     <div className="unassigned-chore-card">
@@ -86,9 +91,12 @@ function UnassignedChoreCard({
           {chore.icon && <span className="chore-card-icon">{chore.icon}</span>}
           <span className="chore-card-title">{chore.name}</span>
         </span>
-        {showFrequency && (
+        {frequencyParts && (
           <span className="chore-card-frequency">
-            {formatChoreFrequencyBadge(chore, t, dateLocale, weekStartsOn)}
+            <span className="chore-card-frequency-label">{frequencyParts.frequency}</span>
+            {frequencyParts.days ? (
+              <span className="chore-card-frequency-days">{frequencyParts.days}</span>
+            ) : null}
           </span>
         )}
         {value && <span className="chore-card-value">{value}</span>}
@@ -200,6 +208,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
     completeChore,
     uncompleteChore,
     isChoreCompletedToday,
+    getChorePeriodProgress,
     isChoreOnChart,
     isChoreCheckedByGuest,
     getStreakForMember,
@@ -230,6 +239,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
       value_cents: chore.value_cents,
       frequency: chore.frequency,
       daysOfWeek: [...(chore.daysOfWeek ?? [])],
+      max_completions: chore.max_completions && chore.max_completions > 1 ? chore.max_completions : 1,
       assigned_to: [...chore.assigned_to],
       icon: chore.icon || '🧹',
       photo: chore.photo || '',
@@ -248,28 +258,23 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
   const handleSaveChore = () => {
     if (!newChore.name.trim()) return;
 
+    const maxCompletions = normalizeMaxCompletions(newChore.frequency, newChore.max_completions);
+    const payload = {
+      name: newChore.name.trim(),
+      value_cents: newChore.value_cents,
+      frequency: newChore.frequency,
+      daysOfWeek: choreDaysToSave(newChore.daysOfWeek),
+      max_completions: maxCompletions,
+      assigned_to: newChore.assigned_to,
+      icon: newChore.icon,
+      photo: newChore.photo || undefined,
+      dueBy: newChore.dueBy || undefined,
+    };
+
     if (isEditing) {
-      updateChore(editingChoreId, {
-        name: newChore.name.trim(),
-        value_cents: newChore.value_cents,
-        frequency: newChore.frequency,
-        daysOfWeek: choreDaysToSave(newChore.daysOfWeek),
-        assigned_to: newChore.assigned_to,
-        icon: newChore.icon,
-        photo: newChore.photo || undefined,
-        dueBy: newChore.dueBy || undefined,
-      });
+      updateChore(editingChoreId, payload);
     } else {
-      addChore({
-        name: newChore.name.trim(),
-        value_cents: newChore.value_cents,
-        frequency: newChore.frequency,
-        daysOfWeek: choreDaysToSave(newChore.daysOfWeek),
-        assigned_to: newChore.assigned_to,
-        icon: newChore.icon,
-        photo: newChore.photo || undefined,
-        dueBy: newChore.dueBy || undefined,
-      });
+      addChore(payload);
     }
 
     handleCloseForm();
@@ -398,12 +403,15 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                   <div className="chores-member-empty">{t('chores.noChoresAssigned')}</div>
                 ) : (
                   <div className="chores-list">
-                    {memberChores.map((chore) => (
+                    {memberChores.map((chore) => {
+                      const progress = getChorePeriodProgress(chore.id, member.id);
+                      return (
                       <ChoreCard
                         key={`${chore.id}-${member.id}`}
                         chore={chore}
                         member={member}
                         isCompleted={isChoreCompletedToday(chore.id, member.id)}
+                        periodCount={progress.count}
                         onComplete={() => completeChore(chore.id, member.id, guestCompletionBy(guestActive))}
                         onUncomplete={() => uncompleteChore(chore.id, member.id)}
                         onEdit={guestActive ? undefined : () => handleStartEdit(chore)}
@@ -412,7 +420,8 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                         currencySymbol={settings.currencySymbol}
                         weekStartsOn={weekStartsOn}
                       />
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -530,7 +539,11 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                   className="form-select"
                   value={newChore.frequency}
                   onChange={(e) =>
-                    setNewChore((f) => ({ ...f, frequency: e.target.value as Chore['frequency'] }))
+                    setNewChore((f) => ({
+                      ...f,
+                      frequency: e.target.value as Chore['frequency'],
+                      max_completions: e.target.value === 'once' ? 1 : f.max_completions,
+                    }))
                   }
                 >
                   <option value="daily">{t('chores.daily')}</option>
@@ -538,6 +551,32 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
                   <option value="once">{t('chores.oneTime')}</option>
                 </select>
               </div>
+
+              {newChore.frequency !== 'once' && (
+                <div className="form-field">
+                  <label className="form-label" htmlFor="chore-max-completions">
+                    {newChore.frequency === 'weekly'
+                      ? t('chores.timesPerWeek')
+                      : t('chores.timesPerDay')}
+                  </label>
+                  <input
+                    id="chore-max-completions"
+                    type="number"
+                    className="form-input"
+                    min={1}
+                    step={1}
+                    value={newChore.max_completions}
+                    onChange={(e) => {
+                      const next = Number.parseInt(e.target.value, 10);
+                      setNewChore((f) => ({
+                        ...f,
+                        max_completions: Number.isFinite(next) && next >= 1 ? next : 1,
+                      }));
+                    }}
+                  />
+                  <p className="chores-days-hint">{t('chores.timesPerPeriodHint')}</p>
+                </div>
+              )}
 
               <div className="form-field">
                 <span className="form-label" id="chore-days-label">{t('chores.days')}</span>

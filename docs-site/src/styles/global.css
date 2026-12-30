@@ -153,6 +153,7 @@ code, pre {
 
 .nav-link {
   color: var(--td-text-muted);
+  font-weight: 500;
   transition: color 0.2s;
 }
 
@@ -234,7 +235,6 @@ code, pre {
 .prose a:hover { color: var(--td-link-hover, var(--td-link, var(--td-accent))); text-decoration: underline; }
 
 .prose blockquote {
-  border-left: 4px solid var(--td-accent);
   padding-left: 1rem;
   font-style: italic;
   color: var(--td-text-muted);
@@ -244,7 +244,6 @@ code, pre {
 .docs-caution {
   margin: 1.25rem 0;
   padding: 0.85rem 1rem 0.95rem 1rem;
-  border-left: 4px solid var(--td-warning);
   border-radius: 0.4rem;
   background: color-mix(in srgb, var(--td-warning) 14%, var(--td-bg));
   color: var(--td-text);
@@ -282,7 +281,6 @@ code, pre {
 .docs-note {
   margin: 1.25rem 0;
   padding: 0.85rem 1rem 0.95rem 1rem;
-  border-left: 4px solid var(--td-info);
   border-radius: 0.4rem;
   background: color-mix(in srgb, var(--td-info) 12%, var(--td-bg));
   color: var(--td-text);

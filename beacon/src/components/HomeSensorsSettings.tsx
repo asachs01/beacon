@@ -10,6 +10,8 @@ interface HomeSensorsSettingsProps {
   onChange: (patch: { homeSensorsEnabled?: boolean; homeSensors?: HomeSensorPick[] }) => void;
 }
 
+const ENTITIES_PER_PAGE = 10;
+
 /**
  * Settings → Integrations → Home sensors. The entity list comes from
  * GET /beacon-api/home-sensors/entities (names and classes, not states).
@@ -20,6 +22,7 @@ export function HomeSensorsSettings({ enabled, sensors, onChange }: HomeSensorsS
   const { t } = useTranslation();
   const { entities, ready } = useHomeSensorCatalog();
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
   const choices = useMemo(
     () => filterHomeSensorChoices(entities, search),
     [entities, search],
@@ -27,6 +30,12 @@ export function HomeSensorsSettings({ enabled, sensors, onChange }: HomeSensorsS
   const pickedIds = new Set(sensors.map((sensor) => sensor.entityId));
   const visibleIds = new Set(choices.map((choice) => choice.entityId));
   const selectedOffscreen = sensors.filter((sensor) => !visibleIds.has(sensor.entityId));
+  const choiceRows = choices.map((choice) => ({ kind: 'choice' as const, choice }));
+  const selectedRows = selectedOffscreen.map((sensor) => ({ kind: 'selected' as const, sensor }));
+  const rows = search.trim() ? [...choiceRows, ...selectedRows] : [...selectedRows, ...choiceRows];
+  const pageCount = Math.ceil(rows.length / ENTITIES_PER_PAGE);
+  const currentPage = Math.min(page, Math.max(0, pageCount - 1));
+  const start = currentPage * ENTITIES_PER_PAGE;
 
   const updatePick = (entityId: string, patch: Partial<HomeSensorPick>) => {
     onChange({
@@ -74,7 +83,10 @@ export function HomeSensorsSettings({ enabled, sensors, onChange }: HomeSensorsS
           value={search}
           placeholder={t('settings.integrations.homeSensorsSearch')}
           aria-label={t('settings.integrations.homeSensorsSearch')}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(0);
+          }}
         />
         {!ready ? (
           <div className="settings-row-sublabel">{t('settings.integrations.homeSensorsLoading')}</div>
@@ -82,58 +94,75 @@ export function HomeSensorsSettings({ enabled, sensors, onChange }: HomeSensorsS
           <div className="settings-row-sublabel">{t('settings.integrations.homeSensorsEmpty')}</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {selectedOffscreen.map((sensor) => (
-              <div key={sensor.entityId} className="dash-home-sensor-edit">
-                  <label className="dash-card-picker-entity-option">
-                    <input
-                      type="checkbox"
-                      checked
-                      aria-label={sensor.name || sensor.entityId}
-                      onChange={() => toggle(sensor.entityId)}
-                    />
-                  <span>{sensor.name || sensor.entityId}</span>
-                </label>
-                <div className="settings-row-sublabel">{sensor.entityId}</div>
-              </div>
-            ))}
-            {choices.map((choice) => {
-              const picked = sensors.find((sensor) => sensor.entityId === choice.entityId);
-              return (
-                <div key={choice.entityId} className="dash-home-sensor-edit">
-                  <label className="dash-card-picker-entity-option">
-                    <input
-                      type="checkbox"
-                      checked={!!picked}
-                      aria-label={choice.label}
-                      onChange={() => toggle(choice.entityId)}
-                    />
-                    <span>{choice.label}</span>
-                    <span className="settings-row-sublabel">{choice.entityId}</span>
-                  </label>
-                  {picked && (
-                    <div className="dash-home-sensor-edit-fields">
-                      <input
-                        className="settings-input"
-                        type="text"
-                        value={picked.name}
-                        placeholder={t('settings.integrations.homeSensorsNamePlaceholder')}
-                        aria-label={t('settings.integrations.homeSensorsNamePlaceholder')}
-                        onChange={(event) => updatePick(choice.entityId, { name: event.target.value })}
-                      />
-                      <input
-                        className="settings-input"
-                        type="text"
-                        value={picked.icon}
-                        placeholder={t('settings.integrations.homeSensorsIconPlaceholder')}
-                        aria-label={t('settings.integrations.homeSensorsIconPlaceholder')}
-                        maxLength={8}
-                        onChange={(event) => updatePick(choice.entityId, { icon: event.target.value })}
-                      />
+            <div className="dash-card-picker-entity-list">
+              {rows.slice(start, start + ENTITIES_PER_PAGE).map((row) => {
+                if (row.kind === 'selected') {
+                  const { sensor } = row;
+                  return (
+                    <div key={sensor.entityId} className="dash-home-sensor-edit">
+                      <label className="dash-card-picker-entity-option">
+                        <input
+                          type="checkbox"
+                          checked
+                          aria-label={sensor.name || sensor.entityId}
+                          onChange={() => toggle(sensor.entityId)}
+                        />
+                        <span>{sensor.name || sensor.entityId}</span>
+                      </label>
+                      <div className="settings-row-sublabel">{sensor.entityId}</div>
                     </div>
-                  )}
-                </div>
-              );
-            })}
+                  );
+                }
+                const { choice } = row;
+                const picked = sensors.find((sensor) => sensor.entityId === choice.entityId);
+                return (
+                  <div key={choice.entityId} className="dash-home-sensor-edit">
+                    <label className="dash-card-picker-entity-option">
+                      <input
+                        type="checkbox"
+                        checked={!!picked}
+                        aria-label={choice.label}
+                        onChange={() => toggle(choice.entityId)}
+                      />
+                      <span>{choice.label}</span>
+                      <span className="settings-row-sublabel">{choice.entityId}</span>
+                    </label>
+                    {picked && (
+                      <div className="dash-home-sensor-edit-fields">
+                        <input
+                          className="settings-input"
+                          type="text"
+                          value={picked.name}
+                          placeholder={t('settings.integrations.homeSensorsNamePlaceholder')}
+                          aria-label={t('settings.integrations.homeSensorsNamePlaceholder')}
+                          onChange={(event) => updatePick(choice.entityId, { name: event.target.value })}
+                        />
+                        <input
+                          className="settings-input"
+                          type="text"
+                          value={picked.icon}
+                          placeholder={t('settings.integrations.homeSensorsIconPlaceholder')}
+                          aria-label={t('settings.integrations.homeSensorsIconPlaceholder')}
+                          maxLength={8}
+                          onChange={(event) => updatePick(choice.entityId, { icon: event.target.value })}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {pageCount > 1 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+                <button type="button" className="settings-btn" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+                  {t('common.back')}
+                </button>
+                <span className="settings-row-sublabel" aria-live="polite">{currentPage + 1} / {pageCount}</span>
+                <button type="button" className="settings-btn" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>
+                  {t('focus.next')}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

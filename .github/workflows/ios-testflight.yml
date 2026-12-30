@@ -1,0 +1,459 @@
+# Build, sign, and upload the Capacitor iOS app to TestFlight.
+#
+# Triggers:
+#   - workflow_call from release.yml after semantic-release cuts a tag
+#     (GITHUB_TOKEN releases do not fire a separate `release` event)
+#   - workflow_dispatch (manual)
+#
+# Required GitHub Actions secrets:
+#   APPLE_TEAM_ID                              Apple Developer Team ID (10 characters)
+#   APP_STORE_CONNECT_API_KEY_ID               App Store Connect API Key ID
+#   APP_STORE_CONNECT_ISSUER_ID                App Store Connect Issuer ID (UUID)
+#   APP_STORE_CONNECT_API_KEY_P8_BASE64        Base64-encoded AuthKey_XXXXXX.p8
+#   APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64  Base64-encoded Apple Distribution .p12
+#   APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD    Password for that .p12
+#   APPLE_PROVISIONING_PROFILE_BASE64          Base64-encoded App Store .mobileprovision
+#
+# Signing is manual: the Distribution certificate and App Store profile are
+# imported on the runner. The App Manager ASC API key is used only to upload
+# the IPA (it cannot create cloud-managed Distribution certs). ExportOptions
+# are built with PlistBuddy under $RUNNER_TEMP so a workflow_dispatch that
+# checks out an older tag (for example v1.80.2) does not depend on that tag's
+# ExportOptions.plist, and so the workflow YAML stays valid (no column-0 XML).
+#
+# Manual signing is applied only to App-target build settings in project.pbxproj
+# (bundle id com.sachshaus.beacon). Do not pass CODE_SIGN_STYLE,
+# CODE_SIGN_IDENTITY, or PROVISIONING_PROFILE_SPECIFIER as xcodebuild overrides:
+# those apply to every target, including CapApp-SPM package products that reject
+# provisioning profiles. Do not pair CODE_SIGN_IDENTITY with Automatic (#387).
+# Avoid allowProvisioningUpdates / Automatic archive signing so CI does not
+# mint extra "Created via API" development certificates.
+#
+# CFBundleVersion defaults to 1000 + github.run_number so TestFlight builds stay
+# above local Xcode builds that use CURRENT_PROJECT_VERSION = 1.
+#
+# Uploads to TestFlight only. Does not submit for App Store review.
+#
+# Forks without any Apple secrets skip successfully (same pattern as Android).
+
+name: iOS TestFlight
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Git tag to check out (for example v1.80.0). Required when called from release.yml.
+        required: true
+        type: string
+      version_name:
+        description: Marketing version (CFBundleShortVersionString). Leave empty to derive from tag.
+        required: false
+        type: string
+      build_number:
+        description: Build number (CFBundleVersion). Leave empty to use 1000 + run number.
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional git tag or SHA to check out. Leave empty for the default branch tip.
+        required: false
+        type: string
+      version_name:
+        description: Marketing version (CFBundleShortVersionString). Leave empty to derive from the tag or package.json.
+        required: false
+        type: string
+      build_number:
+        description: Build number (CFBundleVersion). Leave empty to use 1000 + run number.
+        required: false
+        type: string
+
+concurrency:
+  group: ios-testflight-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Archive and upload to TestFlight
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check Apple signing and upload secrets
+        id: secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8_BASE64 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          asc=(
+            APPLE_TEAM_ID
+            APP_STORE_CONNECT_API_KEY_ID
+            APP_STORE_CONNECT_ISSUER_ID
+            APP_STORE_CONNECT_API_KEY_P8_BASE64
+          )
+          cert=(
+            APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64
+            APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD
+            APPLE_PROVISIONING_PROFILE_BASE64
+          )
+          missing_asc=()
+          missing_cert=()
+          for name in "${asc[@]}"; do
+            eval "val=\${$name-}"
+            if [ -z "${val//[[:space:]]/}" ]; then
+              missing_asc+=("$name")
+            fi
+          done
+          for name in "${cert[@]}"; do
+            eval "val=\${$name-}"
+            if [ -z "${val//[[:space:]]/}" ]; then
+              missing_cert+=("$name")
+            fi
+          done
+          # Forks / repos with no Apple secrets at all: skip green.
+          if [ "${#missing_asc[@]}" -eq "${#asc[@]}" ] && [ "${#missing_cert[@]}" -eq "${#cert[@]}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=iOS TestFlight skipped::No Apple secrets configured. Add APPLE_TEAM_ID, App Store Connect API key secrets, APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64, APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD, and APPLE_PROVISIONING_PROFILE_BASE64 to enable uploads."
+            exit 0
+          fi
+          if [ "${#missing_cert[@]}" -gt 0 ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "::error::iOS TestFlight needs a Distribution certificate and App Store profile. Missing: ${missing_cert[*]}. An App Manager API key cannot use cloud-managed distribution signing."
+            exit 1
+          fi
+          if [ "${#missing_asc[@]}" -gt 0 ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "::error::iOS TestFlight needs App Store Connect upload secrets. Missing: ${missing_asc[*]}."
+            exit 1
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.skip != 'true'
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        if: steps.secrets.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Resolve version
+        if: steps.secrets.outputs.skip != 'true'
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version_name }}
+          INPUT_BUILD: ${{ inputs.build_number }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_VERSION:-}" ]; then
+            version="$INPUT_VERSION"
+          elif [ -n "${INPUT_TAG:-}" ]; then
+            version="${INPUT_TAG#v}"
+          elif [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(node -p "require('./package.json').version")"
+          fi
+          if [ -z "$version" ]; then
+            echo "Marketing version is empty"
+            exit 1
+          fi
+          # App Store build numbers must be integers that only increase.
+          # Offset by 1000 so CI builds stay above local Xcode builds that
+          # ship CURRENT_PROJECT_VERSION = 1 in the project file.
+          if [ -n "${INPUT_BUILD:-}" ]; then
+            build="$INPUT_BUILD"
+          else
+            build=$((1000 + GITHUB_RUN_NUMBER))
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Marketing version: $version"
+          echo "Build number: $build (1000 + run_number unless overridden)"
+
+      - name: Build web assets and sync Capacitor iOS
+        if: steps.secrets.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          npm run build
+          npx cap sync ios
+
+      - name: Write App Store Connect API key
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="$RUNNER_TEMP/private_keys"
+          mkdir -p "$KEY_DIR"
+          umask 077
+          KEY_PATH="$KEY_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          printf '%s' "$APP_STORE_CONNECT_API_KEY_P8_BASE64" | tr -d '[:space:]' | base64 -d > "$KEY_PATH"
+          # altool / Transporter look here when --apiKey is the key id only.
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          cp "$KEY_PATH" "$HOME/.appstoreconnect/private_keys/"
+          {
+            echo "ASC_KEY_PATH=$KEY_PATH"
+            echo "API_PRIVATE_KEYS_DIR=$KEY_DIR"
+          } >> "$GITHUB_ENV"
+
+      - name: Install distribution certificate and provisioning profile
+        if: steps.secrets.outputs.skip != 'true'
+        id: signing
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/beacon-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+          CERT_PATH="$RUNNER_TEMP/dist.p12"
+          PROFILE_PATH="$RUNNER_TEMP/beacon.mobileprovision"
+          PROFILE_PLIST="$RUNNER_TEMP/beacon.mobileprovision.plist"
+
+          umask 077
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          printf '%s' "$APPLE_DISTRIBUTION_CERTIFICATE_P12_BASE64" | tr -d '[:space:]' | base64 -d > "$CERT_PATH"
+          security import "$CERT_PATH" \
+            -P "$APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign \
+            -T /usr/bin/security \
+            -t cert \
+            -f pkcs12 \
+            -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" $(security list-keychain -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          printf '%s' "$APPLE_PROVISIONING_PROFILE_BASE64" | tr -d '[:space:]' | base64 -d > "$PROFILE_PATH"
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")"
+          PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")"
+          if [ -z "$PROFILE_UUID" ] || [ -z "$PROFILE_NAME" ]; then
+            echo "::error::Could not read UUID or Name from the provisioning profile"
+            exit 1
+          fi
+          # Fixed paths under RUNNER_TEMP so cleanup can find materials even if
+          # this step fails after creating the keychain. Do not put the
+          # keychain password in GITHUB_ENV.
+          printf '%s' "$PROFILE_UUID" > "$RUNNER_TEMP/beacon-profile-uuid.txt"
+          printf '%s' "$PROFILE_NAME" > "$RUNNER_TEMP/beacon-profile-name.txt"
+
+          # Current and legacy locations Xcode searches for profiles.
+          PROFILE_DIR_LEGACY="$HOME/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_DIR_XCODE="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$PROFILE_DIR_LEGACY" "$PROFILE_DIR_XCODE"
+          cp "$PROFILE_PATH" "$PROFILE_DIR_LEGACY/${PROFILE_UUID}.mobileprovision"
+          cp "$PROFILE_PATH" "$PROFILE_DIR_XCODE/${PROFILE_UUID}.mobileprovision"
+
+          # Build ExportOptions with PlistBuddy (no XML heredoc — column-0 "<?"
+          # would terminate the YAML block scalar and break workflow_call parse).
+          EXPORT_OPTS="$RUNNER_TEMP/ExportOptions.plist"
+          rm -f "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :destination string export" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :signingStyle string manual" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :teamID string ${APPLE_TEAM_ID}" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.sachshaus.beacon string ${PROFILE_NAME}" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :uploadSymbols bool true" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :manageAppVersionAndBuildNumber bool false" "$EXPORT_OPTS"
+          /usr/libexec/PlistBuddy -c "Add :stripSwiftSymbols bool true" "$EXPORT_OPTS"
+          plutil -lint "$EXPORT_OPTS"
+
+          {
+            echo "KEYCHAIN_PATH=$KEYCHAIN_PATH"
+            echo "CERT_PATH=$CERT_PATH"
+            echo "PROFILE_PATH=$PROFILE_PATH"
+            echo "PROFILE_PLIST=$PROFILE_PLIST"
+            echo "PROFILE_UUID=$PROFILE_UUID"
+            echo "PROFILE_NAME=$PROFILE_NAME"
+            echo "EXPORT_OPTIONS_PATH=$EXPORT_OPTS"
+          } >> "$GITHUB_ENV"
+
+          echo "Installed profile UUID=$PROFILE_UUID name=$PROFILE_NAME"
+
+      - name: Archive and export IPA
+        if: steps.secrets.outputs.skip != 'true'
+        id: archive
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          MARKETING_VERSION: ${{ steps.version.outputs.version }}
+          CURRENT_PROJECT_VERSION: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          ARCHIVE_PATH="$RUNNER_TEMP/Beacon.xcarchive"
+          EXPORT_DIR="$RUNNER_TEMP/ipa"
+          LOG_PATH="$RUNNER_TEMP/xcodebuild-archive.log"
+          mkdir -p "$EXPORT_DIR"
+
+          report_xcode_failure() {
+            # Caller may have set -euo pipefail again. grep exit 1 (no match)
+            # or SIGPIPE 141 (head closes early) must not abort before ::error::.
+            set +e
+            set +o pipefail
+            local phase="$1"
+            local status="$2"
+            local summary
+            # Prefer real compiler/signing diagnostics (error:) over xcodebuild
+            # command lines and Provisioning Profile path noise.
+            summary="$(
+              grep -E 'error:' "$LOG_PATH" \
+                | head -8 \
+                | tr '\n' ' ' \
+                | sed 's/[[:space:]]\+/ /g' \
+                | cut -c1-800
+            )" || true
+            if [ -z "${summary:-}" ]; then
+              summary="$(
+                grep -E 'Provisioning|CodeSign|codesign|signing identity|certificate|Unable to log in' "$LOG_PATH" \
+                  | head -8 \
+                  | tr '\n' ' ' \
+                  | sed 's/[[:space:]]\+/ /g' \
+                  | cut -c1-800
+              )" || true
+            fi
+            if [ -z "${summary:-}" ]; then
+              summary="$(
+                tail -n 30 "$LOG_PATH" \
+                  | tr '\n' ' ' \
+                  | sed 's/[[:space:]]\+/ /g' \
+                  | cut -c1-800
+              )" || true
+            fi
+            echo "::error::${phase} failed (exit ${status}). xcodebuild: ${summary:-}"
+            set -e
+            set -o pipefail
+          }
+
+          # Scope Manual Distribution signing to the App target only. Global
+          # xcodebuild CODE_SIGN_* / PROVISIONING_PROFILE_SPECIFIER overrides
+          # also hit CapApp-SPM package products, which reject profiles.
+          # Patching works when the checked-out tag still has Automatic signing
+          # (for example v1.80.2). No allowProvisioningUpdates.
+          # Embed scripts/ios-patch-app-signing.py as base64 so this step stays
+          # valid YAML and does not depend on the checked-out tag's tree.
+          PROFILE_NAME="$(cat "$RUNNER_TEMP/beacon-profile-name.txt")"
+          export APPLE_TEAM_ID PROFILE_NAME
+          PATCH_SCRIPT="$RUNNER_TEMP/patch-app-signing.py"
+          # Keep in sync with scripts/ios-patch-app-signing.py (readiness test).
+          printf '%s' 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJQYXRjaCBBcHAtdGFyZ2V0IGJ1aWxkIHNldHRpbmdzIGZvciBtYW51YWwgRGlzdHJpYnV0aW9uIHNpZ25pbmcuCgpVc2VkIGJ5IC5naXRodWIvd29ya2Zsb3dzL2lvcy10ZXN0ZmxpZ2h0LnltbC4gVGhlIHdvcmtmbG93IGVtYmVkcyBhIGJhc2U2NApjb3B5IG9mIHRoaXMgZmlsZSBzbyBhIGNoZWNrb3V0IG9mIGFuIG9sZGVyIHRhZyAoZm9yIGV4YW1wbGUgdjEuODAuMikgc3RpbGwKZ2V0cyB0aGUgcGF0Y2ggd2l0aG91dCByZWx5aW5nIG9uIHRyZWUgY29udGVudHMuIEtlZXAgdGhlIHdvcmtmbG93IGJsb2IgaW4Kc3luYzogdGhlIHJlYWRpbmVzcyB0ZXN0IGNvbXBhcmVzIHRoZW0uCiIiIgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgb3MKaW1wb3J0IHJlCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKcGF0aCA9IFBhdGgoImlvcy9BcHAvQXBwLnhjb2RlcHJvai9wcm9qZWN0LnBieHByb2oiKQp0ZXh0ID0gcGF0aC5yZWFkX3RleHQoKQp0ZWFtID0gb3MuZW52aXJvblsiQVBQTEVfVEVBTV9JRCJdCnByb2ZpbGUgPSBvcy5lbnZpcm9uWyJQUk9GSUxFX05BTUUiXQpidW5kbGUgPSAiUFJPRFVDVF9CVU5ETEVfSURFTlRJRklFUiA9IGNvbS5zYWNoc2hhdXMuYmVhY29uOyIKZXNjID0gcHJvZmlsZS5yZXBsYWNlKCJcXCIsICJcXFxcIikucmVwbGFjZSgnIicsICdcXCInKQpzZXR0aW5ncyA9IHsKICAgICJDT0RFX1NJR05fU1RZTEUiOiAiTWFudWFsIiwKICAgICJDT0RFX1NJR05fSURFTlRJVFkiOiAnIkFwcGxlIERpc3RyaWJ1dGlvbiInLAogICAgIkRFVkVMT1BNRU5UX1RFQU0iOiB0ZWFtLAogICAgIlBST1ZJU0lPTklOR19QUk9GSUxFX1NQRUNJRklFUiI6ICciJXMiJyAlIGVzYywKfQoKCmRlZiBwYXRjaF9ibG9jayhtYXRjaDogcmUuTWF0Y2hbc3RyXSkgLT4gc3RyOgogICAgYmxvY2sgPSBtYXRjaC5ncm91cCgwKQogICAgaWYgYnVuZGxlIG5vdCBpbiBibG9jazoKICAgICAgICByZXR1cm4gYmxvY2sKICAgIGZvciBrZXksIHZhbHVlIGluIHNldHRpbmdzLml0ZW1zKCk6CiAgICAgICAgaWYgcmUuc2VhcmNoKHIiXGIlcyA9ICIgJSByZS5lc2NhcGUoa2V5KSwgYmxvY2spOgogICAgICAgICAgICBibG9jayA9IHJlLnN1YigKICAgICAgICAgICAgICAgIHIiJXMgPSBbXjtdKjsiICUgcmUuZXNjYXBlKGtleSksCiAgICAgICAgICAgICAgICAiJXMgPSAlczsiICUgKGtleSwgdmFsdWUpLAogICAgICAgICAgICAgICAgYmxvY2ssCiAgICAgICAgICAgICAgICBjb3VudD0xLAogICAgICAgICAgICApCiAgICAgICAgZWxzZToKICAgICAgICAgICAgYmxvY2sgPSBibG9jay5yZXBsYWNlKAogICAgICAgICAgICAgICAgYnVuZGxlLAogICAgICAgICAgICAgICAgIiVzID0gJXM7XG5cdFx0XHRcdCVzIiAlIChrZXksIHZhbHVlLCBidW5kbGUpLAogICAgICAgICAgICAgICAgMSwKICAgICAgICAgICAgKQogICAgcmV0dXJuIGJsb2NrCgoKbmV3X3RleHQsIGNvdW50ID0gcmUuc3VibihyImJ1aWxkU2V0dGluZ3MgPSBce1tee31dKlx9IiwgcGF0Y2hfYmxvY2ssIHRleHQpCmlmIGNvdW50IDwgMSBvciBidW5kbGUgbm90IGluIG5ld190ZXh0OgogICAgcmFpc2UgU3lzdGVtRXhpdCgKICAgICAgICAiQ291bGQgbm90IGZpbmQgQXBwIHRhcmdldCBidWlsZFNldHRpbmdzIHdpdGggY29tLnNhY2hzaGF1cy5iZWFjb24iCiAgICApCnBhdGgud3JpdGVfdGV4dChuZXdfdGV4dCkKcHJpbnQoIlBhdGNoZWQgQXBwLXRhcmdldCBtYW51YWwgc2lnbmluZyBpbiIsIHBhdGgpCg==' \
+            | base64 -d > "$PATCH_SCRIPT"
+          python3 "$PATCH_SCRIPT"
+
+          set +e
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            archive 2>&1 | tee "$LOG_PATH"
+          archive_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$archive_status" -ne 0 ]; then
+            report_xcode_failure "Archive" "$archive_status"
+            exit "$archive_status"
+          fi
+
+          set +e
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath "$EXPORT_DIR" \
+            -exportOptionsPlist "$EXPORT_OPTIONS_PATH" 2>&1 | tee -a "$LOG_PATH"
+          export_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$export_status" -ne 0 ]; then
+            report_xcode_failure "IPA export" "$export_status"
+            exit "$export_status"
+          fi
+
+          IPA="$(find "$EXPORT_DIR" -name '*.ipa' | head -1)"
+          if [ -z "$IPA" ]; then
+            echo "No .ipa produced in $EXPORT_DIR"
+            ls -la "$EXPORT_DIR" || true
+            exit 1
+          fi
+          echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
+          echo "Exported $(basename "$IPA")"
+
+      - name: Upload to TestFlight
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          # Upload only. Do not submit for App Store review.
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA_PATH" \
+            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID" \
+            --verbose
+
+      - name: Upload IPA artifact
+        if: steps.secrets.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: beacon-ios-${{ steps.version.outputs.version }}-${{ steps.version.outputs.build }}
+          path: ${{ env.IPA_PATH }}
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Clean up signing materials
+        if: always() && steps.secrets.outputs.skip != 'true'
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+        run: |
+          set +e
+          # Always remove keychain, cert, profile copies, and ASC key files,
+          # even when an earlier step failed mid-install. Never echo secrets.
+          KEYCHAIN_PATH="${KEYCHAIN_PATH:-$RUNNER_TEMP/beacon-signing.keychain-db}"
+          if [ -f "$KEYCHAIN_PATH" ]; then
+            security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
+          fi
+          PROFILE_UUID="${PROFILE_UUID:-}"
+          if [ -z "$PROFILE_UUID" ] && [ -f "$RUNNER_TEMP/beacon-profile-uuid.txt" ]; then
+            PROFILE_UUID="$(cat "$RUNNER_TEMP/beacon-profile-uuid.txt")"
+          fi
+          if [ -n "$PROFILE_UUID" ]; then
+            rm -f \
+              "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision" \
+              "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          fi
+          rm -f \
+            "${CERT_PATH:-$RUNNER_TEMP/dist.p12}" \
+            "${PROFILE_PATH:-$RUNNER_TEMP/beacon.mobileprovision}" \
+            "${PROFILE_PLIST:-$RUNNER_TEMP/beacon.mobileprovision.plist}" \
+            "${ASC_KEY_PATH:-}" \
+            "${EXPORT_OPTIONS_PATH:-$RUNNER_TEMP/ExportOptions.plist}" \
+            "$RUNNER_TEMP/patch-app-signing.py" \
+            "$RUNNER_TEMP/beacon-profile-uuid.txt" \
+            "$RUNNER_TEMP/beacon-profile-name.txt" \
+            "$RUNNER_TEMP/private_keys"/AuthKey_*.p8 \
+            "$HOME/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          rm -rf "$RUNNER_TEMP/private_keys"
+          echo "Signing materials cleaned up"

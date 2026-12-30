@@ -180,10 +180,14 @@ export function PairedDevicesSettings() {
           {list.devices.map((device) => (
             <div className="settings-row" key={device.id}>
               <div>
-                <div className="settings-row-label">
-                  {device.label}
-                  {device.kind === 'token' ? ` · ${t('settings.devices.tokenKind')}` : ''}
-                  {device.current ? ` · ${t('settings.devices.current')}` : ''}
+                <div className="settings-row-label settings-row-label--stacked">
+                  <span>{device.label}</span>
+                  {device.kind === 'token' ? (
+                    <span className="settings-row-meta">{t('settings.devices.tokenKind')}</span>
+                  ) : null}
+                  {device.current ? (
+                    <span className="settings-row-meta">{t('settings.devices.current')}</span>
+                  ) : null}
                 </div>
                 <div className="settings-row-sublabel">
                   {t('settings.devices.lastSeen', { when: formatWhen(device.lastSeenAt) })}

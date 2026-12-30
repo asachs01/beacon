@@ -131,11 +131,10 @@
 }
 
 .grocery-view-section-header {
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.01em;
   padding: 12px 4px 8px;
   display: flex;
   align-items: center;

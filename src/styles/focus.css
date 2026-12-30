@@ -304,8 +304,7 @@
   margin: 12px 0 8px;
   font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -357,10 +356,9 @@
 
 .focus-agenda-yours,
 .focus-week-yours {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--text-primary);
 }
 
@@ -382,9 +380,9 @@
 }
 
 .focus-week-dow {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
   text-align: center;
 }
@@ -521,6 +519,16 @@
   font-weight: 700;
   padding: 12px 20px;
 }
+.focus-later-block .focus-later {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+.focus-later-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-muted);
+}
 .focus-mine { margin: 0; align-self: center; flex: 0 0 auto; }
 .focus-oops {
   position: sticky;
@@ -550,6 +558,32 @@
 .focus-task--next-up { box-shadow: 0 0 0 4px var(--focus-accent, var(--accent)); }
 .focus-task-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 20px; }
 .focus-task-wrap { position: relative; }
+.focus-task-progress {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--focus-ink, var(--text));
+  background: color-mix(in srgb, var(--focus-accent, var(--accent)) 22%, transparent);
+}
+.focus-decrement {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  min-width: 56px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 3px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  font-weight: 800;
+  z-index: 1;
+}
 .focus-speak {
   position: absolute;
   top: 10px;
@@ -590,7 +624,8 @@
   border-radius: 999px;
   padding: 4px 12px;
 }
-.focus-jar { display: flex; flex-wrap: wrap; gap: 2px; font-size: 1.5rem; justify-content: center; }
+.focus-jar { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-items: center; }
+.focus-jar-star { color: var(--color-brand-text, var(--accent)); flex-shrink: 0; }
 .focus-progress { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .focus-star { font-size: 1.75rem; opacity: 0.35; }
 .focus-star--on { opacity: 1; }
@@ -675,18 +710,6 @@
 .focus-next-up { margin: 0 0 8px; font-size: 1.35rem; font-weight: 700; }
 .focus-pill-check polyline { stroke-dasharray: 32; stroke-dashoffset: 0; }
 .focus-pill--completing .focus-pill-check polyline { stroke-dashoffset: 32; animation: focus-draw 420ms ease forwards; }
-.focus-sparkles { position: absolute; inset: 0; pointer-events: none; }
-.focus-sparkles span {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: var(--bg-primary);
-  animation: focus-spark 600ms ease forwards;
-}
-.focus-sparkles span:nth-child(1) { top: 18%; left: 20%; }
-.focus-sparkles span:nth-child(2) { top: 30%; right: 18%; }
-.focus-sparkles span:nth-child(3) { bottom: 22%; left: 40%; }
 .focus-party {
   position: fixed;
   inset: 0;
@@ -767,11 +790,10 @@
 @keyframes focus-wave { 50% { transform: rotate(-10deg); } }
 @keyframes focus-cheer { 40% { transform: scale(1.12); } }
 @keyframes focus-draw { to { stroke-dashoffset: 0; } }
-@keyframes focus-spark { to { transform: translateY(-16px); opacity: 0; } }
 @keyframes focus-burst { to { transform: translateY(-80px) scale(1.1); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .focus-sun, .focus-star-dot, .focus-buddy, .focus-sparkles span, .focus-confetti span,
+  .focus-sun, .focus-star-dot, .focus-buddy, .focus-confetti span,
   .focus-pill--completing .focus-pill-check polyline {
     animation: none;
   }
@@ -941,10 +963,9 @@
 
 .focus-view .focus-pill,
 .focus-view .focus-task {
-  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--focus-accent, var(--accent)) 10%, var(--bg-surface));
   color: var(--text-primary);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--focus-accent);
   border-radius: 16px;
 }
 .focus-view .focus-task--now {
@@ -1047,9 +1068,8 @@
 }
 .focus-bar--goal .focus-bar-fill { background: var(--focus-accent); }
 .focus-meter--goal {
-  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--focus-accent, var(--accent)) 10%, var(--bg-surface));
   border: 1px solid var(--border);
-  border-left: 4px solid var(--focus-accent);
   border-radius: 16px;
   padding: 12px 16px;
 }
@@ -1065,7 +1085,6 @@
   margin-bottom: 12px;
 }
 .focus-weather svg { color: var(--color-brand-text, var(--accent)); }
-.focus-weather-art { font-size: 2.75rem; line-height: 1; }
 .focus-weather-copy { display: flex; flex-direction: column; gap: 2px; }
 .focus-weather-copy span { color: var(--text-secondary); }
 
@@ -1235,8 +1254,7 @@
   padding: 8px 16px;
   gap: 4px;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--focus-accent);
-  box-shadow: 0 0 0 3px var(--color-brand), 0 0 28px var(--color-brand);
+  box-shadow: 0 0 0 3px var(--color-brand);
 }
 .focus-view .focus-task--now { min-height: 220px; }
 .focus-view .focus-task--now .focus-pill-icon { font-size: 10rem; }
@@ -1253,7 +1271,6 @@
 .focus-view .focus-card-header { padding: 6px 12px 2px; }
 .focus-view .focus-card-title { font-size: 1rem; }
 .focus-view .focus-weather { padding: 6px 12px; margin: 0; font-size: 1.05rem; }
-.focus-view .focus-weather-art { font-size: 1.75rem; }
 .focus-view .focus-later {
   min-height: 72px;
   padding: 8px 16px;
@@ -1615,10 +1632,6 @@ html[data-theme="light"] .focus-view--winddown .focus-buddy .buddy-body {
     font-size: 0.95rem;
     gap: 10px;
     border-radius: 12px;
-  }
-
-  .focus-view .focus-weather-art {
-    font-size: 1.35rem;
   }
 
   .focus-view .focus-path {

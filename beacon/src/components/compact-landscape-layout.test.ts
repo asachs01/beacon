@@ -63,7 +63,7 @@ function kidHtml(options: { doneChip?: boolean } = {}): string {
             <div class="focus-primary">
               <div class="focus-board">
                 <aside class="focus-weather">
-                  <span class="focus-weather-art">☀️</span>
+                  <span class="focus-weather-icon" aria-hidden="true">sun</span>
                   <span class="focus-weather-copy"><strong>Shorts day!</strong></span>
                 </aside>
                 <div class="focus-path" aria-hidden="true">

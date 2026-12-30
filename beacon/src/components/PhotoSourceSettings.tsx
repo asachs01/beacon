@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { browseMediaFolders } from '../api/photos';
 import {
   isGoogleShareUrl,
@@ -124,14 +124,19 @@ function albumNote(
   album: GoogleAlbumStatus,
   formatTime: (iso: string) => string,
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string,
-): string {
+): ReactNode {
   if (album.lastError === 'partial') return t('settings.integrations.albumPartial');
   if (album.lastError && album.lastSuccess) {
     return t('settings.integrations.albumStale', { time: formatTime(album.lastSuccess) });
   }
   if (album.lastError) return t('settings.integrations.albumFailed');
   if (album.lastSuccess) {
-    return `${t('settings.integrations.albumPhotoCount', { count: album.count })} · ${t('settings.integrations.albumUpdated', { time: formatTime(album.lastSuccess) })}`;
+    return (
+      <span className="settings-status-lines">
+        <span>{t('settings.integrations.albumPhotoCount', { count: album.count })}</span>
+        <span>{t('settings.integrations.albumUpdated', { time: formatTime(album.lastSuccess) })}</span>
+      </span>
+    );
   }
   return t('settings.integrations.albumPending');
 }
@@ -257,7 +262,7 @@ export function PhotoSourceSettings({
                   </button>
                   {album && (
                     <p className={`photo-album-note${album.warning ? ' photo-album-note--warn' : ''}`}>
-                      {album.title ? `${album.title}. ` : ''}
+                      {album.title ? <span className="photo-album-title">{album.title}</span> : null}
                       {albumNote(album, formatTime, t)}
                     </p>
                   )}

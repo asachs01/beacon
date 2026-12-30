@@ -46,7 +46,7 @@ Drafts exist only while the dialog is open. Closing it without approving discard
 
 ## Privacy
 
-Pasted text is processed by your Home Assistant conversation agent, or a local parser. Beacon itself sends the text nowhere. Home Assistant sends it to a provider only when the conversation agent is a cloud service — for example the OpenAI or Google AI integrations. Only the local parser, or a local conversation agent, keeps the text in the home.
+Pasted text is processed by your Home Assistant conversation agent, or a local parser. Beacon itself sends the text nowhere. Home Assistant sends it to a provider only when the conversation agent is a cloud service, for example the OpenAI or Google AI integrations. Only the local parser, or a local conversation agent, keeps the text in the home.
 
 A photo or scanned PDF is processed by your Home Assistant AI Task entity. Beacon itself sends the file nowhere else, and it never saves the file to its own storage (add-on `/data` or `localStorage`). For the task it briefly uploads the file to Home Assistant's local media source and deletes it afterward. If that delete fails, the review screen tells you and names the file still in Home Assistant's media folder. If the AI Task entity is a cloud service, that provider receives the file.
 

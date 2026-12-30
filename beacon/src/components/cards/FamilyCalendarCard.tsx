@@ -1,3 +1,4 @@
+import { Calendar } from 'lucide-react';
 import { DashboardCardProps } from '../../types/dashboard-cards';
 import { EventCard } from '../EventCard';
 import { readBoolean } from './card-config';
@@ -78,8 +79,8 @@ export function FamilyCalendarCard({ config, context }: DashboardCardProps) {
       {showOther && other.length > 0 && (
         <section className="dash-member-col dash-member-col--other">
           <div className="dash-member-header">
-            <span className="dash-member-avatar" style={{ backgroundColor: 'var(--bg-hover)', borderColor: 'var(--border)' }}>
-              📅
+            <span className="dash-member-avatar dash-member-avatar--icon" style={{ backgroundColor: 'var(--bg-hover)', borderColor: 'var(--border)' }} aria-hidden="true">
+              <Calendar size={18} strokeWidth={1.5} />
             </span>
             <span className="dash-member-name">{t('dashboard.other')}</span>
           </div>
