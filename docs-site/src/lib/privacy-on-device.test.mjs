@@ -69,6 +69,21 @@ describe('privacy policy on-device coverage', () => {
     assert.doesNotMatch(prose, /Limited Use/);
   });
 
+  it('covers Photo Frame system picker copies without cloud photo sign-in', () => {
+    const md = readFileSync(privacyPath, 'utf8');
+    const prose = stripMarkdownNonProse(md);
+    const backups = md.match(/\*\*Backups\.\*\*[^\n]+/)?.[0] ?? '';
+    const onDevice = md.match(/## On-device mode[\s\S]*?(?=\n## )/)?.[0] ?? '';
+
+    assert.match(onDevice, /Photo Frame & screensaver/);
+    assert.match(onDevice, /system picker/);
+    assert.match(onDevice, /several pictures at once/);
+    assert.match(onDevice, /does not ask for a photo-library permission/);
+    assert.match(backups, /Photo Frame \/ screensaver photo copies with their index/);
+    assert.doesNotMatch(onDevice, /Google Photos Picker|OneDrive|iCloud Calendar|Connect iCloud|app-specific password/i);
+    assert.doesNotMatch(prose, /iCloud Calendar|caldav\.icloud\.com|Limited Use|Microsoft Graph/);
+  });
+
   it('links the privacy policy from the shared site footer used on the homepage', () => {
     const footer = readFileSync(footerPath, 'utf8');
     assert.match(footer, /href=["']\/docs\/privacy\/["']/);
