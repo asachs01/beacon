@@ -1,4 +1,6 @@
 artifacts/
+__pycache__/
+*.py[cod]
 share-catcher/.gradle/
 share-catcher/build/
 share-catcher/app/build/
