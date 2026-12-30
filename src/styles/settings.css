@@ -37,7 +37,8 @@
 .settings-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  /* Icon/label spacing uses svg margin-right — flex gap is skipped on some Android WebViews. */
+  gap: 0;
   padding: 10px 20px;
   border: none;
   background: none;
@@ -64,6 +65,7 @@
 .settings-nav-item svg {
   flex-shrink: 0;
   opacity: 0.7;
+  margin-right: 12px;
 }
 
 .settings-nav-item--active svg {
@@ -684,7 +686,8 @@ a.settings-btn {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  /* Flex gap ignored on Android WebView < 84 — use child margins. */
+  gap: 0;
   padding: 10px 0;
 }
 
@@ -701,6 +704,7 @@ a.settings-btn {
   justify-content: center;
   font-size: 1.3rem;
   flex-shrink: 0;
+  margin-right: 12px;
 }
 
 .settings-fm-info {
@@ -724,7 +728,8 @@ a.settings-btn {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  /* Flex gap ignored on Android WebView < 84 — "ChildPIN set" without margin. */
+  gap: 0;
   text-transform: none;
 }
 
@@ -734,20 +739,26 @@ a.settings-btn {
 
 .settings-fm-pin-badge {
   font-weight: 500;
+  margin-left: 10px;
 }
 
 .settings-fm-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
+  margin-left: 12px;
+}
+
+.settings-fm-actions > * + * {
+  margin-left: 8px;
 }
 
 .settings-fm-style {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   margin-right: 4px;
 }
 
@@ -755,6 +766,7 @@ a.settings-btn {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-secondary);
+  margin-right: 8px;
 }
 
 .settings-fm-btn {

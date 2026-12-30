@@ -158,11 +158,17 @@ const styles = {
   cardTitle: {
     display: 'flex',
     alignItems: 'center',
-    gap: 10,
+    // Flex gap is ignored on Android WebView < 84 — icon uses marginRight.
+    gap: 0,
     fontSize: '0.95rem',
     fontWeight: 600,
     color: 'var(--text-primary)',
     margin: 0,
+  } as React.CSSProperties,
+
+  cardTitleIcon: {
+    flexShrink: 0,
+    marginRight: 10,
   } as React.CSSProperties,
 
   cardDesc: {
@@ -396,7 +402,7 @@ export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnec
           }}
         >
           <h2 style={styles.cardTitle}>
-            <Server size={18} color="var(--color-brand-text, var(--accent))" />
+            <Server size={18} color="var(--color-brand-text, var(--accent))" style={styles.cardTitleIcon} />
             {t('onboarding.addonChoice')}
           </h2>
           <p style={styles.cardDesc}>{t('onboarding.addonChoiceDesc')}</p>
@@ -410,7 +416,7 @@ export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnec
           }}
         >
           <h2 style={styles.cardTitle}>
-            <LogIn size={18} color="var(--color-brand-text, var(--accent))" />
+            <LogIn size={18} color="var(--color-brand-text, var(--accent))" style={styles.cardTitleIcon} />
             {t('onboarding.directChoice')}
           </h2>
           <p style={styles.cardDesc}>{t('onboarding.directChoiceDesc')}</p>
@@ -422,7 +428,7 @@ export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnec
             onClick={onUseOnDevice}
           >
             <h2 style={styles.cardTitle}>
-              <Smartphone size={18} color="var(--color-brand-text, var(--accent))" />
+              <Smartphone size={18} color="var(--color-brand-text, var(--accent))" style={styles.cardTitleIcon} />
               {t('onboarding.onDeviceChoice')}
             </h2>
             <p style={styles.cardDesc}>{t('onboarding.onDeviceChoiceDesc')}</p>

@@ -378,6 +378,8 @@
   color: var(--text-secondary);
   line-height: 1;
   margin-top: 2px;
+  /* Keep icon clear of the meal label when flex gap is ignored. */
+  margin-right: 12px;
   flex-shrink: 0;
 }
 
@@ -561,10 +563,16 @@
   min-height: 0;
 }
 
+.calendar-sidebar .task-checklist {
+  /* Last assignee must be able to scroll clear of the Omni-Add FAB. */
+  padding-bottom: 8px;
+}
+
 .task-checklist-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  /* Flex gap ignored on Android WebView < 84 — checkbox is already 44px wide. */
+  gap: 0;
   padding: 8px 4px;
   min-height: 44px;
   border-radius: 8px;
@@ -625,7 +633,8 @@
   color: var(--text-primary);
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* Flex gap ignored on Android WebView < 84 — use .task-checklist-icon margin. */
+  gap: 0;
   flex: 1;
   min-width: 0;
 }
@@ -642,23 +651,32 @@
   color: var(--text-muted);
 }
 
-.task-checklist-icon { font-size: 16px; line-height: 1; }
+.task-checklist-icon {
+  font-size: 16px;
+  line-height: 1;
+  margin-right: 8px;
+}
 
 .task-checklist-assignees {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0;
   flex-shrink: 0;
+  margin-left: 8px;
 }
 
 .task-checklist-assignee {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0;
   padding: 2px 8px 2px 2px;
   border-radius: 999px;
   border: 1.5px solid;
   flex-shrink: 0;
+}
+
+.task-checklist-assignee + .task-checklist-assignee {
+  margin-left: 4px;
 }
 
 .task-checklist-avatar {
@@ -670,6 +688,7 @@
   justify-content: center;
   font-size: 0.7rem;
   flex-shrink: 0;
+  margin-right: 4px;
 }
 
 .task-checklist-assignee-name {

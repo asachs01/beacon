@@ -12,11 +12,16 @@ describe('Android keep screen on', () => {
       'utf8',
     );
     expect(source).toContain('import android.view.WindowManager;');
+    expect(source).toContain('import androidx.activity.EdgeToEdge;');
     const onCreate = source.slice(source.indexOf('void onCreate'));
+    const edgeAt = onCreate.indexOf('EdgeToEdge.enable(this);');
+    const superAt = onCreate.indexOf('super.onCreate(savedInstanceState);');
     const flag = 'getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);';
     const flagAt = onCreate.indexOf(flag);
     const bridgeAt = onCreate.indexOf('if (bridge == null || bridge.getWebView() == null)');
-    expect(flagAt).toBeGreaterThan(onCreate.indexOf('super.onCreate(savedInstanceState);'));
+    expect(edgeAt).toBeGreaterThan(-1);
+    expect(superAt).toBeGreaterThan(edgeAt);
+    expect(flagAt).toBeGreaterThan(superAt);
     expect(bridgeAt).toBeGreaterThan(flagAt);
   });
 });

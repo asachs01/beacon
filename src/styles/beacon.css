@@ -129,7 +129,8 @@ a:focus:not(:focus-visible) {
 /* --- Sidebar width variable --- */
 :root {
   /* Wide enough for icon + short visible label (touch screens have no hover titles). */
-  --sidebar-width: 76px;
+  /* Wide enough for "Leaderboard" at the compact label size on Android WebViews. */
+  --sidebar-width: 88px;
   --mobile-tab-bar-height: 72px;
 }
 
@@ -446,7 +447,8 @@ a:focus:not(:focus-visible) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  /* Flex gap is ignored on Android WebView < 84 (Pixel C E2E ships 83). */
+  gap: 0;
   padding: 4px 2px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
@@ -462,11 +464,13 @@ a:focus:not(:focus-visible) {
   font-size: 0.55rem;
   font-weight: 600;
   line-height: 1.15;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* Match the historical 2px flex gap via margin (WebView < 84). */
+  margin-top: 2px;
 }
 
 .sidebar-icon:hover {
@@ -531,7 +535,9 @@ a:focus:not(:focus-visible) {
 .header-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  /* Spacing comes from .header-separator margins — flex gap is skipped on
+     some Android WebViews, which made the family name run into the date. */
+  gap: 0;
   min-width: 0;
 }
 
@@ -555,6 +561,8 @@ a:focus:not(:focus-visible) {
   width: 1px;
   height: 24px;
   background: var(--border);
+  flex-shrink: 0;
+  margin: 0 16px;
 }
 
 .header-right {
@@ -584,7 +592,8 @@ a:focus:not(:focus-visible) {
 .filter-pill {
   display: flex;
   align-items: center;
-  gap: 6px;
+  /* Flex gap ignored on Android WebView < 84 — use .filter-dot margin. */
+  gap: 0;
   padding: 8px 16px;
   border-radius: var(--radius-pill);
   background: var(--bg-primary);
@@ -615,6 +624,7 @@ a:focus:not(:focus-visible) {
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
+  margin-right: 6px;
   transition: all var(--transition);
 }
 
@@ -655,8 +665,15 @@ a:focus:not(:focus-visible) {
 .calendar-sidebar {
   width: 280px;
   flex-shrink: 0;
+  align-self: stretch;
+  max-height: 100%;
   border-left: 1px solid var(--border-subtle);
   padding: 16px;
+  /* Shorten the stretched sidebar so the last assignee sits above the
+     Omni-Add FAB (72px on wide tablets, 24px from the bottom). Avoid
+     env() here — WebView 83 drops the whole declaration if the fallback
+     form is unsupported. */
+  margin-bottom: calc(72px + 24px + 8px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -665,10 +682,9 @@ a:focus:not(:focus-visible) {
 
 .cal-sidebar-heading {
   font-family: var(--font-family-heading);
-  font-size: 0.7rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
   margin-bottom: 10px;
 }
@@ -693,7 +709,8 @@ a:focus:not(:focus-visible) {
 .cal-sidebar-event {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  /* Flex gap ignored on Android WebView < 84 — use .cal-sidebar-event-dot margin. */
+  gap: 0;
 }
 
 .cal-sidebar-event-dot {
@@ -701,6 +718,7 @@ a:focus:not(:focus-visible) {
   height: 8px;
   border-radius: 50%;
   margin-top: 5px;
+  margin-right: 10px;
   flex-shrink: 0;
 }
 
@@ -734,7 +752,8 @@ a:focus:not(:focus-visible) {
 .cal-sidebar-todo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* Flex gap ignored on Android WebView < 84 — use child margins. */
+  gap: 0;
 }
 
 .cal-sidebar-todo-check {
@@ -744,6 +763,7 @@ a:focus:not(:focus-visible) {
   padding: 0;
   display: flex;
   align-items: center;
+  margin-right: 8px;
 }
 
 .cal-sidebar-todo-label {
@@ -1322,14 +1342,26 @@ a:focus:not(:focus-visible) {
   flex-shrink: 0;
 }
 
-/* Multi-day wrapper uses same grid as allday row */
+/* Multi-day wrapper uses same grid as allday row; gutter label lives here
+   so bars line up with "All day" instead of sitting in a row above it. */
 .week-allday-multiday-wrapper {
   display: grid;
   grid-template-columns: var(--time-axis-width) 1fr;
+  align-items: start;
+}
+
+.week-allday-multiday-wrapper .week-allday-label {
+  /* Top-align with lane 0 (bars use top: lane*26+2). Do not stretch/center
+     across every lane — that parked the label between stacked bars. */
+  align-self: start;
+  align-items: center;
+  height: 24px;
+  margin-top: 2px;
+  padding-top: 0;
 }
 
 .week-allday-multiday-spacer {
-  /* Empty cell matching time-axis width */
+  /* Empty cell matching time-axis width when the label is on the multi-day row */
 }
 
 /* --- Multi-day spanning bars --- */
@@ -1489,6 +1521,9 @@ a:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   gap: 6px;
+  /* .header-left uses gap: 0 (margin-based name/date spacing); keep the
+     offline badge clear of the date. */
+  margin-left: 16px;
   font-size: 0.75rem;
   color: var(--text-muted);
 }

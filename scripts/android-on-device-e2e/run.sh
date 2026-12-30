@@ -46,6 +46,15 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 
+echo "== WebView / Chrome versions (flex gap needs Chromium 84+) =="
+for pkg in com.google.android.webview com.android.webview com.android.chrome; do
+  ver="$(adb shell dumpsys package "$pkg" 2>/dev/null | awk -F= '/versionName=/{print $2; exit}' | tr -d '\r')"
+  if [[ -n "$ver" ]]; then
+    echo "$pkg versionName=$ver"
+  fi
+done
+adb shell dumpsys webviewupdate 2>/dev/null | head -n 20 || true
+
 # Public https ICS fixture from this commit (no secrets, no local CA).
 REPO="${GITHUB_REPOSITORY:-asachs01/beacon}"
 SHA="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD)}"

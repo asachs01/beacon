@@ -76,6 +76,7 @@ describe('demo week shift', () => {
 
   it('preserves time suffixes when shifting ISO datetimes', () => {
     expect(shiftDemoTimestamp('2026-06-17T09:00:00-04:00', 7)).toBe('2026-06-24T09:00:00-04:00');
+    expect(shiftDemoTimestamp('2026-06-17T09:00:00', 7)).toBe('2026-06-24T09:00:00');
     expect(shiftDemoTimestamp('2026-06-17', 7)).toBe('2026-06-24');
   });
 });

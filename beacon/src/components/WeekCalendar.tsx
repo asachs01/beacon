@@ -218,7 +218,9 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
           }
         }
       } else {
-        // Check if timed event spans multiple days
+        // Timed multi-day must use the same local calendar days as span layout
+        // below. Comparing raw ISO date prefixes drops Z-suffixed evenings that
+        // stay on one local day (e.g. 23:00Z–01:00Z in America/New_York).
         const spanDays = differenceInCalendarDays(eventEnd, eventStart);
         if (spanDays >= 1) {
           multiDayEvents.push(event);
@@ -297,13 +299,14 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
     };
   }, [days, allDays, visibleEvents]);
 
-  const hasAnyAllDay = useMemo(() => {
-    if (multiDaySpans.length > 0) return true;
+  const hasSingleAllDay = useMemo(() => {
     for (const evts of singleAllDayByDay.values()) {
       if (evts.length > 0) return true;
     }
     return false;
-  }, [multiDaySpans, singleAllDayByDay]);
+  }, [singleAllDayByDay]);
+
+  const hasAnyAllDay = multiDaySpans.length > 0 || hasSingleAllDay;
 
   // Scroll to current hour on first paint; preserve the visible hour across
   // --hour-height breakpoint / resize changes so the grid stays aligned.
@@ -574,13 +577,15 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
         })}
       </div>
 
-      {/* All-day events area (includes multi-day spanning bars) */}
+      {/* All-day events area (includes multi-day spanning bars).
+          The gutter label sits beside the first all-day content row so
+          multi-day bars line up with "All day" instead of floating above it. */}
       {hasAnyAllDay && (
         <div className="week-allday-section">
           {/* Multi-day spanning bars (absolutely positioned over day columns) */}
           {multiDaySpans.length > 0 && (
             <div className="week-allday-multiday-wrapper">
-              <div className="week-allday-multiday-spacer" />
+              <div className="week-allday-label">{t('weekCalendar.allDayGutter')}</div>
               <div
                 className="week-allday-spans"
                 style={{ height: `${allDayLaneCount * 26 + 4}px` }}
@@ -630,31 +635,38 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
             </div>
           )}
 
-          {/* Single all-day events row */}
-          <div className="week-allday-row" style={{ gridTemplateColumns: gridCols }}>
-            <div className="week-allday-label">{t('weekCalendar.allDayGutter')}</div>
-            {days.map((day) => {
-              const key = format(day, 'yyyy-MM-dd');
-              const dayAllDay = singleAllDayByDay.get(key) || [];
-              const isToday = isSameDay(day, today);
-              return (
-                <div
-                  key={key}
-                  className={`week-allday-cell ${isToday ? 'week-allday-cell--today' : ''}`}
-                >
-                  {dayAllDay.map((event) => (
-                    <EventBlock
-                      key={`${event.id}-${key}`}
-                      event={event}
-                      onClick={handleEventBlockClick}
-                      allDay
-                      expanded={expandedEventId === event.id}
-                    />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
+          {/* Single all-day events — omit an empty row so multi-day bars aren't
+              pushed above a vacant labeled gutter. */}
+          {hasSingleAllDay && (
+            <div className="week-allday-row" style={{ gridTemplateColumns: gridCols }}>
+              {multiDaySpans.length > 0 ? (
+                <div className="week-allday-multiday-spacer" aria-hidden="true" />
+              ) : (
+                <div className="week-allday-label">{t('weekCalendar.allDayGutter')}</div>
+              )}
+              {days.map((day) => {
+                const key = format(day, 'yyyy-MM-dd');
+                const dayAllDay = singleAllDayByDay.get(key) || [];
+                const isToday = isSameDay(day, today);
+                return (
+                  <div
+                    key={key}
+                    className={`week-allday-cell ${isToday ? 'week-allday-cell--today' : ''}`}
+                  >
+                    {dayAllDay.map((event) => (
+                      <EventBlock
+                        key={`${event.id}-${key}`}
+                        event={event}
+                        onClick={handleEventBlockClick}
+                        allDay
+                        expanded={expandedEventId === event.id}
+                      />
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

@@ -23,12 +23,16 @@ export const DEMO_INSTANT = '2026-06-17T10:30:00-04:00';
 export const DEMO_TIME_ZONE = 'America/New_York';
 export const DEMO_DAY = '2026-06-17';
 
-const ZONE = '-04:00';
-
+/**
+ * Wall-clock local ISO (no offset). Docs screenshots pin Playwright to
+ * DEMO_TIME_ZONE, where June is EDT (−04:00) — the same offset as DEMO_INSTANT —
+ * so `T18:00:00` still means 6 PM on the frozen Rivera day. Omitting a fixed
+ * −04:00 also keeps evening events on one civil day when Try Demo runs in UTC.
+ */
 function at(day: string, hour: number, minute = 0): string {
   const hh = String(hour).padStart(2, '0');
   const mm = String(minute).padStart(2, '0');
-  return `2026-06-${day}T${hh}:${mm}:00${ZONE}`;
+  return `2026-06-${day}T${hh}:${mm}:00`;
 }
 
 export const DEMO_MEMBERS: FamilyMember[] = [
@@ -102,8 +106,8 @@ function event(
 
 export const DEMO_EVENTS: CalendarEvent[] = [
   // All-day spans use exclusive YYYY-MM-DD ends (HA calendar convention).
-  event('evt-school-sam', 'cal-sam', 'School', '2026-06-15', '2026-06-20', true),
-  event('evt-school-riley', 'cal-riley', 'School', '2026-06-15', '2026-06-20', true),
+  // One shared School bar — duplicate per-child bars looked identical on the week grid.
+  event('evt-school', 'cal-family', 'School', '2026-06-15', '2026-06-20', true),
   event('evt-market', 'cal-jordan', 'Farmers market', at('14', 9), at('14', 11)),
   event('evt-dentist', 'cal-alex', 'Dentist', at('16', 13), at('16', 14)),
   event('evt-standup', 'cal-alex', 'Team standup', at('17', 9), at('17', 10)),

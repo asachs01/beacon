@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import uiautomator2 as u2
+from PIL import Image
 
 PKG = "com.sachshaus.beacon"
 SHARE_PKG = "com.sachshaus.beacon.e2eshare"
@@ -244,6 +245,191 @@ class Driver:
             self.d(text="Skip for now").click()
             time.sleep(0.5)
 
+    def webview_package_version(self) -> str:
+        """Best-effort Android System WebView / Chrome version for the device."""
+        for pkg in (
+            "com.google.android.webview",
+            "com.android.webview",
+            "com.android.chrome",
+        ):
+            proc = self.adb("shell", "dumpsys", "package", pkg)
+            out = proc.stdout or ""
+            for line in out.splitlines():
+                line = line.strip()
+                if line.startswith("versionName="):
+                    return f"{pkg} {line.split('=', 1)[1]}"
+        update = self.adb("shell", "dumpsys", "webviewupdate")
+        text = (update.stdout or "").strip()
+        if text:
+            first = text.splitlines()[0].strip()
+            return first[:200]
+        return "unknown"
+
+    def assert_webview_reaches_nav_bar(self, *, tolerance_px: int = 8) -> str:
+        """Fail if SystemBars double-pads: WebView must meet the nav bar.
+
+        With EdgeToEdge + a single SystemBars inset, the WebView bottom sits at
+        (or within a few px of) the system navigation bar top. A ~nav-height
+        gap means the window already excluded the bar and SystemBars padded again.
+        """
+        wv = self.d(className="android.webkit.WebView")
+        if not wv.exists:
+            raise AssertionError("WebView not found")
+        wv_bounds = wv.info.get("bounds") or {}
+        wv_bottom = int(wv_bounds.get("bottom", 0))
+        display = self.d.window_size()
+        display_h = int(display[1] if isinstance(display, (tuple, list)) else display.get("height", 0))
+
+        nav_top = None
+        for rid in (
+            "com.android.systemui:id/navigation_bar_frame",
+            "com.android.systemui:id/navigation_bar",
+            "com.android.systemui:id/nav_bar_frame",
+        ):
+            nav = self.d(resourceId=rid)
+            if nav.exists:
+                nav_top = int((nav.info.get("bounds") or {}).get("top", 0))
+                break
+        if nav_top is None:
+            # 3-button nav is typically ~48–64dp; fall back to display bottom.
+            nav_top = display_h
+
+        gap = nav_top - wv_bottom
+        version = self.webview_package_version()
+        detail = (
+            f"webview_bottom={wv_bottom} nav_top={nav_top} display_h={display_h} "
+            f"gap={gap}px webview={version}"
+        )
+        print(f"    inset-check {detail}", flush=True)
+        if gap > tolerance_px:
+            raise AssertionError(
+                f"WebView does not reach the nav bar ({detail}). "
+                "Likely double system-bar inset (enable EdgeToEdge before SystemBars pad)."
+            )
+        return detail
+
+    def webview_bottom(self) -> int:
+        wv = self.d(className="android.webkit.WebView")
+        if not wv.exists:
+            raise AssertionError("WebView not found")
+        return int((wv.info.get("bounds") or {}).get("bottom", 0))
+
+    def assert_keyboard_resizes_webview(self, edit_node) -> str:
+        """Focus a field and require the WebView to shrink for the IME.
+
+        MainActivity uses adjustResize and Capacitor SystemBars pads the
+        WebView parent with imeInsets.bottom while the keyboard is visible.
+        """
+        before = self.webview_bottom()
+        edit_node.click()
+        time.sleep(1.2)
+        after = self.webview_bottom()
+        ime = self.adb("shell", "dumpsys", "input_method")
+        ime_out = ime.stdout or ""
+        ime_shown = (
+            "mInputShown=true" in ime_out
+            or "mIsInputViewShown=true" in ime_out
+            or "isInputViewShown=true" in ime_out
+        )
+        detail = f"webview_bottom before={before} after={after} ime_shown={ime_shown}"
+        print(f"    keyboard-check {detail}", flush=True)
+        if after >= before - 8:
+            # Some emulators report IME without shrinking the WebView bounds;
+            # still require evidence the soft input is up.
+            if not ime_shown:
+                raise AssertionError(
+                    f"Keyboard did not resize the WebView and IME is not shown ({detail})"
+                )
+            raise AssertionError(
+                f"Keyboard did not shrink the WebView ({detail}). "
+                "Expected adjustResize + SystemBars IME pad."
+            )
+        return detail
+
+    def assert_fab_clears_last_assignee(self) -> str:
+        """Fail if the Omni-Add FAB overlaps a calendar task assignee badge."""
+        path = self.shot_dir / "a-demo-fab-check.png"
+        self.d.screenshot(str(path))
+        im = Image.open(path).convert("RGB")
+        w, h = im.size
+        px = im.load()
+
+        blues: list[tuple[int, int]] = []
+        for y in range(max(0, h - 420), h - 80, 2):
+            for x in range(max(0, w - 280), w - 8, 2):
+                r, g, b = px[x, y]
+                if b > 180 and r < 130 and 70 < g < 210:
+                    blues.append((x, y))
+        if not blues:
+            raise AssertionError("Omni-Add FAB not found in calendar screenshot")
+        fab_l = min(p[0] for p in blues)
+        fab_t = min(p[1] for p in blues)
+        fab_r = max(p[0] for p in blues)
+        fab_b = max(p[1] for p in blues)
+
+        def row_is_painted(top: int, bottom: int) -> bool:
+            # WebView 83 still exposes clipped overflow nodes as visible.
+            # A painted task row has dark title pixels left of the FAB.
+            dark = 0
+            total = 0
+            y0 = max(0, top)
+            y1 = min(h, bottom)
+            x0 = max(0, w - 420)
+            x1 = max(x0 + 1, fab_l - 8)
+            for y in range(y0, y1, 2):
+                for x in range(x0, x1, 3):
+                    r, g, b = px[x, y]
+                    total += 1
+                    if r < 80 and g < 80 and b < 80:
+                        dark += 1
+            return total > 0 and dark >= 6
+
+        overlapping: list[str] = []
+        checked = 0
+        skipped_clipped = 0
+        for name in ("Alex", "Jordan", "Sam", "Riley"):
+            nodes = self.d(text=name, className="android.widget.TextView")
+            if not nodes.exists:
+                continue
+            for i in range(nodes.count):
+                bounds = nodes[i].info.get("bounds") or {}
+                top = int(bounds.get("top", 0))
+                # Filter pills sit in the header; assignee names are in the
+                # calendar Tasks list on the right.
+                if top < 400:
+                    continue
+                bottom = int(bounds.get("bottom", 0))
+                if not row_is_painted(top, bottom):
+                    skipped_clipped += 1
+                    continue
+                left = int(bounds.get("left", 0)) - 36
+                right = int(bounds.get("right", 0)) + 8
+                pad_bottom = bottom + 8
+                pad_top = top - 8
+                checked += 1
+                overlaps = not (
+                    right <= fab_l
+                    or left >= fab_r
+                    or pad_bottom <= fab_t
+                    or pad_top >= fab_b
+                )
+                if overlaps:
+                    overlapping.append(f"{name}@{bounds}")
+
+        detail = (
+            f"fab=({fab_l},{fab_t})-({fab_r},{fab_b}) "
+            f"assignees_checked={checked} clipped_skipped={skipped_clipped} "
+            f"overlapping={overlapping or 'none'}"
+        )
+        print(f"    fab-check {detail}", flush=True)
+        if checked == 0:
+            raise AssertionError("No painted calendar task assignee badges found")
+        if overlapping:
+            raise AssertionError(
+                f"Omni-Add FAB covers a task assignee badge ({detail})"
+            )
+        return detail
+
     def open_settings(self) -> None:
         self.dismiss_checklist_if_present()
         self.tap_nav("Settings")
@@ -347,7 +533,9 @@ class Driver:
                 raise AssertionError(f"Demo member {DEMO_MEMBER} not visible")
             self.tap_nav("Calendar")
             self.wait_text("Rivera", timeout=30)
-            return "Demo loaded with Rivera family"
+            inset = self.assert_webview_reaches_nav_bar()
+            fab = self.assert_fab_clears_last_assignee()
+            return f"Demo loaded with Rivera family; {inset}; {fab}"
 
         self.step("a-demo", "Fresh install → Try Demo → demo loads", run)
 
@@ -375,6 +563,7 @@ class Driver:
             edits = self.d(className="android.widget.EditText")
             if not edits.exists:
                 raise RuntimeError("No family name field")
+            keyboard = self.assert_keyboard_resizes_webview(edits[0])
             self.set_edit(edits[0], FAMILY_NAME)
             self.hide_keyboard()
             time.sleep(0.6)
@@ -407,7 +596,7 @@ class Driver:
             time.sleep(1.2)
             if not self.has_text(MEMBER_NAME):
                 raise AssertionError(f"Member {MEMBER_NAME} not listed")
-            return f"Family {FAMILY_NAME} with {MEMBER_NAME} PIN set"
+            return f"Family {FAMILY_NAME} with {MEMBER_NAME} PIN set; {keyboard}"
 
         self.step("b2-family", "Set up a family with a PIN", setup_family)
 
