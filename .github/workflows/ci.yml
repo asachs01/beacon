@@ -84,6 +84,10 @@ jobs:
           ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
           test -f app/build/outputs/apk/debug/app-debug.apk
 
+  # iOS native compile/launch lives in ios-xcode27-verify.yml (Xcode 27.2 on
+  # the xcode-27 runner). A second macos-latest compile duplicated that work
+  # without the iOS 27 SDK pin.
+
   docs:
     runs-on: ubuntu-latest
     env:

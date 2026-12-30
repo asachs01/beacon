@@ -30,6 +30,14 @@
 	<string>Beacon uses the camera for video in Calls and Pop In, and when you take a photo for Magic Import.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Beacon uses the microphone for audio in Calls and Pop In, and for hold-to-talk when your device's browser engine provides speech recognition.</string>
+	<!-- Calendar access is opt-in from Settings → On this device. Full access is
+	     required to show events; write-only ("Add Events Only") cannot list them. -->
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Beacon shows your calendars and lets you add, edit and delete events in them.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Beacon can add events to calendars on this device when you choose a writable calendar. Reading your calendars needs full access.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Beacon shows your calendars and lets you add, edit and delete events in them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Beacon connects to your Beacon or Home Assistant server on your home network so this screen can show your family's calendar, lists, and chores.</string>
 	<key>NSBonjourServices</key>

@@ -1,9 +1,22 @@
+## [Unreleased]
+
+### Features
+
+* on-device mode can show and edit calendars already synced to the phone or tablet (Google, Outlook, iCloud, and other device calendars), behind an opt-in Settings toggle with OS permission prompts
+
+### Bug Fixes
+
+* do not watch the OS calendar until on-device calendars are enabled and fully granted, so a fresh install does not query the calendar provider before the keyboard resize
+* seed the Android on-device E2E calendar as a local sync-adapter calendar, with shell quoting so the display name stays intact
+* open the device-calendar event editor from the details popover before the on-device E2E edits the seeded event
+
 ## [1.81.2](https://github.com/asachs01/beacon/compare/v1.81.1...v1.81.2) (2026-12-30)
 
 
 ### Bug Fixes
 
 * build iOS with Xcode 27 SDK and adopt UIScene ([#408](https://github.com/asachs01/beacon/issues/408)) ([6ceaf7d](https://github.com/asachs01/beacon/commit/6ceaf7df1ec7ca2e0887722f72168025480857f9))
+
 
 ## [1.81.1](https://github.com/asachs01/beacon/compare/v1.81.0...v1.81.1) (2026-12-30)
 

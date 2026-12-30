@@ -11,13 +11,16 @@ on:
   pull_request:
     paths:
       - 'ios/**'
+      - 'android/**'
       - 'capacitor.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - 'src/native/ios-*.ts'
       - 'src/native/ios-*.test.ts'
+      - 'src/native/device-calendar*.ts'
       - '.github/workflows/ios-xcode27-verify.yml'
       - '.github/workflows/ios-testflight.yml'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 permissions:

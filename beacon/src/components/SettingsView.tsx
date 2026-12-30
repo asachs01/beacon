@@ -56,6 +56,7 @@ import { familyPinConfigured, normalizePin } from '../display/hidden-gesture';
 import { verifyFamilyPin } from '../api/verify-pin';
 import { IntercomSettings } from './IntercomSettings';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
+import type { DeviceCalendarControls } from '../hooks/useDeviceCalendars';
 import { OnDeviceSettings, type OnDeviceIcsControls } from './OnDeviceSettings';
 import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
 import { VoiceSetupSettings } from './VoiceSetupSettings';
@@ -106,6 +107,8 @@ interface SettingsViewProps {
   onDeviceMode?: boolean;
   /** ICS feed controls when on-device mode is active. */
   icsFeeds?: OnDeviceIcsControls;
+  /** Device OS calendar controls when on-device mode is active on native. */
+  deviceCalendars?: DeviceCalendarControls;
   /** Native shell paired to Beacon. Omitted in the browser and in direct Home Assistant mode. */
   remoteUi?: {
     enabled: boolean;
@@ -336,6 +339,7 @@ export function SettingsView({
   demoMode = false,
   onDeviceMode = false,
   icsFeeds,
+  deviceCalendars,
   remoteUi,
   calendars,
   onEnterFocusMode,
@@ -610,6 +614,7 @@ export function SettingsView({
           ? (
             <OnDeviceSettings
               ics={icsFeeds}
+              deviceCalendars={deviceCalendars}
               onConnectServer={onDisconnectAddon}
             />
           )

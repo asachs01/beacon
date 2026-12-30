@@ -137,6 +137,8 @@ public class MediaPermissionPolicyTest {
         assertTrue(xml.contains("<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />"));
         assertTrue(xml.contains("<uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />"));
         assertTrue(xml.contains("<uses-permission android:name=\"android.permission.INTERNET\" />"));
+        assertTrue(xml.contains("<uses-permission android:name=\"android.permission.READ_CALENDAR\" />"));
+        assertTrue(xml.contains("<uses-permission android:name=\"android.permission.WRITE_CALENDAR\" />"));
         assertFeatureOptional(xml, "android.hardware.camera");
         assertFeatureOptional(xml, "android.hardware.camera.autofocus");
         assertFeatureOptional(xml, "android.hardware.microphone");
