@@ -54,12 +54,12 @@ export const homePage = {
     {
       title: 'Use a screen you already own',
       description:
-        'Run the signed Android APK from GitHub releases on a tablet alone (no server), or open Beacon in any tablet browser against your Home Assistant add-on or Docker host. Not on Google Play yet.',
+        'Install the Android app from GitHub releases and run it on a tablet alone (no server), or open Beacon in any tablet browser with your Home Assistant add-on or Docker install. Not on Google Play yet.',
     },
     {
       title: 'Works with Home Assistant',
       description:
-        'Uses your Home Assistant calendars, to-do lists, AnyList, Mealie, Grocy, weather, media players, and read-only home sensors. On-device mode skips Home Assistant and uses ICS feeds plus Open-Meteo weather instead.',
+        'Uses your Home Assistant calendars, to-do lists, AnyList, Mealie, Grocy, weather, media players, and read-only home sensors. On-device mode skips Home Assistant and uses calendar links plus Open-Meteo weather instead.',
     },
   ],
   capabilitiesHeading: 'What Beacon includes',
@@ -100,17 +100,17 @@ export const homePage = {
     {
       step: 1,
       title: 'Install',
-      description: 'Sideload the Android APK for on-device use, or install the Home Assistant add-on or Docker container.',
+      description: 'Install the Android app for on-device use, or install the Home Assistant add-on or Docker container.',
     },
     {
       step: 2,
       title: 'Connect',
-      description: 'Add family members and calendars (ICS feeds on-device, or Home Assistant calendars with a server).',
+      description: 'Add family members and calendars (calendar links on-device, or Home Assistant calendars with a server).',
     },
     {
       step: 3,
       title: 'Mount',
-      description: 'Mount any tablet in kiosk mode with a browser or the sideloaded Android APK.',
+      description: 'Mount any tablet in kiosk mode with a browser or the Android app.',
     },
   ],
   docsHeading: 'Documentation',
