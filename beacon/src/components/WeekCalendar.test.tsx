@@ -197,3 +197,126 @@ describe('WeekCalendar midnight rollover', () => {
     expect(screen.getByText('27').closest('.week-header-day')).toHaveClass('week-header-day--today');
   });
 });
+
+const HOUR_HEIGHTS = [72, 64, 56, 52] as const;
+
+describe.each(HOUR_HEIGHTS)('WeekCalendar layout at %ipx/hour', (hourHeight) => {
+  beforeEach(() => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+    document.documentElement.style.setProperty('--hour-height', `${hourHeight}px`);
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    // Noon on Thursday so the current-time line is visible (grid starts at 7).
+    vi.setSystemTime(new Date('2026-09-24T12:00:00'));
+  });
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--hour-height');
+    vi.useRealTimers();
+  });
+
+  it('positions a 1–2 PM event using the live hour height', () => {
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'tutoring',
+            title: 'Math tutoring',
+            start: '2026-09-24T13:00:00',
+            end: '2026-09-24T14:00:00',
+            allDay: false,
+            calendarId: 'cal-1',
+            calendarName: 'Sam',
+            color: '#22c55e',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    const block = document.querySelector('[data-event-id="tutoring"]') as HTMLElement;
+    expect(block).toBeTruthy();
+    // 1 PM is 6 hours below the 7 AM grid start.
+    expect(block.style.top).toBe(`${6 * hourHeight}px`);
+    expect(block.style.height).toBe(`${hourHeight}px`);
+  });
+
+  it('aligns the current-time line with noon', () => {
+    render(
+      <WeekCalendar
+        events={[]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    const line = document.querySelector('.current-time-line') as HTMLElement;
+    expect(line).toBeTruthy();
+    // Noon is 5 hours below the 7 AM grid start.
+    expect(line.style.top).toBe(`${5 * hourHeight}px`);
+  });
+});
+
+describe('WeekCalendar hour-height resize', () => {
+  beforeEach(() => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+    document.documentElement.style.setProperty('--hour-height', '72px');
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2026-09-24T12:00:00'));
+  });
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--hour-height');
+    vi.useRealTimers();
+  });
+
+  it('repositions events and the current-time line when --hour-height changes', () => {
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'tutoring',
+            title: 'Math tutoring',
+            start: '2026-09-24T13:00:00',
+            end: '2026-09-24T14:00:00',
+            allDay: false,
+            calendarId: 'cal-1',
+            calendarName: 'Sam',
+            color: '#22c55e',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    const block = () => document.querySelector('[data-event-id="tutoring"]') as HTMLElement;
+    const line = () => document.querySelector('.current-time-line') as HTMLElement;
+
+    expect(block().style.top).toBe('432px');
+    expect(line().style.top).toBe('360px');
+
+    act(() => {
+      document.documentElement.style.setProperty('--hour-height', '52px');
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    expect(block().style.top).toBe(`${6 * 52}px`);
+    expect(block().style.height).toBe('52px');
+    expect(line().style.top).toBe(`${5 * 52}px`);
+  });
+});
