@@ -8,6 +8,7 @@
 ### Bug Fixes
 
 * do not watch the OS calendar until on-device calendars are enabled and fully granted, so a fresh install does not query the calendar provider before the keyboard resize
+* seed the Android on-device E2E calendar as a local sync-adapter calendar, with shell quoting so the display name stays intact
 
 ## [1.81.1](https://github.com/asachs01/beacon/compare/v1.81.0...v1.81.1) (2026-12-30)
 

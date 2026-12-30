@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 import sys
 import time
@@ -75,6 +76,11 @@ class Driver:
             text=True,
             capture_output=True,
         )
+
+    def adb_shell(self, *args: str) -> subprocess.CompletedProcess[str]:
+        # `adb shell` joins argv and the device shell splits on spaces and `&`.
+        # Quote every argument so calendar names and content URIs stay intact.
+        return self.adb("shell", shlex.join(args))
 
     def shot(self, name: str) -> str:
         path = self.shot_dir / f"{name}.png"
@@ -667,12 +673,19 @@ class Driver:
                 self.adb("shell", "pm", "grant", PKG, perm)
 
             # Local calendar account + event via CalendarContract (no Google account).
-            self.adb(
-                "shell",
+            # Inserting a calendar is a sync-adapter write: the URI must carry
+            # caller_is_syncadapter plus the account name and type.
+            cal_uri = (
+                "content://com.android.calendar/calendars"
+                "?caller_is_syncadapter=true"
+                "&account_name=beacon-e2e"
+                "&account_type=LOCAL"
+            )
+            inserted = self.adb_shell(
                 "content",
                 "insert",
                 "--uri",
-                "content://com.android.calendar/calendars",
+                cal_uri,
                 "--bind",
                 "account_name:s:beacon-e2e",
                 "--bind",
@@ -688,12 +701,20 @@ class Driver:
                 "--bind",
                 "calendar_color:i:-16776961",
                 "--bind",
+                "calendar_timezone:s:UTC",
+                "--bind",
                 "visible:i:1",
                 "--bind",
                 "sync_events:i:1",
             )
-            query = self.adb(
-                "shell",
+            if inserted.returncode != 0 or "Error" in (inserted.stderr or "") or "Exception" in (
+                (inserted.stdout or "") + (inserted.stderr or "")
+            ):
+                raise AssertionError(
+                    "Failed to seed local calendar: "
+                    f"stdout={inserted.stdout!r} stderr={inserted.stderr!r}"
+                )
+            query = self.adb_shell(
                 "content",
                 "query",
                 "--uri",
@@ -717,8 +738,7 @@ class Driver:
             now_ms = int(time.time() * 1000)
             start_ms = now_ms + 60 * 60 * 1000
             end_ms = start_ms + 60 * 60 * 1000
-            insert = self.adb(
-                "shell",
+            insert = self.adb_shell(
                 "content",
                 "insert",
                 "--uri",
@@ -736,8 +756,10 @@ class Driver:
                 "--bind",
                 "allDay:i:0",
             )
-            if insert.returncode != 0:
-                raise AssertionError(f"Failed to seed calendar event: {insert.stderr}")
+            if insert.returncode != 0 or "Error" in ((insert.stdout or "") + (insert.stderr or "")):
+                raise AssertionError(
+                    f"Failed to seed calendar event: stdout={insert.stdout!r} stderr={insert.stderr!r}"
+                )
 
             self.open_settings()
             self.tap_nav("Integrations")
