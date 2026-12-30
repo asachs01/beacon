@@ -69,6 +69,10 @@ const IGNORED_CONSOLE = [
 const findings = [];
 const screenshots = [];
 
+/** First-run checklist modal that blocks the rest of the UI until skipped. */
+export const SETUP_CHECKLIST_OVERLAY = '.setup-checklist-overlay';
+export const SETUP_CHECKLIST_SKIP_NAME = 'Skip for now';
+
 function finding(severity, check, message, details = {}) {
   findings.push({
     severity,
@@ -547,6 +551,64 @@ async function auditPairing(page, baseUrl, code) {
   await screenshot(page, shotName('setup', 'paired-dashboard'));
 }
 
+/**
+ * Fresh installs show a first-run checklist modal that intercepts clicks.
+ * Audit that surface once, then dismiss it through the visible Skip control
+ * so the rest of the audit can reach the app chrome.
+ *
+ * Exported for unit tests; used by the nightly audit after pairing.
+ */
+export async function dismissSetupChecklist(page, options = {}) {
+  const {
+    overlaySelector = SETUP_CHECKLIST_OVERLAY,
+    skipName = SETUP_CHECKLIST_SKIP_NAME,
+    timeoutMs = 15_000,
+    onShown,
+  } = options;
+
+  const overlay = page.locator(overlaySelector);
+  try {
+    await overlay.waitFor({ state: 'visible', timeout: timeoutMs });
+  } catch (err) {
+    throw new Error(`setup checklist overlay not shown: ${err.message || err}`);
+  }
+
+  if (typeof onShown === 'function') {
+    await onShown(page);
+  }
+
+  const skip = page.getByRole('button', { name: skipName });
+  await skip.waitFor({ state: 'visible', timeout: timeoutMs });
+  await skip.click({ timeout: timeoutMs });
+  await overlay.waitFor({ state: 'hidden', timeout: timeoutMs });
+  return { dismissed: true };
+}
+
+async function auditAndDismissSetupChecklist(page) {
+  const scope = 'setup-checklist';
+  try {
+    await dismissSetupChecklist(page, {
+      onShown: async () => {
+        await settle(page);
+        await screenshot(page, shotName('setup', 'checklist'));
+        await checkOverflowAndClipping(page, scope, [
+          SETUP_CHECKLIST_OVERLAY,
+          '.setup-checklist-card',
+          '.setup-checklist-skip',
+        ]);
+        await checkContrast(page, scope, [
+          '.setup-checklist-title',
+          '.setup-checklist-subtitle',
+          '.setup-checklist-skip',
+        ]);
+      },
+    });
+  } catch (err) {
+    fail('setup-checklist', `${scope}: ${err.message || err}`);
+    await screenshot(page, shotName('setup', 'checklist', 'error')).catch(() => {});
+  }
+}
+
 async function waitForView(page, view) {
   const main = page.locator('.beacon-main');
   await main.waitFor({ state: 'attached', timeout: 15_000 });
@@ -706,6 +768,8 @@ async function runAudit({ baseUrl, pairingCode }) {
     const collectors = attachCollectors(page, 'primary');
 
     await auditPairing(page, baseUrl, pairingCode);
+    // One dedicated checklist check, then dismiss so nav/settings clicks work.
+    await auditAndDismissSetupChecklist(page);
     recordCollector(collectors, 'pairing');
 
     const header = await cookieHeader(primary);
@@ -827,4 +891,7 @@ async function main() {
   }
 }
 
-main();
+const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirect) {
+  main();
+}
