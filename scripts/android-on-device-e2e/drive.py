@@ -246,6 +246,53 @@ class Driver:
     def tap_text(self, text: str, timeout: float = 30.0) -> None:
         self.tap_node(self.wait_text(text, timeout=timeout))
 
+    def tap_clickable_label(self, text: str, timeout: float = 30.0) -> None:
+        """Tap the clickable share-sheet row that contains `text`.
+
+        Chooser labels are not themselves clickable. A center tap on the
+        subtitle can land while the list is still rebuilding after direct-share
+        targets arrive, and ChooserActivity then drops the gesture.
+        """
+        node = self.wait_text(text, timeout=timeout)
+        try:
+            root = ET.fromstring(self.d.dump_hierarchy())
+        except Exception:
+            self.tap_node(node)
+            return
+        match = None
+        for candidate in root.iter("node"):
+            label = candidate.attrib.get("text") or ""
+            if label == text or text in label:
+                match = candidate
+                break
+        if match is None:
+            self.tap_node(node)
+            return
+        clickable = match
+        parent = {child: ancestor for ancestor in root.iter("node") for child in ancestor}
+        while clickable is not None and clickable.attrib.get("clickable") != "true":
+            clickable = parent.get(clickable)
+        bounds = (clickable if clickable is not None else match).attrib.get("bounds") or ""
+        parsed = self._parse_bounds(bounds)
+        if parsed is None:
+            self.tap_node(node)
+            return
+        left, top, right, bottom = parsed
+        self.d.click((left + right) // 2, (top + bottom) // 2)
+        time.sleep(0.6)
+
+    @staticmethod
+    def _parse_bounds(bounds: str) -> tuple[int, int, int, int] | None:
+        if not (bounds.startswith("[") and "][" in bounds):
+            return None
+        try:
+            left_top, right_bottom = bounds.split("][")
+            left, top = left_top.lstrip("[").split(",")
+            right, bottom = right_bottom.rstrip("]").split(",")
+            return int(left), int(top), int(right), int(bottom)
+        except ValueError:
+            return None
+
     def tap_text_scrolled(self, text: str, timeout: float = 30.0) -> None:
         self.tap_node(self.scroll_to_text(text, timeout=timeout))
 
@@ -951,23 +998,35 @@ class Driver:
             self.scroll_to_text("Export backup (JSON)", timeout=30)
             self.tap_text("Export backup (JSON)")
             deadline = time.time() + 30
-            chosen = False
+            label = ""
             while time.time() < deadline:
                 if self.has_text("Save to Downloads"):
-                    self.tap_text("Save to Downloads")
-                    chosen = True
+                    label = "Save to Downloads"
                     break
                 if self.has_text("Beacon E2E Share Catcher"):
-                    self.tap_text("Beacon E2E Share Catcher")
-                    chosen = True
+                    label = "Beacon E2E Share Catcher"
                     break
                 time.sleep(0.4)
-            if not chosen:
+            if not label:
                 raise AssertionError("Share sheet did not show Save to Downloads target")
-            time.sleep(3)
-            if not self.backup_on_device():
-                raise AssertionError("Backup file not found in shared storage after share")
-            return f"Backup shared to Downloads as {BACKUP_NAME}"
+            # ChooserActivity rebuilds the list when Drive and other targets
+            # resolve. Wait until that pass finishes before the first tap.
+            time.sleep(2.5)
+            if self.has_text("Save to Downloads"):
+                label = "Save to Downloads"
+            elif self.has_text("Beacon E2E Share Catcher"):
+                label = "Beacon E2E Share Catcher"
+            self.tap_clickable_label(label, timeout=10)
+            retry_deadline = time.time() + 15
+            while time.time() < retry_deadline:
+                if self.backup_on_device():
+                    return f"Backup shared to Downloads as {BACKUP_NAME}"
+                if self.has_text("Save to Downloads"):
+                    self.tap_clickable_label("Save to Downloads", timeout=5)
+                elif self.has_text("Beacon E2E Share Catcher"):
+                    self.tap_clickable_label("Beacon E2E Share Catcher", timeout=5)
+                time.sleep(0.8)
+            raise AssertionError("Backup file not found in shared storage after share")
 
         self.step("b6-export", "Export backup via real share sheet to Downloads", export_share)
 
