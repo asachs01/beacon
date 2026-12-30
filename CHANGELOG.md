@@ -1,3 +1,10 @@
+# [1.82.0](https://github.com/asachs01/beacon/compare/v1.81.2...v1.82.0) (2026-12-30)
+
+
+### Features
+
+* show and edit on-device OS calendars in standalone mode ([#412](https://github.com/asachs01/beacon/issues/412)) ([1c66fe0](https://github.com/asachs01/beacon/commit/1c66fe0aaad32c3fe9aa49f7e9654e3c7df75e66)), closes [#408](https://github.com/asachs01/beacon/issues/408)
+
 ## [Unreleased]
 
 ### Features
