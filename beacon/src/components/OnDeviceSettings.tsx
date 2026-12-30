@@ -12,6 +12,7 @@ import {
 } from '../on-device/weather';
 import { useTranslation } from '../i18n';
 import { downscaleBackgroundImage } from '../display/background-image';
+import { OpenMeteoCredit } from './OpenMeteoCredit';
 
 export interface OnDeviceIcsControls {
   feeds: IcsFeed[];
@@ -152,6 +153,9 @@ export function OnDeviceSettings({ ics, onConnectServer }: OnDeviceSettingsProps
           {location
             ? t('settings.onDevice.weatherCurrent', { name: location.name })
             : t('settings.onDevice.weatherNone')}
+        </p>
+        <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
+          <OpenMeteoCredit />
         </p>
         <div style={{ padding: '0 20px 12px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <input

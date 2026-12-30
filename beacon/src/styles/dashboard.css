@@ -166,6 +166,13 @@
   gap: 10px;
 }
 
+.dash-topbar-weather-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
 .dash-topbar-weather {
   display: flex;
   align-items: center;
@@ -174,6 +181,17 @@
   background: var(--bg-surface, #ffffff);
   border-radius: var(--radius-md, 12px);
   box-shadow: var(--shadow-sm);
+}
+
+.open-meteo-credit {
+  color: var(--text-muted, #6b7280);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.open-meteo-credit--inline {
+  padding-right: 4px;
 }
 
 .dash-topbar-weather--clickable {

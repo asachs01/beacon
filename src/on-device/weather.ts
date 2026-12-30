@@ -1,5 +1,6 @@
 import type { ForecastDay, WeatherData } from '../types';
 import { fetchJson } from './http';
+import { roundOpenMeteoCoordinate } from './open-meteo';
 import { loadOnDeviceData, loadOnDeviceSync, saveOnDeviceData } from './store';
 
 export const WEATHER_LOCATION_KEY = 'beacon-on-device-weather-location';
@@ -105,9 +106,11 @@ interface OpenMeteoForecast {
 export async function fetchOpenMeteoWeather(
   location: OnDeviceWeatherLocation,
 ): Promise<OnDeviceWeatherCache> {
+  const latitude = roundOpenMeteoCoordinate(location.latitude);
+  const longitude = roundOpenMeteoCoordinate(location.longitude);
   const params = new URLSearchParams({
-    latitude: String(location.latitude),
-    longitude: String(location.longitude),
+    latitude: String(latitude),
+    longitude: String(longitude),
     current: 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min',
     timezone: 'auto',
