@@ -1,3 +1,10 @@
+# [1.81.0](https://github.com/asachs01/beacon/compare/v1.80.4...v1.81.0) (2026-12-30)
+
+
+### Features
+
+* add on-device standalone mode for Android and iOS ([#382](https://github.com/asachs01/beacon/issues/382)) ([9686eb1](https://github.com/asachs01/beacon/commit/9686eb13dfe04a1cb1a78c930500bb67c824f982)), closes [#381](https://github.com/asachs01/beacon/issues/381)
+
 ## [1.80.4](https://github.com/asachs01/beacon/compare/v1.80.3...v1.80.4) (2026-12-30)
 
 
