@@ -53,6 +53,22 @@ export async function addScreensaverPhoto(dataUrl: string): Promise<string> {
   return id;
 }
 
+export async function addScreensaverPhotoBytes(bytes: ArrayBuffer, contentType: string): Promise<string> {
+  const type = contentType.startsWith('image/') ? contentType : 'image/jpeg';
+  const id = newBlobId();
+  await idbPutBlob({
+    id,
+    kind: 'screensaver',
+    contentType: type,
+    data: bytes,
+    updatedAt: new Date().toISOString(),
+  });
+  const ids = await listScreensaverPhotoIds();
+  ids.push(id);
+  await saveOnDeviceData(SCREENSAVER_INDEX_KEY, ids);
+  return id;
+}
+
 export async function removeScreensaverPhoto(id: string): Promise<void> {
   const ids = (await listScreensaverPhotoIds()).filter((x) => x !== id);
   await saveOnDeviceData(SCREENSAVER_INDEX_KEY, ids);

@@ -20,6 +20,17 @@ export const MICROSOFT_SCOPES = [
   'profile',
 ] as const;
 
+export const GOOGLE_PHOTOS_SCOPES = [
+  'https://www.googleapis.com/auth/photospicker.mediaitems.readonly',
+] as const;
+
+export const MICROSOFT_PHOTOS_SCOPES = [
+  'Files.Read',
+  'offline_access',
+  'openid',
+  'profile',
+] as const;
+
 export const MICROSOFT_IOS_REDIRECT = 'msauth.com.sachshaus.beacon://auth';
 export const MICROSOFT_ANDROID_REDIRECT =
   'msauth://com.sachshaus.beacon/Rbr%2FJD33udLd8qhC7hjOCA0uSl0%3D';

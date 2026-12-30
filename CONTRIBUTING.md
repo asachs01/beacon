@@ -46,20 +46,20 @@ The built files land in the `dist/` directory.
 
 ### Gated direct calendar providers (native on-device builds)
 
-Direct calendar sign-in (iCloud CalDAV, Google Calendar, Outlook) is **not** enabled in public Android or web builds. Contributors can turn providers on locally for native testing:
+Direct calendar sign-in (iCloud CalDAV, Google Calendar, Outlook) and cloud photo copy (Google Photos Picker, OneDrive) are **not** advertised in public docs and stay hidden in public Android / web builds unless the matching build flags are set. Contributors can turn providers on locally for native testing:
 
 | Variable | Effect |
 |---|---|
 | `VITE_DIRECT_ICLOUD` | Set to `true` / `1` / `yes` / `on` to show iCloud CalDAV sign-in. Off when unset. |
-| `VITE_GOOGLE_IOS_CLIENT_ID` | Google iOS public OAuth client (`….apps.googleusercontent.com`). Empty hides Google. |
-| `VITE_GOOGLE_ANDROID_CLIENT_ID` | Google Android public OAuth client. Empty hides Google. |
-| `VITE_MICROSOFT_CLIENT_ID` | Microsoft Entra public client. Empty hides Outlook. |
+| `VITE_GOOGLE_IOS_CLIENT_ID` | Google iOS public OAuth client (`….apps.googleusercontent.com`). Empty hides Google Calendar and Google Photos. |
+| `VITE_GOOGLE_ANDROID_CLIENT_ID` | Google Android public OAuth client. Empty hides Google Calendar and Google Photos. |
+| `VITE_MICROSOFT_CLIENT_ID` | Microsoft Entra public client. Empty hides Outlook and OneDrive. |
 
 CI wiring today:
 
 - **iOS TestFlight** (`.github/workflows/ios-testflight.yml`, including when `release.yml` calls it) sets `VITE_DIRECT_ICLOUD=true` and passes through the Google / Microsoft client ID variables when present.
 - **Public Android** release builds, CI APK builds, the Android on-device E2E APK, and the web app leave `VITE_DIRECT_ICLOUD` unset.
-- When every gate is off, the Settings UI hides the whole direct-calendar section and Beacon does no direct-provider refresh or OAuth work.
+- When every calendar gate is off, the Settings UI hides the whole direct-calendar section and Beacon does no direct-provider refresh or OAuth work. When Google and Microsoft client IDs are both unset, the cloud photo panel is hidden too.
 
 After `npx cap sync`, run `node scripts/apply-google-oauth-schemes.mjs` so the Google reverse-client URL scheme is written into the native projects when a Google client ID is set.
 

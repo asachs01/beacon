@@ -47,11 +47,12 @@ function sanitizeDeviceCalendarSettingsImport(value: unknown): {
 
 /**
  * Local keys that must never enter a Beacon JSON backup.
- * Direct sign-in prefs can embed account emails / iCloud account numbers in
- * calendar IDs, and credentials cannot be restored from a backup anyway.
+ * Direct calendar and cloud photo connection prefs can embed account identifiers,
+ * and credentials cannot be restored from a backup anyway.
  */
 export const ON_DEVICE_BACKUP_EXCLUDED_KEYS = [
   'beacon-direct-calendar-settings',
+  'beacon-on-device-photo-sources',
 ] as const;
 
 const BACKUP_EXCLUDED = new Set<string>(ON_DEVICE_BACKUP_EXCLUDED_KEYS);
@@ -76,6 +77,8 @@ export const ON_DEVICE_JSON_KEYS = [
   'beacon-device-calendar-settings',
   // Direct sign-in prefs (local only — excluded from Beacon JSON backups).
   'beacon-direct-calendar-settings',
+  // Cloud photo connection prefs (local only — excluded from Beacon JSON backups).
+  'beacon-on-device-photo-sources',
   'beacon-on-device-weather-location',
   'beacon-on-device-weather-cache',
   'beacon-on-device-screensaver-index',

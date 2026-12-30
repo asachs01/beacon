@@ -70,7 +70,11 @@ public class DirectHttpPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelega
             for (key, value) in http.allHeaderFields {
                 headers[String(describing: key)] = String(describing: value)
             }
-            let text = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let payload = data ?? Data()
+            let responseType = call.getString("responseType") ?? "text"
+            let text = responseType == "base64"
+                ? payload.base64EncodedString()
+                : (String(data: payload, encoding: .utf8) ?? "")
             call.resolve([
                 "status": http.statusCode,
                 "headers": headers,

@@ -72,7 +72,14 @@ public class DirectHttpPlugin extends Plugin {
                         headerOut.put(name, response.header(name));
                     }
                     ResponseBody responseBody = response.body();
-                    String data = responseBody != null ? responseBody.string() : "";
+                    byte[] bytes = responseBody != null ? responseBody.bytes() : new byte[0];
+                    String responseType = call.getString("responseType", "text");
+                    String data;
+                    if ("base64".equals(responseType)) {
+                        data = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+                    } else {
+                        data = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+                    }
                     JSObject result = new JSObject();
                     result.put("status", response.code());
                     result.put("headers", headerOut);

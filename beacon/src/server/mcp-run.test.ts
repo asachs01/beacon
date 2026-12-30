@@ -77,9 +77,11 @@ async function run(script: string, env: Record<string, string>, dir: string) {
 
 async function waitForMarker(marker: string) {
   const started = Date.now();
-  while (Date.now() - started < 2000) {
+  while (Date.now() - started < 5000) {
     try {
-      return readFileSync(marker, 'utf8');
+      const raw = readFileSync(marker, 'utf8');
+      JSON.parse(raw);
+      return raw;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 40));
     }

@@ -2,6 +2,7 @@
 
 ### Features
 
+* on-device Photo Frame can add pictures from the system picker
 * scroll the on-device E2E to the calendar feed fields when Integrations settings content is long
 
 ### Bug Fixes
@@ -9,6 +10,7 @@
 * tap Android on-device E2E WebView buttons at their center, and retry **Use on this device** if the welcome screen is still showing
 * retry Android debug APK assembly when Maven Central returns 429 Too Many Requests
 * wait for the Android share sheet to finish listing targets before tapping Save to Downloads, and retry if the chooser stays open
+* wait until the MCP run-gate marker is complete JSON before parsing it, so a partial write cannot fail CI
 
 # [1.82.0](https://github.com/asachs01/beacon/compare/v1.81.2...v1.82.0) (2026-12-30)
 

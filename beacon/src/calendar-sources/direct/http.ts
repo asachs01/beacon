@@ -16,6 +16,8 @@ export interface NativeHttpRequest {
   method: string;
   headers?: Record<string, string>;
   data?: string;
+  /** `base64` keeps image bytes intact. Calendar calls stay on `text`. */
+  responseType?: 'text' | 'base64';
 }
 
 export interface NativeHttpResponse {
@@ -49,6 +51,7 @@ interface DirectHttpPlugin {
     method: string;
     headers?: Record<string, string>;
     data?: string;
+    responseType?: 'text' | 'base64';
   }): Promise<{ status: number; headers: Record<string, string>; data: string; url: string }>;
 }
 
@@ -68,6 +71,7 @@ async function defaultTransport(
     method: req.method,
     headers: req.headers,
     data: req.data,
+    responseType: req.responseType,
   });
   const data = typeof res.data === 'string' ? res.data : JSON.stringify(res.data ?? '');
   return {
@@ -91,18 +95,22 @@ const MAX_REDIRECTS = 5;
 export async function requestAllowlisted(
   req: NativeHttpRequest,
   policy: HostPolicy,
+  headersForHop?: (url: string, headers: Record<string, string> | undefined) => Record<string, string> | undefined,
 ): Promise<NativeHttpResponse> {
   const send = transportOverride || defaultTransport;
   let url = policy(req.url).toString();
   let method = req.method.toUpperCase();
   let data = req.data;
+  let headers = req.headers;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     policy(url);
+    headers = headersForHop ? headersForHop(url, headers) : headers;
     const res = await send({
       url,
       method,
-      headers: req.headers,
+      headers,
       data,
+      responseType: req.responseType,
       disableRedirects: true,
     });
     if (res.status < 300 || res.status >= 400) {
@@ -129,4 +137,26 @@ export async function requestAllowlisted(
     url = next;
   }
   throw new Error('too_many_redirects');
+}
+
+export function decodeBase64Bytes(data: string): ArrayBuffer {
+  const bin = atob(data);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
+/** Binary GET/POST. The native plugin returns base64 so JPEG bytes stay intact. */
+export async function requestAllowlistedBytes(
+  req: NativeHttpRequest,
+  policy: HostPolicy,
+  headersForHop?: (url: string, headers: Record<string, string> | undefined) => Record<string, string> | undefined,
+): Promise<{ status: number; headers: Record<string, string>; bytes: ArrayBuffer; url: string }> {
+  const res = await requestAllowlisted({ ...req, responseType: 'base64' }, policy, headersForHop);
+  return {
+    status: res.status,
+    headers: res.headers,
+    bytes: res.data ? decodeBase64Bytes(res.data) : new ArrayBuffer(0),
+    url: res.url,
+  };
 }

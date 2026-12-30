@@ -27,6 +27,12 @@ export type DirectSecretKey =
   | 'microsoft.refresh'
   | 'microsoft.expiry'
   | 'microsoft.accountLabel'
+  | 'google.photos.access'
+  | 'google.photos.refresh'
+  | 'google.photos.expiry'
+  | 'microsoft.photos.access'
+  | 'microsoft.photos.refresh'
+  | 'microsoft.photos.expiry'
   | 'oauth.pending';
 
 export interface SecretStore {

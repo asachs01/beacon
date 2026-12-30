@@ -16,7 +16,10 @@ describe('native calendar HTTP and OAuth scheme', () => {
     expect(android).toContain('followRedirects(false)');
     expect(android).toContain('followSslRedirects(false)');
     expect(android).toContain('https://');
+    expect(android).toContain('responseType');
+    expect(android).toContain('base64');
     expect(ios).toContain('PROPFIND');
+    expect(ios).toContain('base64EncodedString');
     expect(ios).toContain('REPORT');
     expect(ios).toContain('completionHandler(nil)');
     expect(ios).toContain('https');
