@@ -1,3 +1,11 @@
+# [1.83.0](https://github.com/asachs01/beacon/compare/v1.82.0...v1.83.0) (2026-12-30)
+
+
+### Features
+
+* add gated direct calendar sign-in ([#413](https://github.com/asachs01/beacon/issues/413)) ([f8ee941](https://github.com/asachs01/beacon/commit/f8ee9414134fdba54f941b79ec209969fba64a9b)), closes [#408](https://github.com/asachs01/beacon/issues/408)
+* add on-device photo sources for the frame and screensaver ([#417](https://github.com/asachs01/beacon/issues/417)) ([a8762f8](https://github.com/asachs01/beacon/commit/a8762f83b07d736ffbdaf7318523e42e56bc8160))
+
 ## [Unreleased]
 
 ### Features
