@@ -2,16 +2,25 @@
 
 ### Features
 
-* on-device mode can show and edit calendars already synced to the phone or tablet (Google, Outlook, iCloud, and other device calendars), behind an opt-in Settings toggle with OS permission prompts
 * on-device mode can sign in to iCloud CalDAV, and to Google Calendar or Outlook when the matching public client ID is set at build time; credentials stay in the Keychain / Keystore
 * scroll the on-device E2E to the calendar feed fields after the iCloud sign-in form pushed them below the fold
+
+### Bug Fixes
+
+* ignore OAuth deep links that do not match the pending Google or Microsoft redirect URI, so another app open cannot cancel sign-in or wipe the stored PKCE verifier
+
+# [1.82.0](https://github.com/asachs01/beacon/compare/v1.81.2...v1.82.0) (2026-12-30)
+
+
+### Features
+
+* show and edit on-device OS calendars in standalone mode ([#412](https://github.com/asachs01/beacon/issues/412)) ([1c66fe0](https://github.com/asachs01/beacon/commit/1c66fe0aaad32c3fe9aa49f7e9654e3c7df75e66)), closes [#408](https://github.com/asachs01/beacon/issues/408)
 
 ### Bug Fixes
 
 * do not watch the OS calendar until on-device calendars are enabled and fully granted, so a fresh install does not query the calendar provider before the keyboard resize
 * seed the Android on-device E2E calendar as a local sync-adapter calendar, with shell quoting so the display name stays intact
 * open the device-calendar event editor from the details popover before the on-device E2E edits the seeded event
-* ignore OAuth deep links that do not match the pending Google or Microsoft redirect URI, so another app open cannot cancel sign-in or wipe the stored PKCE verifier
 
 ## [1.81.2](https://github.com/asachs01/beacon/compare/v1.81.1...v1.81.2) (2026-12-30)
 
