@@ -9,6 +9,11 @@ interface RecurrenceScopeDialogProps {
   busy?: boolean;
   /** Inline error from a failed scoped mutation (dialog stays open). */
   error?: string | null;
+  /**
+   * When false, hide "All events in the series" (e.g. a time change without a
+   * known series start, which would silently drop the new times).
+   */
+  allowAll?: boolean;
 }
 
 /**
@@ -21,6 +26,7 @@ export function RecurrenceScopeDialog({
   onCancel,
   busy = false,
   error = null,
+  allowAll = true,
 }: RecurrenceScopeDialogProps) {
   const { t } = useTranslation();
   const title = mode === 'delete'
@@ -53,6 +59,11 @@ export function RecurrenceScopeDialog({
         </div>
         <div className="modal-body">
           <p className="settings-row-sublabel" style={{ marginTop: 0 }}>{body}</p>
+          {!allowAll && mode === 'edit' && (
+            <p className="settings-row-sublabel" style={{ marginTop: 8 }}>
+              {t('eventModal.recurrenceScopeAllUnavailable')}
+            </p>
+          )}
           {error && (
             <div className="modal-error" role="alert">
               {error}
@@ -75,14 +86,16 @@ export function RecurrenceScopeDialog({
             >
               {t('eventModal.recurrenceScopeThisAndFuture')}
             </button>
-            <button
-              type="button"
-              className="settings-btn"
-              disabled={busy}
-              onClick={() => onChoose('all')}
-            >
-              {t('eventModal.recurrenceScopeAll')}
-            </button>
+            {allowAll && (
+              <button
+                type="button"
+                className="settings-btn"
+                disabled={busy}
+                onClick={() => onChoose('all')}
+              >
+                {t('eventModal.recurrenceScopeAll')}
+              </button>
+            )}
             <button type="button" className="settings-btn" disabled={busy} onClick={onCancel}>
               {t('common.cancel')}
             </button>

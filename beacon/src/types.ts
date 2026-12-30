@@ -48,6 +48,12 @@ export interface CalendarEvent {
    * so mid-series edits do not re-anchor or skip earlier occurrences.
    */
   seriesMasterId?: string;
+  /**
+   * Series master / first-occurrence start (epoch ms) from the OS plugin.
+   * Used to apply time deltas for scope `all` without re-anchoring to the
+   * edited occurrence's calendar day.
+   */
+  seriesStartMs?: number;
   /** Occurrence start in epoch ms — required for scoped recurring edits on device calendars. */
   instanceStartMs?: number;
   /** True when this row is part of a recurring series (including detached exceptions). */

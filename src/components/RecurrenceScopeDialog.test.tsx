@@ -41,4 +41,21 @@ describe('RecurrenceScopeDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Only this event' }));
     expect(onChoose).not.toHaveBeenCalled();
   });
+
+  it('hides All events when allowAll is false and explains why', () => {
+    render(
+      <I18nContext.Provider value={createI18n('en')}>
+        <RecurrenceScopeDialog
+          mode="edit"
+          allowAll={false}
+          onChoose={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </I18nContext.Provider>,
+    );
+    expect(screen.queryByRole('button', { name: 'All events in the series' })).toBeNull();
+    expect(screen.getByText(/All events in the series is unavailable/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Only this event' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'This and future events' })).toBeInTheDocument();
+  });
 });

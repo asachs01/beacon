@@ -33,6 +33,7 @@ describe('device calendar event mapping', () => {
       location: 'Gym',
       startMs: Date.parse('2026-04-01T16:00:00'),
       endMs: Date.parse('2026-04-01T17:00:00'),
+      seriesStartMs: Date.parse('2026-04-01T16:00:00'),
       allDay: false,
       timezone: 'America/New_York',
       isPartOfSeries: false,
@@ -50,8 +51,9 @@ describe('device calendar event mapping', () => {
       title: 'Holiday',
       description: null,
       location: null,
-      startMs: Date.parse('2026-04-02T00:00:00'),
-      endMs: Date.parse('2026-04-03T00:00:00'),
+      startMs: Date.parse('2026-04-09T00:00:00'),
+      endMs: Date.parse('2026-04-10T00:00:00'),
+      seriesStartMs: Date.parse('2026-04-02T00:00:00'),
       allDay: true,
       timezone: null,
       isPartOfSeries: true,
@@ -61,7 +63,8 @@ describe('device calendar event mapping', () => {
     expect(allDay.readOnly).toBe(true);
     expect(allDay.isPartOfSeries).toBe(true);
     expect(allDay.seriesMasterId).toBe('e2');
-    expect(allDay.start).toBe('2026-04-02');
+    expect(allDay.seriesStartMs).toBe(Date.parse('2026-04-02T00:00:00'));
+    expect(allDay.start).toBe('2026-04-09');
     expect(timed.seriesMasterId).toBeUndefined();
   });
 
@@ -74,6 +77,7 @@ describe('device calendar event mapping', () => {
       location: null,
       startMs: 1000,
       endMs: 2000,
+      seriesStartMs: 1000,
       allDay: false,
       timezone: null,
       isPartOfSeries: false,

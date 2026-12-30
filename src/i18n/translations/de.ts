@@ -232,6 +232,7 @@ export const de: Record<TranslationKey, string> = {
   'eventModal.recurrenceScopeThis': 'Nur diesen Termin',
   'eventModal.recurrenceScopeThisAndFuture': 'Diesen und zukünftige Termine',
   'eventModal.recurrenceScopeAll': 'Alle Termine der Serie',
+  'eventModal.recurrenceScopeAllUnavailable': '„Alle Termine der Serie“ ist für diese Zeitänderung nicht verfügbar, weil Beacon den Serienbeginn nicht lesen konnte. Wählen Sie nur diesen Termin oder diesen und zukünftige, oder ändern Sie die Zeit in der Kalender-App.',
   'eventModal.readOnlyBadge': 'Nur lesen',
 
   // ---- event details popover ----

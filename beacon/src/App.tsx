@@ -88,6 +88,10 @@ import {
   calendarsSelectableInEventModal,
   relocateEventAcrossCalendars,
 } from './calendar-sources/event-relocate';
+import {
+  canOfferSeriesAllScope,
+  occurrenceTimesChanged,
+} from './calendar-sources/device/series-all';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
@@ -477,6 +481,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     eventData?: Parameters<typeof createHaEvent>[1];
     instanceStartMs?: number;
     seriesMasterId?: string;
+    seriesStartMs?: number;
+    allowAll: boolean;
   }>(null);
   const [recurrenceScopeError, setRecurrenceScopeError] = useState<string | null>(null);
   const [recurrenceScopeBusy, setRecurrenceScopeBusy] = useState(false);
@@ -754,6 +760,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           && selectedEvent.isPartOfSeries
           && calendarId === selectedEvent.calendarId
         ) {
+          const timesChanged = occurrenceTimesChanged(selectedEvent, eventData);
           setRecurrenceScopeError(null);
           setRecurrenceScopePrompt({
             mode: 'edit',
@@ -762,6 +769,11 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             eventData,
             instanceStartMs: selectedEvent.instanceStartMs,
             seriesMasterId: selectedEvent.seriesMasterId,
+            seriesStartMs: selectedEvent.seriesStartMs,
+            allowAll: canOfferSeriesAllScope({
+              timesChanged,
+              seriesStartMs: selectedEvent.seriesStartMs,
+            }),
           });
           return;
         }
@@ -824,6 +836,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           eventId,
           instanceStartMs: selectedEvent.instanceStartMs,
           seriesMasterId: selectedEvent.seriesMasterId,
+          seriesStartMs: selectedEvent.seriesStartMs,
+          allowAll: true,
         });
         return;
       }
@@ -845,10 +859,16 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     if (!prompt || recurrenceScopeBusy) return;
     setRecurrenceScopeBusy(true);
     setRecurrenceScopeError(null);
+    if (scope === 'all' && !prompt.allowAll) {
+      setRecurrenceScopeError('All events in the series is not available for this change.');
+      setRecurrenceScopeBusy(false);
+      return;
+    }
     const options: EventMutationOptions = {
       scope,
       instanceStartMs: prompt.instanceStartMs,
       seriesMasterId: prompt.seriesMasterId,
+      seriesStartMs: prompt.seriesStartMs,
     };
     try {
       if (prompt.mode === 'delete') {
@@ -1480,6 +1500,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           mode={recurrenceScopePrompt.mode}
           busy={recurrenceScopeBusy}
           error={recurrenceScopeError}
+          allowAll={recurrenceScopePrompt.allowAll}
           onChoose={(scope) => { void handleRecurrenceScopeChoice(scope); }}
           onCancel={() => {
             if (recurrenceScopeBusy) return;

@@ -232,6 +232,7 @@ export const it: Record<TranslationKey, string> = {
   'eventModal.recurrenceScopeThis': 'Only this event',
   'eventModal.recurrenceScopeThisAndFuture': 'This and future events',
   'eventModal.recurrenceScopeAll': 'All events in the series',
+  'eventModal.recurrenceScopeAllUnavailable': 'All events in the series is unavailable for this time change because Beacon could not read the series start. Choose only this event or this and future events, or change the time in your device calendar app.',
   'eventModal.readOnlyBadge': 'Read-only',
 
   // ---- event details popover ----

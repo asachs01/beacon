@@ -27,13 +27,14 @@ import {
   loadDeviceCalendarSettings,
   type DeviceCalendarSettings,
 } from './settings';
+import { masterTimesForSeriesAllEdit, SERIES_ALL_SPAN } from './series-all';
 
 export const DEVICE_CALENDAR_SOURCE_ID = 'device';
 
 function scopeToSpan(scope: RecurrenceEditScope | undefined, isSeries: boolean): 0 | 1 {
   if (!isSeries) return 0;
-  // `all` is handled separately (master id, no instanceDate). Only
-  // thisAndFuture maps to EventSpan.THIS_AND_FUTURE_EVENTS.
+  // `all` uses SERIES_ALL_SPAN on the master (see update/delete). Only
+  // thisAndFuture maps here for occurrence-targeted edits.
   if (scope === 'thisAndFuture') return 1;
   // Default for series without an explicit scope must not silently rewrite the series.
   if (!scope) {
@@ -157,6 +158,7 @@ export function createDeviceCalendarSource(
           location: data.location || null,
           startMs: times.startMs,
           endMs: times.endMs,
+          seriesStartMs: times.startMs,
           allDay: times.allDay,
           timezone: null,
           isPartOfSeries: !!recurrence,
@@ -190,19 +192,35 @@ export function createDeviceCalendarSource(
       const title = data.summary;
       if (options?.scope) {
         if (options.scope === 'all') {
-          // Plugin EventSpan has no "entire series" value — only THIS_EVENT and
-          // THIS_AND_FUTURE. On iOS, saving the series master with THIS_EVENT
-          // updates the series definition (including past). On Android, span is
-          // ignored and the row id is the master. Omit start/end and instanceDate
-          // so a mid-series edit does not re-anchor DTSTART to that occurrence
-          // or truncate earlier instances via THIS_AND_FUTURE.
+          // iOS: .thisEvent on the master only edits/detaches the first
+          // occurrence. Whole-series edits need .futureEvents on the master
+          // (SERIES_ALL_SPAN). Android ignores span and updates the master row.
+          // Never pass a mid-series instanceDate. Apply the occurrence's time
+          // delta to seriesStartDate so DTSTART is not re-anchored to this day.
+          if (typeof instanceStartMs !== 'number' || !Number.isFinite(instanceStartMs)) {
+            throw new Error('instance_start_required_for_series_all');
+          }
+          const seriesStartMs = options.seriesStartMs;
+          if (typeof seriesStartMs !== 'number' || !Number.isFinite(seriesStartMs)) {
+            throw new Error('series_start_required_for_all_time_edit');
+          }
+          const masterTimes = masterTimesForSeriesAllEdit({
+            seriesStartMs,
+            instanceStartMs,
+            newStartMs: times.startMs,
+            newEndMs: times.endMs,
+            allDay: times.allDay,
+          });
           await bridge.modifyEvent({
             id: targetId,
             title,
             description: data.description,
             location: data.location,
+            startMs: masterTimes.startMs,
+            endMs: masterTimes.endMs,
+            allDay: masterTimes.allDay,
             calendarId: nativeCalId,
-            span: 0,
+            span: SERIES_ALL_SPAN,
             recurrence,
           });
           return;
@@ -253,12 +271,11 @@ export function createDeviceCalendarSource(
       if (cal?.readOnly) throw new Error('calendar_read_only');
 
       if (options?.scope === 'all') {
-        // Android: THIS_AND_FUTURE without instanceDate deletes the whole series
-        // master row. iOS: futureEvents from the master/first occurrence covers
-        // the series. Never pass a mid-series instanceDate here.
+        // iOS: .futureEvents on the master (no instanceDate). Android:
+        // THIS_AND_FUTURE without instanceDate deletes the master row.
         await bridge.deleteEvent({
           id: targetId,
-          span: 1,
+          span: SERIES_ALL_SPAN,
         });
         return;
       }

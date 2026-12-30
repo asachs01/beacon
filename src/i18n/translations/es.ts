@@ -232,6 +232,7 @@ export const es: Record<TranslationKey, string> = {
   'eventModal.recurrenceScopeThis': 'Solo este evento',
   'eventModal.recurrenceScopeThisAndFuture': 'Este y los futuros',
   'eventModal.recurrenceScopeAll': 'Todos los eventos de la serie',
+  'eventModal.recurrenceScopeAllUnavailable': '«Todos los eventos de la serie» no está disponible para este cambio de hora porque Beacon no pudo leer el inicio de la serie. Elige solo este evento o este y los futuros, o cambia la hora en la app de calendario.',
   'eventModal.readOnlyBadge': 'Solo lectura',
 
   // ---- event details popover ----

@@ -35,6 +35,8 @@ export interface DeviceNativeEvent {
   location: string | null;
   startMs: number;
   endMs: number;
+  /** First occurrence / master DTSTART from the plugin (`seriesStartDate`). */
+  seriesStartMs: number | null;
   allDay: boolean;
   timezone: string | null;
   isPartOfSeries: boolean;
@@ -109,6 +111,9 @@ function mapCalendar(cal: NativeCalendar): DeviceNativeCalendar {
 }
 
 function mapEvent(ev: NativeCalendarEvent): DeviceNativeEvent {
+  const seriesStart = typeof ev.seriesStartDate === 'number' && Number.isFinite(ev.seriesStartDate)
+    ? ev.seriesStartDate
+    : null;
   return {
     id: ev.id,
     calendarId: ev.calendarId || '',
@@ -117,6 +122,7 @@ function mapEvent(ev: NativeCalendarEvent): DeviceNativeEvent {
     location: ev.location,
     startMs: ev.startDate,
     endMs: ev.endDate,
+    seriesStartMs: seriesStart,
     allDay: !!ev.isAllDay,
     timezone: ev.timezone,
     isPartOfSeries: !!ev.isPartOfSeries,

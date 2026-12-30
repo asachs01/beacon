@@ -46,10 +46,12 @@ export interface EventMutationOptions {
   instanceStartMs?: number;
   /**
    * Native series master id for scope `all`. When set, mutations target the
-   * master and omit occurrence start so past instances are not skipped and
-   * the series is not re-anchored to the edited occurrence.
+   * master (Android) / shared eventIdentifier (iOS) without a mid-series
+   * instanceDate.
    */
   seriesMasterId?: string;
+  /** Series first-occurrence start — required to apply time deltas for scope `all`. */
+  seriesStartMs?: number;
 }
 
 /**

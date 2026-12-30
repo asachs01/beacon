@@ -30,6 +30,7 @@ function makeBridge(overrides: Partial<DeviceCalendarNativeBridge> = {}): Device
       location: null,
       startMs: Date.parse('2026-04-01T16:00:00'),
       endMs: Date.parse('2026-04-01T17:00:00'),
+      seriesStartMs: Date.parse('2026-04-01T16:00:00'),
       allDay: false,
       timezone: null,
       isPartOfSeries: false,
@@ -85,6 +86,7 @@ describe('device calendar source adapter', () => {
           location: null,
           startMs: Date.parse('2026-04-01T16:00:00'),
           endMs: Date.parse('2026-04-01T17:00:00'),
+          seriesStartMs: Date.parse('2026-04-01T16:00:00'),
           allDay: false,
           timezone: null,
           isPartOfSeries: false,
@@ -170,23 +172,25 @@ describe('device calendar source adapter', () => {
     }));
   });
 
-  it('anchors scope all to the series master and omits occurrence times', async () => {
+  it('anchors scope all to the series master with futureEvents span and time delta', async () => {
     const bridge = makeBridge();
     const source = createDeviceCalendarSource(bridge, async () => settings);
+    const seriesStart = Date.parse('2026-04-01T16:00:00');
     const occurrenceStart = Date.parse('2026-04-15T16:00:00');
     await source.updateEvent?.(
       toDeviceCalendarId('cal-writable'),
       `device-ev:ev-occ:${occurrenceStart}`,
       {
         summary: 'Renamed series',
-        // Occurrence wall times — must not be written to the master DTSTART.
-        start_date_time: '2026-04-15T16:00:00',
-        end_date_time: '2026-04-15T17:00:00',
+        // Occurrence moved 30 minutes later — master must shift by the same delta.
+        start_date_time: '2026-04-15T16:30:00',
+        end_date_time: '2026-04-15T17:30:00',
       },
       {
         scope: 'all',
         instanceStartMs: occurrenceStart,
         seriesMasterId: 'ev-master',
+        seriesStartMs: seriesStart,
       },
     );
     expect(bridge.modifyEvent).toHaveBeenCalledWith({
@@ -194,14 +198,33 @@ describe('device calendar source adapter', () => {
       title: 'Renamed series',
       description: undefined,
       location: undefined,
+      startMs: Date.parse('2026-04-01T16:30:00'),
+      endMs: Date.parse('2026-04-01T17:30:00'),
+      allDay: false,
       calendarId: 'cal-writable',
-      span: 0,
+      // SERIES_ALL_SPAN = THIS_AND_FUTURE → iOS EKSpan.futureEvents on master.
+      span: 1,
       recurrence: undefined,
     });
     const arg = vi.mocked(bridge.modifyEvent).mock.calls.at(-1)?.[0] as Record<string, unknown>;
-    expect(arg).not.toHaveProperty('startMs');
-    expect(arg).not.toHaveProperty('endMs');
     expect(arg).not.toHaveProperty('instanceStartMs');
+  });
+
+  it('rejects scope all time edits without seriesStartMs', async () => {
+    const bridge = makeBridge();
+    const source = createDeviceCalendarSource(bridge, async () => settings);
+    await expect(
+      source.updateEvent?.(
+        toDeviceCalendarId('cal-writable'),
+        'device-ev:ev-occ:1000',
+        {
+          summary: 'X',
+          start_date_time: '2026-04-15T16:00:00',
+          end_date_time: '2026-04-15T17:00:00',
+        },
+        { scope: 'all', instanceStartMs: 1000, seriesMasterId: 'ev-master' },
+      ),
+    ).rejects.toThrow(/series_start_required/);
   });
 
   it('uses thisAndFuture span without retargeting the master id', async () => {
