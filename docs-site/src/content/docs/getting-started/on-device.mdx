@@ -43,7 +43,7 @@ You need a build that includes the **Use on this device (no server)** choice on 
 
 1. Open Beacon.
 2. On the first screen, choose **Use on this device (no server)**.
-3. The description under that choice says Beacon will run entirely on this tablet, and that lists, chores, calendars, and photos stay on-device with no Beacon server or Home Assistant required.
+3. The description under that choice says: keep lists, chores, calendars, and photos on this device; no Beacon server or Home Assistant required; weather uses Open-Meteo; calendar feeds you add are downloaded from their providers; and data is erased if you uninstall the app, so export a backup to keep it.
 
 Beacon then opens the dashboard. It seeds a **Grocery** list and a **To-Do** list. You do not pair a device and you do not enter a Home Assistant URL or token.
 
@@ -77,7 +77,7 @@ Beacon does not use Home Assistant calendars here. It fetches ICS / iCal feed UR
 3. Choose **Add feed**.
 4. Use **Refresh feeds** when you want Beacon to pull events again.
 
-The description in Settings says you can add Google, Apple, Outlook, or other public ICS / iCal URLs. **Events from a feed are read-only.** Create and edit events on Beacon's own local calendar on the Calendar view.
+The description in Settings says you can add Google, Apple, Outlook, or other ICS / iCal feed URLs, and that Beacon downloads each feed from its provider. **Events from a feed are read-only.** Create and edit events on Beacon's own local calendar on the Calendar view.
 
 Typical sources:
 
@@ -91,14 +91,14 @@ If the URL is wrong, Beacon shows **Enter an http:// or https:// calendar URL.**
 
 ## 5. Set weather
 
-Weather comes from [Open-Meteo](https://open-meteo.com/) (forecast and city / postal-code lookup). No API key. Results are cached on the device so the last fetch can still show when the network is down. Beacon does not read the tablet's GPS or device location; it only uses the city or postal code you type.
+Weather comes from [Open-Meteo](https://open-meteo.com/) (forecast and city / postal-code lookup). No API key. Results are cached on the device so the last fetch can still show when the network is down. Beacon does not read the tablet's GPS or device location; it only uses the city or postal code you type. Before each weather request, Beacon rounds the place's coordinates to one decimal place (about 10 km), so Open-Meteo sees an approximate location.
 
 1. Open **Settings → Integrations** (**On this device**).
 2. Under **Weather location**, type a city or zip / postal code in **City or zip / postal code**.
 3. Choose **Search**, then tap the matching place.
 4. Use **Clear location** to remove it.
 
-Beacon shows **Showing weather for** followed by the place name when a location is set, or **No location set. Search for a city or postal code.** when none is.
+When no location is set, Settings shows **No location set. Search for a city or postal code. The search and weather requests go to Open-Meteo.** When a place is set, it shows **Showing weather for** followed by the place name, plus the credit link **Weather data by Open-Meteo.com** (also shown on the dashboard weather card).
 
 ---
 
@@ -127,7 +127,7 @@ What you can do:
 ## 7. Backup: export and restore
 
 1. Open **Settings → Integrations** (**On this device**).
-2. Under **Backup**, choose **Export backup (JSON)**.
+2. Under **Backup**, choose **Export backup (JSON)**. The Backup description says this data is stored only on this device and is erased if you uninstall the app.
 3. On a phone or tablet, use the share sheet or Downloads to put the file somewhere off the device (email to yourself, cloud drive, computer). Success text: **Backup saved. Use the share sheet or Downloads to keep the file.**
 4. To restore, choose **Import backup (JSON)**, pick the file, and wait for **Backup restored. Reloading…**
 

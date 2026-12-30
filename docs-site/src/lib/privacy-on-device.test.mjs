@@ -23,6 +23,9 @@ describe('privacy policy on-device coverage', () => {
     assert.match(prose, /Use on this device \(no server\)/);
     assert.match(prose, /Open-Meteo/);
     assert.match(prose, /Beacon does not use your device's location/);
+    assert.match(prose, /rounded to one decimal place/);
+    assert.match(prose, /approximate location/);
+    assert.match(prose, /Weather data by Open-Meteo\.com/);
     assert.match(prose, /Export a backup first if you want to keep it/);
     assert.doesNotMatch(prose, /It does not work on its own/);
     assert.match(prose, /Outside on-device mode, the app connects to your server/);
