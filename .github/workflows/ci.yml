@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, cursor/device-calendars-on-device-6d4c]
+    branches: [main]
   push:
     branches: [main]
 
