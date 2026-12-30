@@ -163,6 +163,49 @@ describe('EventModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('HA rejected the delete');
   });
 
+  it('requires a second tap before deleting a one-time device event', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    render(
+      <EventModal
+        event={makeEvent({
+          sourceKind: 'device',
+          isPartOfSeries: false,
+          calendarId: 'device:a',
+          calendarName: 'Personal',
+        })}
+        calendars={[{ id: 'device:a', name: 'Personal', color: '#3b82f6', sourceKind: 'device' }]}
+        onSave={vi.fn()}
+        onDelete={onDelete}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Confirm delete' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    expect(onDelete).toHaveBeenCalledWith('device:a', 'evt-1');
+  });
+
+  it('deletes a non-device event on the first tap', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    render(
+      <EventModal
+        event={makeEvent()}
+        calendars={calendars}
+        onSave={vi.fn()}
+        onDelete={onDelete}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledWith('cal-1', 'evt-1');
+  });
+
   it('stays mounted and ignores overlay dismiss while inert under the scope dialog', () => {
     const onClose = vi.fn();
     const { container, rerender } = render(

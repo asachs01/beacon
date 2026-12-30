@@ -46,11 +46,11 @@
 	<!-- Calendar access is opt-in from Settings → On this device. Full access is
 	     required to show events; write-only ("Add Events Only") cannot list them. -->
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Beacon shows the calendars already on this device in your family calendar when you turn that on in Settings. Events stay on your device.</string>
+	<string>Beacon shows your calendars and lets you add, edit and delete events in them.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Beacon can add events to calendars on this device when you choose a writable calendar. Reading your calendars needs full access.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Beacon shows the calendars already on this device in your family calendar when you turn that on in Settings. Events stay on your device.</string>
+	<string>Beacon shows your calendars and lets you add, edit and delete events in them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Beacon connects to your Beacon or Home Assistant server on your home network so this screen can show your family's calendar, lists, and chores.</string>
 	<key>NSBonjourServices</key>
@@ -72,8 +72,29 @@
 	</dict>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
-	<key>UIMainStoryboardFile</key>
-	<string>Main</string>
+	<!--
+	    UIScene is required for apps built with the iOS 27 SDK. SceneDelegate
+	    creates the window and BeaconBridgeViewController in code — do not add
+	    UISceneStoryboardFile (that would spawn a second unused bridge VC).
+	    UIMainStoryboardFile is omitted for the same reason.
+	-->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>armv7</string>

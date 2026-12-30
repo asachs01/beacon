@@ -170,6 +170,44 @@ describe('device calendar source adapter', () => {
       span: 0,
       instanceStartMs: 1000,
     }));
+    const arg = vi.mocked(bridge.modifyEvent).mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(arg).not.toHaveProperty('calendarId');
+    expect(arg).not.toHaveProperty('attendees');
+    expect(arg).not.toHaveProperty('alerts');
+  });
+
+  it('edits one-off events in place without relocating or clearing guests/reminders', async () => {
+    const bridge = makeBridge();
+    const source = createDeviceCalendarSource(bridge, async () => settings);
+    await source.updateEvent?.(
+      toDeviceCalendarId('cal-writable'),
+      'device-ev:ev-1:1000',
+      {
+        summary: 'Soccer renamed',
+        description: 'Bring ball',
+        location: 'Field 2',
+        start_date_time: '2026-04-01T16:30:00',
+        end_date_time: '2026-04-01T17:30:00',
+      },
+    );
+    expect(bridge.createEvent).not.toHaveBeenCalled();
+    expect(bridge.deleteEvent).not.toHaveBeenCalled();
+    expect(bridge.modifyEvent).toHaveBeenCalledTimes(1);
+    const arg = vi.mocked(bridge.modifyEvent).mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(arg).toEqual(expect.objectContaining({
+      id: 'ev-1',
+      title: 'Soccer renamed',
+      description: 'Bring ball',
+      location: 'Field 2',
+      startMs: Date.parse('2026-04-01T16:30:00'),
+      endMs: Date.parse('2026-04-01T17:30:00'),
+      span: 0,
+    }));
+    // Field-level modify must omit calendar reassignment and unread guest/reminder fields
+    // so EventKit / CalendarContract keep existing attendees and alarms.
+    expect(arg).not.toHaveProperty('calendarId');
+    expect(arg).not.toHaveProperty('attendees');
+    expect(arg).not.toHaveProperty('alerts');
   });
 
   it('anchors scope all to the series master with futureEvents span and time delta', async () => {
@@ -201,13 +239,15 @@ describe('device calendar source adapter', () => {
       startMs: Date.parse('2026-04-01T16:30:00'),
       endMs: Date.parse('2026-04-01T17:30:00'),
       allDay: false,
-      calendarId: 'cal-writable',
       // SERIES_ALL_SPAN = THIS_AND_FUTURE → iOS EKSpan.futureEvents on master.
       span: 1,
       recurrence: undefined,
     });
     const arg = vi.mocked(bridge.modifyEvent).mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(arg).not.toHaveProperty('instanceStartMs');
+    expect(arg).not.toHaveProperty('calendarId');
+    expect(arg).not.toHaveProperty('attendees');
+    expect(arg).not.toHaveProperty('alerts');
   });
 
   it('rejects scope all time edits without seriesStartMs', async () => {

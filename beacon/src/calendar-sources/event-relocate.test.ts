@@ -52,7 +52,7 @@ describe('calendarsSelectableInEventModal', () => {
     ]);
   });
 
-  it('keeps the current calendar when editing but still hides other read-only targets', () => {
+  it('only offers the current calendar when editing a device event', () => {
     const editing = event({ calendarId: 'device:a' });
     expect(
       calendarsSelectableInEventModal([writable, readOnly, ics], editing).map((c) => c.id),
@@ -61,7 +61,25 @@ describe('calendarsSelectableInEventModal', () => {
     const onReadOnly = event({ calendarId: 'device:b', readOnly: true });
     expect(
       calendarsSelectableInEventModal([writable, readOnly, ics], onReadOnly).map((c) => c.id),
-    ).toEqual(['device:a', 'device:b']);
+    ).toEqual(['device:b']);
+  });
+
+  it('keeps the current calendar when editing a non-device event but still hides other read-only targets', () => {
+    const localWritable: CalendarInfo = {
+      id: 'local:1',
+      name: 'Beacon',
+      color: '#10b981',
+      readOnly: false,
+      sourceKind: 'local',
+    };
+    const editing = event({
+      id: 'local-1',
+      calendarId: 'local:1',
+      sourceKind: 'local',
+    });
+    expect(
+      calendarsSelectableInEventModal([localWritable, writable, readOnly, ics], editing).map((c) => c.id),
+    ).toEqual(['local:1', 'device:a']);
   });
 });
 
@@ -76,25 +94,13 @@ describe('assertWritableCalendarTarget / assertCanRelocateEvent', () => {
     expect(assertWritableCalendarTarget([writable, readOnly, ics], 'device:a').id).toBe('device:a');
   });
 
-  it('blocks moving a recurring device series across calendars', () => {
+  it('blocks moving any device event across calendars', () => {
     const series = event({ isPartOfSeries: true, seriesMasterId: 'master-1' });
-    expect(() => assertCanRelocateEvent(series, 'device:other')).toThrow(/Recurring calendar events/i);
+    expect(() => assertCanRelocateEvent(series, 'device:other')).toThrow(/Device-calendar events can't be moved/i);
     expect(() => assertCanRelocateEvent(series, 'device:a')).not.toThrow();
-  });
-
-  it('blocks moving a recurring direct-sign-in series across calendars', () => {
-    const series = event({
-      id: 'google-ev:1',
-      calendarId: 'google:primary',
-      sourceKind: 'google',
-      isPartOfSeries: true,
-      seriesMasterId: 'master-1',
-    });
-    expect(() => assertCanRelocateEvent(series, 'google:other')).toThrow(/Recurring calendar events/i);
-  });
-
-  it('allows moving a one-off device event', () => {
-    expect(() => assertCanRelocateEvent(event({ isPartOfSeries: false }), 'device:other')).not.toThrow();
+    expect(() => assertCanRelocateEvent(event({ isPartOfSeries: false }), 'device:other')).toThrow(
+      /guests and reminders/i,
+    );
   });
 });
 

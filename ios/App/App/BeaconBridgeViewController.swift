@@ -1,8 +1,8 @@
 import Capacitor
 
 /**
- Registers RemoteShell before the first page loads. The storyboard points at
- this controller instead of Capacitor's default.
+ Registers RemoteShell before the first page loads. SceneDelegate instantiates
+ this controller as the window root (Main.storyboard no longer owns the window).
  */
 class BeaconBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {

@@ -75,9 +75,29 @@ concurrency:
 jobs:
   testflight:
     name: Archive and upload to TestFlight
-    runs-on: macos-latest
+    # Xcode 27 image (Apple Silicon). Pin a stable minor — not Xcode.app /
+    # the image default, and not an RC path — so ITMS-90725 stays clear.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     timeout-minutes: 90
     steps:
+      - name: Confirm pinned Xcode 27 toolchain
+        run: |
+          set -euo pipefail
+          expected="Xcode 27.2"
+          actual="$(xcodebuild -version | head -1)"
+          echo "xcodebuild -version:"
+          xcodebuild -version
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Expected $expected (via DEVELOPER_DIR=$DEVELOPER_DIR), got $actual"
+            exit 1
+          fi
+          xcodebuild -showsdks | tee "$RUNNER_TEMP/showsdks.txt"
+          if ! grep -Eq 'iphoneos27\.' "$RUNNER_TEMP/showsdks.txt"; then
+            echo "::error::Pinned Xcode does not expose an iOS 27 device SDK"
+            exit 1
+          fi
       - name: Check Apple signing and upload secrets
         id: secrets
         env:

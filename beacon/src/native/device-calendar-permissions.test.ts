@@ -15,7 +15,9 @@ describe('device calendar store permissions', () => {
     expect(infoPlist).toContain('NSCalendarsFullAccessUsageDescription');
     expect(infoPlist).toContain('NSCalendarsWriteOnlyAccessUsageDescription');
     expect(infoPlist).toContain('NSCalendarsUsageDescription');
-    expect(infoPlist).toMatch(/Events stay on your device/);
+    expect(infoPlist).toContain(
+      'Beacon shows your calendars and lets you add, edit and delete events in them.',
+    );
   });
 
   it('declares Android READ_CALENDAR and WRITE_CALENDAR', () => {
