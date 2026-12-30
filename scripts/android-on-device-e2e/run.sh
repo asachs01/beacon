@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Orchestrate the on-device Android emulator E2E against a real debug APK.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+E2E_DIR="$ROOT/scripts/android-on-device-e2e"
+OUT_DIR="${E2E_ARTIFACT_DIR:-$E2E_DIR/artifacts}"
+VENV="$OUT_DIR/.venv"
+PKG="com.sachshaus.beacon"
+SHARE_PKG="com.sachshaus.beacon.e2eshare"
+
+mkdir -p "$OUT_DIR/logs" "$OUT_DIR/screenshots"
+exec > >(tee -a "$OUT_DIR/run.log") 2>&1
+
+echo "== Beacon on-device Android E2E =="
+echo "root=$ROOT out=$OUT_DIR"
+date -u +"start=%Y-%m-%dT%H:%M:%SZ"
+
+need() { command -v "$1" >/dev/null || { echo "missing $1"; exit 1; }; }
+need adb
+need python3
+
+echo "== ADB devices =="
+adb devices -l
+adb wait-for-device
+for _ in $(seq 1 90); do
+  boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+  if [[ "$boot" == "1" ]]; then
+    break
+  fi
+  sleep 2
+done
+adb shell settings put global window_animation_scale 0 || true
+adb shell settings put global transition_animation_scale 0 || true
+adb shell settings put global animator_duration_scale 0 || true
+
+# Public https ICS fixture from this commit (no secrets, no local CA).
+REPO="${GITHUB_REPOSITORY:-asachs01/beacon}"
+SHA="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD)}"
+ICS_URL="${ICS_URL:-https://raw.githubusercontent.com/${REPO}/${SHA}/scripts/android-on-device-e2e/fixtures/e2e-calendar.ics}"
+echo "ICS_URL=$ICS_URL"
+curl -fsSL "$ICS_URL" | head -n 5
+
+echo "== Install APKs =="
+BEACON_APK="${BEACON_APK:-$ROOT/android/app/build/outputs/apk/debug/app-debug.apk}"
+SHARE_APK="${SHARE_APK:-$E2E_DIR/share-catcher/app/build/outputs/apk/debug/app-debug.apk}"
+test -f "$BEACON_APK"
+test -f "$SHARE_APK"
+adb install -r "$BEACON_APK"
+adb install -r "$SHARE_APK"
+adb shell pm list packages | grep -E "sachshaus.beacon" || true
+
+echo "== Python uiautomator2 =="
+python3 -m venv "$VENV"
+# shellcheck disable=SC1091
+source "$VENV/bin/activate"
+pip install --upgrade pip
+pip install -r "$E2E_DIR/requirements.txt"
+python -m uiautomator2 init || true
+
+echo "== Drive UI =="
+set +e
+python "$E2E_DIR/drive.py" --out "$OUT_DIR" --ics-url "$ICS_URL" --only all
+RC=$?
+set -e
+
+echo "== Collect logs =="
+adb logcat -d -v time >"$OUT_DIR/logs/logcat.txt" || true
+adb shell dumpsys package "$PKG" >"$OUT_DIR/logs/package-beacon.txt" || true
+adb shell dumpsys package "$SHARE_PKG" >"$OUT_DIR/logs/package-share.txt" || true
+
+echo "exit=$RC"
+date -u +"end=%Y-%m-%dT%H:%M:%SZ"
+exit "$RC"

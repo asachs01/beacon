@@ -1,0 +1,7 @@
+artifacts/
+share-catcher/.gradle/
+share-catcher/build/
+share-catcher/app/build/
+share-catcher/local.properties
+*.apk
+*.log
