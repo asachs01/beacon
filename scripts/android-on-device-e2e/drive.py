@@ -244,6 +244,69 @@ class Driver:
             self.d(text="Skip for now").click()
             time.sleep(0.5)
 
+    def webview_package_version(self) -> str:
+        """Best-effort Android System WebView / Chrome version for the device."""
+        for pkg in (
+            "com.google.android.webview",
+            "com.android.webview",
+            "com.android.chrome",
+        ):
+            proc = self.adb("shell", "dumpsys", "package", pkg)
+            out = proc.stdout or ""
+            for line in out.splitlines():
+                line = line.strip()
+                if line.startswith("versionName="):
+                    return f"{pkg} {line.split('=', 1)[1]}"
+        update = self.adb("shell", "dumpsys", "webviewupdate")
+        text = (update.stdout or "").strip()
+        if text:
+            first = text.splitlines()[0].strip()
+            return first[:200]
+        return "unknown"
+
+    def assert_webview_reaches_nav_bar(self, *, tolerance_px: int = 8) -> str:
+        """Fail if SystemBars double-pads: WebView must meet the nav bar.
+
+        With EdgeToEdge + a single SystemBars inset, the WebView bottom sits at
+        (or within a few px of) the system navigation bar top. A ~nav-height
+        gap means the window already excluded the bar and SystemBars padded again.
+        """
+        wv = self.d(className="android.webkit.WebView")
+        if not wv.exists:
+            raise AssertionError("WebView not found")
+        wv_bounds = wv.info.get("bounds") or {}
+        wv_bottom = int(wv_bounds.get("bottom", 0))
+        display = self.d.window_size()
+        display_h = int(display[1] if isinstance(display, (tuple, list)) else display.get("height", 0))
+
+        nav_top = None
+        for rid in (
+            "com.android.systemui:id/navigation_bar_frame",
+            "com.android.systemui:id/navigation_bar",
+            "com.android.systemui:id/nav_bar_frame",
+        ):
+            nav = self.d(resourceId=rid)
+            if nav.exists:
+                nav_top = int((nav.info.get("bounds") or {}).get("top", 0))
+                break
+        if nav_top is None:
+            # 3-button nav is typically ~48–64dp; fall back to display bottom.
+            nav_top = display_h
+
+        gap = nav_top - wv_bottom
+        version = self.webview_package_version()
+        detail = (
+            f"webview_bottom={wv_bottom} nav_top={nav_top} display_h={display_h} "
+            f"gap={gap}px webview={version}"
+        )
+        print(f"    inset-check {detail}", flush=True)
+        if gap > tolerance_px:
+            raise AssertionError(
+                f"WebView does not reach the nav bar ({detail}). "
+                "Likely double system-bar inset (enable EdgeToEdge before SystemBars pad)."
+            )
+        return detail
+
     def open_settings(self) -> None:
         self.dismiss_checklist_if_present()
         self.tap_nav("Settings")
@@ -347,7 +410,8 @@ class Driver:
                 raise AssertionError(f"Demo member {DEMO_MEMBER} not visible")
             self.tap_nav("Calendar")
             self.wait_text("Rivera", timeout=30)
-            return "Demo loaded with Rivera family"
+            inset = self.assert_webview_reaches_nav_bar()
+            return f"Demo loaded with Rivera family; {inset}"
 
         self.step("a-demo", "Fresh install → Try Demo → demo loads", run)
 

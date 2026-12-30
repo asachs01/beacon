@@ -2,6 +2,7 @@ package com.sachshaus.beacon;
 
 import android.os.Bundle;
 import android.view.WindowManager;
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -11,6 +12,11 @@ public class MainActivity extends BridgeActivity {
         // Register before the bridge is created. The plugin then decides
         // which one origin may stay in the WebView.
         registerPlugin(RemoteShellPlugin.class);
+        // Capacitor 8 SystemBars pads the WebView parent by systemBarsInsets.
+        // Without edge-to-edge the window already excludes the nav bar, so that
+        // padding reserves the nav height twice (empty strip above the bar).
+        // Enable edge-to-edge first so the single SystemBars pad is correct.
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         // Beacon's dim and screensaver own an idle tablet. Keep the panel on
         // so Android sleep does not blank it before those phases run.

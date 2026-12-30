@@ -24,6 +24,14 @@ const config: CapacitorConfig = {
     StatusBar: {
       style: 'LIGHT',
       backgroundColor: '#faf9f6',
+      // Draw under the status bar; Capacitor SystemBars pads the WebView
+      // parent for system bars. Pair with EdgeToEdge in MainActivity so the
+      // nav-bar inset is not reserved twice (empty strip above the bar).
+      overlaysWebView: true,
+    },
+    SystemBars: {
+      style: 'LIGHT',
+      insetsHandling: 'css',
     },
     // resize is the iOS mode. 'body' rewrites document.body on every
     // keyboard frame, which shoves focused fields around. 'native' lets
