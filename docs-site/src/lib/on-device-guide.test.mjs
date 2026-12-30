@@ -25,4 +25,20 @@ describe('on-device setup guide', () => {
     assert.match(prose, /Export backup \(JSON\)/);
     assert.match(prose, /Do not count on an OS backup to restore your Beacon household/i);
   });
+
+  it('documents device calendars with exact Settings labels and edit limits', () => {
+    const md = readFileSync(guidePath, 'utf8');
+    const prose = stripMarkdownNonProse(md);
+
+    assert.match(md, /^## 4a\. Calendars already on this device$/m);
+    assert.match(prose, /Calendars on this device/);
+    assert.match(prose, /Use device calendars/);
+    assert.match(prose, /does not ask on app launch/);
+    assert.match(prose, /Turn off device calendars/);
+    assert.match(prose, /on\/off setting, the calendar IDs you selected, and color overrides/);
+    assert.match(prose, /Deleting a one-time device event asks for confirmation first/);
+    assert.match(prose, /You cannot move a device event to a different calendar inside Beacon/);
+    assert.match(prose, /device-calendar preferences/);
+    assert.doesNotMatch(prose, /Connect iCloud|app-specific password|Photos Picker/);
+  });
 });

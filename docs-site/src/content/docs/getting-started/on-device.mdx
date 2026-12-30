@@ -89,6 +89,23 @@ If the URL is wrong, Beacon shows **Enter an http:// or https:// calendar URL.**
 
 ---
 
+## 4a. Calendars already on this device
+
+On the Beacon iOS and Android apps (not the browser), **Settings → Integrations** opens the panel titled **On this device**. Under **Calendars on this device**, Beacon can show calendars the tablet already syncs (Google, iCloud, Outlook, and others that appear in the device calendar app).
+
+1. Tap **Use device calendars**. Beacon then asks the system for calendar access. It does not ask on app launch.
+2. Grant **full** calendar access. Write-only / "Add Events Only" is not enough to list calendars; Settings will say so and point you to system Settings.
+3. Choose which calendars to show, optionally set a **Calendar color**, and use **Refresh calendars** when you want Beacon to reload the list.
+4. To stop, tap **Turn off device calendars**. Beacon stops reading those calendars. Events stay in the device calendar app.
+
+Beacon reads and edits those calendars through the operating system. Events stay in the device calendar store. They are not uploaded through Beacon and are not stored in Beacon JSON backups. Backups keep only the on/off setting, the calendar IDs you selected, and color overrides.
+
+While device calendars are on you can create and edit events on writable calendars from Beacon's Calendar view. Deleting a one-time device event asks for confirmation first. You cannot move a device event to a different calendar inside Beacon; change the calendar in the device calendar app, or edit the event without changing calendars. Recurring device events use Beacon's usual recurrence scope dialog when you edit or delete part of a series.
+
+Device calendars are unavailable in the browser build and when the app is connected to a Beacon server or Home Assistant; Settings shows that they need the native app in on-device mode.
+
+---
+
 ## 5. Set weather
 
 Weather comes from [Open-Meteo](https://open-meteo.com/) (forecast and city / postal-code lookup). No API key. Results are cached on the device so the last fetch can still show when the network is down. Beacon does not read the tablet's GPS or device location; it only uses the city or postal code you type. Before each weather request, Beacon rounds the place's coordinates to one decimal place (about 10 km), so Open-Meteo sees an approximate location.
@@ -131,7 +148,7 @@ What you can do:
 3. On a phone or tablet, use the share sheet or Downloads to put the file somewhere off the device (email to yourself, cloud drive, computer). Success text: **Backup saved. Use the share sheet or Downloads to keep the file.**
 4. To restore, choose **Import backup (JSON)**, pick the file, and wait for **Backup restored. Reloading…**
 
-A backup includes on-device family data, settings, calendar feeds, photos, and PIN hashes (not plain PIN digits). The file must be an on-device backup Beacon recognizes. Messages you may see:
+A backup includes on-device family data, settings, calendar feeds, device-calendar preferences (on/off, selected calendar IDs and colors), photos, and PIN hashes (not plain PIN digits). Device calendar events themselves stay in the OS calendar and are not included. The file must be an on-device backup Beacon recognizes. Messages you may see:
 
 - **This backup is too large (max 25 MB).**
 - **This backup uses an unsupported schema version.**
@@ -154,9 +171,9 @@ These need a Beacon server, Home Assistant, or both, so they are unavailable or 
 - The MCP server and MCP tools (there is no Beacon server process on the tablet)
 - Live sync of chores, lists, or settings to another tablet or phone
 
-You still get the dashboard, local calendar events, ICS feeds, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
+You still get the dashboard, local calendar events, ICS feeds, optional device calendars on the native app, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
 
-Outside connections in this mode are limited to what you configure: Open-Meteo for weather, and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. There is no Beacon cloud account.
+Outside connections in this mode are limited to what you configure: Open-Meteo for weather, and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. Device calendars use the OS calendar APIs on the tablet and do not send events through Beacon to the internet. There is no Beacon cloud account.
 
 ---
 

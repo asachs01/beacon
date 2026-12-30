@@ -1,7 +1,8 @@
 /**
  * Regression: the privacy policy must describe on-device mode and must not
- * claim the app only works with a server. Also covers planned device-calendar
- * and iCloud Calendar disclosures, and a homepage privacy-policy link.
+ * claim the app only works with a server. Also covers device-calendar
+ * disclosures (matched to shipped on-device OS calendars) and a homepage
+ * privacy-policy link.
  *
  *   node --test src/lib/privacy-on-device.test.mjs
  */
@@ -37,28 +38,26 @@ describe('privacy policy on-device coverage', () => {
     assert.match(prose, /Outside on-device mode, the app connects to your server/);
   });
 
-  it('covers device calendars and iCloud Calendar in on-device mode', () => {
+  it('covers device calendars only (no direct iCloud or Google/Microsoft yet)', () => {
     const md = readFileSync(privacyPath, 'utf8');
     const prose = stripMarkdownNonProse(md);
 
     assert.match(prose, /Device calendars/);
-    assert.match(prose, /calendars that are already on the tablet or phone/);
-    assert.match(prose, /operating system's calendar APIs/);
-    assert.match(prose, /iCloud Calendar/);
-    assert.match(prose, /app-specific password/);
-    assert.match(md, /`caldav\.icloud\.com`/);
-    assert.match(prose, /Keychain or Keystore/);
-    assert.match(prose, /left out of backups/);
-    assert.match(prose, /can also unlock iCloud Mail and Contacts/);
-    assert.match(md, /account\.apple\.com/);
-    assert.match(md, /\| Calendar \(on-device mode, only when you connect device calendars\) \|/);
-    assert.match(prose, /disconnect device calendars or iCloud Calendar/);
+    assert.match(prose, /Calendars on this device/);
+    assert.match(prose, /Use device calendars/);
+    assert.match(prose, /not earlier, and not on app launch/);
+    assert.match(prose, /on\/off setting, which calendar IDs you chose to show, and optional color overrides/);
+    assert.match(prose, /does not include device calendar events/);
+    assert.match(prose, /Turn off device calendars/);
+    assert.match(prose, /does not upload them/);
+    assert.match(md, /\| Calendar \(on-device mode, only after you tap \*\*Use device calendars\*\*\) \|/);
+    assert.match(md, /READ_CALENDAR/);
+    assert.match(md, /WRITE_CALENDAR/);
     assert.match(md, /\*\*Effective date:\*\* _\(hold draft: set at merge\)_/);
-    assert.doesNotMatch(prose, /shared.?album import/i);
-    assert.doesNotMatch(prose, /Google Calendar API/);
-    assert.doesNotMatch(prose, /Microsoft Graph/);
-    assert.doesNotMatch(prose, /OneDrive/);
-    assert.doesNotMatch(prose, /Photos Picker/);
+    assert.doesNotMatch(prose, /app-specific password/);
+    assert.doesNotMatch(prose, /caldav\.icloud\.com/);
+    assert.doesNotMatch(prose, /Google Calendar API|Photos Picker|Microsoft Graph|OneDrive/);
+    assert.doesNotMatch(prose, /Limited Use/);
   });
 
   it('links the privacy policy from the shared site footer used on the homepage', () => {
