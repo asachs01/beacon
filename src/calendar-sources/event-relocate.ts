@@ -2,9 +2,9 @@
  * Cross-calendar move helpers for EventModal / App save path.
  *
  * Moving must never delete first: a failed create after delete loses the event.
- * Read-only and ICS targets are rejected. Recurring device series cannot be
- * relocated via delete+create without an explicit scope — Beacon blocks that
- * path so a partial series is never duplicated or truncated silently.
+ * Read-only and ICS targets are rejected. Device-calendar events cannot be
+ * relocated via delete+create: that drops guests, reminders, and other fields
+ * Beacon does not edit. Same-calendar edits use modifyEvent in place instead.
  */
 
 import type { CalendarEvent, CalendarInfo } from '../types';
@@ -16,6 +16,11 @@ export function calendarsSelectableInEventModal(
 ): CalendarInfo[] {
   if (!editing) {
     return calendars.filter((cal) => !cal.readOnly);
+  }
+  // Device events stay on their OS calendar. Recreating on another calendar
+  // would drop guests and reminders, so the picker only offers the current one.
+  if (isDeviceCalendarEvent(editing)) {
+    return calendars.filter((cal) => cal.id === editing.calendarId);
   }
   // Keep the event's current calendar visible even when read-only so the
   // select stays valid; every other option must be writable.
@@ -41,10 +46,11 @@ export function assertCanRelocateEvent(event: CalendarEvent, targetCalendarId: s
   if (event.readOnly) {
     throw new Error('This calendar is read-only. Events here cannot be changed in Beacon.');
   }
-  if (isDeviceCalendarEvent(event) && event.isPartOfSeries) {
+  if (isDeviceCalendarEvent(event)) {
     throw new Error(
-      "Recurring device-calendar events can't be moved to another calendar in Beacon. "
-        + 'Change the calendar in your device calendar app, or edit this event without changing calendars.',
+      "Device-calendar events can't be moved to another calendar in Beacon. "
+        + 'Moving would drop guests and reminders. Change the calendar in your device calendar app, '
+        + 'or edit this event without changing calendars.',
     );
   }
 }

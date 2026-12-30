@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { format, parseISO, addMonths } from 'date-fns';
 import { CalendarEvent, CalendarInfo, RecurrenceFrequency } from '../types';
+import { needsDeviceEventDeleteConfirm } from '../calendar-sources/event-delete-confirm';
 import { useTranslation } from '../i18n';
 
 interface EventModalProps {
@@ -133,6 +134,8 @@ export function EventModal({
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const confirmDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Whether the user has manually edited the end date/time in this session.
   // While false, changing the start auto-shifts the end to preserve the
@@ -144,6 +147,11 @@ export function EventModal({
 
   useEffect(() => {
     endTouchedRef.current = false;
+    setConfirmDelete(false);
+    if (confirmDeleteTimerRef.current) {
+      clearTimeout(confirmDeleteTimerRef.current);
+      confirmDeleteTimerRef.current = null;
+    }
     if (event) {
       setForm({
         summary: event.title,
@@ -159,6 +167,12 @@ export function EventModal({
       });
     }
     setError(null);
+    return () => {
+      if (confirmDeleteTimerRef.current) {
+        clearTimeout(confirmDeleteTimerRef.current);
+        confirmDeleteTimerRef.current = null;
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event]);
 
@@ -269,6 +283,19 @@ export function EventModal({
     if (event.readOnly) {
       setError(t('eventModal.errorReadOnly'));
       return;
+    }
+    // One-time device events need an explicit second tap. Recurring device
+    // events use the recurrence-scope dialog in App instead.
+    if (needsDeviceEventDeleteConfirm(event) && !confirmDelete) {
+      setConfirmDelete(true);
+      if (confirmDeleteTimerRef.current) clearTimeout(confirmDeleteTimerRef.current);
+      confirmDeleteTimerRef.current = setTimeout(() => setConfirmDelete(false), 3000);
+      return;
+    }
+    setConfirmDelete(false);
+    if (confirmDeleteTimerRef.current) {
+      clearTimeout(confirmDeleteTimerRef.current);
+      confirmDeleteTimerRef.current = null;
     }
     setError(null);
     setSubmitting(true);
@@ -451,7 +478,7 @@ export function EventModal({
           <div className="modal-footer">
             {isEditing && allowDelete && (
               <button type="button" className="btn btn--danger" onClick={handleDelete} disabled={submitting}>
-                {t('common.delete')}
+                {confirmDelete ? t('eventModal.deleteConfirmDevice') : t('common.delete')}
               </button>
             )}
             <div className="modal-footer-right">

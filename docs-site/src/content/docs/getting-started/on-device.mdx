@@ -89,6 +89,16 @@ If the URL is wrong, Beacon shows **Enter an http:// or https:// calendar URL.**
 
 ---
 
+## 4a. Calendars already on this device
+
+On the iOS and Android apps, **Settings → Integrations → Calendars on this device** can show calendars the tablet already syncs (Google, iCloud, Outlook, and others). Beacon reads and writes those calendars through the operating system. **Beacon doesn't upload these events or copy them into backups.**
+
+Turn on **Use device calendars**, grant calendar access, then choose which calendars to show. On iOS, the system permission prompt explains that Beacon shows your calendars and lets you add, edit and delete events in them.
+
+Editing a device event in Beacon updates that event in place. Beacon does not move device events between calendars (that would drop guests and reminders). Deleting a one-time device event asks you to confirm first.
+
+---
+
 ## 5. Set weather
 
 Weather comes from [Open-Meteo](https://open-meteo.com/) (forecast and city / postal-code lookup). No API key. Results are cached on the device so the last fetch can still show when the network is down. Beacon does not read the tablet's GPS or device location; it only uses the city or postal code you type. Before each weather request, Beacon rounds the place's coordinates to one decimal place (about 10 km), so Open-Meteo sees an approximate location.

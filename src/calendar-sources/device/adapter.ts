@@ -211,6 +211,8 @@ export function createDeviceCalendarSource(
             newEndMs: times.endMs,
             allDay: times.allDay,
           });
+          // Same-calendar edit only. Do not pass calendarId or attendees/alerts —
+          // recreate-or-reassign paths drop guests and reminders the UI does not show.
           await bridge.modifyEvent({
             id: targetId,
             title,
@@ -219,7 +221,6 @@ export function createDeviceCalendarSource(
             startMs: masterTimes.startMs,
             endMs: masterTimes.endMs,
             allDay: masterTimes.allDay,
-            calendarId: nativeCalId,
             span: SERIES_ALL_SPAN,
             recurrence,
           });
@@ -234,7 +235,6 @@ export function createDeviceCalendarSource(
           startMs: times.startMs,
           endMs: times.endMs,
           allDay: times.allDay,
-          calendarId: nativeCalId,
           instanceStartMs,
           span,
           recurrence: options.scope === 'this' ? undefined : recurrence,
@@ -251,7 +251,6 @@ export function createDeviceCalendarSource(
         startMs: times.startMs,
         endMs: times.endMs,
         allDay: times.allDay,
-        calendarId: nativeCalId,
         instanceStartMs,
         span: 0,
         recurrence,
