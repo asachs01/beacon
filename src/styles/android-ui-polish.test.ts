@@ -7,6 +7,11 @@ import * as path from 'node:path';
  * EdgeToEdge + SystemBars (native inset once), header/name spacing via margins,
  * settings/meal/sidebar/filter/task icon gutters (flex gap fails on WebView < 84),
  * calendar sidebar FAB clearance, sentence case.
+ *
+ * Keep inset handling Android-only: do not add viewport-fit=cover. Capacitor 8
+ * SystemBars switches to CSS passthrough when WebView >= 140 AND
+ * viewport-fit=cover is set; Beacon has no top safe-area pad, so modern phones
+ * would draw the header under the status bar.
  */
 
 const SRC = path.resolve(__dirname, '..');
@@ -20,6 +25,7 @@ const MAIN_ACTIVITY = readFileSync(
   path.join(ROOT, 'android/app/src/main/java/com/sachshaus/beacon/MainActivity.java'),
   'utf8',
 );
+const MANIFEST = readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
 const CAP_CONFIG = readFileSync(path.join(ROOT, 'capacitor.config.ts'), 'utf8');
 
 function block(css: string, selector: string): string {
@@ -40,9 +46,17 @@ describe('Android UI polish', () => {
     expect(superAt).toBeGreaterThan(edgeAt);
   });
 
-  it('opts into viewport-fit=cover and StatusBar overlaysWebView for Capacitor SystemBars', () => {
-    expect(INDEX_HTML).toMatch(/viewport-fit=cover/);
-    expect(CAP_CONFIG).toMatch(/overlaysWebView:\s*true/);
+  it('keeps SystemBars on the native padding path (no viewport-fit=cover)', () => {
+    // Without viewport-fit=cover, Capacitor SystemBars pads the WebView parent
+    // on every WebView version — including >= 140 — so the header stays below
+    // the status bar without CSS safe-area handling.
+    expect(INDEX_HTML).not.toMatch(/viewport-fit\s*=\s*cover/);
+    expect(CAP_CONFIG).not.toMatch(/overlaysWebView:\s*true/);
+    expect(CAP_CONFIG).not.toMatch(/SystemBars\s*:/);
+  });
+
+  it('keeps adjustResize so the IME shrinks the activity with SystemBars IME pad', () => {
+    expect(MANIFEST).toMatch(/android:windowSoftInputMode="adjustResize"/);
   });
 
   it('keeps 100vh on the shell (native EdgeToEdge + SystemBars pad owns the bottom inset)', () => {

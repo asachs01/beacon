@@ -308,6 +308,44 @@ class Driver:
             )
         return detail
 
+    def webview_bottom(self) -> int:
+        wv = self.d(className="android.webkit.WebView")
+        if not wv.exists:
+            raise AssertionError("WebView not found")
+        return int((wv.info.get("bounds") or {}).get("bottom", 0))
+
+    def assert_keyboard_resizes_webview(self, edit_node) -> str:
+        """Focus a field and require the WebView to shrink for the IME.
+
+        MainActivity uses adjustResize and Capacitor SystemBars pads the
+        WebView parent with imeInsets.bottom while the keyboard is visible.
+        """
+        before = self.webview_bottom()
+        edit_node.click()
+        time.sleep(1.2)
+        after = self.webview_bottom()
+        ime = self.adb("shell", "dumpsys", "input_method")
+        ime_out = ime.stdout or ""
+        ime_shown = (
+            "mInputShown=true" in ime_out
+            or "mIsInputViewShown=true" in ime_out
+            or "isInputViewShown=true" in ime_out
+        )
+        detail = f"webview_bottom before={before} after={after} ime_shown={ime_shown}"
+        print(f"    keyboard-check {detail}", flush=True)
+        if after >= before - 8:
+            # Some emulators report IME without shrinking the WebView bounds;
+            # still require evidence the soft input is up.
+            if not ime_shown:
+                raise AssertionError(
+                    f"Keyboard did not resize the WebView and IME is not shown ({detail})"
+                )
+            raise AssertionError(
+                f"Keyboard did not shrink the WebView ({detail}). "
+                "Expected adjustResize + SystemBars IME pad."
+            )
+        return detail
+
     def assert_fab_clears_last_assignee(self) -> str:
         """Fail if the Omni-Add FAB overlaps a calendar task assignee badge."""
         path = self.shot_dir / "a-demo-fab-check.png"
@@ -525,6 +563,7 @@ class Driver:
             edits = self.d(className="android.widget.EditText")
             if not edits.exists:
                 raise RuntimeError("No family name field")
+            keyboard = self.assert_keyboard_resizes_webview(edits[0])
             self.set_edit(edits[0], FAMILY_NAME)
             self.hide_keyboard()
             time.sleep(0.6)
@@ -557,7 +596,7 @@ class Driver:
             time.sleep(1.2)
             if not self.has_text(MEMBER_NAME):
                 raise AssertionError(f"Member {MEMBER_NAME} not listed")
-            return f"Family {FAMILY_NAME} with {MEMBER_NAME} PIN set"
+            return f"Family {FAMILY_NAME} with {MEMBER_NAME} PIN set; {keyboard}"
 
         self.step("b2-family", "Set up a family with a PIN", setup_family)
 
