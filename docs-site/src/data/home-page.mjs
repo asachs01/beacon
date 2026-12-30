@@ -2,9 +2,9 @@
 export const homePage = {
   title: 'Beacon — family wall calendar',
   description:
-    'Free, MIT-licensed family wall calendar. A self-hosted Skylight Calendar alternative that installs as a Home Assistant add-on or Docker container and runs in any tablet browser or as a signed Android APK from GitHub releases.',
+    'Free, MIT-licensed family wall calendar. A Skylight Calendar alternative that runs on an Android tablet with no server, or as a Home Assistant add-on or Docker container in any tablet browser.',
   h1: 'Beacon',
-  lede: 'A free, MIT-licensed Skylight Calendar alternative. Install as a Home Assistant add-on or Docker container, then open it in any tablet browser or with the signed Android APK from GitHub releases.',
+  lede: 'A free, MIT-licensed Skylight Calendar alternative. Run on an Android tablet with no server, or install as a Home Assistant add-on or Docker container and open it in any tablet browser.',
   primaryHref: '/docs/getting-started/installation/',
   primaryLabel: 'Install Beacon',
   secondaryHref: '/docs/getting-started/skylight-alternative/',
@@ -54,12 +54,12 @@ export const homePage = {
     {
       title: 'Use a screen you already own',
       description:
-        'Run it in any tablet browser, on a Meta Portal, or with the signed Android APK from GitHub releases. Not on Google Play yet.',
+        'Install the Android app from GitHub releases and run it on a tablet alone (no server), or open Beacon in any tablet browser with your Home Assistant add-on or Docker install. Not on Google Play yet.',
     },
     {
       title: 'Works with Home Assistant',
       description:
-        'Uses your Home Assistant calendars, to-do lists, AnyList, Mealie, Grocy, weather, media players, and read-only home sensors.',
+        'Uses your Home Assistant calendars, to-do lists, AnyList, Mealie, Grocy, weather, media players, and read-only home sensors. On-device mode skips Home Assistant and uses calendar links plus Open-Meteo weather instead.',
     },
   ],
   capabilitiesHeading: 'What Beacon includes',
@@ -100,17 +100,17 @@ export const homePage = {
     {
       step: 1,
       title: 'Install',
-      description: 'Install the Home Assistant add-on or Docker container.',
+      description: 'Install the Android app for on-device use, or install the Home Assistant add-on or Docker container.',
     },
     {
       step: 2,
       title: 'Connect',
-      description: 'Connect calendars, lists, and family members.',
+      description: 'Add family members and calendars (calendar links on-device, or Home Assistant calendars with a server).',
     },
     {
       step: 3,
       title: 'Mount',
-      description: 'Mount any tablet in kiosk mode with a browser or the sideloaded Android APK.',
+      description: 'Mount any tablet in kiosk mode with a browser or the Android app.',
     },
   ],
   docsHeading: 'Documentation',
@@ -147,7 +147,7 @@ export const homePage = {
     },
   ],
   ctaTitle: 'Install Beacon',
-  ctaBody: 'Home Assistant add-on or Docker container. MIT licensed.',
+  ctaBody: 'Android APK on-device, Home Assistant add-on, or Docker. MIT licensed.',
   ctaSecondaryHref: 'https://github.com/asachs01/beacon',
   ctaSecondaryLabel: 'View on GitHub',
 };
