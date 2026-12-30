@@ -1,3 +1,10 @@
+## [1.81.2](https://github.com/asachs01/beacon/compare/v1.81.1...v1.81.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* build iOS with Xcode 27 SDK and adopt UIScene ([#408](https://github.com/asachs01/beacon/issues/408)) ([6ceaf7d](https://github.com/asachs01/beacon/commit/6ceaf7df1ec7ca2e0887722f72168025480857f9))
+
 ## [1.81.1](https://github.com/asachs01/beacon/compare/v1.81.0...v1.81.1) (2026-12-30)
 
 
