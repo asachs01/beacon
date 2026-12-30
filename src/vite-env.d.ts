@@ -11,6 +11,12 @@ interface ImportMetaEnv {
   readonly VITE_GOOGLE_ANDROID_CLIENT_ID?: string;
   /** Public Microsoft Entra application (client) ID. Unset hides Outlook sign-in. */
   readonly VITE_MICROSOFT_CLIENT_ID?: string;
+  /**
+   * Enable direct iCloud CalDAV sign-in in on-device mode.
+   * Off unless set to 1/true/yes/on. Public Android and web builds leave this unset;
+   * the iOS TestFlight workflow sets it.
+   */
+  readonly VITE_DIRECT_ICLOUD?: string;
 }
 
 interface ImportMeta {

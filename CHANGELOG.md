@@ -2,16 +2,13 @@
 
 ### Features
 
-* on-device mode can sign in to iCloud CalDAV, and to Google Calendar or Outlook when those providers are included in the app build; credentials and account labels stay in the Keychain / Keystore
-* scroll the on-device E2E to the calendar feed fields after the iCloud sign-in form pushed them below the fold
+* scroll the on-device E2E to the calendar feed fields when Integrations settings content is long
 
 ### Bug Fixes
 
-* ignore OAuth deep links that do not match the pending Google or Microsoft redirect URI, so another app open cannot cancel sign-in or wipe the stored PKCE verifier
 * tap Android on-device E2E WebView buttons at their center, and retry **Use on this device** if the welcome screen is still showing
 * retry Android debug APK assembly when Maven Central returns 429 Too Many Requests
 * wait for the Android share sheet to finish listing targets before tapping Save to Downloads, and retry if the chooser stays open
-* keep signed-in calendar connection state out of Beacon JSON backups, and keep account emails and labels in secure storage so Android cloud backup and device transfer cannot copy them
 
 # [1.82.0](https://github.com/asachs01/beacon/compare/v1.81.2...v1.82.0) (2026-12-30)
 

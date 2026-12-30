@@ -9,6 +9,7 @@ function controls(partial: Partial<DirectCalendarControls> = {}): DirectCalendar
   return {
     available: true,
     settings: DEFAULT_DIRECT_CALENDAR_SETTINGS,
+    icloudConfigured: false,
     googleConfigured: false,
     microsoftConfigured: false,
     calendars: [],
@@ -32,10 +33,22 @@ function controls(partial: Partial<DirectCalendarControls> = {}): DirectCalendar
 }
 
 describe('DirectCalendarSettings', () => {
-  it('explains app-specific passwords and hides Google/Microsoft without client IDs', () => {
-    render(
+  it('hides the whole direct section when no provider is configured', () => {
+    const { container } = render(
       <I18nContext.Provider value={createI18n('en')}>
         <DirectCalendarSettings direct={controls()} />
+      </I18nContext.Provider>,
+    );
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByText('iCloud Calendar')).toBeNull();
+    expect(screen.queryByText('Google Calendar')).toBeNull();
+    expect(screen.queryByText('Outlook / Microsoft 365')).toBeNull();
+  });
+
+  it('explains app-specific passwords when iCloud is gated on', () => {
+    render(
+      <I18nContext.Provider value={createI18n('en')}>
+        <DirectCalendarSettings direct={controls({ icloudConfigured: true })} />
       </I18nContext.Provider>,
     );
     expect(screen.getAllByText(/app-specific password/i).length).toBeGreaterThan(0);
@@ -53,6 +66,7 @@ describe('DirectCalendarSettings', () => {
         <DirectCalendarSettings direct={controls({ googleConfigured: true })} />
       </I18nContext.Provider>,
     );
+    expect(screen.queryByText('iCloud Calendar')).toBeNull();
     expect(screen.getByText('Google Calendar')).toBeInTheDocument();
     expect(screen.getByText(/Your edits are saved to Google Calendar/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect Google Calendar' })).toBeInTheDocument();

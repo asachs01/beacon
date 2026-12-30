@@ -293,6 +293,34 @@ describe('redaction, vault, duplicates, backup', () => {
     expect(await vaultGet('icloud.email')).toBe('a@icloud.com');
   });
 
+  it('never puts the Apple Account email into Beacon JSON backups', async () => {
+    const appleEmail = 'family.parent@icloud.com';
+    await vaultSet('icloud.email', appleEmail);
+    await vaultSet('icloud.password', 'xxxx-xxxx-xxxx-xxxx');
+    // Even a mistaken localStorage write of the email must not survive export.
+    localStorage.setItem(
+      'beacon-direct-calendar-settings',
+      JSON.stringify({
+        ...DEFAULT_DIRECT_CALENDAR_SETTINGS,
+        icloud: {
+          connected: true,
+          accountLabel: appleEmail,
+          selectedIds: [],
+          colorOverrides: {},
+          hideDuplicateWarning: false,
+        },
+      }),
+    );
+    localStorage.setItem('beacon_family_members', JSON.stringify([{ id: 'm1', name: 'Parent' }]));
+    const snap = await exportOnDeviceJsonState();
+    const json = JSON.stringify(snap);
+    expect(snap['beacon-direct-calendar-settings']).toBeUndefined();
+    expect(json).not.toContain(appleEmail);
+    expect(json).not.toContain('icloud.com');
+    expect(json).not.toContain('xxxx-xxxx-xxxx-xxxx');
+    expect(await vaultGet('icloud.email')).toBe(appleEmail);
+  });
+
   it('ignores direct settings when restoring an older backup that included them', async () => {
     await importOnDeviceJsonState({
       'beacon-direct-calendar-settings': {

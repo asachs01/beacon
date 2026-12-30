@@ -1,6 +1,9 @@
 /**
- * Build-time OAuth client IDs. Empty means the provider stays hidden.
- * Never invent IDs — they come from Google Cloud / Entra after registration.
+ * Build-time gates for direct calendar providers.
+ * Empty OAuth client IDs keep Google / Microsoft hidden.
+ * iCloud stays off unless VITE_DIRECT_ICLOUD is explicitly enabled
+ * (TestFlight builds only today).
+ * Never invent OAuth IDs — they come from Google Cloud / Entra after registration.
  */
 
 import { Capacitor } from '@capacitor/core';
@@ -26,6 +29,12 @@ function env(name: keyof ImportMetaEnv): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** True for "1", "true", "yes", "on" (case-insensitive). Empty / other values are off. */
+export function envFlagEnabled(name: keyof ImportMetaEnv): boolean {
+  const value = env(name).toLowerCase();
+  return value === '1' || value === 'true' || value === 'yes' || value === 'on';
+}
+
 /** Google reversed-client-id scheme: 123-abc.apps.googleusercontent.com → com.googleusercontent.apps.123-abc */
 export function googleReversedClientScheme(clientId: string): string | null {
   const trimmed = clientId.trim();
@@ -46,6 +55,11 @@ export function microsoftClientId(): string {
   return env('VITE_MICROSOFT_CLIENT_ID');
 }
 
+/** iCloud CalDAV sign-in. Off by default; enable only for gated builds (TestFlight). */
+export function isIcloudSignInConfigured(): boolean {
+  return envFlagEnabled('VITE_DIRECT_ICLOUD');
+}
+
 export function isGoogleSignInConfigured(platform = Capacitor.getPlatform()): boolean {
   const id = googleClientIdForPlatform(platform);
   return !!id && !!googleReversedClientScheme(id);
@@ -53,6 +67,15 @@ export function isGoogleSignInConfigured(platform = Capacitor.getPlatform()): bo
 
 export function isMicrosoftSignInConfigured(): boolean {
   return !!microsoftClientId();
+}
+
+/** Any direct calendar provider this build can show. */
+export function isAnyDirectCalendarProviderConfigured(platform = Capacitor.getPlatform()): boolean {
+  return (
+    isIcloudSignInConfigured()
+    || isGoogleSignInConfigured(platform)
+    || isMicrosoftSignInConfigured()
+  );
 }
 
 export function googleRedirectUri(platform = Capacitor.getPlatform()): string | null {

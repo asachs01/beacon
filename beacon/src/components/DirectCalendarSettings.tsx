@@ -99,65 +99,71 @@ export function DirectCalendarSettings({ direct, deviceCalendars }: Props) {
     );
   };
 
+  if (!direct.icloudConfigured && !direct.googleConfigured && !direct.microsoftConfigured) {
+    return null;
+  }
+
   return (
     <>
-      <div className="settings-group">
-        <div className="settings-group-title">{t('settings.onDevice.icloudTitle')}</div>
-        <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
-          {t('settings.onDevice.icloudDesc')}
-        </p>
-        <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
-          {t('settings.onDevice.icloudPasswordHelp')}
-        </p>
-        <p className="settings-row-sublabel" style={{ padding: '0 20px 8px', color: 'var(--color-danger, #b45309)' }}>
-          {t('settings.onDevice.icloudPasswordWarning')}
-        </p>
-        {!direct.available && (
+      {direct.icloudConfigured && (
+        <div className="settings-group">
+          <div className="settings-group-title">{t('settings.onDevice.icloudTitle')}</div>
           <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
-            {t('settings.onDevice.directNativeOnly')}
+            {t('settings.onDevice.icloudDesc')}
           </p>
-        )}
-        {direct.reconnect === 'icloud' && (
-          <p className="settings-row-sublabel" style={{ padding: '0 20px 8px', color: 'var(--color-danger, #ef4444)' }}>
-            {t('settings.onDevice.icloudReconnect')}
+          <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
+            {t('settings.onDevice.icloudPasswordHelp')}
           </p>
-        )}
-        {direct.available && !direct.settings.icloud.connected && (
-          <div style={{ padding: '0 20px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <input
-              className="form-input"
-              type="email"
-              autoComplete="username"
-              placeholder={t('settings.onDevice.icloudEmailPlaceholder')}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <input
-              className="form-input"
-              type="password"
-              autoComplete="new-password"
-              placeholder={t('settings.onDevice.icloudPasswordPlaceholder')}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {formError && <p className="settings-row-sublabel" style={{ color: 'var(--color-danger, #ef4444)' }}>{formError}</p>}
-            <button type="button" className="settings-btn settings-btn--primary" disabled={busy} onClick={() => { void connectIcloud(); }}>
-              {t('settings.onDevice.icloudConnect')}
-            </button>
-          </div>
-        )}
-        {direct.settings.icloud.connected && (
-          <>
-            {warn('icloud')}
-            <div style={{ padding: '0 20px 12px' }}>
-              <button type="button" className="settings-btn" onClick={() => { void direct.disconnect('icloud'); }}>
-                {t('settings.onDevice.directDisconnect')}
+          <p className="settings-row-sublabel" style={{ padding: '0 20px 8px', color: 'var(--color-danger, #b45309)' }}>
+            {t('settings.onDevice.icloudPasswordWarning')}
+          </p>
+          {!direct.available && (
+            <p className="settings-row-sublabel" style={{ padding: '0 20px 8px' }}>
+              {t('settings.onDevice.directNativeOnly')}
+            </p>
+          )}
+          {direct.reconnect === 'icloud' && (
+            <p className="settings-row-sublabel" style={{ padding: '0 20px 8px', color: 'var(--color-danger, #ef4444)' }}>
+              {t('settings.onDevice.icloudReconnect')}
+            </p>
+          )}
+          {direct.available && !direct.settings.icloud.connected && (
+            <div style={{ padding: '0 20px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <input
+                className="form-input"
+                type="email"
+                autoComplete="username"
+                placeholder={t('settings.onDevice.icloudEmailPlaceholder')}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <input
+                className="form-input"
+                type="password"
+                autoComplete="new-password"
+                placeholder={t('settings.onDevice.icloudPasswordPlaceholder')}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              {formError && <p className="settings-row-sublabel" style={{ color: 'var(--color-danger, #ef4444)' }}>{formError}</p>}
+              <button type="button" className="settings-btn settings-btn--primary" disabled={busy} onClick={() => { void connectIcloud(); }}>
+                {t('settings.onDevice.icloudConnect')}
               </button>
             </div>
-            {renderProviderCalendars('icloud')}
-          </>
-        )}
-      </div>
+          )}
+          {direct.settings.icloud.connected && (
+            <>
+              {warn('icloud')}
+              <div style={{ padding: '0 20px 12px' }}>
+                <button type="button" className="settings-btn" onClick={() => { void direct.disconnect('icloud'); }}>
+                  {t('settings.onDevice.directDisconnect')}
+                </button>
+              </div>
+              {renderProviderCalendars('icloud')}
+            </>
+          )}
+        </div>
+      )}
 
       {direct.googleConfigured && (
         <div className="settings-group">

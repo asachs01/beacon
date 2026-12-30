@@ -20,7 +20,9 @@ import { clearDirectCache } from '../calendar-sources/direct/cache';
 import { discoverICloudHome, ICloudAuthError } from '../calendar-sources/direct/icloud/client';
 import { resumePendingOAuth, signInGoogle, signInMicrosoft } from '../calendar-sources/direct/oauth';
 import {
+  isAnyDirectCalendarProviderConfigured,
   isGoogleSignInConfigured,
+  isIcloudSignInConfigured,
   isMicrosoftSignInConfigured,
 } from '../calendar-sources/direct/config';
 import { isDirectCalendarId, providerFromCalendarId, type DirectProvider } from '../calendar-sources/direct/ids';
@@ -45,6 +47,7 @@ function defaultRange(): { start: Date; end: Date } {
 export interface DirectCalendarControls {
   available: boolean;
   settings: DirectCalendarSettings;
+  icloudConfigured: boolean;
   googleConfigured: boolean;
   microsoftConfigured: boolean;
   calendars: CalendarInfo[];
@@ -73,6 +76,12 @@ export interface DirectCalendarControls {
 export function useDirectCalendars(
   enabled = isOnDeviceMode() && isNative(),
 ): DirectCalendarControls {
+  const icloudConfigured = isIcloudSignInConfigured();
+  const googleConfigured = isGoogleSignInConfigured();
+  const microsoftConfigured = isMicrosoftSignInConfigured();
+  const anyConfigured = isAnyDirectCalendarProviderConfigured();
+  const active = enabled && anyConfigured;
+
   const icloud = useMemo(() => createICloudCalendarSource(), []);
   const google = useMemo(() => createGoogleCalendarSource(), []);
   const microsoft = useMemo(() => createMicrosoftCalendarSource(), []);
@@ -89,7 +98,7 @@ export function useDirectCalendars(
   const sources = useMemo(() => ({ icloud, google, microsoft }), [icloud, google, microsoft]);
 
   const refresh = useCallback(async () => {
-    if (!enabled) {
+    if (!active) {
       setCalendars([]);
       setEvents([]);
       return;
@@ -103,6 +112,9 @@ export function useDirectCalendars(
       const listedEvents: CalendarEvent[] = [];
       const providers: DirectProvider[] = ['icloud', 'google', 'microsoft'];
       for (const provider of providers) {
+        if (provider === 'icloud' && !icloudConfigured) continue;
+        if (provider === 'google' && !googleConfigured) continue;
+        if (provider === 'microsoft' && !microsoftConfigured) continue;
         if (!next[provider].connected) continue;
         try {
           const cals = await sources[provider].listCalendars();
@@ -128,10 +140,10 @@ export function useDirectCalendars(
     } finally {
       setRefreshing(false);
     }
-  }, [enabled, sources]);
+  }, [active, googleConfigured, icloudConfigured, microsoftConfigured, sources]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!active) return;
     const finish = (url?: string) => {
       void (async () => {
         try {
@@ -155,10 +167,10 @@ export function useDirectCalendars(
     return () => {
       void urlHandle?.remove();
     };
-  }, [enabled, refresh]);
+  }, [active, refresh]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!active) return;
     const onVisibility = () => {
       if (!document.hidden) void refresh();
     };
@@ -175,7 +187,7 @@ export function useDirectCalendars(
       document.removeEventListener('visibilitychange', onVisibility);
       void appHandle?.remove();
     };
-  }, [enabled, refresh]);
+  }, [active, refresh]);
 
   const persist = useCallback(async (next: DirectCalendarSettings) => {
     await saveDirectCalendarSettings(next);
@@ -183,6 +195,7 @@ export function useDirectCalendars(
   }, []);
 
   const connectIcloud = useCallback(async (email: string, password: string) => {
+    if (!icloudConfigured) throw new Error('icloud_not_configured');
     setError(null);
     await vaultSet('icloud.email', email.trim());
     await vaultSet('icloud.password', password);
@@ -203,9 +216,10 @@ export function useDirectCalendars(
     await persist(next);
     setReconnect(null);
     await refresh();
-  }, [persist, refresh]);
+  }, [icloudConfigured, persist, refresh]);
 
   const connectGoogle = useCallback(async () => {
+    if (!googleConfigured) throw new Error('google_not_configured');
     await signInGoogle();
     await vaultSetAccountLabel('google', 'Google');
     const current = await loadDirectCalendarSettings();
@@ -215,9 +229,10 @@ export function useDirectCalendars(
     });
     setReconnect(null);
     await refresh();
-  }, [persist, refresh]);
+  }, [googleConfigured, persist, refresh]);
 
   const connectMicrosoft = useCallback(async () => {
+    if (!microsoftConfigured) throw new Error('microsoft_not_configured');
     await signInMicrosoft();
     await vaultSetAccountLabel('microsoft', 'Outlook');
     const current = await loadDirectCalendarSettings();
@@ -227,7 +242,7 @@ export function useDirectCalendars(
     });
     setReconnect(null);
     await refresh();
-  }, [persist, refresh]);
+  }, [microsoftConfigured, persist, refresh]);
 
   const disconnect = useCallback(async (provider: DirectProvider) => {
     await vaultClearProvider(provider);
@@ -306,10 +321,11 @@ export function useDirectCalendars(
   }, [sources, refresh]);
 
   return {
-    available: enabled,
+    available: active,
     settings,
-    googleConfigured: isGoogleSignInConfigured(),
-    microsoftConfigured: isMicrosoftSignInConfigured(),
+    icloudConfigured,
+    googleConfigured,
+    microsoftConfigured,
     calendars,
     events,
     refreshing,

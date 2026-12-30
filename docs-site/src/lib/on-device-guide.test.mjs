@@ -49,7 +49,14 @@ describe('on-device setup guide', () => {
     assert.doesNotMatch(section4a, /event payloads/);
     assert.doesNotMatch(section4a, /Device calendar events themselves stay/i);
     assert.doesNotMatch(section4a, /Events stay in the device calendar app/i);
-    // Direct sign-in (4b) and Photos Picker live in later sections — keep them out of 4a.
+    // Gated direct sign-in and cloud photo pickers are not public docs — keep them out of 4a.
     assert.doesNotMatch(section4a, /Connect iCloud|app-specific password|Photos Picker/);
+  });
+
+  it('does not document gated direct calendar or cloud photo sign-in', () => {
+    const md = readFileSync(guidePath, 'utf8');
+    assert.doesNotMatch(md, /^## 4b\./m);
+    assert.doesNotMatch(md, /app-specific password|Connect iCloud|Photos Picker|OneDrive/i);
+    assert.doesNotMatch(md, /accounts you sign in to/i);
   });
 });
