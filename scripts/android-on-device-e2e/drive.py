@@ -156,7 +156,7 @@ class Driver:
             time.sleep(0.4)
         raise TimeoutError(f"Timed out waiting for any of: {texts!r}")
 
-    def scroll_to_text(self, text: str, timeout: float = 30.0, swipes: int = 12):
+    def scroll_to_text(self, text: str, timeout: float = 30.0, swipes: int = 16):
         deadline = time.time() + timeout
         for _ in range(swipes + 1):
             if time.time() > deadline:
@@ -165,6 +165,22 @@ class Driver:
                 return self.wait_text(text, timeout=2)
             self.swipe_up()
         return self.wait_text(text, timeout=max(1.0, deadline - time.time()))
+
+    def choose_kid_display_member(self) -> None:
+        # The Kid Display heading can be on-screen while the member picker is
+        # still below the fold.
+        self.scroll_to_text("Choose a member", timeout=40, swipes=20)
+        spinner = self.d(className="android.widget.Spinner", textContains="Choose a member")
+        if spinner.exists:
+            spinner.click()
+        else:
+            self.tap_text("Choose a member")
+        time.sleep(0.6)
+        # Native <select> options include the avatar, e.g. "🧑 Casey".
+        self.wait_text(MEMBER_NAME, timeout=10)
+        self.tap_text(MEMBER_NAME)
+        time.sleep(0.4)
+        self.scroll_to_text("Start", timeout=15)
 
     def tap_text(self, text: str, timeout: float = 30.0) -> None:
         self.wait_text(text, timeout=timeout).click()
@@ -439,14 +455,7 @@ class Driver:
         def pin_gates_kid_display():
             self.open_settings()
             self.tap_nav("Display")
-            self.scroll_to_text("Kid Display", timeout=30)
-            if self.has_text("Choose a member"):
-                self.tap_text("Choose a member")
-                time.sleep(0.5)
-            # Native <select> options include the avatar, e.g. "🧑 Casey".
-            self.wait_text(MEMBER_NAME, timeout=10)
-            self.tap_text(MEMBER_NAME)
-            self.scroll_to_text("Start", timeout=15)
+            self.choose_kid_display_member()
             self.tap_text("Start")
             self.tap_kid_clock()
             self.submit_pin("0000")
@@ -483,22 +492,15 @@ class Driver:
                     raise AssertionError("Family data did not persist after relaunch")
             self.open_settings()
             self.tap_nav("Display")
-            self.scroll_to_text("Kid Display", timeout=30)
-            if self.has_text("Choose a member"):
-                self.tap_text("Choose a member")
-                self.wait_text(MEMBER_NAME, timeout=10)
-                self.tap_text(MEMBER_NAME)
-            if self.has_text("Start"):
-                self.scroll_to_text("Start", timeout=10)
-                self.tap_text("Start")
-                self.tap_kid_clock()
-                self.submit_pin(MEMBER_PIN)
-                self.wait_text("Open Settings", timeout=15)
-                if self.has_text("Exit Kid Display"):
-                    self.tap_text("Exit Kid Display")
-                    time.sleep(1)
-                return "Data and PIN persisted after force-stop/relaunch"
-            return "Data persisted after force-stop/relaunch"
+            self.choose_kid_display_member()
+            self.tap_text("Start")
+            self.tap_kid_clock()
+            self.submit_pin(MEMBER_PIN)
+            self.wait_text("Open Settings", timeout=15)
+            if self.has_text("Exit Kid Display"):
+                self.tap_text("Exit Kid Display")
+                time.sleep(1)
+            return "Data and PIN persisted after force-stop/relaunch"
 
         self.step("b5-persist", "Force-stop/relaunch keeps data and PIN", persist_across_relaunch)
 
