@@ -225,28 +225,42 @@ class Driver:
         time.sleep(0.4)
         self.scroll_to_text("Start", timeout=15)
 
-    def tap_text(self, text: str, timeout: float = 30.0) -> None:
-        self.wait_text(text, timeout=timeout).click()
+    def tap_node(self, node) -> None:
+        """Send a real touch at the node center.
+
+        WebView accessibility ACTION_CLICK can focus a button without firing
+        its JS handler, which left onboarding stuck on Welcome.
+        """
+        info = node.info or {}
+        bounds = info.get("bounds") or {}
+        left = int(bounds.get("left") or 0)
+        top = int(bounds.get("top") or 0)
+        right = int(bounds.get("right") or 0)
+        bottom = int(bounds.get("bottom") or 0)
+        if right > left and bottom > top:
+            self.d.click((left + right) // 2, (top + bottom) // 2)
+        else:
+            node.click()
         time.sleep(0.6)
 
+    def tap_text(self, text: str, timeout: float = 30.0) -> None:
+        self.tap_node(self.wait_text(text, timeout=timeout))
+
     def tap_text_scrolled(self, text: str, timeout: float = 30.0) -> None:
-        self.scroll_to_text(text, timeout=timeout).click()
-        time.sleep(0.6)
+        self.tap_node(self.scroll_to_text(text, timeout=timeout))
 
     def tap_nav(self, label: str, timeout: float = 30.0) -> None:
         """Sidebar / settings nav items expose their label as text in the WebView."""
         deadline = time.time() + timeout
         while time.time() < deadline:
             if self.d(text=label).exists:
-                self.d(text=label).click()
-                time.sleep(0.6)
+                self.tap_node(self.d(text=label))
                 return
             if self.has_desc(label):
                 node = self.d(description=label)
                 if not node.exists:
                     node = self.d(descriptionContains=label)
-                node.click()
-                time.sleep(0.6)
+                self.tap_node(node)
                 return
             time.sleep(0.4)
         raise TimeoutError(f"Timed out waiting for nav: {label!r}")
@@ -596,10 +610,20 @@ class Driver:
             self.launch_fresh()
             self.wait_text("Welcome to Beacon", timeout=60)
             self.tap_text("Use on this device (no server)")
-            deadline = time.time() + 60
+            started = time.time()
+            deadline = started + 60
+            retried = False
             while time.time() < deadline:
                 if self.has_text("Settings") or self.has_text("Skip for now"):
                     break
+                if (
+                    not retried
+                    and time.time() - started >= 8
+                    and self.has_text("Welcome to Beacon")
+                ):
+                    self.tap_text("Use on this device (no server)", timeout=5)
+                    retried = True
+                    continue
                 time.sleep(0.5)
             self.dismiss_checklist_if_present()
             if not (self.has_text("Settings") or self.has_desc("Settings")):
