@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isOnDeviceSettingsSectionHidden,
   onDeviceHiddenTabs,
+  showConnectionBanners,
   showHaSurfaces,
 } from './gating';
 
@@ -24,5 +25,12 @@ describe('on-device gating', () => {
     expect(showHaSurfaces(true, false)).toBe(false);
     expect(showHaSurfaces(false, true)).toBe(true);
     expect(showHaSurfaces(true, true)).toBe(false);
+  });
+
+  it('hides Connecting and the unpaired badge in demo, matching main', () => {
+    expect(showConnectionBanners(false, false)).toBe(true);
+    expect(showConnectionBanners(false, true)).toBe(false);
+    expect(showConnectionBanners(true, false)).toBe(false);
+    expect(showConnectionBanners(true, true)).toBe(false);
   });
 });

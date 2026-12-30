@@ -76,7 +76,7 @@ import { demoInitialView } from './demo/location';
 import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
 import { enterOnDeviceMode, exitOnDeviceMode, isOnDeviceMode } from './on-device/mode';
 import { seedOnDeviceDefaults } from './on-device/seed';
-import { onDeviceHiddenTabs, showHaSurfaces } from './on-device/gating';
+import { onDeviceHiddenTabs, showConnectionBanners, showHaSurfaces } from './on-device/gating';
 import { useIcsFeeds } from './hooks/useIcsFeeds';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
@@ -313,6 +313,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const onDeviceMode = isOnDeviceMode();
   const ics = useIcsFeeds(onDeviceMode);
   const haUi = showHaSurfaces(onDeviceMode, demoMode);
+  const connectionBanners = showConnectionBanners(onDeviceMode, demoMode);
 
   // Resolve the local calendar's color the same way everywhere (user override or indigo default).
   const localCalendarColor = resolveCalendarColor(localCal.calendar.id, 0, {
@@ -1251,7 +1252,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
                 <span className="header-family-name">{settings.familyName}</span>
                 <span className="header-separator" />
                 <span className="header-date">{format(calendarToday, 'EEEE, MMMM d, yyyy', { locale: i18n.dateLocale })}</span>
-                {!connected && haUi && (
+                {!connected && connectionBanners && (
                   <div className="connection-status">
                     <span className="connection-dot" />
                     {t('app.connecting')}
@@ -1410,7 +1411,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       <DisplayScreenSaver settings={settings} suppressed={intercomActive} weatherText={weatherText} />
 
       {/* Demo indicator — only show outside of add-on ingress / on-device */}
-      {!connected && !isHaManaged && haUi && (
+      {!connected && !isHaManaged && connectionBanners && (
         <div className="demo-badge">{t('app.demoMode')}</div>
       )}
       {voiceControl}

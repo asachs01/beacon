@@ -23,10 +23,18 @@ export function isOnDeviceSettingsSectionHidden(onDevice: boolean, section: stri
 }
 
 /**
- * Whether HA connection banners / Assist / Intercom / pairing UI should show.
- * Demo mode stays identical to a normal paired session (App Review). Only
- * on-device standalone mode hides HA-only surfaces.
+ * Whether Assist / Intercom / Music should mount.
+ * Demo mode matches main: those HA-backed surfaces stay on. Only on-device
+ * standalone mode hides them.
  */
 export function showHaSurfaces(onDevice: boolean, _demoMode = false): boolean {
   return !onDevice;
+}
+
+/**
+ * Header "Connecting" indicator and the unpaired connection badge.
+ * Main hides both in demo (`!demoMode`). On-device mode also hides them.
+ */
+export function showConnectionBanners(onDevice: boolean, demoMode: boolean): boolean {
+  return !onDevice && !demoMode;
 }

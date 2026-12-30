@@ -23,6 +23,15 @@ export type BackupImportResult =
   | { ok: true }
   | { ok: false; error: 'import_failed' | 'backup_too_large' | 'unsupported_schema' | 'cancelled' };
 
+const SHARE_EXPORT_PREFIX = 'beacon-on-device-backup-';
+/** How long a focus return waits for a slow WebView `change` before looking again. */
+export const PICK_CANCEL_GRACE_MS = 2500;
+/**
+ * Extra wait after the focus grace. WebViews can deliver `change` well after
+ * the window refocuses; a file that arrives in this window is still imported.
+ */
+export const PICK_LATE_CHANGE_MS = 15_000;
+
 function isNativePlatform(): boolean {
   try {
     return Capacitor.isNativePlatform();
@@ -35,7 +44,41 @@ export function backupFilename(now = new Date()): string {
   return `beacon-on-device-backup-${now.toISOString().slice(0, 10)}.json`;
 }
 
-async function exportViaShare(json: string, filename: string): Promise<BackupExportResult> {
+/** Unique cache name so the next export cannot overwrite a file a receiver is still reading. */
+export function shareExportFilename(now = new Date()): string {
+  const stamp = now.toISOString().replace(/[:.]/g, '-');
+  return `${SHARE_EXPORT_PREFIX}${stamp}.json`;
+}
+
+function listingName(entry: string | { name?: string }): string {
+  return typeof entry === 'string' ? entry : (entry.name ?? '');
+}
+
+/**
+ * Delete previous share exports. Called at the start of the next export so
+ * Android can keep serving the file after Share.share() resolves.
+ */
+export async function cleanupStaleShareExports(): Promise<void> {
+  try {
+    const listing = await Filesystem.readdir({ path: '', directory: Directory.Cache });
+    const files = listing.files ?? [];
+    await Promise.all(files.map(async (entry) => {
+      const name = listingName(entry);
+      if (!name.startsWith(SHARE_EXPORT_PREFIX) || !name.endsWith('.json')) return;
+      try {
+        await Filesystem.deleteFile({ path: name, directory: Directory.Cache });
+      } catch {
+        /* best-effort */
+      }
+    }));
+  } catch {
+    /* Cache listing is unavailable on some shells. */
+  }
+}
+
+async function exportViaShare(json: string): Promise<BackupExportResult> {
+  await cleanupStaleShareExports();
+  const filename = shareExportFilename();
   const written = await Filesystem.writeFile({
     path: filename,
     data: json,
@@ -56,12 +99,6 @@ async function exportViaShare(json: string, filename: string): Promise<BackupExp
       return { ok: false, error: 'share_cancelled' };
     }
     throw err;
-  } finally {
-    try {
-      await Filesystem.deleteFile({ path: filename, directory: Directory.Cache });
-    } catch {
-      /* best-effort cleanup */
-    }
   }
 }
 
@@ -86,7 +123,7 @@ export async function exportOnDeviceBackupFile(): Promise<BackupExportResult> {
     const json = backupToJsonString(backup);
     const filename = backupFilename();
     if (isNativePlatform()) {
-      return await exportViaShare(json, filename);
+      return await exportViaShare(json);
     }
     return exportViaDownload(json, filename);
   } catch {
@@ -94,22 +131,79 @@ export async function exportOnDeviceBackupFile(): Promise<BackupExportResult> {
   }
 }
 
-function pickBackupFile(): Promise<File | null> {
+/**
+ * Open the system file picker. A real `change` with a file is always honored,
+ * including after the window refocuses. Cancel only when no file arrives.
+ */
+export function pickBackupFile(
+  graceMs = PICK_CANCEL_GRACE_MS,
+  lateMs = PICK_LATE_CHANGE_MS,
+): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'application/json,.json,text/json';
-    input.onchange = () => {
-      resolve(input.files?.[0] ?? null);
+    input.style.display = 'none';
+    document.body.appendChild(input);
+
+    let settled = false;
+    let timer: number | undefined;
+
+    const cleanup = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener('focus', onFocus);
+      input.removeEventListener('cancel', onCancel);
+      input.remove();
     };
-    // iOS/Android WebViews fire cancel without onchange — treat as cancel after blur.
+
+    const finish = (file: File | null) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(file);
+    };
+
+    const selectedFile = (): File | null => input.files?.[0] ?? null;
+
+    const onChange = () => {
+      const file = selectedFile();
+      if (file) finish(file);
+    };
+    input.addEventListener('change', onChange);
+
+    const waitForLateChange = (delayMs: number, then: () => void) => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(then, delayMs);
+    };
+
+    const onCancel = () => {
+      const file = selectedFile();
+      if (file) {
+        finish(file);
+        return;
+      }
+      // Some WebViews fire cancel before the change event. Keep the input
+      // alive so a late selection is still imported.
+      waitForLateChange(lateMs, () => {
+        finish(selectedFile());
+      });
+    };
+    input.addEventListener('cancel', onCancel);
+
     const onFocus = () => {
       window.removeEventListener('focus', onFocus);
-      window.setTimeout(() => {
-        if (!input.files?.length) resolve(null);
-      }, 500);
+      waitForLateChange(graceMs, () => {
+        const early = selectedFile();
+        if (early) {
+          finish(early);
+          return;
+        }
+        waitForLateChange(lateMs, () => {
+          finish(selectedFile());
+        });
+      });
     };
-    window.addEventListener('focus', onFocus, { once: true });
+    window.addEventListener('focus', onFocus);
     input.click();
   });
 }
