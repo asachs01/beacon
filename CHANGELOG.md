@@ -1,3 +1,10 @@
+## [1.80.3](https://github.com/asachs01/beacon/compare/v1.80.2...v1.80.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** phone calendar labels, gutter wrap, and demo week density ([#401](https://github.com/asachs01/beacon/issues/401)) ([7095bee](https://github.com/asachs01/beacon/commit/7095bee8a9e87aae2d89f2cc3dab8b326d173edb))
+
 ## [1.80.2](https://github.com/asachs01/beacon/compare/v1.80.1...v1.80.2) (2026-12-29)
 
 
