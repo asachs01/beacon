@@ -100,8 +100,10 @@ describe('Android UI polish', () => {
     expect(block(SETTINGS_CSS, '.settings-fm-avatar')).toMatch(/margin-right:\s*12px/);
   });
 
-  it('pads the calendar sidebar so the Omni-Add FAB does not cover the last assignee', () => {
-    expect(block(BEACON_CSS, '.calendar-sidebar')).toMatch(/padding-bottom:\s*calc\(56px\s*\+\s*24px/);
+  it('shortens the calendar sidebar so the Omni-Add FAB does not cover the last assignee', () => {
+    const sidebar = block(BEACON_CSS, '.calendar-sidebar');
+    expect(sidebar).toMatch(/margin-bottom:\s*calc\(72px\s*\+\s*24px\s*\+\s*8px\)/);
+    expect(sidebar).toMatch(/max-height:\s*100%/);
   });
 
   it('drops uppercase / small-caps styling on calendar Today and Tasks headings', () => {

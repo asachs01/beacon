@@ -563,6 +563,11 @@
   min-height: 0;
 }
 
+.calendar-sidebar .task-checklist {
+  /* Last assignee must be able to scroll clear of the Omni-Add FAB. */
+  padding-bottom: 8px;
+}
+
 .task-checklist-item {
   display: flex;
   align-items: center;

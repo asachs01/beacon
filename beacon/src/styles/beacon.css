@@ -665,10 +665,15 @@ a:focus:not(:focus-visible) {
 .calendar-sidebar {
   width: 280px;
   flex-shrink: 0;
+  align-self: stretch;
+  max-height: 100%;
   border-left: 1px solid var(--border-subtle);
   padding: 16px;
-  /* Keep the last task assignee clear of the fixed Omni-Add FAB. */
-  padding-bottom: calc(56px + 24px + env(safe-area-inset-bottom, 0px));
+  /* Shorten the stretched sidebar so the last assignee sits above the
+     Omni-Add FAB (72px on wide tablets, 24px from the bottom). Avoid
+     env() here — WebView 83 drops the whole declaration if the fallback
+     form is unsupported. */
+  margin-bottom: calc(72px + 24px + 8px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
