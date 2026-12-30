@@ -114,8 +114,11 @@ describe('iOS UIScene / Xcode 27 migration', () => {
     expect(verify).toContain('pull_request:');
     expect(verify).toContain('paths:');
     expect(verify).toContain("'ios/**'");
+    expect(verify).toContain("'android/**'");
     expect(verify).toContain("'package.json'");
+    expect(verify).toContain("'src/native/device-calendar*.ts'");
     expect(verify).toContain("'.github/workflows/ios-xcode27-verify.yml'");
+    expect(verify).toContain("'.github/workflows/ci.yml'");
     expect(existsSync(join(root, 'scripts/ios-pick-simulator.py'))).toBe(true);
   });
 });
