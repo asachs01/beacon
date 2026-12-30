@@ -701,7 +701,7 @@ export const es: Record<TranslationKey, string> = {
   'settings.onDevice.directDuplicateDismiss': 'Dismiss',
   'settings.onDevice.oauthReconnect': 'Sign-in expired. Connect the account again.',
   'settings.onDevice.icloudTitle': 'iCloud Calendar',
-  'settings.onDevice.icloudDesc': 'Sign in with your Apple Account email and an app-specific password. Beacon talks to iCloud over HTTPS from this device. Beacon no sube estos eventos ni los copia en las copias de seguridad.',
+  'settings.onDevice.icloudDesc': 'Sign in with your Apple Account email and an app-specific password. Beacon talks to iCloud over HTTPS from this device. Your edits are saved to iCloud.',
   'settings.onDevice.icloudPasswordHelp': 'Create an app-specific password at account.apple.com → Sign-In and Security → App-Specific Passwords. Two-factor authentication must be on. Changing your Apple Account password revokes every app-specific password.',
   'settings.onDevice.icloudPasswordWarning': 'An app-specific password is not limited to Calendar. It also grants access to iCloud Mail and Contacts. Disconnecting deletes Beacon’s copy of the password on this device. To revoke the password, remove that app-specific password in your Apple Account.',
   'settings.onDevice.icloudEmailPlaceholder': 'Apple Account email',

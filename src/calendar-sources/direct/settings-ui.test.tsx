@@ -39,7 +39,10 @@ describe('DirectCalendarSettings', () => {
       </I18nContext.Provider>,
     );
     expect(screen.getAllByText(/app-specific password/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/iCloud Mail and Contacts/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your edits are saved to iCloud/i)).toBeInTheDocument();
+    expect(screen.getByText(/Disconnecting deletes Beacon’s copy of the password on this device/i)).toBeInTheDocument();
+    expect(screen.getByText(/remove that app-specific password in your Apple Account/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Beacon doesn't upload these events/i)).toBeNull();
     expect(screen.queryByText('Google Calendar')).toBeNull();
     expect(screen.queryByText('Outlook / Microsoft 365')).toBeNull();
   });
@@ -51,6 +54,7 @@ describe('DirectCalendarSettings', () => {
       </I18nContext.Provider>,
     );
     expect(screen.getByText('Google Calendar')).toBeInTheDocument();
+    expect(screen.getByText(/Your edits are saved to Google Calendar/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect Google Calendar' })).toBeInTheDocument();
   });
 });
