@@ -102,6 +102,24 @@ Editing a device event updates it in place. Beacon does not move device events b
 
 ---
 
+## 4b. Sign in to iCloud Calendar
+
+On the Beacon iOS and Android apps in on-device mode, **Settings → Integrations** also has **iCloud Calendar**.
+
+1. Create an **app-specific password** at [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords. Two-factor authentication must be on.
+2. In Beacon, enter your Apple Account email and that app-specific password, then tap **Connect iCloud**.
+3. Choose which calendars to show and optionally set colors. Use **Disconnect** to remove the stored password and stop syncing.
+
+An app-specific password is not limited to Calendar. It also grants access to iCloud Mail and Contacts. Store it only on this device and disconnect to revoke Beacon's copy. Changing your Apple Account password revokes every app-specific password.
+
+Beacon talks to Apple over HTTPS from this device on `caldav.icloud.com` and `pNN-caldav.icloud.com` only. The password stays in the device Keychain / Keystore and is left out of backups. Beacon JSON backups keep only which calendars you selected (and related preferences), not the password and not the calendar events themselves. If Apple rejects the saved password, Settings asks you to connect again.
+
+If a signed-in iCloud calendar looks like one already shown under **Calendars on this device**, Beacon can warn that events may appear twice.
+
+Google Calendar and Outlook sign-in stay hidden unless the app build includes the matching public client IDs; those are covered separately when registrations exist.
+
+---
+
 ## 5. Set weather
 
 Weather comes from [Open-Meteo](https://open-meteo.com/) (forecast and city / postal-code lookup). No API key. Results are cached on the device so the last fetch can still show when the network is down. Beacon does not read the tablet's GPS or device location; it only uses the city or postal code you type. Before each weather request, Beacon rounds the place's coordinates to one decimal place (about 10 km), so Open-Meteo sees an approximate location.
@@ -144,7 +162,7 @@ What you can do:
 3. On a phone or tablet, use the share sheet or Downloads to put the file somewhere off the device (email to yourself, cloud drive, computer). Success text: **Backup saved. Use the share sheet or Downloads to keep the file.**
 4. To restore, choose **Import backup (JSON)**, pick the file, and wait for **Backup restored. Reloading…**
 
-A backup includes on-device family data, settings, calendar feeds, device-calendar preferences (on/off, selected calendar IDs and colors), photos, and PIN hashes (not plain PIN digits). Beacon doesn't upload device calendar events or copy them into backups. The file must be an on-device backup Beacon recognizes. Messages you may see:
+A backup includes on-device family data, settings, calendar feeds, device-calendar preferences (on/off, selected calendar IDs and colors), iCloud Calendar preferences (connected flag, selected calendar IDs and colors), photos, and PIN hashes (not plain PIN digits). Beacon doesn't upload device calendar events or copy them into backups. iCloud calendar events and the iCloud app-specific password are not included either. The file must be an on-device backup Beacon recognizes. Messages you may see:
 
 - **This backup is too large (max 25 MB).**
 - **This backup uses an unsupported schema version.**
@@ -169,7 +187,7 @@ These need a Beacon server, Home Assistant, or both, so they are unavailable or 
 
 You still get the dashboard, local calendar events, ICS feeds, optional device calendars on the native app, chores, built-in Grocery / To-Do lists, meals, themes, timers, night mode, guest mode, Kid Display, and on-device photo / screensaver uploads under **Photo Frame & screensaver**.
 
-Outside connections in this mode are limited to what you configure: Open-Meteo for weather, and the ICS URLs you add for calendar feeds. Those fetches go from the tablet to those hosts. Device calendars are read and written through the operating system on the tablet. Beacon doesn't upload those events or copy them into backups; the device may sync changes to the calendar provider. There is no Beacon cloud account.
+Outside connections in this mode are limited to what you configure: Open-Meteo for weather, the ICS URLs you add for calendar feeds, and an iCloud Calendar account you sign in to. Those fetches go from the tablet to those hosts. Device calendars are read and written through the operating system on the tablet. Beacon doesn't upload those events or copy them into backups; the device may sync changes to the calendar provider. There is no Beacon cloud account.
 
 ---
 

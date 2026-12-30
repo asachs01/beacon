@@ -49,6 +49,19 @@ describe('on-device setup guide', () => {
     assert.doesNotMatch(md, /event payloads/);
     assert.doesNotMatch(prose, /Device calendar events themselves stay/i);
     assert.doesNotMatch(prose, /Events stay in the device calendar app/i);
-    assert.doesNotMatch(prose, /Connect iCloud|app-specific password|Photos Picker/);
+  });
+
+  it('documents iCloud Calendar sign-in and app-specific password warning', () => {
+    const md = readFileSync(guidePath, 'utf8');
+    const prose = stripMarkdownNonProse(md);
+
+    assert.match(md, /^## 4b\. Sign in to iCloud Calendar$/m);
+    assert.match(prose, /Connect iCloud/);
+    assert.match(prose, /app-specific password/);
+    assert.match(prose, /also grants access to iCloud Mail and Contacts/);
+    assert.match(prose, /Disconnect/);
+    assert.match(md, /`caldav\.icloud\.com`/);
+    assert.match(md, /`pNN-caldav\.icloud\.com`/);
+    assert.match(prose, /Keychain \/ Keystore/);
   });
 });

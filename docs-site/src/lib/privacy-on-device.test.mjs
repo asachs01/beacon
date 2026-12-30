@@ -1,8 +1,7 @@
 /**
  * Regression: the privacy policy must describe on-device mode and must not
- * claim the app only works with a server. Also covers device-calendar
- * disclosures (matched to shipped on-device OS calendars) and a homepage
- * privacy-policy link.
+ * claim the app only works with a server. Covers device calendars, iCloud
+ * Calendar, and a homepage privacy-policy link.
  *
  *   node --test src/lib/privacy-on-device.test.mjs
  */
@@ -38,7 +37,7 @@ describe('privacy policy on-device coverage', () => {
     assert.match(prose, /Outside on-device mode, the app connects to your server/);
   });
 
-  it('covers device calendars only (no direct iCloud or Google/Microsoft yet)', () => {
+  it('covers device calendars with exact opt-in labels', () => {
     const md = readFileSync(privacyPath, 'utf8');
     const prose = stripMarkdownNonProse(md);
     const deviceBullet = md.match(/- \*\*Device calendars\.\*\*[^\n]+/)?.[0] ?? '';
@@ -51,7 +50,6 @@ describe('privacy policy on-device coverage', () => {
     assert.match(prose, /Beacon doesn't upload these events or copy them into backups/);
     assert.match(prose, /device may sync changes/);
     assert.match(prose, /on\/off setting, which calendar IDs you chose to show, and optional color overrides/);
-    assert.match(prose, /does not include device calendar events/);
     assert.match(prose, /Turn off device calendars/);
     assert.match(md, /\| Calendar \(on-device mode, only after you tap \*\*Use device calendars\*\*\) \|/);
     assert.match(md, /READ_CALENDAR/);
@@ -63,10 +61,22 @@ describe('privacy policy on-device coverage', () => {
     assert.doesNotMatch(deviceBullet, /stay on the device|stay in the device calendar store/i);
     assert.doesNotMatch(prose, /Device calendars stay on the device/i);
     assert.doesNotMatch(prose, /Those events stay in the device calendar store/i);
-    assert.doesNotMatch(prose, /app-specific password/);
-    assert.doesNotMatch(prose, /caldav\.icloud\.com/);
-    assert.doesNotMatch(prose, /Google Calendar API|Photos Picker|Microsoft Graph|OneDrive/);
-    assert.doesNotMatch(prose, /Limited Use/);
+  });
+
+  it('covers iCloud Calendar CalDAV and app-specific password limits', () => {
+    const md = readFileSync(privacyPath, 'utf8');
+    const prose = stripMarkdownNonProse(md);
+
+    assert.match(prose, /iCloud Calendar/);
+    assert.match(prose, /Connect iCloud/);
+    assert.match(prose, /app-specific password/);
+    assert.match(md, /`caldav\.icloud\.com`/);
+    assert.match(md, /`pNN-caldav\.icloud\.com`/);
+    assert.match(prose, /also grants access to iCloud Mail and Contacts/);
+    assert.match(prose, /Keychain or Keystore/);
+    assert.match(prose, /Disconnect/);
+    assert.match(md, /account\.apple\.com/);
+    assert.doesNotMatch(prose, /Photos Picker|Microsoft Graph|OneDrive|Limited Use/);
   });
 
   it('links the privacy policy from the shared site footer used on the homepage', () => {
