@@ -1,0 +1,105 @@
+---
+title: "Beacon vs DAKboard"
+description: "Compare Beacon with DAKboard for a family wall display: free MIT-licensed on-device or Home Assistant dashboard vs a hosted screen service with Free, Essential, and Plus plans."
+order: 3.5
+faq:
+  - question: "Is Beacon a free DAKboard alternative?"
+    answer: "Beacon is free and MIT-licensed with no subscription. From v1.81.0 the Android app can run on-device with no Beacon server and no Home Assistant. DAKboard is a hosted service with a Free plan and paid Essential and Plus tiers."
+  - question: "Can Beacon run on an Android tablet without a server?"
+    answer: "Yes. On the Capacitor Android app (APK from GitHub releases, from Beacon 1.81.0), choose Use on this device (no server). Family data, chores, lists, meals, local calendar events, ICS feeds, photos, and settings stay on that tablet. Weather uses Open-Meteo. Uninstalling the app without a JSON backup erases that data."
+  - question: "When is DAKboard the better fit?"
+    answer: "Choose DAKboard if you want a hosted layout editor, many third-party photo and to-do integrations, screen loops and scheduling, or a plug-and-play DAKboard Wall Display, and you are fine with their Free or paid plans."
+  - question: "Do ICS calendar feeds stay editable in Beacon on-device mode?"
+    answer: "No. ICS / iCal feeds are read-only. Create and edit local events on the Beacon calendar. Feed URLs are downloaded from their providers when you refresh."
+---
+
+# Beacon vs DAKboard
+
+Beacon and [DAKboard](https://dakboard.com/c/family/) can both put a family calendar on a wall tablet. Beacon is free and MIT-licensed: from [v1.81.0](https://github.com/asachs01/beacon/releases/tag/v1.81.0) the Android app can run on that tablet alone (**Use on this device (no server)**), or you can install Beacon as a Home Assistant add-on or Docker server. DAKboard is a hosted screen service with a [Free plan and paid Essential and Plus tiers](https://dakboard.com/pricing), plus optional DAKboard hardware.
+
+Competitor facts below were checked against DAKboard's own pricing, family, tablet, and chores pages on December 30, 2026 (America/New_York). They can change. Every competitor claim is linked to its source. Claims that could not be verified are left out. For Skylight Calendar and Hearth Display in the same table, see [Beacon vs Skylight Calendar, Hearth, and DAKboard](/docs/getting-started/compare/).
+
+## Quick comparison
+
+| | [Beacon](https://github.com/asachs01/beacon) | [DAKboard](https://dakboard.com/pricing) |
+|---|---|---|
+| Cost | Free ([MIT license](https://github.com/asachs01/beacon/blob/main/LICENSE)); no paid tier | [Free plan](https://dakboard.com/pricing); [Essential $5/month billed annually](https://dakboard.com/pricing) ($6/month billed monthly); [Plus $8/month billed annually](https://dakboard.com/pricing) ($10/month billed monthly) |
+| Where data lives | On-device mode: on that tablet (JSON backup optional). Add-on / Docker: on your Home Assistant or Docker host | Hosted by DAKboard (account-based screens) |
+| Display hardware | Tablet you already own (browser, or [signed Android APK from GitHub releases](/docs/getting-started/android/); not on Google Play). iOS is not publicly available | [Your own screen (iPad, Android tablet, smart TV, or browser)](https://dakboard.com/c/use-cases/tablet-calendar-for-wall/), or a [DAKboard Wall Display from $699.95](https://dakboard.com/c/use-cases/tablet-calendar-for-wall/) (22-inch or 27-inch). DAKboard also sells a CPU that connects a monitor or older TV |
+| Calendars | On-device: ICS / iCal feeds (read-only) plus local editable events. With a Beacon server + Home Assistant: HA calendar entities and local calendar | [Free: up to 2 calendars](https://dakboard.com/pricing); [Essential: up to 5](https://dakboard.com/pricing); [Plus: unlimited](https://dakboard.com/pricing). Google, Apple/iCloud, Outlook, and ICS among others on [the family page](https://dakboard.com/c/family/) |
+| Calendar refresh | On-device ICS refresh about every 30 minutes in the app; HA calendars update over the websocket when connected | [Free: 60 min](https://dakboard.com/pricing); [Essential: 30 min](https://dakboard.com/pricing); [Plus: 15 min](https://dakboard.com/pricing) (Plus also lists instant display refresh) |
+| Chores / tasks | Built-in chores with streaks and [Kid Display](/docs/features/kid-display/) (on-device and server modes). On-device also keeps local lists | [Family Chores Manager requires Essential or Plus](https://dakboard.com/c/family/). Free includes [TouchHub](https://dakboard.com/pricing) (1 TouchHub app). Todo integrations (Todoist, Microsoft To Do, Google Tasks, Trello, Asana) are listed on [pricing](https://dakboard.com/pricing) |
+| Weather | On-device: [Open-Meteo](https://open-meteo.com/) (city or postal search). Server mode: Home Assistant weather entity | Weather on every plan per [pricing](https://dakboard.com/pricing) |
+| Layout / screens | In-app Settings and dashboard layouts | [Free: 1 predefined screen](https://dakboard.com/pricing) with DAKboard branding. [Essential: custom layouts, 2 custom screens included](https://dakboard.com/pricing). [Plus: screen loops, scheduling, media library (500 MB)](https://dakboard.com/pricing) |
+| Home Assistant | First-class add-on, or Docker with `HA_URL` / `HA_TOKEN`. On-device mode does not use Home Assistant | [Can show a Home Assistant dashboard on every plan, including Free](https://dakboard.com/c/family/) (a dashboard on the DAKboard screen, not an HA add-on) |
+| Devices per screen | One tablet holds its own on-device copy (no cross-device sync in on-device mode) | [Free: 2](https://dakboard.com/pricing); [Essential: 5](https://dakboard.com/pricing); [Plus: 10](https://dakboard.com/pricing) |
+
+## Beacon
+
+Beacon is free and open source under the [MIT license](https://github.com/asachs01/beacon/blob/main/LICENSE). It installs as a [Home Assistant add-on](/docs/getting-started/installation/) or standalone Docker container, and you can open it in any tablet browser or with a [signed Android APK from GitHub releases](/docs/getting-started/android/) (sideload; not on Google Play). iOS builds exist for TestFlight workflows; there is no public App Store app.
+
+### On-device mode (from v1.81.0)
+
+On the Capacitor Android app, first launch offers **Use on this device (no server)**. That path needs no Beacon server and no Home Assistant. What shipped in [v1.81.0](https://github.com/asachs01/beacon/releases/tag/v1.81.0) / [#382](https://github.com/asachs01/beacon/pull/382):
+
+- Family members, chores, local lists, meals, recipes, settings, and photos stored on the tablet (localStorage and IndexedDB)
+- ICS / iCal calendar feeds downloaded from their providers; **events from those feeds are read-only**
+- Local events you create on the Beacon calendar (editable)
+- Weather from Open-Meteo after you search a city or postal code (credit: Weather data by Open-Meteo.com)
+- JSON backup export and import under Settings → Integrations → **On this device**
+- Uninstalling the app (or clearing app storage) **erases on-device data** unless you exported a backup first
+
+Still needs a Beacon server and/or Home Assistant: screen-to-screen [Calls and Pop In](/docs/features/pop-in-and-calls/), [Music](/docs/features/music/), Assist / press-to-talk, device pairing, MCP tools, sync across multiple tablets, Home Assistant calendars and to-do lists, HA weather entities, and HA-backed Magic Import for photos. The Docker / add-on server still relies on Home Assistant for calendars, lists, and weather unless you use on-device mode on the tablet itself.
+
+### With Home Assistant or Docker
+
+With the add-on or Docker, Beacon is a turnkey family dashboard: shared calendar, chores, [Kid Display](/docs/features/kid-display/), [meal planner](/docs/features/meals/), grocery lists, photos, [Night mode](/docs/features/night-mode/), [Guest mode](/docs/features/guest-mode/), and LAN Calls/Pop In. See the [installation guide](/docs/getting-started/installation/).
+
+## DAKboard
+
+[DAKboard](https://dakboard.com/c/family/) turns a screen you already own (or a DAKboard wall display) into a family calendar and photo board.
+
+[A Free plan is always available](https://dakboard.com/pricing): one predefined screen, up to two calendars, photos, weather, news/RSS, and TouchHub, with DAKboard branding. Calendar refresh on Free is [60 minutes](https://dakboard.com/pricing); photo change is as fast as [2 minutes](https://dakboard.com/pricing); [2 devices per screen](https://dakboard.com/pricing); [1 TouchHub app](https://dakboard.com/pricing).
+
+[Essential is $5 per month billed annually](https://dakboard.com/pricing) ($6 per month billed monthly): two custom screens included, custom layouts, up to five calendars, all integrations, templates, and custom CSS. Calendar refresh [30 minutes](https://dakboard.com/pricing); photo change [30 seconds](https://dakboard.com/pricing); [5 devices per screen](https://dakboard.com/pricing); [2 TouchHub apps](https://dakboard.com/pricing).
+
+[Plus is $8 per month billed annually](https://dakboard.com/pricing) ($10 per month billed monthly): unlimited calendars, media library (500 MB), screen loops, scheduling, instant display refresh, and faster updates. Calendar refresh [15 minutes](https://dakboard.com/pricing); photo change [5 seconds](https://dakboard.com/pricing); [10 devices per screen](https://dakboard.com/pricing); [3 TouchHub apps](https://dakboard.com/pricing); up to [20 screens per loop](https://dakboard.com/pricing).
+
+[The built-in Family Chores Manager requires Essential or Plus](https://dakboard.com/c/family/). You can [connect a Home Assistant dashboard on every plan, including Free](https://dakboard.com/c/family/). DAKboard can [display meal plans from tools such as Plan to Eat and Nutrislice](https://dakboard.com/c/family/).
+
+Supported devices called out on DAKboard's tablet page include [an iPad or Android tablet you already own, most smart TVs, and a browser](https://dakboard.com/c/use-cases/tablet-calendar-for-wall/). [DAKboard Wall Displays start at $699.95](https://dakboard.com/c/use-cases/tablet-calendar-for-wall/) (22-inch or 27-inch touchscreen with computer and Wi-Fi). DAKboard also sells a CPU that connects a monitor or older TV; touch features need a touchscreen.
+
+## Who should pick DAKboard
+
+- You want a **hosted** layout editor with many photo, to-do, weather, and iframe integrations, without running a server at home.
+- You want [screen loops, content scheduling, or a media library](https://dakboard.com/pricing) (Plus), or custom CSS and templates (Essential+).
+- You prefer a [plug-and-play DAKboard Wall Display](https://dakboard.com/c/use-cases/tablet-calendar-for-wall/) or managing several devices on one hosted screen.
+- You are fine with calendar refresh intervals and plan limits on [Free / Essential / Plus](https://dakboard.com/pricing).
+
+## Who should pick Beacon
+
+- You want a **free MIT-licensed** family board with no subscription.
+- You want a single Android tablet to run **Use on this device (no server)** from [v1.81.0](https://github.com/asachs01/beacon/releases/tag/v1.81.0), with local chores, lists, meals, ICS feeds, Open-Meteo weather, and JSON backup.
+- You already run Home Assistant (or will) and want a one-click add-on with Kid Display, Night mode, Guest mode, and screen-to-screen Calls/Pop In.
+- You are fine sideloading the [Android APK from GitHub releases](/docs/getting-started/android/) (not on Google Play) or using a browser against your own server.
+
+## Sources
+
+Facts were taken from these pages on December 30, 2026 (America/New_York):
+
+- [DAKboard pricing](https://dakboard.com/pricing)
+- [DAKboard for family](https://dakboard.com/c/family/)
+- [Tablet calendar for wall](https://dakboard.com/c/use-cases/tablet-calendar-for-wall/)
+- [Family Chores app user manual](https://dakboard.com/c/user-manuals/chores/)
+- [Beacon MIT license](https://github.com/asachs01/beacon/blob/main/LICENSE)
+- [Beacon v1.81.0](https://github.com/asachs01/beacon/releases/tag/v1.81.0) ([#382](https://github.com/asachs01/beacon/pull/382))
+
+## Related guides
+
+- [Beacon vs Skylight Calendar, Hearth, and DAKboard](/docs/getting-started/compare/)
+- [Beacon vs Skylight Calendar](/docs/getting-started/skylight-alternative/)
+- [Beacon vs Tiedenwerk (formerly Kinboard)](/docs/guides/beacon-vs-tiedenwerk-kinboard/)
+- [Beacon vs MagicMirror²](/docs/guides/beacon-vs-magicmirror/)
+- [Installation guide](/docs/getting-started/installation/)
+- [Install the Android app](/docs/getting-started/android/)
+- [Set up a wall tablet as a family calendar](/docs/guides/wall-tablet-family-calendar/)
