@@ -5,13 +5,23 @@ interface RecurrenceScopeDialogProps {
   mode: 'edit' | 'delete';
   onChoose: (scope: RecurrenceEditScope) => void;
   onCancel: () => void;
+  /** True while a scoped mutation is in flight. */
+  busy?: boolean;
+  /** Inline error from a failed scoped mutation (dialog stays open). */
+  error?: string | null;
 }
 
 /**
  * Explicit scope picker for recurring device-calendar mutations.
  * Never defaults to "all" — the user must choose.
  */
-export function RecurrenceScopeDialog({ mode, onChoose, onCancel }: RecurrenceScopeDialogProps) {
+export function RecurrenceScopeDialog({
+  mode,
+  onChoose,
+  onCancel,
+  busy = false,
+  error = null,
+}: RecurrenceScopeDialogProps) {
   const { t } = useTranslation();
   const title = mode === 'delete'
     ? t('eventModal.recurrenceScopeDeleteTitle')
@@ -21,7 +31,7 @@ export function RecurrenceScopeDialog({ mode, onChoose, onCancel }: RecurrenceSc
     : t('eventModal.recurrenceScopeEditBody');
 
   return (
-    <div className="modal-overlay" onClick={onCancel} role="presentation">
+    <div className="modal-overlay" onClick={busy ? undefined : onCancel} role="presentation">
       <div
         className="modal"
         role="dialog"
@@ -31,23 +41,49 @@ export function RecurrenceScopeDialog({ mode, onChoose, onCancel }: RecurrenceSc
       >
         <div className="modal-header">
           <h2 id="recurrence-scope-title" className="modal-title">{title}</h2>
-          <button type="button" className="modal-close" onClick={onCancel} aria-label={t('common.close')}>
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onCancel}
+            aria-label={t('common.close')}
+            disabled={busy}
+          >
             &#x2715;
           </button>
         </div>
         <div className="modal-body">
           <p className="settings-row-sublabel" style={{ marginTop: 0 }}>{body}</p>
+          {error && (
+            <div className="modal-error" role="alert">
+              {error}
+            </div>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <button type="button" className="settings-btn settings-btn--primary" onClick={() => onChoose('this')}>
+            <button
+              type="button"
+              className="settings-btn settings-btn--primary"
+              disabled={busy}
+              onClick={() => onChoose('this')}
+            >
               {t('eventModal.recurrenceScopeThis')}
             </button>
-            <button type="button" className="settings-btn" onClick={() => onChoose('thisAndFuture')}>
+            <button
+              type="button"
+              className="settings-btn"
+              disabled={busy}
+              onClick={() => onChoose('thisAndFuture')}
+            >
               {t('eventModal.recurrenceScopeThisAndFuture')}
             </button>
-            <button type="button" className="settings-btn" onClick={() => onChoose('all')}>
+            <button
+              type="button"
+              className="settings-btn"
+              disabled={busy}
+              onClick={() => onChoose('all')}
+            >
               {t('eventModal.recurrenceScopeAll')}
             </button>
-            <button type="button" className="settings-btn" onClick={onCancel}>
+            <button type="button" className="settings-btn" disabled={busy} onClick={onCancel}>
               {t('common.cancel')}
             </button>
           </div>

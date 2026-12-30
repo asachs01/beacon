@@ -18,6 +18,12 @@ interface EventModalProps {
   onClose: () => void;
   prefillDate?: string | null;
   prefillTime?: string | null;
+  /**
+   * When a stacked dialog (e.g. recurrence scope) is open above this modal,
+   * mark it inert so cancel/dismiss of that dialog returns focus here without
+   * the underlying form receiving clicks.
+   */
+  inert?: boolean;
 }
 
 export interface EventFormData {
@@ -100,6 +106,7 @@ export function EventModal({
   onClose,
   prefillDate,
   prefillTime,
+  inert = false,
 }: EventModalProps) {
   const { t } = useTranslation();
   const isEditing = !!event;
@@ -275,15 +282,20 @@ export function EventModal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-overlay"
+      onClick={inert ? undefined : onClose}
+      aria-hidden={inert || undefined}
+      style={inert ? { pointerEvents: 'none' } : undefined}
+    >
+      <div className="modal" onClick={(e) => e.stopPropagation()} inert={inert || undefined}>
         <form onSubmit={handleSubmit}>
           <div className="modal-header">
             <h2 className="modal-title">
               {isEditing ? t('eventModal.editTitle') : t('eventModal.newTitle')}
               {event?.readOnly ? ` (${t('eventModal.readOnlyBadge')})` : ''}
             </h2>
-            <button type="button" className="modal-close" onClick={onClose}>
+            <button type="button" className="modal-close" onClick={onClose} disabled={inert}>
               &#x2715;
             </button>
           </div>

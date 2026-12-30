@@ -89,6 +89,7 @@ export function mapNativeEventToBeacon(
     sourceKind: 'device',
     readOnly: calendar.readOnly,
     externalEventId: ev.id,
+    seriesMasterId: ev.isPartOfSeries ? (ev.masterId || ev.id) : undefined,
     instanceStartMs: ev.startMs,
     isPartOfSeries: ev.isPartOfSeries,
   };

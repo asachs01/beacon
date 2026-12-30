@@ -32,12 +32,24 @@ export const DEVICE_CALENDAR_SOURCE_ID = 'device';
 
 function scopeToSpan(scope: RecurrenceEditScope | undefined, isSeries: boolean): 0 | 1 {
   if (!isSeries) return 0;
-  if (scope === 'thisAndFuture' || scope === 'all') return 1;
+  // `all` is handled separately (master id, no instanceDate). Only
+  // thisAndFuture maps to EventSpan.THIS_AND_FUTURE_EVENTS.
+  if (scope === 'thisAndFuture') return 1;
   // Default for series without an explicit scope must not silently rewrite the series.
   if (!scope) {
     throw new Error('recurrence_scope_required');
   }
   return 0;
+}
+
+/** Resolve the native id to mutate for a given recurrence scope. */
+function nativeTargetId(
+  nativeEventId: string,
+  scope: RecurrenceEditScope | undefined,
+  seriesMasterId?: string,
+): string {
+  if (scope === 'all' && seriesMasterId) return seriesMasterId;
+  return nativeEventId;
 }
 
 export function createDeviceCalendarSource(
@@ -165,6 +177,7 @@ export function createDeviceCalendarSource(
       const parsed = parseBeaconDeviceEventId(eventId);
       const nativeEventId = parsed?.nativeEventId || eventId;
       const instanceStartMs = options?.instanceStartMs ?? parsed?.instanceStartMs;
+      const targetId = nativeTargetId(nativeEventId, options?.scope, options?.seriesMasterId);
 
       const cals = await bridge.listCalendars();
       const cal = cals.find((c) => c.id === nativeCalId);
@@ -177,16 +190,19 @@ export function createDeviceCalendarSource(
       const title = data.summary;
       if (options?.scope) {
         if (options.scope === 'all') {
+          // Plugin EventSpan has no "entire series" value — only THIS_EVENT and
+          // THIS_AND_FUTURE. On iOS, saving the series master with THIS_EVENT
+          // updates the series definition (including past). On Android, span is
+          // ignored and the row id is the master. Omit start/end and instanceDate
+          // so a mid-series edit does not re-anchor DTSTART to that occurrence
+          // or truncate earlier instances via THIS_AND_FUTURE.
           await bridge.modifyEvent({
-            id: nativeEventId,
+            id: targetId,
             title,
             description: data.description,
             location: data.location,
-            startMs: times.startMs,
-            endMs: times.endMs,
-            allDay: times.allDay,
             calendarId: nativeCalId,
-            span: 1,
+            span: 0,
             recurrence,
           });
           return;
@@ -230,14 +246,18 @@ export function createDeviceCalendarSource(
       const parsed = parseBeaconDeviceEventId(eventId);
       const nativeEventId = parsed?.nativeEventId || eventId;
       const instanceStartMs = options?.instanceStartMs ?? parsed?.instanceStartMs;
+      const targetId = nativeTargetId(nativeEventId, options?.scope, options?.seriesMasterId);
 
       const cals = await bridge.listCalendars();
       const cal = cals.find((c) => c.id === nativeCalId);
       if (cal?.readOnly) throw new Error('calendar_read_only');
 
       if (options?.scope === 'all') {
+        // Android: THIS_AND_FUTURE without instanceDate deletes the whole series
+        // master row. iOS: futureEvents from the master/first occurrence covers
+        // the series. Never pass a mid-series instanceDate here.
         await bridge.deleteEvent({
-          id: nativeEventId,
+          id: targetId,
           span: 1,
         });
         return;

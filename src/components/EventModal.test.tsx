@@ -162,4 +162,58 @@ describe('EventModal', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('HA rejected the delete');
   });
+
+  it('stays mounted and ignores overlay dismiss while inert under the scope dialog', () => {
+    const onClose = vi.fn();
+    const { container, rerender } = render(
+      <EventModal
+        event={makeEvent()}
+        calendars={calendars}
+        onSave={vi.fn()}
+        onDelete={vi.fn()}
+        onClose={onClose}
+        inert
+      />,
+    );
+    // inert removes the dialog from the a11y tree (expected while the scope
+    // picker is above it); assert via DOM that the form is still mounted.
+    expect(container.querySelector('.modal-title')).toHaveTextContent('Event Details');
+    fireEvent.click(container.querySelector('.modal-overlay')!);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(container.querySelector('.modal-close')).toBeDisabled();
+
+    rerender(
+      <EventModal
+        event={makeEvent()}
+        calendars={calendars}
+        onSave={vi.fn()}
+        onDelete={vi.fn()}
+        onClose={onClose}
+        inert={false}
+      />,
+    );
+    fireEvent.click(container.querySelector('.modal-overlay')!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists only writable calendars plus the event current calendar when editing', () => {
+    const mixed: CalendarInfo[] = [
+      { id: 'cal-1', name: 'Personal', color: '#3b82f6', readOnly: false },
+      { id: 'cal-ro', name: 'Holidays', color: '#ef4444', readOnly: true },
+      { id: 'ics-1', name: 'School', color: '#10b981', readOnly: true, sourceKind: 'ics' },
+    ];
+    render(
+      <EventModal
+        event={makeEvent({ calendarId: 'cal-1' })}
+        calendars={mixed.filter((c) => !c.readOnly || c.id === 'cal-1')}
+        onSave={vi.fn()}
+        onDelete={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const options = screen.getAllByRole('option').map((o) => o.textContent);
+    expect(options.some((t) => t?.includes('Personal'))).toBe(true);
+    expect(options.some((t) => t?.includes('Holidays'))).toBe(false);
+    expect(options.some((t) => t?.includes('School'))).toBe(false);
+  });
 });

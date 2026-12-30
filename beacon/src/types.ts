@@ -43,6 +43,11 @@ export interface CalendarEvent {
    * Distinct from Beacon's composite `id`, which may include occurrence time.
    */
   externalEventId?: string;
+  /**
+   * Native series master id when `isPartOfSeries`. Scope `all` targets this
+   * so mid-series edits do not re-anchor or skip earlier occurrences.
+   */
+  seriesMasterId?: string;
   /** Occurrence start in epoch ms — required for scoped recurring edits on device calendars. */
   instanceStartMs?: number;
   /** True when this row is part of a recurring series (including detached exceptions). */

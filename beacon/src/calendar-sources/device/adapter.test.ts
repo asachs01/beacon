@@ -130,13 +130,14 @@ describe('device calendar source adapter', () => {
     });
     expect(bridge.createEvent).toHaveBeenCalled();
 
-    await source.deleteEvent?.(toDeviceCalendarId('cal-writable'), 'device-ev:ev-1:1000', {
+    await source.deleteEvent?.(toDeviceCalendarId('cal-writable'), 'device-ev:ev-occ:9999', {
       scope: 'all',
+      seriesMasterId: 'ev-master',
     });
-    expect(bridge.deleteEvent).toHaveBeenCalledWith(expect.objectContaining({
-      id: 'ev-1',
+    expect(vi.mocked(bridge.deleteEvent).mock.calls.at(-1)?.[0]).toEqual({
+      id: 'ev-master',
       span: 1,
-    }));
+    });
 
     await source.deleteEvent?.(toDeviceCalendarId('cal-writable'), 'device-ev:ev-1:1000', {
       scope: 'this',
@@ -166,6 +167,61 @@ describe('device calendar source adapter', () => {
       id: 'ev-1',
       span: 0,
       instanceStartMs: 1000,
+    }));
+  });
+
+  it('anchors scope all to the series master and omits occurrence times', async () => {
+    const bridge = makeBridge();
+    const source = createDeviceCalendarSource(bridge, async () => settings);
+    const occurrenceStart = Date.parse('2026-04-15T16:00:00');
+    await source.updateEvent?.(
+      toDeviceCalendarId('cal-writable'),
+      `device-ev:ev-occ:${occurrenceStart}`,
+      {
+        summary: 'Renamed series',
+        // Occurrence wall times — must not be written to the master DTSTART.
+        start_date_time: '2026-04-15T16:00:00',
+        end_date_time: '2026-04-15T17:00:00',
+      },
+      {
+        scope: 'all',
+        instanceStartMs: occurrenceStart,
+        seriesMasterId: 'ev-master',
+      },
+    );
+    expect(bridge.modifyEvent).toHaveBeenCalledWith({
+      id: 'ev-master',
+      title: 'Renamed series',
+      description: undefined,
+      location: undefined,
+      calendarId: 'cal-writable',
+      span: 0,
+      recurrence: undefined,
+    });
+    const arg = vi.mocked(bridge.modifyEvent).mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(arg).not.toHaveProperty('startMs');
+    expect(arg).not.toHaveProperty('endMs');
+    expect(arg).not.toHaveProperty('instanceStartMs');
+  });
+
+  it('uses thisAndFuture span without retargeting the master id', async () => {
+    const bridge = makeBridge();
+    const source = createDeviceCalendarSource(bridge, async () => settings);
+    await source.updateEvent?.(
+      toDeviceCalendarId('cal-writable'),
+      'device-ev:ev-occ:2000',
+      {
+        summary: 'From here on',
+        start_date_time: '2026-04-15T16:00:00',
+        end_date_time: '2026-04-15T17:00:00',
+      },
+      { scope: 'thisAndFuture', instanceStartMs: 2000, seriesMasterId: 'ev-master' },
+    );
+    expect(bridge.modifyEvent).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'ev-occ',
+      instanceStartMs: 2000,
+      span: 1,
+      startMs: Date.parse('2026-04-15T16:00:00'),
     }));
   });
 });

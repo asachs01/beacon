@@ -44,6 +44,12 @@ export interface EventMutationOptions {
   scope?: RecurrenceEditScope;
   /** Occurrence start (epoch ms) for `this` / `thisAndFuture` scopes. */
   instanceStartMs?: number;
+  /**
+   * Native series master id for scope `all`. When set, mutations target the
+   * master and omit occurrence start so past instances are not skipped and
+   * the series is not re-anchored to the edited occurrence.
+   */
+  seriesMasterId?: string;
 }
 
 /**

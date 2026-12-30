@@ -20,4 +20,25 @@ describe('RecurrenceScopeDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();
   });
+
+  it('surfaces mutation errors and disables actions while busy', () => {
+    const onChoose = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <I18nContext.Provider value={createI18n('en')}>
+        <RecurrenceScopeDialog
+          mode="delete"
+          busy
+          error="Native calendar rejected the change."
+          onChoose={onChoose}
+          onCancel={onCancel}
+        />
+      </I18nContext.Provider>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Native calendar rejected the change.');
+    expect(screen.getByRole('button', { name: 'Only this event' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Only this event' }));
+    expect(onChoose).not.toHaveBeenCalled();
+  });
 });

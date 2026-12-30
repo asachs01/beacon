@@ -1,0 +1,69 @@
+/**
+ * Cross-calendar move helpers for EventModal / App save path.
+ *
+ * Moving must never delete first: a failed create after delete loses the event.
+ * Read-only and ICS targets are rejected. Recurring device series cannot be
+ * relocated via delete+create without an explicit scope — Beacon blocks that
+ * path so a partial series is never duplicated or truncated silently.
+ */
+
+import type { CalendarEvent, CalendarInfo } from '../types';
+import { isDeviceCalendarEvent } from './types';
+
+export function calendarsSelectableInEventModal(
+  calendars: CalendarInfo[],
+  editing: CalendarEvent | null,
+): CalendarInfo[] {
+  if (!editing) {
+    return calendars.filter((cal) => !cal.readOnly);
+  }
+  // Keep the event's current calendar visible even when read-only so the
+  // select stays valid; every other option must be writable.
+  return calendars.filter((cal) => !cal.readOnly || cal.id === editing.calendarId);
+}
+
+export function assertWritableCalendarTarget(
+  calendars: CalendarInfo[],
+  calendarId: string,
+): CalendarInfo {
+  const target = calendars.find((cal) => cal.id === calendarId);
+  if (!target) {
+    throw new Error('That calendar is not available.');
+  }
+  if (target.readOnly) {
+    throw new Error('This calendar is read-only. Events here cannot be changed in Beacon.');
+  }
+  return target;
+}
+
+export function assertCanRelocateEvent(event: CalendarEvent, targetCalendarId: string): void {
+  if (event.calendarId === targetCalendarId) return;
+  if (event.readOnly) {
+    throw new Error('This calendar is read-only. Events here cannot be changed in Beacon.');
+  }
+  if (isDeviceCalendarEvent(event) && event.isPartOfSeries) {
+    throw new Error(
+      "Recurring device-calendar events can't be moved to another calendar in Beacon. "
+        + 'Change the calendar in your device calendar app, or edit this event without changing calendars.',
+    );
+  }
+}
+
+/**
+ * Create on the destination first, then remove the source copy.
+ * If create throws, the original is untouched. If delete throws after a
+ * successful create, the caller may briefly see a duplicate — better than loss.
+ */
+export async function relocateEventAcrossCalendars(opts: {
+  fromCalendarId: string;
+  toCalendarId: string;
+  eventId: string;
+  create: () => Promise<unknown>;
+  remove: () => Promise<unknown>;
+}): Promise<void> {
+  if (opts.fromCalendarId === opts.toCalendarId) {
+    throw new Error('Source and destination calendars must differ.');
+  }
+  await opts.create();
+  await opts.remove();
+}

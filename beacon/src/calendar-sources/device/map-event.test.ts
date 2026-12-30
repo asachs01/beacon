@@ -60,7 +60,9 @@ describe('device calendar event mapping', () => {
     expect(allDay.allDay).toBe(true);
     expect(allDay.readOnly).toBe(true);
     expect(allDay.isPartOfSeries).toBe(true);
+    expect(allDay.seriesMasterId).toBe('e2');
     expect(allDay.start).toBe('2026-04-02');
+    expect(timed.seriesMasterId).toBeUndefined();
   });
 
   it('dedupes identical occurrence rows', () => {

@@ -82,6 +82,12 @@ import { useIcsFeeds } from './hooks/useIcsFeeds';
 import { useDeviceCalendars } from './hooks/useDeviceCalendars';
 import type { EventMutationOptions, RecurrenceEditScope } from './calendar-sources/types';
 import { isDeviceCalendarEvent, isDeviceCalendarId } from './calendar-sources/types';
+import {
+  assertCanRelocateEvent,
+  assertWritableCalendarTarget,
+  calendarsSelectableInEventModal,
+  relocateEventAcrossCalendars,
+} from './calendar-sources/event-relocate';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
@@ -470,7 +476,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     eventId: string;
     eventData?: Parameters<typeof createHaEvent>[1];
     instanceStartMs?: number;
+    seriesMasterId?: string;
   }>(null);
+  const [recurrenceScopeError, setRecurrenceScopeError] = useState<string | null>(null);
+  const [recurrenceScopeBusy, setRecurrenceScopeBusy] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [prefillDate, setPrefillDate] = useState<string | null>(null);
@@ -736,36 +745,49 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         if (selectedEvent.readOnly) {
           throw new Error('This calendar is read-only.');
         }
+        assertWritableCalendarTarget(screenCalendars, calendarId);
+        assertCanRelocateEvent(selectedEvent, calendarId);
         // Recurring device events require an explicit scope — never silently rewrite a series.
+        // Cross-calendar moves of series are rejected above; same-calendar edits prompt here.
         if (
           isDeviceCalendarEvent(selectedEvent)
           && selectedEvent.isPartOfSeries
           && calendarId === selectedEvent.calendarId
         ) {
+          setRecurrenceScopeError(null);
           setRecurrenceScopePrompt({
             mode: 'edit',
             calendarId,
             eventId: selectedEvent.id,
             eventData,
             instanceStartMs: selectedEvent.instanceStartMs,
+            seriesMasterId: selectedEvent.seriesMasterId,
           });
           return;
         }
         if (calendarId !== selectedEvent.calendarId) {
-          await deleteEvent(selectedEvent.calendarId, selectedEvent.id);
-          await createEvent(calendarId, eventData);
+          // Create on the destination first. Deleting first loses the event if
+          // create fails (read-only ICS target, network error, etc.).
+          await relocateEventAcrossCalendars({
+            fromCalendarId: selectedEvent.calendarId,
+            toCalendarId: calendarId,
+            eventId: selectedEvent.id,
+            create: () => createEvent(calendarId, eventData),
+            remove: () => deleteEvent(selectedEvent.calendarId, selectedEvent.id),
+          });
         } else {
           try {
             await updateEvent(calendarId, selectedEvent.id, eventData);
           } catch (err) {
             // Many calendar providers (Google Calendar via HA, several
             // CalDAV backends, etc.) don't support in-place event updates
-            // at all. Fall back to delete + recreate so editing still
+            // at all. Fall back to create-then-delete so editing still
             // works — the event gets a new id, but that's invisible to
-            // the user since we refetch right after.
+            // the user since we refetch right after. Create first so a
+            // failed recreate cannot destroy the only copy.
             if (err instanceof CalendarNotSupportedError) {
-              await deleteEvent(calendarId, selectedEvent.id);
               await createEvent(calendarId, eventData);
+              await deleteEvent(calendarId, selectedEvent.id);
             } else {
               throw err;
             }
@@ -784,7 +806,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       // instead of the save silently appearing to do nothing.
       throw err;
     }
-  }, [selectedEvent, createEvent, updateEvent, deleteEvent, refetchActiveRanges, handleCloseModal, guest.active]);
+  }, [selectedEvent, createEvent, updateEvent, deleteEvent, refetchActiveRanges, handleCloseModal, guest.active, screenCalendars]);
 
   const handleDeleteEvent = useCallback(async (calendarId: string, eventId: string) => {
     try {
@@ -795,11 +817,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         throw new Error('This calendar is read-only.');
       }
       if (selectedEvent && selectedEvent.id === eventId && isDeviceCalendarEvent(selectedEvent) && selectedEvent.isPartOfSeries) {
+        setRecurrenceScopeError(null);
         setRecurrenceScopePrompt({
           mode: 'delete',
           calendarId,
           eventId,
           instanceStartMs: selectedEvent.instanceStartMs,
+          seriesMasterId: selectedEvent.seriesMasterId,
         });
         return;
       }
@@ -818,11 +842,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   const handleRecurrenceScopeChoice = useCallback(async (scope: RecurrenceEditScope) => {
     const prompt = recurrenceScopePrompt;
-    if (!prompt) return;
-    setRecurrenceScopePrompt(null);
+    if (!prompt || recurrenceScopeBusy) return;
+    setRecurrenceScopeBusy(true);
+    setRecurrenceScopeError(null);
     const options: EventMutationOptions = {
       scope,
       instanceStartMs: prompt.instanceStartMs,
+      seriesMasterId: prompt.seriesMasterId,
     };
     try {
       if (prompt.mode === 'delete') {
@@ -830,13 +856,20 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       } else if (prompt.eventData) {
         await updateEvent(prompt.calendarId, prompt.eventId, prompt.eventData, options);
       }
+      setRecurrenceScopePrompt(null);
       await refetchActiveRanges();
       handleCloseModal();
     } catch (err) {
       console.error('Failed scoped recurring mutation:', err);
-      throw err;
+      // Keep the scope dialog open and surface the error — do not leave an
+      // unhandled rejection from the void onChoose wrapper.
+      setRecurrenceScopeError(
+        err instanceof Error ? err.message : 'Failed to update recurring event.',
+      );
+    } finally {
+      setRecurrenceScopeBusy(false);
     }
-  }, [recurrenceScopePrompt, deleteEvent, updateEvent, refetchActiveRanges, handleCloseModal]);
+  }, [recurrenceScopePrompt, recurrenceScopeBusy, deleteEvent, updateEvent, refetchActiveRanges, handleCloseModal]);
 
   const handleEventReschedule = useCallback(async (event: CalendarEvent, newDate: string, newHour: number) => {
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
@@ -1430,11 +1463,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       {showModal && (
         <EventModal
           event={selectedEvent}
-          calendars={
-            selectedEvent
-              ? screenCalendars
-              : screenCalendars.filter((cal) => !cal.readOnly)
-          }
+          calendars={calendarsSelectableInEventModal(screenCalendars, selectedEvent)}
           defaultCalendarId={settings.defaultCalendar}
           onSave={handleSaveEvent}
           onDelete={handleDeleteEvent}
@@ -1442,14 +1471,21 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onClose={handleCloseModal}
           prefillDate={prefillDate}
           prefillTime={prefillTime}
+          inert={!!recurrenceScopePrompt}
         />
       )}
 
       {recurrenceScopePrompt && (
         <RecurrenceScopeDialog
           mode={recurrenceScopePrompt.mode}
+          busy={recurrenceScopeBusy}
+          error={recurrenceScopeError}
           onChoose={(scope) => { void handleRecurrenceScopeChoice(scope); }}
-          onCancel={() => setRecurrenceScopePrompt(null)}
+          onCancel={() => {
+            if (recurrenceScopeBusy) return;
+            setRecurrenceScopePrompt(null);
+            setRecurrenceScopeError(null);
+          }}
         />
       )}
 
