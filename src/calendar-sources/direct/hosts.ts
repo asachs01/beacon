@@ -53,6 +53,15 @@ export function assertMicrosoftApiUrl(url: string): URL {
   return parsed;
 }
 
+/** Bearer-authenticated Graph JSON. Login and OneDrive CDNs never receive this token. */
+export function assertMicrosoftGraphUrl(url: string): URL {
+  const parsed = parseHttpsUrl(url);
+  if (parsed.hostname.toLowerCase() !== 'graph.microsoft.com') {
+    throw new Error('microsoft_host_not_allowed');
+  }
+  return parsed;
+}
+
 export function isGooglePhotoHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   if (GOOGLE_API_HOSTS.has(host) || host === 'photospicker.googleapis.com') return true;

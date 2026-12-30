@@ -5,7 +5,7 @@
 
 import { getValidAccessToken } from '../calendar-sources/direct/oauth';
 import {
-  assertMicrosoftApiUrl,
+  assertMicrosoftGraphUrl,
   assertMicrosoftPhotoUrl,
   microsoftPhotoRedirectHeaders,
 } from '../calendar-sources/direct/hosts';
@@ -33,7 +33,7 @@ export interface OneDriveEntry {
 async function graphJson(url: string, token: string): Promise<Record<string, unknown>> {
   const res = await requestAllowlisted(
     { url, method: 'GET', headers: { Authorization: `Bearer ${token}` } },
-    assertMicrosoftApiUrl,
+    assertMicrosoftGraphUrl,
   );
   if (res.status === 401 || res.status === 403) throw new Error('oauth_reconnect_required');
   if (res.status < 200 || res.status >= 300) throw new Error('onedrive_list_failed');
@@ -86,7 +86,7 @@ export async function listOneDriveChildren(folderId?: string): Promise<OneDriveE
   const out: OneDriveEntry[] = [];
   let url: string | null = start;
   while (url && out.length < 400) {
-    assertMicrosoftApiUrl(url);
+    assertMicrosoftGraphUrl(url);
     const page = await graphJson(url, token);
     const rows = Array.isArray(page.value) ? page.value : [];
     for (const row of rows) {
@@ -104,7 +104,7 @@ export async function listOneDriveChildren(folderId?: string): Promise<OneDriveE
     }
     const next = typeof page['@odata.nextLink'] === 'string' ? page['@odata.nextLink'] as string : null;
     // Reject a nextLink that left Graph before following it with the bearer token.
-    if (next) assertMicrosoftApiUrl(next);
+    if (next) assertMicrosoftGraphUrl(next);
     url = next;
   }
   return out;

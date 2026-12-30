@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import {
   assertGooglePhotoUrl,
   assertMicrosoftApiUrl,
+  assertMicrosoftGraphUrl,
   assertMicrosoftPhotoUrl,
   microsoftPhotoRedirectHeaders,
 } from '../calendar-sources/direct/hosts';
@@ -49,7 +50,12 @@ describe('on-device photo hosts', () => {
   });
 
   it('keeps bearer-authenticated Graph JSON on graph.microsoft.com only', () => {
+    expect(assertMicrosoftGraphUrl('https://graph.microsoft.com/v1.0/me/drive/root/children').hostname).toBe('graph.microsoft.com');
     expect(assertMicrosoftApiUrl('https://graph.microsoft.com/v1.0/me/drive/root/children').hostname).toBe('graph.microsoft.com');
+    expect(() => assertMicrosoftGraphUrl('https://login.microsoftonline.com/common/oauth2/v2.0/token')).toThrow(/microsoft_host_not_allowed/);
+    expect(() => assertMicrosoftGraphUrl('https://contoso.sharepoint.com/sites/x')).toThrow(/microsoft_host_not_allowed/);
+    expect(() => assertMicrosoftGraphUrl('https://public.bn.files.1drv.com/file')).toThrow(/microsoft_host_not_allowed/);
+    expect(() => assertMicrosoftGraphUrl('https://storage.live.com/items/abc')).toThrow(/microsoft_host_not_allowed/);
     expect(() => assertMicrosoftApiUrl('https://contoso.sharepoint.com/sites/x')).toThrow(/microsoft_host_not_allowed/);
     expect(() => assertMicrosoftApiUrl('https://public.bn.files.1drv.com/file')).toThrow(/microsoft_host_not_allowed/);
     expect(() => assertMicrosoftApiUrl('https://storage.live.com/items/abc')).toThrow(/microsoft_host_not_allowed/);
@@ -244,6 +250,40 @@ describe('Google Photos Picker and OneDrive folder', () => {
         data: JSON.stringify({
           value: [],
           '@odata.nextLink': 'https://contoso.sharepoint.com/_api/spoof',
+        }),
+      });
+    });
+    await expect(listOneDriveChildren()).rejects.toThrow(/microsoft_host_not_allowed/);
+  });
+
+  it('does not follow a Graph JSON redirect onto SharePoint with the bearer token', async () => {
+    const hops: Array<{ url: string; auth?: string }> = [];
+    setHttpTransportForTests(async (req) => {
+      hops.push({ url: req.url, auth: req.headers?.Authorization });
+      if (req.url.startsWith('https://graph.microsoft.com/')) {
+        return res({
+          status: 302,
+          url: req.url,
+          headers: { location: 'https://contoso.sharepoint.com/_api/spoof' },
+        });
+      }
+      throw new Error(`token leaked to ${req.url}`);
+    });
+    await expect(listOneDriveChildren()).rejects.toThrow(/microsoft_host_not_allowed/);
+    expect(hops).toHaveLength(1);
+    expect(hops[0]?.url).toContain('graph.microsoft.com');
+    expect(hops[0]?.auth).toBe('Bearer drive-token');
+  });
+
+  it('rejects a Graph nextLink that points at the Microsoft login host', async () => {
+    setHttpTransportForTests(async (req) => {
+      expect(req.url).toContain('graph.microsoft.com');
+      return res({
+        status: 200,
+        url: req.url,
+        data: JSON.stringify({
+          value: [],
+          '@odata.nextLink': 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
         }),
       });
     });
