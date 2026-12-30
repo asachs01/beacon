@@ -278,9 +278,13 @@ class Driver:
             raise
 
     def tap_kid_clock(self) -> None:
+        # WebView exposes the clock aria-label as button text, not content-desc.
         deadline = time.time() + 30
         clock = None
         while time.time() < deadline:
+            if self.d(text="Clock").exists:
+                clock = self.d(text="Clock")
+                break
             if self.d(description="Clock").exists:
                 clock = self.d(description="Clock")
                 break
