@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BACKGROUND_BLUR_MAX,
   BACKGROUND_STRENGTH_MAX,
@@ -6,10 +6,12 @@ import {
   backgroundImageUrl,
   deleteBackgroundImage,
   downscaleBackgroundImage,
+  resolveBackgroundImageUrl,
   uploadBackgroundImage,
   type BackgroundImageSettings as BackgroundImageValues,
   type BackgroundSlot,
 } from '../display/background-image';
+import { isOnDeviceMode } from '../on-device/mode';
 import { useTranslation, type TranslationKey } from '../i18n';
 
 type UploadError = 'type' | 'size' | 'upload';
@@ -123,9 +125,28 @@ function BackgroundSlotPicker({ slot, imageId, onUpdate }: BackgroundSlotPickerP
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UploadError | null>(null);
-  const previewUrl = backgroundImageUrl(imageId);
+  const [previewUrl, setPreviewUrl] = useState(() => (
+    isOnDeviceMode() ? '' : backgroundImageUrl(imageId)
+  ));
   const copy = SLOT_COPY[slot];
   const key = SLOT_SETTING[slot];
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      if (!imageId) {
+        if (!cancelled) setPreviewUrl('');
+        return;
+      }
+      const url = isOnDeviceMode()
+        ? await resolveBackgroundImageUrl(imageId)
+        : backgroundImageUrl(imageId);
+      if (!cancelled) setPreviewUrl(url.startsWith('on-device://') ? '' : url);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [imageId]);
 
   const handleFile = async (file: File) => {
     setError(null);

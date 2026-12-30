@@ -1,7 +1,7 @@
 import { Check, Star, Volume2 } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { kidPhotoImageUrl } from './kid-photo';
 import { pictureGlyph } from './kid-model';
+import { useResolvedKidPhotoUrl } from './useResolvedKidPhotoUrl';
 
 export type FocusTaskLayout = 'card' | 'row' | 'tray' | 'now' | 'next';
 
@@ -47,7 +47,7 @@ export function FocusTask({
   onDecrement,
 }: FocusTaskProps) {
   const { t } = useTranslation();
-  const picture = kidPhotoImageUrl(photo);
+  const picture = useResolvedKidPhotoUrl(photo);
   const glyph = pictureGlyph(icon, label);
   const classes = [
     'focus-pill',

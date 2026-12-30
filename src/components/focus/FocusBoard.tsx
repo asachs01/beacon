@@ -10,8 +10,8 @@ import { FocusChores } from './FocusChores';
 import { FocusProgress } from './FocusProgress';
 import { FocusTask } from './FocusTask';
 import { RoutineCard } from './RoutineCard';
-import { kidPhotoImageUrl } from './kid-photo';
 import { coinCount, formatDueClock, pictureGlyph, prefersReducedMotion, type KidBuddyId } from './kid-model';
+import { useResolvedKidPhotoUrl } from './useResolvedKidPhotoUrl';
 import { playKidChime } from './kid-sound';
 import type { KidCelebrationIntensity } from './kid-model';
 import type { TimeOfDay } from './period';
@@ -147,7 +147,7 @@ export function FocusBoard({
     setUndo(null);
   };
 
-  const goalPhoto = kidPhotoImageUrl(goalImage);
+  const goalPhoto = useResolvedKidPhotoUrl(goalImage);
 
   if (calm) {
     return (

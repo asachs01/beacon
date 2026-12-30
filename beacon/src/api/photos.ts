@@ -3,6 +3,8 @@ import { getConfig } from '../config';
 import { callBeaconAction, hasToken } from './ha-rest';
 import { DEMO_PHOTOS } from '../demo/fixtures';
 import { isDemoMode } from '../demo/mode';
+import { listScreensaverPhotoDataUrls } from '../on-device/blobs';
+import { isOnDeviceMode } from '../on-device/mode';
 import { getIngressBasePath, isAddOn } from '../utils/ha-env';
 
 /**
@@ -174,6 +176,15 @@ export async function getPhotos(
   photoDirectory?: string,
 ): Promise<Photo[]> {
   if (isDemoMode()) return DEMO_PHOTOS;
+
+  if (isOnDeviceMode()) {
+    const local = await listScreensaverPhotoDataUrls();
+    return shuffle(local.map((row) => ({
+      url: row.url,
+      caption: '',
+      source: 'local' as const,
+    })));
+  }
 
   const fetchers: Promise<Photo[]>[] = [];
 

@@ -48,17 +48,25 @@ export function computeSetupChecklistProgress(input: {
   haCalendarCount: number;
   weatherEntity: string;
   hasFamilyPin: boolean;
+  /** On-device mode cannot complete HA calendar / HA weather steps. */
+  onDeviceMode?: boolean;
 }): SetupChecklistProgress {
+  const onDevice = !!input.onDeviceMode;
   return {
     family: input.memberCount > 0,
-    calendars: input.haCalendarCount > 0,
-    weather: input.weatherEntity.trim().length > 0,
+    // Treat HA-only steps as done when they are not offered.
+    calendars: onDevice ? true : input.haCalendarCount > 0,
+    weather: onDevice ? true : input.weatherEntity.trim().length > 0,
     pin: input.hasFamilyPin,
   };
 }
 
 /** Required steps only — family PIN is optional. */
-export function isSetupChecklistComplete(progress: SetupChecklistProgress): boolean {
+export function isSetupChecklistComplete(
+  progress: SetupChecklistProgress,
+  onDeviceMode = false,
+): boolean {
+  if (onDeviceMode) return progress.family;
   return progress.family && progress.calendars && progress.weather;
 }
 
@@ -81,9 +89,10 @@ export function evaluateSetupChecklist(input: {
   hasFamilyPin: boolean;
   demoMode?: boolean;
   guestActive?: boolean;
+  onDeviceMode?: boolean;
 }): SetupChecklistEvaluation {
   const progress = computeSetupChecklistProgress(input);
-  const complete = isSetupChecklistComplete(progress);
+  const complete = isSetupChecklistComplete(progress, !!input.onDeviceMode);
 
   if (!input.loaded || input.demoMode || input.guestActive || input.dismissed) {
     return {
@@ -138,3 +147,9 @@ export const SETUP_CHECKLIST_ITEMS: Array<{
   { id: 'weather', section: 'integrations' },
   { id: 'pin', section: 'family', optional: true },
 ];
+
+/** HA calendar/weather steps cannot be completed without a server. */
+export function setupChecklistItemsForMode(onDeviceMode: boolean): typeof SETUP_CHECKLIST_ITEMS {
+  if (!onDeviceMode) return SETUP_CHECKLIST_ITEMS;
+  return SETUP_CHECKLIST_ITEMS.filter((item) => item.id === 'family' || item.id === 'pin');
+}

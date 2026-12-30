@@ -1,4 +1,6 @@
 import { withDeviceSession } from '../../api/device-session';
+import { storeOnDeviceBlob, readOnDeviceBlobDataUrl } from '../../on-device/blobs';
+import { isOnDeviceMode } from '../../on-device/mode';
 import { getIngressBasePath } from '../../utils/ha-env';
 import { kidPhotoSrc } from './kid-model';
 
@@ -51,6 +53,13 @@ export function downscaleKidPhoto(file: File): Promise<string> {
 export async function storeKidPhoto(dataUrl: string): Promise<string> {
   const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) return dataUrl;
+  if (isOnDeviceMode()) {
+    try {
+      return await storeOnDeviceBlob(dataUrl, 'kid-photo');
+    } catch {
+      return dataUrl;
+    }
+  }
   try {
     const res = await fetch(beaconUrl('/beacon-data/kid-photo'), {
       method: 'POST',
@@ -69,9 +78,25 @@ export async function storeKidPhoto(dataUrl: string): Promise<string> {
  * URL for an <img>. Same host rules as the upload.
  * Image tags cannot set Authorization, so on the native app the device
  * session is added as a query, the same way other Beacon media is loaded.
+ * On-device mode keeps data URLs inline, or uses a blob id resolved via
+ * `resolveKidPhotoImageUrl` when needed.
  */
 export function kidPhotoImageUrl(photo: string | undefined): string | undefined {
   const src = kidPhotoSrc(photo);
   if (!src || src.startsWith('data:')) return src;
+  if (isOnDeviceMode()) {
+    const fromPath = /^\/beacon-data\/kid-photo\/([a-f0-9]{16})$/.exec(src);
+    if (fromPath) return `on-device://kid-photo/${fromPath[1]}`;
+    if (photo && /^[a-f0-9]{16}$/.test(photo)) return `on-device://kid-photo/${photo}`;
+  }
   return withDeviceSession(beaconUrl(src));
+}
+
+/** Resolve a kid photo id or path to a displayable URL. */
+export async function resolveKidPhotoImageUrl(photo: string | undefined): Promise<string | undefined> {
+  const immediate = kidPhotoImageUrl(photo);
+  if (!immediate) return undefined;
+  if (!immediate.startsWith('on-device://kid-photo/')) return immediate;
+  const id = immediate.slice('on-device://kid-photo/'.length);
+  return (await readOnDeviceBlobDataUrl(id)) || undefined;
 }

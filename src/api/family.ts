@@ -20,6 +20,12 @@ import {
   memberProgress,
   privilegeDecision,
 } from './chore-privileges';
+import { isOnDeviceMode } from '../on-device/mode';
+import {
+  clearOnDeviceMemberPin,
+  memberHasOnDevicePin,
+  setOnDeviceMemberPin,
+} from '../on-device/pins';
 
 const STORAGE_KEYS = {
   members: 'beacon_family_members',
@@ -59,7 +65,28 @@ function publicMembers(members: FamilyMember[]): FamilyMember[] {
 
 async function saveMembers(members: FamilyMember[]): Promise<void> {
   const normalized = members.map(withKidDisplayStyle);
+  if (isOnDeviceMode()) {
+    // Persist public records only. PIN hashes live in the on-device vault.
+    await saveData(STORAGE_KEYS.members, publicMembers(normalized));
+    return;
+  }
   await saveData(STORAGE_KEYS.members, publicMembers(normalized), { serverData: normalized });
+}
+
+async function applyOnDevicePinUpdate(
+  memberId: string,
+  pin: string | null | undefined,
+  member: FamilyMember,
+): Promise<FamilyMember> {
+  if (pin === undefined) {
+    return { ...member, hasPin: memberHasOnDevicePin(memberId) || member.hasPin === true };
+  }
+  if (pin === null || String(pin).replace(/\D/g, '') === '') {
+    await clearOnDeviceMemberPin(memberId);
+    return { ...member, hasPin: false, pin: undefined };
+  }
+  await setOnDeviceMemberPin(memberId, String(pin));
+  return { ...member, hasPin: true, pin: undefined };
 }
 
 function choreToday(resetTime?: string | null): string {
@@ -111,18 +138,30 @@ export class FamilyStore {
       // strips it from the value returned to React.
       const migrated = members.map(withKidDisplayStyle);
       await saveData(STORAGE_KEYS.members, migrated);
-      return publicMembers(migrated);
+      return publicMembers(this.withOnDevicePinFlags(migrated));
     }
-    return publicMembers(members);
+    return publicMembers(this.withOnDevicePinFlags(members));
   }
 
   getMembersSync(): FamilyMember[] {
-    return publicMembers(loadDataSync<FamilyMember[]>(STORAGE_KEYS.members, []));
+    return publicMembers(this.withOnDevicePinFlags(loadDataSync<FamilyMember[]>(STORAGE_KEYS.members, [])));
+  }
+
+  /** Reconcile hasPin from the on-device vault so UI unlocks match stored hashes. */
+  private withOnDevicePinFlags(members: FamilyMember[]): FamilyMember[] {
+    if (!isOnDeviceMode()) return members;
+    return members.map((member) => ({
+      ...member,
+      hasPin: memberHasOnDevicePin(member.id),
+    }));
   }
 
   async addMember(member: Omit<FamilyMember, 'id'>): Promise<FamilyMember> {
     const members = await this.getMembers();
-    const newMember: FamilyMember = withKidDisplayStyle({ ...member, id: generateId() });
+    let newMember: FamilyMember = withKidDisplayStyle({ ...member, id: generateId() });
+    if (isOnDeviceMode()) {
+      newMember = await applyOnDevicePinUpdate(newMember.id, member.pin, newMember);
+    }
     members.push(newMember);
     await saveMembers(members);
     return publicMember(newMember);
@@ -132,7 +171,13 @@ export class FamilyStore {
     const members = await this.getMembers();
     const index = members.findIndex((m) => m.id === id);
     if (index === -1) return null;
-    members[index] = withKidDisplayStyle({ ...members[index], ...data });
+    let next = withKidDisplayStyle({ ...members[index], ...data });
+    if (isOnDeviceMode() && 'pin' in data) {
+      next = await applyOnDevicePinUpdate(id, data.pin, next);
+    } else if (isOnDeviceMode()) {
+      next = { ...next, hasPin: memberHasOnDevicePin(id) || next.hasPin === true };
+    }
+    members[index] = next;
     await saveMembers(members);
     return publicMember(members[index]);
   }
@@ -141,6 +186,9 @@ export class FamilyStore {
     const members = await this.getMembers();
     const filtered = members.filter((m) => m.id !== id);
     if (filtered.length === members.length) return false;
+    if (isOnDeviceMode()) {
+      await clearOnDeviceMemberPin(id);
+    }
     await saveMembers(filtered);
     return true;
   }
