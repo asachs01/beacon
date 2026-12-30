@@ -97,15 +97,17 @@ describe('privacy policy on-device coverage', () => {
     assert.doesNotMatch(icloudBullet, /email and app-specific password are stored in the device Keychain or Keystore and are left out of backups/);
     assert.doesNotMatch(icloudBullet, /email.*left out of backups and device transfer/);
 
-    // Beacon JSON: no email / account label / password / events (selected calendar IDs may remain).
-    assert.match(backups, /does not include .*Apple Account email \/ account label/);
-    assert.match(icloudBullet, /does not include the Apple Account email, the account label shown in Settings, the app-specific password/);
-    assert.doesNotMatch(icloudBullet, /account label, selected calendar IDs and colors\), not the password/);
+    // Beacon JSON excludes the whole iCloud connection (selected CalDAV IDs can identify the account).
+    assert.match(backups, /does not include iCloud Calendar connection preferences/);
+    assert.match(icloudBullet, /does not include the iCloud connection at all/);
+    assert.match(icloudBullet, /Selected calendar IDs are CalDAV addresses that can identify the Apple Account/);
+    assert.doesNotMatch(icloudBullet, /can keep iCloud connection preferences/);
+    assert.doesNotMatch(backups, /can include .*iCloud Calendar preferences/);
 
     // Disconnect clears this device; revoke the password in the Apple Account.
     assert.match(icloudBullet, /delete Beacon's iCloud copy on this device/);
     assert.match(icloudBullet, /Revoking the app-specific password itself is done in your Apple Account/);
-    assert.match(prose, /deletes Beacon's iCloud copy on this device/);
+    assert.match(prose, /delete Beacon's iCloud copy on this device/);
 
     assert.doesNotMatch(prose, /Photos Picker|Microsoft Graph|OneDrive|Limited Use/);
   });
