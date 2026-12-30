@@ -1,3 +1,10 @@
+## [1.80.4](https://github.com/asachs01/beacon/compare/v1.80.3...v1.80.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* align week calendar layout with --hour-height ([#403](https://github.com/asachs01/beacon/issues/403)) ([bbfe290](https://github.com/asachs01/beacon/commit/bbfe29023e3274eed10097a5ef80cd7163ee149e))
+
 ## [1.80.3](https://github.com/asachs01/beacon/compare/v1.80.2...v1.80.3) (2026-12-30)
 
 
