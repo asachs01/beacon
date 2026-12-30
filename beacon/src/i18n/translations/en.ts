@@ -850,7 +850,7 @@ export const en = {
   'settings.onDevice.photosDesc': '{count} photo(s) stored on this device.',
   'settings.onDevice.photosRemoveLast': 'Remove last photo',
   'settings.onDevice.backupTitle': 'Backup',
-  'settings.onDevice.backupDesc': 'Export or import a JSON backup of on-device family data, settings, calendar feed URLs, device-calendar preferences, and photos. Signed-in calendar connections are not included (credentials cannot be restored from a backup). This data is stored only on this device and is erased if you uninstall the app.',
+  'settings.onDevice.backupDesc': 'Export or import a JSON backup of on-device family data, settings, calendar feed URLs, device-calendar preferences, and photos. This data is stored only on this device and is erased if you uninstall the app.',
   'settings.onDevice.backupExport': 'Export backup (JSON)',
   'settings.onDevice.backupImport': 'Import backup (JSON)',
   'settings.onDevice.backupExported': 'Backup saved. Use the share sheet or Downloads to keep the file.',

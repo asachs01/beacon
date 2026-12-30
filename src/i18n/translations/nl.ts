@@ -742,7 +742,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.onDevice.photosDesc': '{count} photo(s) stored on this device.',
   'settings.onDevice.photosRemoveLast': 'Remove last photo',
   'settings.onDevice.backupTitle': 'Backup',
-'settings.onDevice.backupDesc': "Exporteer of importeer een JSON-back-up van gezinsgegevens, instellingen, agendafeed-URL’s, apparaatagenda-voorkeuren en foto’s. Signed-in calendar connections are not included (credentials cannot be restored from a backup). Deze gegevens staan alleen op dit apparaat en worden gewist als je de app verwijdert.",
+'settings.onDevice.backupDesc': "Exporteer of importeer een JSON-back-up van gezinsgegevens, instellingen, agendafeed-URL’s, apparaatagenda-voorkeuren en foto’s. Deze gegevens staan alleen op dit apparaat en worden gewist als je de app verwijdert.",
   'settings.onDevice.backupExport': 'Back-up exporteren (JSON)',
   'settings.onDevice.backupImport': 'Back-up importeren (JSON)',
   'settings.onDevice.backupExported': 'Back-up opgeslagen. Gebruik delen of Downloads om het bestand te bewaren.',

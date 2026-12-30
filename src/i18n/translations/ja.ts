@@ -742,7 +742,7 @@ export const ja: Record<TranslationKey, string> = {
   'settings.onDevice.photosDesc': '{count} photo(s) stored on this device.',
   'settings.onDevice.photosRemoveLast': 'Remove last photo',
   'settings.onDevice.backupTitle': 'Backup',
-'settings.onDevice.backupDesc': "端末上の家族データ、設定、カレンダーフィード URL、端末カレンダー設定、写真の JSON バックアップを書き出し・取り込みます。Signed-in calendar connections are not included (credentials cannot be restored from a backup). このデータはこの端末だけに保存され、アプリを削除すると消えます。",
+'settings.onDevice.backupDesc': "端末上の家族データ、設定、カレンダーフィード URL、端末カレンダー設定、写真の JSON バックアップを書き出し・取り込みます。このデータはこの端末だけに保存され、アプリを削除すると消えます。",
   'settings.onDevice.backupExport': 'バックアップを書き出す (JSON)',
   'settings.onDevice.backupImport': 'バックアップを取り込む (JSON)',
   'settings.onDevice.backupExported': 'バックアップを保存しました。共有シートまたはダウンロードからファイルを保管してください。',

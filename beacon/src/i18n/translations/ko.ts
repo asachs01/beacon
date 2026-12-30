@@ -742,7 +742,7 @@ export const ko: Record<TranslationKey, string> = {
   'settings.onDevice.photosDesc': '{count} photo(s) stored on this device.',
   'settings.onDevice.photosRemoveLast': 'Remove last photo',
   'settings.onDevice.backupTitle': 'Backup',
-'settings.onDevice.backupDesc': "기기상의 가족 데이터, 설정, 캘린더 피드 URL, 기기 캘린더 환경설정, 사진의 JSON 백업을 내보내거나 가져옵니다. Signed-in calendar connections are not included (credentials cannot be restored from a backup). 이 데이터는 이 기기에만 저장되며 앱을 삭제하면 지워집니다.",
+'settings.onDevice.backupDesc': "기기상의 가족 데이터, 설정, 캘린더 피드 URL, 기기 캘린더 환경설정, 사진의 JSON 백업을 내보내거나 가져옵니다. 이 데이터는 이 기기에만 저장되며 앱을 삭제하면 지워집니다.",
   'settings.onDevice.backupExport': '백업 내보내기 (JSON)',
   'settings.onDevice.backupImport': '백업 가져오기 (JSON)',
   'settings.onDevice.backupExported': '백업이 저장되었습니다. 공유 시트나 다운로드에서 파일을 보관하세요.',

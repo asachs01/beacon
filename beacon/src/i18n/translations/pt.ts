@@ -742,7 +742,7 @@ export const pt: Record<TranslationKey, string> = {
   'settings.onDevice.photosDesc': '{count} photo(s) stored on this device.',
   'settings.onDevice.photosRemoveLast': 'Remove last photo',
   'settings.onDevice.backupTitle': 'Backup',
-'settings.onDevice.backupDesc': "Exporte ou importe uma cópia JSON dos dados familiares, definições, URLs de feeds, preferências de calendários do dispositivo e fotos. Signed-in calendar connections are not included (credentials cannot be restored from a backup). Estes dados ficam só neste dispositivo e são apagados se desinstalar a app.",
+'settings.onDevice.backupDesc': "Exporte ou importe uma cópia JSON dos dados familiares, definições, URLs de feeds, preferências de calendários do dispositivo e fotos. Estes dados ficam só neste dispositivo e são apagados se desinstalar a app.",
   'settings.onDevice.backupExport': 'Exportar backup (JSON)',
   'settings.onDevice.backupImport': 'Importar backup (JSON)',
   'settings.onDevice.backupExported': 'Cópia de segurança guardada. Use partilhar ou Transferências para manter o ficheiro.',
