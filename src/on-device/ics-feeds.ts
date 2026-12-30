@@ -90,7 +90,13 @@ export async function removeIcsFeed(id: string): Promise<void> {
 }
 
 export function feedsToCalendars(feeds: IcsFeed[]): CalendarInfo[] {
-  return feeds.map((f) => ({ id: f.id, name: f.name, color: f.color }));
+  return feeds.map((f) => ({
+    id: f.id,
+    name: f.name,
+    color: f.color,
+    sourceKind: 'ics' as const,
+    readOnly: true,
+  }));
 }
 
 async function readCache(): Promise<IcsCacheStore> {
@@ -122,7 +128,7 @@ export async function fetchAndParseIcsFeed(
     color: feed.color,
     rangeStart: range?.start,
     rangeEnd: range?.end,
-  }).map((ev) => ({ ...ev, hasStableId: true }));
+  }).map((ev) => ({ ...ev, hasStableId: true, sourceKind: 'ics' as const, readOnly: true }));
 }
 
 /** Fetch one feed, parse, and update that feed's cache entry. */

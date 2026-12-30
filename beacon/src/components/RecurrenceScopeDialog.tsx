@@ -1,0 +1,58 @@
+import type { RecurrenceEditScope } from '../calendar-sources/types';
+import { useTranslation } from '../i18n';
+
+interface RecurrenceScopeDialogProps {
+  mode: 'edit' | 'delete';
+  onChoose: (scope: RecurrenceEditScope) => void;
+  onCancel: () => void;
+}
+
+/**
+ * Explicit scope picker for recurring device-calendar mutations.
+ * Never defaults to "all" — the user must choose.
+ */
+export function RecurrenceScopeDialog({ mode, onChoose, onCancel }: RecurrenceScopeDialogProps) {
+  const { t } = useTranslation();
+  const title = mode === 'delete'
+    ? t('eventModal.recurrenceScopeDeleteTitle')
+    : t('eventModal.recurrenceScopeEditTitle');
+  const body = mode === 'delete'
+    ? t('eventModal.recurrenceScopeDeleteBody')
+    : t('eventModal.recurrenceScopeEditBody');
+
+  return (
+    <div className="modal-overlay" onClick={onCancel} role="presentation">
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="recurrence-scope-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-header">
+          <h2 id="recurrence-scope-title" className="modal-title">{title}</h2>
+          <button type="button" className="modal-close" onClick={onCancel} aria-label={t('common.close')}>
+            &#x2715;
+          </button>
+        </div>
+        <div className="modal-body">
+          <p className="settings-row-sublabel" style={{ marginTop: 0 }}>{body}</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <button type="button" className="settings-btn settings-btn--primary" onClick={() => onChoose('this')}>
+              {t('eventModal.recurrenceScopeThis')}
+            </button>
+            <button type="button" className="settings-btn" onClick={() => onChoose('thisAndFuture')}>
+              {t('eventModal.recurrenceScopeThisAndFuture')}
+            </button>
+            <button type="button" className="settings-btn" onClick={() => onChoose('all')}>
+              {t('eventModal.recurrenceScopeAll')}
+            </button>
+            <button type="button" className="settings-btn" onClick={onCancel}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

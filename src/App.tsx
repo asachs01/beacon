@@ -15,6 +15,7 @@ import { WeekCalendar } from './components/WeekCalendar';
 import { MonthCalendar } from './components/MonthCalendar';
 import { DashboardView } from './components/DashboardView';
 import { EventModal, EventFormData } from './components/EventModal';
+import { RecurrenceScopeDialog } from './components/RecurrenceScopeDialog';
 import { FamilyFilter } from './components/FamilyFilter';
 import { IntercomCall } from './components/IntercomCall';
 import { SettingsView } from './components/SettingsView';
@@ -78,6 +79,9 @@ import { enterOnDeviceMode, exitOnDeviceMode, isOnDeviceMode } from './on-device
 import { seedOnDeviceDefaults } from './on-device/seed';
 import { onDeviceHiddenTabs, showConnectionBanners, showHaSurfaces } from './on-device/gating';
 import { useIcsFeeds } from './hooks/useIcsFeeds';
+import { useDeviceCalendars } from './hooks/useDeviceCalendars';
+import type { EventMutationOptions, RecurrenceEditScope } from './calendar-sources/types';
+import { isDeviceCalendarEvent, isDeviceCalendarId } from './calendar-sources/types';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
@@ -312,6 +316,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const demoMode = isDemoMode();
   const onDeviceMode = isOnDeviceMode();
   const ics = useIcsFeeds(onDeviceMode);
+  const deviceCals = useDeviceCalendars(onDeviceMode && isNative());
   const haUi = showHaSurfaces(onDeviceMode, demoMode);
   const connectionBanners = showConnectionBanners(onDeviceMode, demoMode);
 
@@ -321,25 +326,25 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     defaultColor: localCal.calendar.color,
   });
 
-  // Merge HA + local (+ ICS in on-device mode) calendars and events.
+  // Merge HA + local (+ ICS + device calendars in on-device mode) calendars and events.
   // The screenshot build substitutes the fictional Rivera calendars.
   const calendars = useMemo(
     () => (demoMode
       ? DEMO_CALENDARS
       : [
-          { ...localCal.calendar, color: localCalendarColor },
-          ...(onDeviceMode ? ics.calendars : haCalendars),
+          { ...localCal.calendar, color: localCalendarColor, sourceKind: 'local' as const, readOnly: false },
+          ...(onDeviceMode ? [...deviceCals.calendars, ...ics.calendars] : haCalendars),
         ]),
-    [demoMode, onDeviceMode, localCal.calendar, localCalendarColor, haCalendars, ics.calendars],
+    [demoMode, onDeviceMode, localCal.calendar, localCalendarColor, haCalendars, ics.calendars, deviceCals.calendars],
   );
   const events = useMemo(
     () => (demoMode
       ? getDemoEvents()
       : [
-          ...localCal.events.map((ev) => ({ ...ev, color: localCalendarColor })),
-          ...(onDeviceMode ? ics.events : haEvents),
+          ...localCal.events.map((ev) => ({ ...ev, color: localCalendarColor, sourceKind: 'local' as const })),
+          ...(onDeviceMode ? [...deviceCals.events, ...ics.events] : haEvents),
         ].sort((a, b) => a.start.localeCompare(b.start))),
-    [demoMode, onDeviceMode, localCal.events, localCalendarColor, haEvents, ics.events],
+    [demoMode, onDeviceMode, localCal.events, localCalendarColor, haEvents, ics.events, deviceCals.events],
   );
   const effectiveHiddenTabs = useMemo(
     () => onDeviceHiddenTabs(onDeviceMode, settings.hiddenTabs),
@@ -354,34 +359,49 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     [calendars, guest.active, settings.guestHiddenCalendars],
   );
 
-  // Route create/update/delete to local or HA based on calendar ID.
+  // Route create/update/delete to local, device OS, or HA based on calendar ID.
   // ICS feed events are read-only in on-device mode.
   const createEvent = useCallback(async (calendarId: string, eventData: Parameters<typeof createHaEvent>[1]) => {
     if (!guestMayMutateEvent(guest.active, 'create')) return;
     if (calendarId === localCal.calendar.id) {
       localCal.createEvent(eventData);
+    } else if (isDeviceCalendarId(calendarId)) {
+      await deviceCals.createEvent(calendarId, eventData);
     } else if (!onDeviceMode) {
       await createHaEvent(calendarId, eventData);
     }
-  }, [localCal, createHaEvent, guest.active, onDeviceMode]);
+  }, [localCal, createHaEvent, guest.active, onDeviceMode, deviceCals]);
 
-  const updateEvent = useCallback(async (calendarId: string, uid: string, eventData: Parameters<typeof updateHaEvent>[2]) => {
+  const updateEvent = useCallback(async (
+    calendarId: string,
+    uid: string,
+    eventData: Parameters<typeof updateHaEvent>[2],
+    options?: EventMutationOptions,
+  ) => {
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
     if (calendarId === localCal.calendar.id) {
       localCal.updateEvent(uid, eventData);
+    } else if (isDeviceCalendarId(calendarId)) {
+      await deviceCals.updateEvent(calendarId, uid, eventData, options);
     } else if (!onDeviceMode) {
       await updateHaEvent(calendarId, uid, eventData);
     }
-  }, [localCal, updateHaEvent, guest.active, onDeviceMode]);
+  }, [localCal, updateHaEvent, guest.active, onDeviceMode, deviceCals]);
 
-  const deleteEvent = useCallback(async (calendarId: string, uid: string) => {
+  const deleteEvent = useCallback(async (
+    calendarId: string,
+    uid: string,
+    options?: EventMutationOptions,
+  ) => {
     if (!guestMayMutateEvent(guest.active, 'delete')) return;
     if (calendarId === localCal.calendar.id) {
       localCal.deleteEvent(uid);
+    } else if (isDeviceCalendarId(calendarId)) {
+      await deviceCals.deleteEvent(calendarId, uid, options);
     } else if (!onDeviceMode) {
       await deleteHaEvent(calendarId, uid);
     }
-  }, [localCal, deleteHaEvent, guest.active, onDeviceMode]);
+  }, [localCal, deleteHaEvent, guest.active, onDeviceMode, deviceCals]);
 
   const { weather, error: weatherError } = useWeather(client);
   const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
@@ -444,6 +464,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     [screenEvents, calendarsHiddenInView],
   );
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [recurrenceScopePrompt, setRecurrenceScopePrompt] = useState<null | {
+    mode: 'edit' | 'delete';
+    calendarId: string;
+    eventId: string;
+    eventData?: Parameters<typeof createHaEvent>[1];
+    instanceStartMs?: number;
+  }>(null);
   const [showModal, setShowModal] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [prefillDate, setPrefillDate] = useState<string | null>(null);
@@ -686,12 +713,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           description: data.description || undefined,
         };
 
-    // Build rrule if recurrence is set
+    // Build rrule if recurrence is set (HA). Device calendars use structured recurrence.
     if (data.recurrence && data.recurrence !== 'none') {
       const freqMap = { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY' } as const;
       const freq = freqMap[data.recurrence];
       const until = data.recurrenceEnd.replace(/-/g, '') + 'T235959Z';
       (eventData as Record<string, unknown>).rrule = `FREQ=${freq};UNTIL=${until}`;
+      (eventData as Record<string, unknown>).recurrence = data.recurrence;
+      (eventData as Record<string, unknown>).recurrenceEnd = data.recurrenceEnd;
     }
 
     try {
@@ -703,6 +732,24 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         // (HA's update_event can't move an event across entities).
         if (selectedEvent.hasStableId === false) {
           throw new Error("This event can't be edited — it has no stable ID from its calendar provider.");
+        }
+        if (selectedEvent.readOnly) {
+          throw new Error('This calendar is read-only.');
+        }
+        // Recurring device events require an explicit scope — never silently rewrite a series.
+        if (
+          isDeviceCalendarEvent(selectedEvent)
+          && selectedEvent.isPartOfSeries
+          && calendarId === selectedEvent.calendarId
+        ) {
+          setRecurrenceScopePrompt({
+            mode: 'edit',
+            calendarId,
+            eventId: selectedEvent.id,
+            eventData,
+            instanceStartMs: selectedEvent.instanceStartMs,
+          });
+          return;
         }
         if (calendarId !== selectedEvent.calendarId) {
           await deleteEvent(selectedEvent.calendarId, selectedEvent.id);
@@ -744,6 +791,18 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       if (selectedEvent && selectedEvent.id === eventId && selectedEvent.hasStableId === false) {
         throw new Error("This event can't be deleted — it has no stable ID from its calendar provider.");
       }
+      if (selectedEvent && selectedEvent.id === eventId && selectedEvent.readOnly) {
+        throw new Error('This calendar is read-only.');
+      }
+      if (selectedEvent && selectedEvent.id === eventId && isDeviceCalendarEvent(selectedEvent) && selectedEvent.isPartOfSeries) {
+        setRecurrenceScopePrompt({
+          mode: 'delete',
+          calendarId,
+          eventId,
+          instanceStartMs: selectedEvent.instanceStartMs,
+        });
+        return;
+      }
       await deleteEvent(calendarId, eventId);
 
       await refetchActiveRanges();
@@ -757,8 +816,33 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     }
   }, [selectedEvent, deleteEvent, refetchActiveRanges, handleCloseModal]);
 
+  const handleRecurrenceScopeChoice = useCallback(async (scope: RecurrenceEditScope) => {
+    const prompt = recurrenceScopePrompt;
+    if (!prompt) return;
+    setRecurrenceScopePrompt(null);
+    const options: EventMutationOptions = {
+      scope,
+      instanceStartMs: prompt.instanceStartMs,
+    };
+    try {
+      if (prompt.mode === 'delete') {
+        await deleteEvent(prompt.calendarId, prompt.eventId, options);
+      } else if (prompt.eventData) {
+        await updateEvent(prompt.calendarId, prompt.eventId, prompt.eventData, options);
+      }
+      await refetchActiveRanges();
+      handleCloseModal();
+    } catch (err) {
+      console.error('Failed scoped recurring mutation:', err);
+      throw err;
+    }
+  }, [recurrenceScopePrompt, deleteEvent, updateEvent, refetchActiveRanges, handleCloseModal]);
+
   const handleEventReschedule = useCallback(async (event: CalendarEvent, newDate: string, newHour: number) => {
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
+    if (event.readOnly) return;
+    // Recurring device events need an explicit scope dialog — drag would silently rewrite a series.
+    if (isDeviceCalendarEvent(event) && event.isPartOfSeries) return;
     try {
       const oldStart = new Date(event.start);
       const oldEnd = new Date(event.end);
@@ -1020,6 +1104,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       demoMode={demoMode}
       onDeviceMode={onDeviceMode}
       icsFeeds={onDeviceMode ? ics : undefined}
+      deviceCalendars={onDeviceMode ? deviceCals : undefined}
       calendars={calendars}
       onEnterFocusMode={handleEnterFocusMode}
       focusSection={settingsFocusSection}
@@ -1345,14 +1430,26 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       {showModal && (
         <EventModal
           event={selectedEvent}
-          calendars={screenCalendars}
+          calendars={
+            selectedEvent
+              ? screenCalendars
+              : screenCalendars.filter((cal) => !cal.readOnly)
+          }
           defaultCalendarId={settings.defaultCalendar}
           onSave={handleSaveEvent}
           onDelete={handleDeleteEvent}
-          allowDelete={guest.canSee('deleteEvents')}
+          allowDelete={guest.canSee('deleteEvents') && !selectedEvent?.readOnly}
           onClose={handleCloseModal}
           prefillDate={prefillDate}
           prefillTime={prefillTime}
+        />
+      )}
+
+      {recurrenceScopePrompt && (
+        <RecurrenceScopeDialog
+          mode={recurrenceScopePrompt.mode}
+          onChoose={(scope) => { void handleRecurrenceScopeChoice(scope); }}
+          onCancel={() => setRecurrenceScopePrompt(null)}
         />
       )}
 

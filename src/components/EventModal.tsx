@@ -237,6 +237,10 @@ export function EventModal({
       setError(t('eventModal.errorNoStableIdEdit'));
       return;
     }
+    if (isEditing && event?.readOnly) {
+      setError(t('eventModal.errorReadOnly'));
+      return;
+    }
 
     setError(null);
     setSubmitting(true);
@@ -253,6 +257,10 @@ export function EventModal({
     if (!allowDelete || !event) return;
     if (event.hasStableId === false) {
       setError(t('eventModal.errorNoStableIdDelete'));
+      return;
+    }
+    if (event.readOnly) {
+      setError(t('eventModal.errorReadOnly'));
       return;
     }
     setError(null);
@@ -273,6 +281,7 @@ export function EventModal({
           <div className="modal-header">
             <h2 className="modal-title">
               {isEditing ? t('eventModal.editTitle') : t('eventModal.newTitle')}
+              {event?.readOnly ? ` (${t('eventModal.readOnlyBadge')})` : ''}
             </h2>
             <button type="button" className="modal-close" onClick={onClose}>
               &#x2715;
@@ -280,6 +289,11 @@ export function EventModal({
           </div>
 
           <div className="modal-body">
+            {event?.readOnly && (
+              <p className="settings-row-sublabel" style={{ marginTop: 0 }}>
+                {t('eventModal.errorReadOnly')}
+              </p>
+            )}
             <div className="form-field">
               <label className="form-label" htmlFor="event-title">{t('eventModal.titleLabel')}</label>
               <input
@@ -290,6 +304,7 @@ export function EventModal({
                 onChange={(e) => updateField('summary', e.target.value)}
                 placeholder={t('eventModal.titlePlaceholder')}
                 autoFocus
+                disabled={!!event?.readOnly}
               />
             </div>
 
@@ -300,9 +315,12 @@ export function EventModal({
                 className="form-select"
                 value={form.calendarId}
                 onChange={(e) => updateField('calendarId', e.target.value)}
+                disabled={!!event?.readOnly}
               >
                 {calendars.map((cal) => (
-                  <option key={cal.id} value={cal.id}>{cal.name}</option>
+                  <option key={cal.id} value={cal.id}>
+                    {cal.name}{cal.readOnly ? ` (${t('eventModal.readOnlyBadge')})` : ''}
+                  </option>
                 ))}
               </select>
             </div>

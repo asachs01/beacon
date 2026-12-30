@@ -29,6 +29,9 @@ MEMBER_NAME = "Casey"
 MEMBER_PIN = "2468"
 ICS_FEED_NAME = "E2E Calendar"
 EVENT_TITLE = "E2E Soccer Practice"
+DEVICE_EVENT_TITLE = "E2E Device Practice"
+DEVICE_EVENT_TITLE_EDITED = "E2E Device Practice Edited"
+DEVICE_CAL_NAME = "Beacon E2E"
 BACKUP_NAME = "beacon-e2e-backup.json"
 # Dashboard after Try Demo shows demo members, not the Rivera family name
 # (that name is only in the Calendar header).
@@ -644,6 +647,144 @@ class Driver:
             raise AssertionError(f"ICS event {EVENT_TITLE!r} not visible on calendar")
 
         self.step("b3-ics", "Add https ICS feed and confirm events", add_ics)
+
+        def seed_and_show_device_calendar():
+            # Pre-grant so Settings does not need a system permission dialog.
+            for perm in (
+                "android.permission.READ_CALENDAR",
+                "android.permission.WRITE_CALENDAR",
+            ):
+                self.adb("shell", "pm", "grant", PKG, perm)
+
+            # Local calendar account + event via CalendarContract (no Google account).
+            self.adb(
+                "shell",
+                "content",
+                "insert",
+                "--uri",
+                "content://com.android.calendar/calendars",
+                "--bind",
+                "account_name:s:beacon-e2e",
+                "--bind",
+                "account_type:s:LOCAL",
+                "--bind",
+                f"name:s:{DEVICE_CAL_NAME}",
+                "--bind",
+                f"calendar_displayName:s:{DEVICE_CAL_NAME}",
+                "--bind",
+                "calendar_access_level:i:700",
+                "--bind",
+                "ownerAccount:s:beacon-e2e",
+                "--bind",
+                "calendar_color:i:-16776961",
+                "--bind",
+                "visible:i:1",
+                "--bind",
+                "sync_events:i:1",
+            )
+            query = self.adb(
+                "shell",
+                "content",
+                "query",
+                "--uri",
+                "content://com.android.calendar/calendars",
+                "--projection",
+                "_id:calendar_displayName",
+            )
+            cal_id = None
+            for line in (query.stdout or "").splitlines():
+                if DEVICE_CAL_NAME in line and "_id=" in line:
+                    # row: _id=3, calendar_displayName=Beacon E2E
+                    for part in line.replace(",", " ").split():
+                        if part.startswith("_id="):
+                            cal_id = part.split("=", 1)[1].strip()
+                            break
+            if not cal_id:
+                raise AssertionError(
+                    f"Seeded calendar {DEVICE_CAL_NAME!r} not found: {query.stdout!r}"
+                )
+
+            now_ms = int(time.time() * 1000)
+            start_ms = now_ms + 60 * 60 * 1000
+            end_ms = start_ms + 60 * 60 * 1000
+            insert = self.adb(
+                "shell",
+                "content",
+                "insert",
+                "--uri",
+                "content://com.android.calendar/events",
+                "--bind",
+                f"calendar_id:i:{cal_id}",
+                "--bind",
+                f"title:s:{DEVICE_EVENT_TITLE}",
+                "--bind",
+                f"dtstart:l:{start_ms}",
+                "--bind",
+                f"dtend:l:{end_ms}",
+                "--bind",
+                "eventTimezone:s:UTC",
+                "--bind",
+                "allDay:i:0",
+            )
+            if insert.returncode != 0:
+                raise AssertionError(f"Failed to seed calendar event: {insert.stderr}")
+
+            self.open_settings()
+            self.tap_nav("Integrations")
+            self.wait_text("Calendars on this device", timeout=20)
+            self.scroll_to_text("Use device calendars", timeout=20)
+            if self.has_text("Use device calendars"):
+                self.tap_text("Use device calendars")
+                time.sleep(2)
+            deadline = time.time() + 30
+            while time.time() < deadline:
+                if self.has_text(DEVICE_CAL_NAME) or self.has_text("Turn off device calendars"):
+                    break
+                time.sleep(0.5)
+            else:
+                raise AssertionError("Device calendars did not enable / list")
+
+            # enable() auto-selects every calendar when the selection is empty.
+            if not self.has_text(DEVICE_CAL_NAME):
+                raise AssertionError(f"Seeded calendar {DEVICE_CAL_NAME!r} not listed after enable")
+
+            if self.has_text("Refresh calendars"):
+                self.tap_text("Refresh calendars")
+                time.sleep(2)
+
+            self.leave_settings()
+            self.tap_nav("Calendar")
+            deadline = time.time() + 45
+            while time.time() < deadline:
+                if self.has_text(DEVICE_EVENT_TITLE):
+                    break
+                time.sleep(0.5)
+            else:
+                raise AssertionError(f"Device event {DEVICE_EVENT_TITLE!r} not visible")
+
+            # Edit the device event title.
+            self.d(textContains=DEVICE_EVENT_TITLE).click()
+            time.sleep(1)
+            title = self.find_edit(hint_contains="Event title") or self.find_edit()
+            if title is None:
+                raise RuntimeError("Event title field not found for device event edit")
+            self.set_edit(title, DEVICE_EVENT_TITLE_EDITED)
+            self.hide_keyboard()
+            self.tap_text("Save")
+            deadline = time.time() + 30
+            while time.time() < deadline:
+                if self.has_text(DEVICE_EVENT_TITLE_EDITED):
+                    return f"Device calendar event seeded, shown, and edited ({DEVICE_EVENT_TITLE_EDITED})"
+                time.sleep(0.5)
+            raise AssertionError(
+                f"Edited device event {DEVICE_EVENT_TITLE_EDITED!r} not visible"
+            )
+
+        self.step(
+            "b3b-device-cal",
+            "Seed device calendar event, show in Beacon, edit it",
+            seed_and_show_device_calendar,
+        )
 
         def pin_gates_kid_display():
             self.open_settings()

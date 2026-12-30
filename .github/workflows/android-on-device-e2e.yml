@@ -5,7 +5,10 @@ on:
   pull_request:
     paths:
       - 'src/on-device/**'
+      - 'src/calendar-sources/**'
+      - 'src/hooks/useDeviceCalendars.ts'
       - 'src/components/OnDeviceSettings.tsx'
+      - 'src/components/RecurrenceScopeDialog.tsx'
       - 'src/components/OnboardingView.tsx'
       - 'src/components/OpenMeteoCredit.tsx'
       - 'src/components/PairDeviceScreen.tsx'

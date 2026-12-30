@@ -1,5 +1,15 @@
 export type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly';
 
+/** Which backend produced a calendar or event. See `src/calendar-sources/`. */
+export type CalendarSourceKind =
+  | 'local'
+  | 'ics'
+  | 'ha'
+  | 'device'
+  | 'google'
+  | 'microsoft'
+  | 'icloud';
+
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -24,12 +34,28 @@ export interface CalendarEvent {
    * isn't a real event uid the service will recognize.
    */
   hasStableId?: boolean;
+  /** Backend that owns this event. Used to route mutations and hide read-only UIs. */
+  sourceKind?: CalendarSourceKind;
+  /** True when the calendar or provider forbids edits (subscribed / ICS / denied write). */
+  readOnly?: boolean;
+  /**
+   * Native event id for device calendars (EventKit / CalendarContract).
+   * Distinct from Beacon's composite `id`, which may include occurrence time.
+   */
+  externalEventId?: string;
+  /** Occurrence start in epoch ms — required for scoped recurring edits on device calendars. */
+  instanceStartMs?: number;
+  /** True when this row is part of a recurring series (including detached exceptions). */
+  isPartOfSeries?: boolean;
 }
 
 export interface CalendarInfo {
   id: string;
   name: string;
   color: string;
+  sourceKind?: CalendarSourceKind;
+  readOnly?: boolean;
+  accountLabel?: string;
 }
 
 /** Layout of the calendar tab. Week is the historical default. */
