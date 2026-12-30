@@ -1,3 +1,10 @@
+## [1.81.1](https://github.com/asachs01/beacon/compare/v1.81.0...v1.81.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* polish Android UI spacing, insets, and all-day alignment ([#406](https://github.com/asachs01/beacon/issues/406)) ([a6d3263](https://github.com/asachs01/beacon/commit/a6d3263f8521fa55ea0c022ca9efe0705e5a6acc))
+
 # [1.81.0](https://github.com/asachs01/beacon/compare/v1.80.4...v1.81.0) (2026-12-30)
 
 
