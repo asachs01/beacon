@@ -13,6 +13,7 @@
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		A1B2C3D51FED79650016851F /* RemoteShellPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41FED79650016851F /* RemoteShellPlugin.swift */; };
 		A1B2C3D71FED79650016851F /* BeaconBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D61FED79650016851F /* BeaconBridgeViewController.swift */; };
+		A1B2C3DB1FED79650016851F /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3DA1FED79650016851F /* SceneDelegate.swift */; };
 		A1B2C3D91FED79650016851F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D81FED79650016851F /* PrivacyInfo.xcprivacy */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
@@ -27,6 +28,7 @@
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A1B2C3D41FED79650016851F /* RemoteShellPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteShellPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D61FED79650016851F /* BeaconBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeaconBridgeViewController.swift; sourceTree = "<group>"; };
+		A1B2C3DA1FED79650016851F /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		A1B2C3D81FED79650016851F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -70,6 +72,7 @@
 			children = (
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				A1B2C3DA1FED79650016851F /* SceneDelegate.swift */,
 				A1B2C3D41FED79650016851F /* RemoteShellPlugin.swift */,
 				A1B2C3D61FED79650016851F /* BeaconBridgeViewController.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -166,6 +169,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				A1B2C3DB1FED79650016851F /* SceneDelegate.swift in Sources */,
 				A1B2C3D51FED79650016851F /* RemoteShellPlugin.swift in Sources */,
 				A1B2C3D71FED79650016851F /* BeaconBridgeViewController.swift in Sources */,
 			);
