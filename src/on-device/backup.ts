@@ -1,4 +1,11 @@
 import { exportBlobsForBackup, importBlobsFromBackup } from './blobs';
+import {
+  exportPinVaultForBackup,
+  importPinVaultFromBackup,
+  ON_DEVICE_PIN_VAULT_KEY,
+  reconcileMembersAfterPinRestore,
+  sanitizeMembersForOnDeviceBackup,
+} from './pins';
 import { exportOnDeviceJsonState, importOnDeviceJsonState } from './store';
 
 export const BACKUP_SCHEMA_VERSION = 1;
@@ -19,8 +26,24 @@ export interface OnDeviceBackup {
   }>;
 }
 
+function stripPlaintextPinsFromSettings(settings: unknown): unknown {
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return settings;
+  const next = { ...(settings as Record<string, unknown>) };
+  // Guest PIN digits must never leave the device in a backup. The vault hash
+  // is restored separately; settings.guestPin stays empty after restore.
+  if (typeof next.guestPin === 'string') next.guestPin = '';
+  return next;
+}
+
 export async function createOnDeviceBackup(): Promise<OnDeviceBackup> {
   const data = await exportOnDeviceJsonState();
+  if ('beacon_family_members' in data) {
+    data.beacon_family_members = sanitizeMembersForOnDeviceBackup(data.beacon_family_members);
+  }
+  if ('beacon-settings' in data) {
+    data['beacon-settings'] = stripPlaintextPinsFromSettings(data['beacon-settings']);
+  }
+  data[ON_DEVICE_PIN_VAULT_KEY] = await exportPinVaultForBackup();
   const blobs = await exportBlobsForBackup();
   return {
     schema_version: BACKUP_SCHEMA_VERSION,
@@ -65,7 +88,19 @@ export function parseAndValidateBackup(raw: string): OnDeviceBackup {
 }
 
 export async function restoreOnDeviceBackup(backup: OnDeviceBackup): Promise<void> {
-  await importOnDeviceJsonState(backup.data);
+  const data = { ...backup.data };
+  const vault = data[ON_DEVICE_PIN_VAULT_KEY];
+  delete data[ON_DEVICE_PIN_VAULT_KEY];
+
+  if ('beacon-settings' in data) {
+    data['beacon-settings'] = stripPlaintextPinsFromSettings(data['beacon-settings']);
+  }
+
+  await importPinVaultFromBackup(vault);
+  if ('beacon_family_members' in data) {
+    data.beacon_family_members = await reconcileMembersAfterPinRestore(data.beacon_family_members);
+  }
+  await importOnDeviceJsonState(data);
   if (backup.blobs?.length) {
     await importBlobsFromBackup(backup.blobs);
   }

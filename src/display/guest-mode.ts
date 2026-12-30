@@ -2,9 +2,11 @@
  * Guest mode limits what this Beacon screen shows. It is not a security
  * boundary: Home Assistant and Beacon stay reachable on the network.
  *
- * Family PINs are checked on the Beacon server. This module only compares
- * the typed value to the guest PIN stored in settings. A guest PIN cannot
- * grant a family gate, and a family PIN is never compared on the device.
+ * Family PINs are checked on the Beacon server (or the on-device hash vault).
+ * In server mode this module compares the typed value to the guest PIN in
+ * settings. In on-device mode the guest PIN is a salted hash; callers pass
+ * `guestAccepted` after vault verification. A guest PIN cannot grant a
+ * family gate.
  *
  * Future features opt in through `registerGuestFeature`. Anything that shows
  * where the family is uses `kind: 'whereabouts'` and is hidden from guests
@@ -14,6 +16,7 @@
  *   registerGuestFeature({ id: 'whosHome', kind: 'whereabouts' });
  *   if (!canSee('whosHome')) return null;
  */
+import { isOnDeviceGuestPinSet, onDeviceGuestPinConfigToken } from '../on-device/pins';
 import { normalizePin } from './hidden-gesture';
 
 export const GUEST_SESSION_KEY = 'beacon-guest-session';
@@ -34,6 +37,7 @@ export interface GuestSession {
  * longer matches.
  */
 export function guestPinConfigToken(pin: string | null | undefined): string {
+  if (isOnDeviceGuestPinSet()) return onDeviceGuestPinConfigToken();
   const digits = normalizePin(pin ?? '');
   let hash = 0x811c9dc5;
   const source = `beacon-guest-pin-v1:${digits}`;
@@ -47,7 +51,8 @@ export function guestPinConfigToken(pin: string | null | undefined): string {
 /** A saved guest PIN turns the feature on only when it is 4–6 digits. */
 export function guestPinConfigured(pin: string | null | undefined): boolean {
   const digits = normalizePin(pin ?? '');
-  return digits.length >= 4 && digits.length <= 6;
+  if (digits.length >= 4 && digits.length <= 6) return true;
+  return isOnDeviceGuestPinSet();
 }
 
 export type GuestPinProblem = 'length' | 'matches-member';
@@ -238,12 +243,19 @@ export function classifyGesturePin(input: {
   guestPin: string;
   guestActive: boolean;
   familyPinConfigured: boolean;
-  /** Result of POST /beacon-auth/verify-pin. Never computed on the device. */
+  /** Result of POST /beacon-auth/verify-pin (or on-device vault). */
   familyAccepted: boolean;
+  /**
+   * When set, overrides plaintext guest PIN comparison (on-device hashed guest PIN).
+   * Omit in server mode so the digits in settings.guestPin are compared.
+   */
+  guestAccepted?: boolean;
 }): GesturePinOutcome {
   const entered = normalizePin(input.pin);
   const guest = normalizePin(input.guestPin);
-  const guestOk = guestPinConfigured(input.guestPin) && entered.length > 0 && entered === guest;
+  const guestOk = typeof input.guestAccepted === 'boolean'
+    ? input.guestAccepted
+    : (guestPinConfigured(input.guestPin) && entered.length > 0 && entered === guest);
   if (input.guestActive) {
     if (input.familyPinConfigured) {
       if (input.familyAccepted && !guestOk) return 'exit-guest';

@@ -160,9 +160,7 @@ export async function refreshAllIcsFeeds(range?: { start?: Date; end?: Date }): 
   }));
 
   const nextEntries: IcsCacheEntry[] = [];
-  const seen = new Set<string>();
   for (const result of fetched) {
-    seen.add(result.feedId);
     if (result.ok && result.events) {
       nextEntries.push({
         feedId: result.feedId,
@@ -174,8 +172,6 @@ export async function refreshAllIcsFeeds(range?: { start?: Date; end?: Date }): 
       if (prior) nextEntries.push(prior);
     }
   }
-  // Keep orphaned cache only for feeds that still exist (already handled above).
-  void seen;
 
   await saveOnDeviceData(ICS_CACHE_KEY, { entries: nextEntries });
   return nextEntries.flatMap((e) => e.events);

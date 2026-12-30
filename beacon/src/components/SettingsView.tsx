@@ -61,6 +61,7 @@ import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
 import { VoiceSetupSettings } from './VoiceSetupSettings';
 import { holdToTalkAvailable } from '../voice/assist';
 import { isOnDeviceSettingsSectionHidden } from '../on-device/gating';
+import { clearOnDeviceGuestPin, setOnDeviceGuestPin } from '../on-device/pins';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -468,6 +469,13 @@ export function SettingsView({
       setMemberPinError(t('settings.family.pinMatchesGuest'));
       return;
     }
+    if (typeof pinUpdate === 'string' && onDeviceMode) {
+      const { onDeviceGuestPinMatches } = await import('../on-device/pins');
+      if (await onDeviceGuestPinMatches(pinUpdate)) {
+        setMemberPinError(t('settings.family.pinMatchesGuest'));
+        return;
+      }
+    }
     setMemberPinError(null);
     setSavingMember(true);
     const data: Omit<FamilyMember, 'id'> = {
@@ -510,7 +518,7 @@ export function SettingsView({
     } finally {
       setSavingMember(false);
     }
-  }, [memberForm, memberFormMode, editingMember, onAddMember, onUpdateMember, savingMember, settings.guestPin, t]);
+  }, [memberForm, memberFormMode, editingMember, onAddMember, onUpdateMember, savingMember, settings.guestPin, onDeviceMode, t]);
 
   const handleDeleteMember = useCallback(
     (id: string) => {
@@ -2280,13 +2288,21 @@ export function SettingsView({
               }
               if (normalizePin(next).length === 0) {
                 setGuestPinError(null);
-                onUpdateSettings({ guestPin: '' });
+                if (onDeviceMode) {
+                  void clearOnDeviceGuestPin().then(() => onUpdateSettings({ guestPin: '' }));
+                } else {
+                  onUpdateSettings({ guestPin: '' });
+                }
                 return;
               }
-              void verifyFamilyPin(next).then((result) => {
+              void verifyFamilyPin(next).then(async (result) => {
                 if (guestPinRequest.current !== request) return;
                 if (result.status === 'accepted') {
                   setGuestPinError(t('settings.display.guestPinMatchesMember'));
+                  return;
+                }
+                if (result.status === 'locked') {
+                  setGuestPinError(t('gesture.pinLocked'));
                   return;
                 }
                 if (result.status !== 'rejected') {
@@ -2294,6 +2310,17 @@ export function SettingsView({
                   return;
                 }
                 setGuestPinError(null);
+                if (onDeviceMode) {
+                  try {
+                    await setOnDeviceGuestPin(next);
+                    // Digits live only in the salted vault — not in settings.
+                    onUpdateSettings({ guestPin: '' });
+                    setGuestPinDraft('');
+                  } catch {
+                    setGuestPinError(t('settings.display.guestPinLength'));
+                  }
+                  return;
+                }
                 onUpdateSettings({ guestPin: next });
               });
             }}

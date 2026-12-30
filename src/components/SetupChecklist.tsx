@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import { useTranslation, type TranslationKey } from '../i18n';
 import {
-  SETUP_CHECKLIST_ITEMS,
+  setupChecklistItemsForMode,
   type SetupChecklistItemId,
   type SetupChecklistProgress,
 } from '../display/setup-checklist';
@@ -18,14 +18,22 @@ interface SetupChecklistProps {
   progress: SetupChecklistProgress;
   onOpenSection: (section: SettingsSection) => void;
   onSkip: () => void;
+  /** Hide HA-only steps in on-device standalone mode. */
+  onDeviceMode?: boolean;
 }
 
 /**
  * Skippable first-run checklist after pairing a fresh install.
  * Opens Settings at the matching section for each step.
  */
-export function SetupChecklist({ progress, onOpenSection, onSkip }: SetupChecklistProps) {
+export function SetupChecklist({
+  progress,
+  onOpenSection,
+  onSkip,
+  onDeviceMode = false,
+}: SetupChecklistProps) {
   const { t } = useTranslation();
+  const items = setupChecklistItemsForMode(onDeviceMode);
 
   return (
     <div className="setup-checklist-overlay" role="dialog" aria-modal="true" aria-labelledby="setup-checklist-title">
@@ -35,7 +43,7 @@ export function SetupChecklist({ progress, onOpenSection, onSkip }: SetupCheckli
         </h2>
         <p className="setup-checklist-subtitle">{t('setupChecklist.subtitle')}</p>
         <ul className="setup-checklist-list">
-          {SETUP_CHECKLIST_ITEMS.map((item) => {
+          {items.map((item) => {
             const done = progress[item.id];
             return (
               <li key={item.id}>

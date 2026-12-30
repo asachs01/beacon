@@ -19,9 +19,10 @@ describe('on-device gating', () => {
     expect(isOnDeviceSettingsSectionHidden(true, 'family')).toBe(false);
   });
 
-  it('hides HA surfaces in on-device and demo modes', () => {
+  it('hides HA surfaces only in on-device mode (demo keeps Intercom/voice/Music)', () => {
     expect(showHaSurfaces(false, false)).toBe(true);
     expect(showHaSurfaces(true, false)).toBe(false);
-    expect(showHaSurfaces(false, true)).toBe(false);
+    expect(showHaSurfaces(false, true)).toBe(true);
+    expect(showHaSurfaces(true, true)).toBe(false);
   });
 });

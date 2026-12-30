@@ -22,7 +22,11 @@ export function isOnDeviceSettingsSectionHidden(onDevice: boolean, section: stri
   return onDevice && ON_DEVICE_HIDDEN_SETTINGS.includes(section);
 }
 
-/** Whether HA connection banners / Assist / Intercom / pairing UI should show. */
-export function showHaSurfaces(onDevice: boolean, demoMode: boolean): boolean {
-  return !onDevice && !demoMode;
+/**
+ * Whether HA connection banners / Assist / Intercom / pairing UI should show.
+ * Demo mode stays identical to a normal paired session (App Review). Only
+ * on-device standalone mode hides HA-only surfaces.
+ */
+export function showHaSurfaces(onDevice: boolean, _demoMode = false): boolean {
+  return !onDevice;
 }

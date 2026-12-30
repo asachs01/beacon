@@ -458,6 +458,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     hasFamilyPin: familyPinConfigured(members),
     demoMode,
     guestActive: guest.active,
+    onDeviceMode,
   });
 
   const openSettingsSection = useCallback((section: SettingsSection) => {
@@ -1116,6 +1117,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           progress={setupChecklist.progress}
           onOpenSection={openSettingsSection}
           onSkip={setupChecklist.dismiss}
+          onDeviceMode={onDeviceMode}
         />
       )}
       {showNav && (

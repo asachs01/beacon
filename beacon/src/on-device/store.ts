@@ -30,6 +30,9 @@ export const ON_DEVICE_JSON_KEYS = [
   'beacon-on-device-weather-location',
   'beacon-on-device-weather-cache',
   'beacon-on-device-screensaver-index',
+  'beacon-countdown-events',
+  'beacon-dashboard-layout',
+  'beacon-on-device-pin-vault',
 ] as const;
 
 export type OnDeviceJsonKey = (typeof ON_DEVICE_JSON_KEYS)[number];

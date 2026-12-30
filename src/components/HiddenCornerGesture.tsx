@@ -16,6 +16,8 @@ import {
   type KioskHotCorner,
 } from '../display/hidden-gesture';
 import { classifyGesturePin, guestExitWithoutPin, guestPinConfigured } from '../display/guest-mode';
+import { isOnDeviceMode } from '../on-device/mode';
+import { verifyOnDeviceGesturePin } from '../on-device/pins';
 
 export interface HiddenCornerGestureHandle {
   /** Open the same PIN or confirm path the corner gesture uses. */
@@ -254,13 +256,18 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       return dx * dx + dy * dy > HIDDEN_GESTURE_MOVE_CANCEL_PX * HIDDEN_GESTURE_MOVE_CANCEL_PX;
     };
 
-    const applyOutcome = (pin: string, familyAccepted: boolean) => {
+    const applyOutcome = (
+      pin: string,
+      familyAccepted: boolean,
+      guestAccepted?: boolean,
+    ) => {
       const outcome = classifyGesturePin({
         pin,
         guestPin: guestPinRef.current,
         guestActive: guestActiveRef.current,
         familyPinConfigured: familyPinConfigured(membersRef.current),
         familyAccepted,
+        guestAccepted,
       });
       if (outcome === 'enter-guest') {
         onEnterGuestRef.current?.();
@@ -281,6 +288,16 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
 
     const submitPin = (pin: string) => {
       setDraft('');
+      if (isOnDeviceMode()) {
+        void verifyOnDeviceGesturePin(pin).then((result) => {
+          if (result.status === 'locked') {
+            reduce({ type: 'submit-pin', now: Date.now(), accepted: false });
+            return;
+          }
+          applyOutcome(pin, result.familyAccepted, result.guestAccepted);
+        });
+        return;
+      }
       const entered = normalizePin(pin);
       const guest = normalizePin(guestPinRef.current);
       const guestOk = guestPinConfigured(guestPinRef.current) && entered.length > 0 && entered === guest;
@@ -292,6 +309,10 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       void verifyFamilyPin(pin).then((result) => {
         if (result.status === 'unreachable') {
           reduce({ type: 'submit-pin', now: Date.now(), accepted: false, unreachable: true });
+          return;
+        }
+        if (result.status === 'locked') {
+          reduce({ type: 'submit-pin', now: Date.now(), accepted: false });
           return;
         }
         applyOutcome(pin, result.status === 'accepted');

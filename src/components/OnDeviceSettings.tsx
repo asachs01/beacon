@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CALENDAR_COLOR_PRESETS } from '../types';
-import {
-  backupToJsonString,
-  createOnDeviceBackup,
-  parseAndValidateBackup,
-  restoreOnDeviceBackup,
-} from '../on-device/backup';
+import { exportOnDeviceBackupFile, importOnDeviceBackupFile } from '../on-device/backup-io';
 import { addScreensaverPhoto, listScreensaverPhotoIds, removeScreensaverPhoto } from '../on-device/blobs';
 import type { IcsFeed } from '../on-device/ics-feeds';
 import { isValidIcsFeedUrl } from '../on-device/ics-url';
@@ -104,56 +99,35 @@ export function OnDeviceSettings({ ics, onConnectServer }: OnDeviceSettingsProps
   const handleExport = useCallback(async () => {
     setBackupError('');
     setBackupMessage('');
-    try {
-      const backup = await createOnDeviceBackup();
-      const blob = new Blob([backupToJsonString(backup)], { type: 'application/json' });
-      const filename = `beacon-on-device-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      // Capacitor WebViews often need the blob: URL to stay alive after click.
-      // Delay revoke; immediate revoke breaks Android/iOS downloads.
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    const result = await exportOnDeviceBackupFile();
+    if (result.ok) {
       setBackupMessage(t('settings.onDevice.backupExported'));
-    } catch {
-      setBackupError(t('settings.onDevice.backupExportFailed'));
+      return;
     }
+    if (result.error === 'share_cancelled') {
+      // User dismissed the share sheet — do not claim success.
+      return;
+    }
+    setBackupError(t('settings.onDevice.backupExportFailed'));
   }, [t]);
 
   const handleImport = useCallback(() => {
     setBackupError('');
     setBackupMessage('');
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json,.json';
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      if (file.size > 25 * 1024 * 1024) {
-        setBackupError(t('settings.onDevice.backupTooLarge'));
-        return;
-      }
-      try {
-        const text = await file.text();
-        const backup = parseAndValidateBackup(text);
-        await restoreOnDeviceBackup(backup);
+    void (async () => {
+      const result = await importOnDeviceBackupFile();
+      if (result.ok) {
         setBackupMessage(t('settings.onDevice.backupImported'));
         setPhotoCount((await listScreensaverPhotoIds()).length);
         setLocation(await loadWeatherLocation());
         window.setTimeout(() => window.location.reload(), 600);
-      } catch (err) {
-        const code = err instanceof Error ? err.message : '';
-        if (code === 'backup_too_large') setBackupError(t('settings.onDevice.backupTooLarge'));
-        else if (code === 'unsupported_schema') setBackupError(t('settings.onDevice.backupUnsupported'));
-        else setBackupError(t('settings.onDevice.backupImportFailed'));
+        return;
       }
-    };
-    input.click();
+      if (result.error === 'cancelled') return;
+      if (result.error === 'backup_too_large') setBackupError(t('settings.onDevice.backupTooLarge'));
+      else if (result.error === 'unsupported_schema') setBackupError(t('settings.onDevice.backupUnsupported'));
+      else setBackupError(t('settings.onDevice.backupImportFailed'));
+    })();
   }, [t]);
 
   const handlePhotoUpload = useCallback(async (file: File | null) => {
