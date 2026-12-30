@@ -40,6 +40,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      # uiautomator2 / Pillow do not ship wheels for the runner's default Python 3.14 yet.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -18,7 +18,19 @@ date -u +"start=%Y-%m-%dT%H:%M:%SZ"
 
 need() { command -v "$1" >/dev/null || { echo "missing $1"; exit 1; }; }
 need adb
-need python3
+
+# Prefer 3.12 (CI installs it); avoid system 3.14 where Pillow has no wheels.
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [[ -z "$PYTHON_BIN" ]]; then
+  for candidate in python3.12 python3; do
+    if command -v "$candidate" >/dev/null; then
+      PYTHON_BIN="$candidate"
+      break
+    fi
+  done
+fi
+need "${PYTHON_BIN:?python3 not found}"
+echo "PYTHON_BIN=$PYTHON_BIN ($("$PYTHON_BIN" -V 2>&1))"
 
 echo "== ADB devices =="
 adb devices -l
@@ -51,11 +63,11 @@ adb install -r "$SHARE_APK"
 adb shell pm list packages | grep -E "sachshaus.beacon" || true
 
 echo "== Python uiautomator2 =="
-python3 -m venv "$VENV"
+"$PYTHON_BIN" -m venv "$VENV"
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
-pip install --upgrade pip
-pip install -r "$E2E_DIR/requirements.txt"
+python -m pip install --upgrade pip
+python -m pip install -r "$E2E_DIR/requirements.txt"
 python -m uiautomator2 init || true
 
 echo "== Drive UI =="
