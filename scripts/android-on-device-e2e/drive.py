@@ -622,13 +622,13 @@ class Driver:
         def add_ics():
             self.open_settings()
             self.tap_nav("Integrations")
-            self.wait_text("Calendar feeds", timeout=20)
+            # Direct sign-in sits above the feed form. Scroll until the feed
+            # fields themselves are on screen; the heading can be visible while
+            # the weather search box is the only EditText.
+            self.scroll_to_text("Feed name", timeout=25)
             name_field = self.find_edit(hint_contains="Feed name")
             if name_field is None:
-                edits = self.edit_nodes()
-                if not edits.exists:
-                    raise RuntimeError("No ICS name field")
-                name_field = edits[0]
+                raise RuntimeError("No ICS name field")
             self.set_edit(name_field, ICS_FEED_NAME)
             url_field = (
                 self.find_edit(hint_contains="https://")
@@ -636,10 +636,10 @@ class Driver:
                 or self.find_edit(hint_contains="calendar.google")
             )
             if url_field is None:
-                edits = self.edit_nodes()
-                url_field = edits[edits.count - 1]
+                raise RuntimeError("No ICS URL field")
             self.set_edit(url_field, self.ics_url)
             self.hide_keyboard()
+            self.scroll_to_text("Add feed", timeout=15)
             self.tap_text("Add feed")
             deadline = time.time() + 45
             while time.time() < deadline:
