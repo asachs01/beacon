@@ -9,6 +9,7 @@
 
 * ignore OAuth deep links that do not match the pending Google or Microsoft redirect URI, so another app open cannot cancel sign-in or wipe the stored PKCE verifier
 * tap Android on-device E2E WebView buttons at their center, and retry **Use on this device** if the welcome screen is still showing
+* retry Android debug APK assembly when Maven Central returns 429 Too Many Requests
 
 # [1.82.0](https://github.com/asachs01/beacon/compare/v1.81.2...v1.82.0) (2026-12-30)
 
