@@ -187,6 +187,7 @@ export const ko: Record<TranslationKey, string> = {
   'weekCalendar.nextDays': '다음 날짜',
   'weekCalendar.dayGroup': '날짜 그룹 {n}',
   'weekCalendar.addEventOnAt': '{day} {time}에 일정 추가',
+  'weekCalendar.allDayGutter': '종일',
 
   // ---- calendar layout (week / month) ----
   'calendar.viewWeek': '주',

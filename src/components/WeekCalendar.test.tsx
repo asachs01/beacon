@@ -48,6 +48,76 @@ describe('WeekCalendar weekStartsOn', () => {
     vi.useRealTimers();
   });
 
+  it('renders sentence-case weekday and all-day gutter labels', () => {
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'all-day',
+            title: 'School',
+            start: '2026-09-24',
+            end: '2026-09-25',
+            allDay: true,
+            calendarId: 'cal-1',
+            calendarName: 'Sam',
+            color: '#22c55e',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    const gutter = document.querySelector('.week-allday-label');
+    expect(gutter?.textContent).toBe('All day');
+    expect(gutter?.textContent).not.toBe('ALL DAY');
+
+    const names = [...document.querySelectorAll('.week-header-day-name')].map((el) => el.textContent);
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(name).not.toBe(name!.toUpperCase());
+    }
+
+    const ten = [...document.querySelectorAll('.week-time-label')]
+      .map((el) => el.textContent)
+      .find((text) => text?.includes('10'));
+    expect(ten).toContain('\u00A0');
+  });
+
+  it('keeps multi-day all-day bars on the mobile 3-day slice', () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'school',
+            title: 'School',
+            start: '2026-09-21',
+            end: '2026-09-26',
+            allDay: true,
+            calendarId: 'cal-1',
+            calendarName: 'Sam',
+            color: '#22c55e',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    expect(screen.getByTitle('School')).toBeInTheDocument();
+    expect(document.querySelector('.week-allday-label')?.textContent).toBe('All day');
+  });
+
   it('starts the week on Sunday when weekStartsOn is 0', () => {
     const { onVisibleWeekChange } = renderCalendar(0);
     expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-20');
