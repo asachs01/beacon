@@ -622,11 +622,16 @@ class Driver:
         def add_ics():
             self.open_settings()
             self.tap_nav("Integrations")
-            # Direct sign-in sits above the feed form. Scroll until the feed
-            # fields themselves are on screen; the heading can be visible while
+            # Direct sign-in sits above the feed form. The placeholder is a
+            # hint, not visible text, and the heading can be on screen while
             # the weather search box is the only EditText.
-            self.scroll_to_text("Feed name", timeout=25)
-            name_field = self.find_edit(hint_contains="Feed name")
+            deadline = time.time() + 25
+            name_field = None
+            while time.time() < deadline:
+                name_field = self.find_edit(hint_contains="Feed name")
+                if name_field is not None:
+                    break
+                self.swipe_up()
             if name_field is None:
                 raise RuntimeError("No ICS name field")
             self.set_edit(name_field, ICS_FEED_NAME)
