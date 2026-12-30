@@ -23,9 +23,12 @@ export const DEMO_INSTANT = '2026-06-17T10:30:00-04:00';
 export const DEMO_TIME_ZONE = 'America/New_York';
 export const DEMO_DAY = '2026-06-17';
 
-/** Wall-clock local ISO (no offset). Keeps evening events on one calendar day
- *  in any host TZ — a fixed -04:00 suffix crossed UTC midnight and became a
- *  false multi-day bar when WeekCalendar classifies by local days. */
+/**
+ * Wall-clock local ISO (no offset). Docs screenshots pin Playwright to
+ * DEMO_TIME_ZONE, where June is EDT (−04:00) — the same offset as DEMO_INSTANT —
+ * so `T18:00:00` still means 6 PM on the frozen Rivera day. Omitting a fixed
+ * −04:00 also keeps evening events on one civil day when Try Demo runs in UTC.
+ */
 function at(day: string, hour: number, minute = 0): string {
   const hh = String(hour).padStart(2, '0');
   const mm = String(minute).padStart(2, '0');

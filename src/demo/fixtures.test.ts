@@ -4,8 +4,10 @@ import { installDemo } from './install';
 import {
   DEMO_DAY,
   DEMO_EVENTS,
+  DEMO_INSTANT,
   DEMO_MEALS,
   DEMO_MEMBERS,
+  DEMO_TIME_ZONE,
 } from './fixtures';
 import { getDemoEvents, shiftDemoTimestamp, demoWeekOffset } from './shift';
 
@@ -37,6 +39,30 @@ describe('docs screenshot fixtures', () => {
     expect(school).toHaveLength(1);
     expect(school[0].calendarId).toBe('cal-family');
     expect(school[0].allDay).toBe(true);
+  });
+
+  it('keeps timed events on DEMO_INSTANT wall clock under DEMO_TIME_ZONE', () => {
+    // Playwright freezes the clock to DEMO_INSTANT with timezoneId DEMO_TIME_ZONE.
+    // Timed fixtures are offset-less local ISO; in June New York that equals −04:00.
+    const previousTz = process.env.TZ;
+    process.env.TZ = DEMO_TIME_ZONE;
+    try {
+      expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(DEMO_TIME_ZONE);
+      expect(DEMO_INSTANT).toBe('2026-06-17T10:30:00-04:00');
+      expect(format(parseISO(DEMO_INSTANT), 'yyyy-MM-dd HH:mm')).toBe('2026-06-17 10:30');
+
+      const timed = DEMO_EVENTS.filter((event) => !event.allDay);
+      expect(timed.length).toBeGreaterThan(0);
+      for (const event of timed) {
+        expect(event.start).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
+        expect(event.end).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
+        const withOffset = `${event.start}-04:00`;
+        expect(format(parseISO(event.start), 'HH:mm')).toBe(format(parseISO(withOffset), 'HH:mm'));
+      }
+    } finally {
+      if (previousTz === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTz;
+    }
   });
 
   it('seeds the stores the app reads on startup', () => {

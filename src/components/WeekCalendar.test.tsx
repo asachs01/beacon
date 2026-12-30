@@ -33,18 +33,27 @@ function lastReportedDay(fn: ReturnType<typeof vi.fn>) {
   return format(fn.mock.calls.at(-1)![0] as Date, 'yyyy-MM-dd');
 }
 
+function stubMatchMedia(mobile = false) {
+  window.matchMedia = vi.fn().mockReturnValue({
+    matches: mobile,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }) as unknown as typeof window.matchMedia;
+}
+
 describe('WeekCalendar weekStartsOn', () => {
   beforeEach(() => {
     // jsdom has no matchMedia; WeekCalendar's useIsMobile needs one.
-    window.matchMedia = vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }) as unknown as typeof window.matchMedia;
+    stubMatchMedia(false);
+    resetLocalCalendarDayForTests();
+    // Fake Date only — leave real timers so waitFor/RTL async stay live. Always
+    // halt the shared day watcher so a real midnight timeout cannot keep the
+    // worker event loop busy after the file ends (CI teardown hangs).
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(TODAY);
   });
   afterEach(() => {
+    resetLocalCalendarDayForTests();
     vi.useRealTimers();
   });
 
@@ -185,78 +194,6 @@ describe('WeekCalendar weekStartsOn', () => {
     expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
   });
 
-  it('keeps a Z-suffixed evening event on the timed grid in America/New_York', () => {
-    // 6–8 PM EST as Z (23:00Z–01:00Z) crosses the UTC date line. Prefix-based
-    // classification pushed it into multi-day with span 0 and dropped it.
-    const previousTz = process.env.TZ;
-    process.env.TZ = 'America/New_York';
-    // Thursday in EST so the suite week includes the event day.
-    vi.setSystemTime(new Date('2026-01-15T12:00:00'));
-    try {
-      expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('America/New_York');
-      render(
-        <WeekCalendar
-          events={[
-            {
-              id: 'pizza',
-              title: 'Pizza night',
-              start: '2026-01-15T23:00:00.000Z', // 6 PM EST
-              end: '2026-01-16T01:00:00.000Z', // 8 PM EST
-              allDay: false,
-              calendarId: 'cal-1',
-              calendarName: 'Family',
-              color: '#14b8a6',
-            },
-          ]}
-          hiddenCalendars={new Set()}
-          onEventClick={vi.fn()}
-          onSlotClick={vi.fn()}
-          weekStartsOn={0}
-        />,
-      );
-
-      expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
-      expect(document.querySelector('[data-event-id="pizza"]')).toBeTruthy();
-    } finally {
-      if (previousTz === undefined) delete process.env.TZ;
-      else process.env.TZ = previousTz;
-      vi.setSystemTime(TODAY);
-    }
-  });
-
-  it('keeps a fixed-offset evening event on the timed grid when TZ is America/New_York', () => {
-    const previousTz = process.env.TZ;
-    process.env.TZ = 'America/New_York';
-    try {
-      render(
-        <WeekCalendar
-          events={[
-            {
-              id: 'dinner',
-              title: 'Dinner',
-              start: '2026-09-24T20:00:00-04:00',
-              end: '2026-09-24T22:00:00-04:00',
-              allDay: false,
-              calendarId: 'cal-1',
-              calendarName: 'Family',
-              color: '#14b8a6',
-            },
-          ]}
-          hiddenCalendars={new Set()}
-          onEventClick={vi.fn()}
-          onSlotClick={vi.fn()}
-          weekStartsOn={0}
-        />,
-      );
-
-      expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
-      expect(document.querySelector('[data-event-id="dinner"]')).toBeTruthy();
-    } finally {
-      if (previousTz === undefined) delete process.env.TZ;
-      else process.env.TZ = previousTz;
-    }
-  });
-
   it('starts the week on Sunday when weekStartsOn is 0', () => {
     const { onVisibleWeekChange } = renderCalendar(0);
     expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-20');
@@ -276,14 +213,92 @@ describe('WeekCalendar weekStartsOn', () => {
   });
 });
 
+/**
+ * Zone-sensitive timed events. Pin TZ on the describe (not mid-test) and fake
+ * every timer so the shared day-watcher cannot leave a real midnight timeout
+ * that stalls the Vitest worker after the file finishes.
+ */
+describe('WeekCalendar timed events in America/New_York', () => {
+  const originalTz = process.env.TZ;
+
+  beforeEach(() => {
+    process.env.TZ = 'America/New_York';
+    stubMatchMedia(false);
+    resetLocalCalendarDayForTests();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    resetLocalCalendarDayForTests();
+    vi.useRealTimers();
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it('keeps a Z-suffixed evening event on the timed grid', () => {
+    // 6–8 PM EST as Z (23:00Z–01:00Z) crosses the UTC date line. Prefix-based
+    // classification pushed it into multi-day with span 0 and dropped it.
+    vi.setSystemTime(new Date('2026-01-15T12:00:00'));
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('America/New_York');
+
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'pizza',
+            title: 'Pizza night',
+            start: '2026-01-15T23:00:00.000Z', // 6 PM EST
+            end: '2026-01-16T01:00:00.000Z', // 8 PM EST
+            allDay: false,
+            calendarId: 'cal-1',
+            calendarName: 'Family',
+            color: '#14b8a6',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
+    expect(document.querySelector('[data-event-id="pizza"]')).toBeTruthy();
+  });
+
+  it('keeps a fixed-offset evening event on the timed grid', () => {
+    vi.setSystemTime(TODAY);
+
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'dinner',
+            title: 'Dinner',
+            start: '2026-09-24T20:00:00-04:00',
+            end: '2026-09-24T22:00:00-04:00',
+            allDay: false,
+            calendarId: 'cal-1',
+            calendarName: 'Family',
+            color: '#14b8a6',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
+    expect(document.querySelector('[data-event-id="dinner"]')).toBeTruthy();
+  });
+});
+
 describe('WeekCalendar midnight rollover', () => {
   beforeEach(() => {
     resetLocalCalendarDayForTests();
-    window.matchMedia = vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }) as unknown as typeof window.matchMedia;
+    stubMatchMedia(false);
     vi.useFakeTimers();
     // Saturday night. Sunday-start week rolls at the coming midnight.
     vi.setSystemTime(new Date(2026, 8, 26, 23, 50, 0));
@@ -341,18 +356,17 @@ const HOUR_HEIGHTS = [72, 64, 56, 52] as const;
 
 describe.each(HOUR_HEIGHTS)('WeekCalendar layout at %ipx/hour', (hourHeight) => {
   beforeEach(() => {
-    window.matchMedia = vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }) as unknown as typeof window.matchMedia;
+    stubMatchMedia(false);
+    resetLocalCalendarDayForTests();
     document.documentElement.style.setProperty('--hour-height', `${hourHeight}px`);
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    // Include setTimeout so the day-watcher cannot arm a real midnight timer.
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     // Noon on Thursday so the current-time line is visible (grid starts at 7).
     vi.setSystemTime(new Date('2026-09-24T12:00:00'));
   });
 
   afterEach(() => {
+    resetLocalCalendarDayForTests();
     document.documentElement.style.removeProperty('--hour-height');
     vi.useRealTimers();
   });
@@ -406,17 +420,15 @@ describe.each(HOUR_HEIGHTS)('WeekCalendar layout at %ipx/hour', (hourHeight) => 
 
 describe('WeekCalendar hour-height resize', () => {
   beforeEach(() => {
-    window.matchMedia = vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }) as unknown as typeof window.matchMedia;
+    stubMatchMedia(false);
+    resetLocalCalendarDayForTests();
     document.documentElement.style.setProperty('--hour-height', '72px');
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(new Date('2026-09-24T12:00:00'));
   });
 
   afterEach(() => {
+    resetLocalCalendarDayForTests();
     document.documentElement.style.removeProperty('--hour-height');
     vi.useRealTimers();
   });
