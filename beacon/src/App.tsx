@@ -70,7 +70,8 @@ import { ToastHost } from './components/ToastHost';
 import { useGuestMode } from './hooks/useGuestMode';
 import { attachDirectHaClient } from './api/home-sensor-stream';
 import { attachPhotoClient } from './api/photos';
-import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
+import { DEMO_CALENDARS } from './demo/fixtures';
+import { getDemoEvents } from './demo/shift';
 import { demoInitialView } from './demo/location';
 import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
 import { enterOnDeviceMode, exitOnDeviceMode, isOnDeviceMode } from './on-device/mode';
@@ -332,7 +333,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   );
   const events = useMemo(
     () => (demoMode
-      ? DEMO_EVENTS
+      ? getDemoEvents()
       : [
           ...localCal.events.map((ev) => ({ ...ev, color: localCalendarColor })),
           ...(onDeviceMode ? ics.events : haEvents),

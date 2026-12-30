@@ -193,6 +193,8 @@ export const en = {
   'weekCalendar.nextDays': 'Next days',
   'weekCalendar.dayGroup': 'Day group {n}',
   'weekCalendar.addEventOnAt': 'Add event on {day} at {time}',
+  /* Compact gutter label — must fit one line at phone --time-axis-width. */
+  'weekCalendar.allDayGutter': 'All day',
 
   // ---- calendar layout (week / month) ----
   'calendar.viewWeek': 'Week',

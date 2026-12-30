@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ForecastDay } from '../types';
 import { callHaService, haFetch, hasToken } from '../api/ha-rest';
 import { getConfig } from '../config';
-import { DEMO_FORECAST } from '../demo/fixtures';
+import { getDemoForecast } from '../demo/shift';
 import { isDemoMode } from '../demo/mode';
 import { isOnDeviceMode } from '../on-device/mode';
 import {
@@ -23,7 +23,7 @@ export function useWeatherForecast(): ForecastDay[] {
   const onDevice = isOnDeviceMode();
   const cached = onDevice ? loadWeatherCacheSync() : null;
   const [forecast, setForecast] = useState<ForecastDay[]>(
-    demo ? DEMO_FORECAST : cached?.forecast ?? [],
+    demo ? getDemoForecast() : cached?.forecast ?? [],
   );
 
   const fetchForecast = useCallback(async () => {

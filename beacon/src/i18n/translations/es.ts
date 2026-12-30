@@ -187,6 +187,7 @@ export const es: Record<TranslationKey, string> = {
   'weekCalendar.nextDays': 'Días siguientes',
   'weekCalendar.dayGroup': 'Grupo de días {n}',
   'weekCalendar.addEventOnAt': 'Añadir evento el {day} a las {time}',
+  'weekCalendar.allDayGutter': 'Todo el día',
 
   // ---- calendar layout (week / month) ----
   'calendar.viewWeek': 'Semana',

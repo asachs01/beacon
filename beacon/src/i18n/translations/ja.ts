@@ -187,6 +187,7 @@ export const ja: Record<TranslationKey, string> = {
   'weekCalendar.nextDays': '次の日々',
   'weekCalendar.dayGroup': '日付グループ{n}',
   'weekCalendar.addEventOnAt': '{day}の{time}に予定を追加',
+  'weekCalendar.allDayGutter': '終日',
 
   // ---- calendar layout (week / month) ----
   'calendar.viewWeek': '週',
