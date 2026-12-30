@@ -103,6 +103,10 @@ describe('iOS UIScene / Xcode 27 migration', () => {
     expect(verify).toContain('simctl io');
     expect(verify).toContain('screenshot');
     expect(verify).toContain('python3 scripts/ios-pick-simulator.py');
+    // simctl launch PIDs are host PIDs; spawn kill looks inside the simulator.
+    expect(verify).toContain('kill -0 "$PID"');
+    expect(verify).not.toContain('simctl spawn "$UDID" kill -0');
+    expect(verify).toContain('UIKitApplication:${BUNDLE_ID}');
     expect(verify).not.toMatch(/^<\?xml\b/m);
   });
 

@@ -186,12 +186,22 @@ jobs:
             cat "$LAUNCH_OUT" || true
             exit 1
           fi
-          if ! xcrun simctl spawn "$UDID" kill -0 "$PID" 2>/dev/null; then
+          # simctl launch returns a host PID (simulator apps are host
+          # processes). Do not probe it with `simctl spawn kill`, which looks
+          # inside the simulator and misses the host pid.
+          if ! kill -0 "$PID" 2>/dev/null; then
             echo "::error::Beacon pid $PID is not running after launch (UIScene / SDK failure?)"
             cat "$LAUNCH_OUT" || true
-            xcrun simctl spawn "$UDID" log show --last 2m --predicate 'eventMessage CONTAINS "UIScene" OR processImagePath CONTAINS "Beacon" OR processImagePath CONTAINS "App"' 2>/dev/null | tail -n 80 || true
+            ps -p "$PID" -o pid,stat,command || true
             exit 1
           fi
+          LAUNCHCTL="$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null || true)"
+          if ! printf '%s\n' "$LAUNCHCTL" | grep -F "UIKitApplication:${BUNDLE_ID}" >/dev/null; then
+            echo "::error::Simulator launchctl does not list UIKitApplication:${BUNDLE_ID}"
+            printf '%s\n' "$LAUNCHCTL" | grep -F 'UIKitApplication:' | head -n 40 || true
+            exit 1
+          fi
+          echo "Host pid $PID is alive; launchctl lists ${BUNDLE_ID}"
           SCREENSHOT="$ARTIFACT_DIR/beacon-ios27-simulator.png"
           xcrun simctl io "$UDID" screenshot "$SCREENSHOT"
           test -f "$SCREENSHOT"
@@ -210,6 +220,7 @@ jobs:
             echo "PID=$PID"
             echo "UDID=$UDID"
             echo "SDK pin: Xcode 27.2 / iOS Simulator $SIM_OS"
+            echo "host_pid_alive=yes"
           } > scripts/ios-xcode27-verify/artifacts/process.txt
           xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 
