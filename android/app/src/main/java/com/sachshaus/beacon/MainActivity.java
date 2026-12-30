@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         // Register before the bridge is created. The plugin then decides
         // which one origin may stay in the WebView.
         registerPlugin(RemoteShellPlugin.class);
+        registerPlugin(DirectHttpPlugin.class);
         // Capacitor 8 SystemBars pads the WebView parent by systemBarsInsets
         // whenever the page lacks viewport-fit=cover (or WebView < 140). Without
         // edge-to-edge the window already excludes the nav bar, so that pad

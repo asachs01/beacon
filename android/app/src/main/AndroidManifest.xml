@@ -64,6 +64,9 @@
                     android:path="/Rbr/JD33udLd8qhC7hjOCA0uSl0=" />
             </intent-filter>
 
+            <!-- BEACON_GOOGLE_OAUTH_SCHEME -->
+<!-- /BEACON_GOOGLE_OAUTH_SCHEME -->
+
         </activity>
 
         <provider

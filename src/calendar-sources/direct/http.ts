@@ -1,12 +1,13 @@
 /**
  * Native HTTP with manual redirect following.
  *
- * CapacitorHttp uses URLSession / OkHttp. Automatic redirects are disabled so
- * Authorization is never replayed onto a host that failed the allowlist.
+ * DirectHttp uses URLSession on iOS and OkHttp on Android. Both accept
+ * PROPFIND and REPORT, and neither follows redirects, so Authorization is
+ * never replayed onto a host that failed the allowlist.
  * Web/HA builds never call this for calendar providers.
  */
 
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { HostPolicy } from './hosts';
 import { redactSecrets } from './redact';
 
@@ -42,19 +43,31 @@ function headerMap(raw: unknown): Record<string, string> {
   return out;
 }
 
+interface DirectHttpPlugin {
+  request(options: {
+    url: string;
+    method: string;
+    headers?: Record<string, string>;
+    data?: string;
+  }): Promise<{ status: number; headers: Record<string, string>; data: string; url: string }>;
+}
+
+const DirectHttp = registerPlugin<DirectHttpPlugin>('DirectHttp');
+
 async function defaultTransport(
   req: NativeHttpRequest & { disableRedirects: boolean },
 ): Promise<NativeHttpResponse> {
   if (!Capacitor.isNativePlatform() && !transportOverride) {
     throw new Error('native_http_required');
   }
-  const res = await CapacitorHttp.request({
+  // DirectHttp accepts PROPFIND/REPORT on Android and iOS and never follows
+  // redirects. CapacitorHttp on Android uses HttpURLConnection, which rejects
+  // those WebDAV methods.
+  const res = await DirectHttp.request({
     url: req.url,
     method: req.method,
     headers: req.headers,
     data: req.data,
-    disableRedirects: true,
-    responseType: 'text',
   });
   const data = typeof res.data === 'string' ? res.data : JSON.stringify(res.data ?? '');
   return {
@@ -104,8 +117,12 @@ export async function requestAllowlisted(
     } catch (err) {
       throw new Error(redactSecrets(err instanceof Error ? err.message : 'redirect_blocked'));
     }
-    // 303 always becomes GET; 301/302 historically do too. 307/308 keep method.
-    if (res.status === 303 || ((res.status === 301 || res.status === 302) && method !== 'GET' && method !== 'HEAD')) {
+    // 303 becomes GET. 301/302 keep PROPFIND and REPORT so a CalDAV redirect
+    // repeats the same method and body on the allowlisted host.
+    if (res.status === 303) {
+      method = 'GET';
+      data = undefined;
+    } else if ((res.status === 301 || res.status === 302) && method !== 'GET' && method !== 'HEAD' && method !== 'PROPFIND' && method !== 'REPORT') {
       method = 'GET';
       data = undefined;
     }

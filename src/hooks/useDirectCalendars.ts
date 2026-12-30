@@ -14,7 +14,7 @@ import {
 import { vaultClearProvider, vaultSet } from '../calendar-sources/direct/vault';
 import { clearDirectCache } from '../calendar-sources/direct/cache';
 import { discoverICloudHome, ICloudAuthError } from '../calendar-sources/direct/icloud/client';
-import { signInGoogle, signInMicrosoft } from '../calendar-sources/direct/oauth';
+import { resumePendingOAuth, signInGoogle, signInMicrosoft } from '../calendar-sources/direct/oauth';
 import {
   isGoogleSignInConfigured,
   isMicrosoftSignInConfigured,
@@ -128,7 +128,29 @@ export function useDirectCalendars(
 
   useEffect(() => {
     if (!enabled) return;
-    void refresh();
+    const finish = (url?: string) => {
+      void (async () => {
+        try {
+          await resumePendingOAuth(url);
+          await refresh();
+        } catch (err) {
+          setError(safeErrorMessage(err, 'oauth_redirect_failed'));
+          await refresh();
+        }
+      })();
+    };
+    finish();
+    let urlHandle: { remove: () => Promise<void> } | undefined;
+    if (Capacitor.isNativePlatform()) {
+      void App.addListener('appUrlOpen', (event) => {
+        finish(event.url);
+      }).then((h) => {
+        urlHandle = h;
+      });
+    }
+    return () => {
+      void urlHandle?.remove();
+    };
   }, [enabled, refresh]);
 
   useEffect(() => {

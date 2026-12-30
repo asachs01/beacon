@@ -3,6 +3,7 @@
 ### Features
 
 * on-device mode can show and edit calendars already synced to the phone or tablet (Google, Outlook, iCloud, and other device calendars), behind an opt-in Settings toggle with OS permission prompts
+* on-device mode can sign in to iCloud CalDAV, and to Google Calendar or Outlook when the matching public client ID is set at build time; credentials stay in the Keychain / Keystore
 
 ### Bug Fixes
 

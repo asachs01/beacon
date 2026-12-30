@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Capacitor } from '@capacitor/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assertAppleCalDavUrl, isAppleCalDavHost } from './hosts';
 import { requestAllowlisted, setHttpTransportForTests, type NativeHttpResponse } from './http';
 import { expandParsedEvents, parseVEvents, serializeVEvent, wallTimeInZoneToUtcMs } from './icloud/ics';
@@ -13,6 +14,7 @@ import { vaultClearProvider, vaultGet, vaultSet, resetMemorySecretsForTests, set
 import { listICloudCalendars, putICloudEvent, ICloudAuthError, ICloudConflictError } from './icloud/client';
 import { createGoogleCalendarSource } from './google-adapter';
 import { createMicrosoftCalendarSource } from './microsoft-adapter';
+import { getValidAccessToken, resumePendingOAuth, setOAuthRuntimeForTests, signInMicrosoft } from './oauth';
 import { saveDirectCalendarSettings, DEFAULT_DIRECT_CALENDAR_SETTINGS } from './settings';
 import { enterOnDeviceMode, exitOnDeviceMode } from '../../on-device/mode';
 import { exportOnDeviceJsonState, ON_DEVICE_JSON_KEYS } from '../../on-device/store';
@@ -52,16 +54,41 @@ describe('allowlisted redirects', () => {
     expect(seen).toEqual(['https://caldav.icloud.com/', 'https://p42-caldav.icloud.com/123/principal/']);
   });
 
+  it('repeats PROPFIND on an allowed redirect and does not follow a foreign Location', async () => {
+    const methods: string[] = [];
+    setHttpTransportForTests(async (req) => {
+      methods.push(`${req.method} ${req.url}`);
+      expect(req.disableRedirects).toBe(true);
+      if (req.url === 'https://caldav.icloud.com/') {
+        return res({ status: 301, headers: { location: 'https://p42-caldav.icloud.com/123/principal/' }, url: req.url });
+      }
+      return res({ status: 207, data: '<ok/>', url: req.url });
+    });
+    await requestAllowlisted(
+      { url: 'https://caldav.icloud.com/', method: 'PROPFIND', headers: { Authorization: 'Basic abc' }, data: '<propfind/>' },
+      assertAppleCalDavUrl,
+    );
+    expect(methods).toEqual([
+      'PROPFIND https://caldav.icloud.com/',
+      'PROPFIND https://p42-caldav.icloud.com/123/principal/',
+    ]);
+  });
+
   it('blocks a redirect to a non-Apple host', async () => {
-    setHttpTransportForTests(async (req) => res({
-      status: 302,
-      headers: { location: 'https://attacker.example/steal' },
-      url: req.url,
-    }));
+    const seen: string[] = [];
+    setHttpTransportForTests(async (req) => {
+      seen.push(req.url);
+      return res({
+        status: 302,
+        headers: { location: 'https://attacker.example/steal' },
+        url: req.url,
+      });
+    });
     await expect(requestAllowlisted(
-      { url: 'https://caldav.icloud.com/', method: 'PROPFIND' },
+      { url: 'https://caldav.icloud.com/', method: 'PROPFIND', headers: { Authorization: 'Basic abc' } },
       assertAppleCalDavUrl,
     )).rejects.toThrow(/caldav_host_not_allowed|https_required/);
+    expect(seen).toEqual(['https://caldav.icloud.com/']);
   });
 });
 
@@ -386,6 +413,23 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
     expect(body.start.dateTime).not.toContain('2026-04-08');
   });
 
+  it('creates, edits, and deletes a Google event', async () => {
+    const calls: Array<{ method: string; url: string }> = [];
+    setHttpTransportForTests(async (req) => {
+      calls.push({ method: req.method, url: req.url });
+      return res({ status: req.method === 'DELETE' ? 204 : 200, url: req.url, data: '{}' });
+    });
+    const source = createGoogleCalendarSource();
+    const data = { summary: 'Pickup', start_date_time: '2026-04-01T15:00:00', end_date_time: '2026-04-01T15:30:00' };
+    await source.createEvent!('google:primary', data);
+    await source.updateEvent!('google:primary', 'google-ev:evt1', data);
+    await source.deleteEvent!('google:primary', 'google-ev:evt1');
+    expect(calls.map((c) => c.method)).toEqual(['POST', 'PATCH', 'DELETE']);
+    expect(calls[0].url).toContain('/calendars/primary/events');
+    expect(calls[1].url).toContain('/events/evt1');
+    expect(calls[2].url).toContain('/events/evt1');
+  });
+
   it('lists Microsoft calendars from a mock', async () => {
     setHttpTransportForTests(async (req) => {
       if (req.url.includes('/me/calendars') && !req.url.includes('calendarView')) {
@@ -400,6 +444,91 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
     const source = createMicrosoftCalendarSource();
     const cals = await source.listCalendars();
     expect(cals[0].id).toBe('microsoft:cal-ms');
+  });
+
+  it('creates, edits, and deletes a Microsoft event', async () => {
+    const calls: Array<{ method: string; url: string }> = [];
+    setHttpTransportForTests(async (req) => {
+      calls.push({ method: req.method, url: req.url });
+      return res({ status: req.method === 'DELETE' ? 204 : 200, url: req.url, data: '{}' });
+    });
+    const source = createMicrosoftCalendarSource();
+    const data = { summary: 'Pickup', start_date_time: '2026-04-01T15:00:00', end_date_time: '2026-04-01T15:30:00' };
+    await source.createEvent!('microsoft:cal-ms', data);
+    await source.updateEvent!('microsoft:cal-ms', 'microsoft-ev:evt9', data);
+    await source.deleteEvent!('microsoft:cal-ms', 'microsoft-ev:evt9');
+    expect(calls.map((c) => c.method)).toEqual(['POST', 'PATCH', 'DELETE']);
+    expect(calls[0].url).toContain('/me/calendars/cal-ms/events');
+    expect(calls[1].url).toContain('/me/events/evt9');
+    expect(calls[2].url).toContain('/me/events/evt9');
+  });
+
+  it('refreshes an expired Google access token', async () => {
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
+    vi.stubEnv('VITE_GOOGLE_IOS_CLIENT_ID', 'ios-client.apps.googleusercontent.com');
+    await vaultSet('google.access', 'stale');
+    await vaultSet('google.expiry', String(Date.now() - 1000));
+    await vaultSet('google.refresh', 'refresh-1');
+    setHttpTransportForTests(async (req) => {
+      expect(req.url).toBe('https://oauth2.googleapis.com/token');
+      expect(req.method).toBe('POST');
+      expect(req.data).toContain('grant_type=refresh_token');
+      expect(req.data).toContain('refresh_token=refresh-1');
+      expect(req.data).toContain('client_id=ios-client.apps.googleusercontent.com');
+      return res({
+        status: 200,
+        url: req.url,
+        data: JSON.stringify({ access_token: 'fresh', expires_in: 3600 }),
+      });
+    });
+    await expect(getValidAccessToken('google')).resolves.toBe('fresh');
+    expect(await vaultGet('google.access')).toBe('fresh');
+    expect(await vaultGet('google.refresh')).toBe('refresh-1');
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('rejects an OAuth redirect whose state does not match', async () => {
+    vi.stubEnv('VITE_MICROSOFT_CLIENT_ID', 'ms-client');
+    setOAuthRuntimeForTests({
+      open: async () => undefined,
+      wait: async () => 'msauth.com.sachshaus.beacon://auth?code=abc&state=wrong',
+    });
+    setHttpTransportForTests(async () => {
+      throw new Error('token exchange should not run');
+    });
+    await expect(signInMicrosoft()).rejects.toThrow(/oauth_state_mismatch/);
+    expect(await vaultGet('oauth.pending')).toBeNull();
+    expect(await vaultGet('microsoft.access')).toBe('ms-access');
+    setOAuthRuntimeForTests(null);
+    vi.unstubAllEnvs();
+  });
+
+  it('finishes a cold-start Microsoft redirect from the stored PKCE verifier', async () => {
+    vi.stubEnv('VITE_MICROSOFT_CLIENT_ID', 'ms-client');
+    await vaultSet('oauth.pending', JSON.stringify({
+      provider: 'microsoft',
+      verifier: 'verifier-cold-start',
+      state: 'state-cold',
+      redirectUri: 'msauth.com.sachshaus.beacon://auth',
+      createdAt: Date.now(),
+    }));
+    setHttpTransportForTests(async (req) => {
+      expect(req.url).toBe('https://login.microsoftonline.com/common/oauth2/v2.0/token');
+      expect(req.data).toContain('code=cold-code');
+      expect(req.data).toContain('code_verifier=verifier-cold-start');
+      expect(req.data).toContain('client_id=ms-client');
+      return res({
+        status: 200,
+        url: req.url,
+        data: JSON.stringify({ access_token: 'ms-cold', refresh_token: 'ms-refresh', expires_in: 3600 }),
+      });
+    });
+    await expect(resumePendingOAuth('msauth.com.sachshaus.beacon://auth?code=cold-code&state=state-cold')).resolves.toBe(true);
+    expect(await vaultGet('microsoft.access')).toBe('ms-cold');
+    expect(await vaultGet('microsoft.refresh')).toBe('ms-refresh');
+    expect(await vaultGet('oauth.pending')).toBeNull();
+    vi.unstubAllEnvs();
   });
 });
 

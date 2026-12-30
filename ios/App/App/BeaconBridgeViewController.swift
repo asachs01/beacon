@@ -8,5 +8,6 @@ class BeaconBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(RemoteShellPlugin())
+        bridge?.registerPluginInstance(DirectHttpPlugin())
     }
 }

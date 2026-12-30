@@ -32,6 +32,8 @@
 				<string>msauth.com.sachshaus.beacon</string>
 			</array>
 		</dict>
+		<!-- BEACON_GOOGLE_OAUTH_SCHEME -->
+<!-- /BEACON_GOOGLE_OAUTH_SCHEME -->
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

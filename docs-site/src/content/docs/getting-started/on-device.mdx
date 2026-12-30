@@ -101,7 +101,7 @@ The same Settings panel can sign in directly. This path talks to the provider fr
 
 **iCloud.** Enter your Apple Account email and an **app-specific password** from [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords. Two-factor authentication must be on. An app-specific password is not limited to Calendar: it also grants access to iCloud Mail and Contacts. Changing the Apple Account password revokes every app-specific password. Beacon stores the password in the device Keychain / Keystore and sends it only over HTTPS to Apple CalDAV hosts (`caldav.icloud.com` and `pNN-caldav.icloud.com`).
 
-**Google Calendar** and **Outlook / Microsoft 365** stay hidden unless the app was built with the matching public client ID (`VITE_GOOGLE_IOS_CLIENT_ID`, `VITE_GOOGLE_ANDROID_CLIENT_ID`, or `VITE_MICROSOFT_CLIENT_ID`). Sign-in uses the system browser and PKCE. Tokens stay in the Keychain / Keystore. Disconnect removes the credentials and the in-memory event cache.
+**Google Calendar** and **Outlook / Microsoft 365** stay hidden unless the app was built with the matching public client ID (`VITE_GOOGLE_IOS_CLIENT_ID`, `VITE_GOOGLE_ANDROID_CLIENT_ID`, or `VITE_MICROSOFT_CLIENT_ID`). The Google URL scheme is written from that client ID during the native build. Sign-in uses the system browser and PKCE. Tokens stay in the Keychain / Keystore. Disconnect removes the credentials and the in-memory event cache.
 
 If a signed-in calendar looks like one already shown from the device calendar list, Beacon warns that events may appear twice.
 

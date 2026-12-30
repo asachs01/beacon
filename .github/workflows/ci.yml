@@ -71,10 +71,20 @@ jobs:
       - run: npm ci
 
       - name: Build web assets
+        env:
+          VITE_GOOGLE_IOS_CLIENT_ID: ${{ vars.VITE_GOOGLE_IOS_CLIENT_ID }}
+          VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+          VITE_MICROSOFT_CLIENT_ID: ${{ vars.VITE_MICROSOFT_CLIENT_ID }}
         run: npm run build
 
       - name: Sync Capacitor Android project
-        run: npx cap sync android
+        env:
+          VITE_GOOGLE_IOS_CLIENT_ID: ${{ vars.VITE_GOOGLE_IOS_CLIENT_ID }}
+          VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+          VITE_MICROSOFT_CLIENT_ID: ${{ vars.VITE_MICROSOFT_CLIENT_ID }}
+        run: |
+          npx cap sync android
+          node scripts/apply-google-oauth-schemes.mjs
 
       - name: Unit-test and assemble debug APK
         working-directory: android
@@ -101,9 +111,14 @@ jobs:
       - run: npm ci
 
       - name: Build web assets and sync Capacitor iOS
+        env:
+          VITE_GOOGLE_IOS_CLIENT_ID: ${{ vars.VITE_GOOGLE_IOS_CLIENT_ID }}
+          VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+          VITE_MICROSOFT_CLIENT_ID: ${{ vars.VITE_MICROSOFT_CLIENT_ID }}
         run: |
           npm run build
           npx cap sync ios
+          node scripts/apply-google-oauth-schemes.mjs
 
       - name: Compile the iOS app for the simulator
         run: |

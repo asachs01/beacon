@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { requestAllowlisted } from './http';
 import { assertGoogleApiUrl, assertMicrosoftApiUrl } from './hosts';
 import { buildAuthorizeUrl, parseOAuthRedirect, pkceChallengeS256, randomUrlSafe } from './pkce';
-import { vaultGet, vaultSet, type DirectSecretKey } from './vault';
+import { vaultGet, vaultRemove, vaultSet, type DirectSecretKey } from './vault';
 import { redactSecrets } from './redact';
 import {
   GOOGLE_SCOPES,
@@ -34,6 +34,9 @@ let openBrowser: BrowserOpener = async (url) => {
 };
 let waitForRedirect: UrlWaiter = defaultWaitForRedirect;
 let oauthRuntimeInjected = false;
+/** True while the in-process browser wait owns the redirect. */
+let signInWaiting = false;
+let finishChain: Promise<void> = Promise.resolve();
 
 export function setOAuthRuntimeForTests(opts: { open?: BrowserOpener; wait?: UrlWaiter } | null): void {
   if (!opts) {
@@ -182,6 +185,16 @@ async function runPkce(opts: {
   const verifier = randomUrlSafe(32);
   const challenge = await pkceChallengeS256(verifier);
   const state = randomUrlSafe(16);
+  // Persist PKCE before the browser opens. A cold start delivers the redirect
+  // through Capacitor's launch URL, including the UIScene path that forwards
+  // scene open-URL callbacks into the App plugin.
+  await vaultSet('oauth.pending', JSON.stringify({
+    provider: opts.provider,
+    verifier,
+    state,
+    redirectUri: opts.redirectUri,
+    createdAt: Date.now(),
+  }));
   const url = buildAuthorizeUrl({
     authorizeEndpoint: opts.authorizeEndpoint,
     clientId: opts.clientId,
@@ -191,26 +204,112 @@ async function runPkce(opts: {
     challenge,
     extra: opts.extra,
   });
-  const pending = waitForRedirect(180_000);
-  await openBrowser(url);
-  const redirected = await pending;
+  signInWaiting = true;
   try {
-    await Browser.close();
-  } catch {
-    /* already closed */
+    const pending = waitForRedirect(180_000);
+    await openBrowser(url);
+    const redirected = await pending;
+    try {
+      await Browser.close();
+    } catch {
+      /* already closed */
+    }
+    await finishPendingRedirect(redirected);
+  } finally {
+    signInWaiting = false;
   }
+}
+
+interface PendingOAuth {
+  provider: 'google' | 'microsoft';
+  verifier: string;
+  state: string;
+  redirectUri: string;
+  createdAt: number;
+}
+
+async function readPending(): Promise<PendingOAuth | null> {
+  const raw = await vaultGet('oauth.pending');
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as PendingOAuth;
+    if (parsed.provider !== 'google' && parsed.provider !== 'microsoft') return null;
+    if (!parsed.verifier || !parsed.state || !parsed.redirectUri) return null;
+    if (Date.now() - parsed.createdAt > 10 * 60 * 1000) {
+      await vaultRemove('oauth.pending');
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function finishPendingRedirect(redirected: string): Promise<void> {
+  const run = finishChain.then(() => finishPendingRedirectNow(redirected));
+  finishChain = run.then(() => undefined, () => undefined);
+  await run;
+}
+
+async function finishPendingRedirectNow(redirected: string): Promise<void> {
+  const pending = await readPending();
+  if (!pending) throw new Error('oauth_no_pending');
   const parsed = parseOAuthRedirect(redirected);
-  if (parsed.error) throw new Error(redactSecrets(`oauth_${parsed.error}`));
-  if (!parsed.code || parsed.state !== state) throw new Error('oauth_state_mismatch');
-  const tokens = await exchangeCode({
-    tokenUrl: opts.tokenUrl,
-    policy: opts.policy,
-    clientId: opts.clientId,
-    redirectUri: opts.redirectUri,
-    code: parsed.code,
-    verifier,
-  });
-  await persistTokens(opts.provider, tokens);
+  if (parsed.error) {
+    await vaultRemove('oauth.pending');
+    throw new Error(redactSecrets(`oauth_${parsed.error}`));
+  }
+  if (!parsed.code || parsed.state !== pending.state) {
+    await vaultRemove('oauth.pending');
+    throw new Error('oauth_state_mismatch');
+  }
+  const clientId = pending.provider === 'google' ? googleClientIdForPlatform() : microsoftClientId();
+  const tokenUrl = pending.provider === 'google'
+    ? 'https://oauth2.googleapis.com/token'
+    : 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
+  const policy = pending.provider === 'google' ? assertGoogleApiUrl : assertMicrosoftApiUrl;
+  try {
+    const tokens = await exchangeCode({
+      tokenUrl,
+      policy,
+      clientId,
+      redirectUri: pending.redirectUri,
+      code: parsed.code,
+      verifier: pending.verifier,
+    });
+    await persistTokens(pending.provider, tokens);
+  } finally {
+    await vaultRemove('oauth.pending');
+  }
+}
+
+/**
+ * Finish a PKCE sign-in after the process was killed and relaunched by the
+ * OAuth redirect. Uses the Capacitor App launch URL, which UIScene delivers
+ * through the same App plugin callback as the legacy AppDelegate open-URL path.
+ */
+export async function resumePendingOAuth(launchUrl?: string | null): Promise<boolean> {
+  if (signInWaiting) return false;
+  const pending = await readPending();
+  if (!pending) return false;
+  let url = launchUrl ?? null;
+  if (!url && !oauthRuntimeInjected && Capacitor.isNativePlatform()) {
+    // Capacitor stores the cold-start URL on ApplicationDelegateProxy.lastURL.
+    // UIScene builds (PR #408) forward scene open-URL callbacks into that same
+    // proxy, and the App plugin also emits appUrlOpen with retainUntilConsumed.
+    const launch = await App.getLaunchUrl();
+    url = launch?.url ?? null;
+  }
+  if (!url) return false;
+  const parsed = parseOAuthRedirect(url);
+  if (!parsed.code && !parsed.error) return false;
+  try {
+    await finishPendingRedirect(url);
+  } catch (err) {
+    if (err instanceof Error && err.message === 'oauth_no_pending') return false;
+    throw err;
+  }
+  return true;
 }
 
 export async function signInGoogle(): Promise<void> {

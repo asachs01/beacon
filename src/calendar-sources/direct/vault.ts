@@ -19,7 +19,8 @@ export type DirectSecretKey =
   | 'google.expiry'
   | 'microsoft.access'
   | 'microsoft.refresh'
-  | 'microsoft.expiry';
+  | 'microsoft.expiry'
+  | 'oauth.pending';
 
 export interface SecretStore {
   get(key: string): Promise<string | null>;
@@ -101,8 +102,8 @@ export async function vaultRemove(key: DirectSecretKey): Promise<void> {
 
 const PROVIDER_KEYS: Record<'icloud' | 'google' | 'microsoft', DirectSecretKey[]> = {
   icloud: ['icloud.email', 'icloud.password'],
-  google: ['google.access', 'google.refresh', 'google.expiry'],
-  microsoft: ['microsoft.access', 'microsoft.refresh', 'microsoft.expiry'],
+  google: ['google.access', 'google.refresh', 'google.expiry', 'oauth.pending'],
+  microsoft: ['microsoft.access', 'microsoft.refresh', 'microsoft.expiry', 'oauth.pending'],
 };
 
 export async function vaultClearProvider(provider: 'icloud' | 'google' | 'microsoft'): Promise<void> {
