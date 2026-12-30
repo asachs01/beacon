@@ -7,7 +7,7 @@ import { applyIcsMutation } from './icloud/mutate';
 import { applySeriesAllTimes } from './series-edit';
 import { firstHrefIn, splitDavResponses, calendarQueryBody } from './icloud/xml';
 import { googleReversedClientScheme, isGoogleSignInConfigured, isMicrosoftSignInConfigured } from './config';
-import { pkceChallengeS256, parseOAuthRedirect, buildAuthorizeUrl } from './pkce';
+import { pkceChallengeS256, parseOAuthRedirect, buildAuthorizeUrl, oauthRedirectMatches } from './pkce';
 import { redactSecrets } from './redact';
 import { looksLikeDeviceDuplicate, duplicateWarningNeeded } from './duplicates';
 import { vaultClearProvider, vaultGet, vaultSet, resetMemorySecretsForTests, setSecretStoreForTests } from './vault';
@@ -176,6 +176,33 @@ describe('OAuth config and PKCE', () => {
       state: 'st',
       error: undefined,
     });
+  });
+
+  it('matches only the registered OAuth redirect URI', () => {
+    expect(oauthRedirectMatches(
+      'com.googleusercontent.apps.x:/oauth2redirect?code=abc&state=st',
+      'com.googleusercontent.apps.x:/oauth2redirect',
+    )).toBe(true);
+    expect(oauthRedirectMatches(
+      'msauth.com.sachshaus.beacon://auth?code=abc&state=st',
+      'msauth.com.sachshaus.beacon://auth',
+    )).toBe(true);
+    expect(oauthRedirectMatches(
+      'msauth://com.sachshaus.beacon/Rbr/JD33udLd8qhC7hjOCA0uSl0=?code=abc',
+      'msauth://com.sachshaus.beacon/Rbr%2FJD33udLd8qhC7hjOCA0uSl0%3D',
+    )).toBe(true);
+    expect(oauthRedirectMatches(
+      'capacitor://localhost/oauth2redirect?code=abc',
+      'com.googleusercontent.apps.x:/oauth2redirect',
+    )).toBe(false);
+    expect(oauthRedirectMatches(
+      'https://example.com/oauth2redirect?code=abc&state=st',
+      'msauth.com.sachshaus.beacon://auth',
+    )).toBe(false);
+    expect(oauthRedirectMatches(
+      'msauth.com.sachshaus.beacon://other?code=abc&state=st',
+      'msauth.com.sachshaus.beacon://auth',
+    )).toBe(false);
   });
 });
 
@@ -537,6 +564,27 @@ describe('mocked iCloud / Google / Microsoft providers', () => {
     expect(await vaultGet('microsoft.access')).toBe('ms-cold');
     expect(await vaultGet('microsoft.refresh')).toBe('ms-refresh');
     expect(await vaultGet('oauth.pending')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it('ignores a deep link that is not the pending OAuth redirect', async () => {
+    vi.stubEnv('VITE_MICROSOFT_CLIENT_ID', 'ms-client');
+    await vaultSet('oauth.pending', JSON.stringify({
+      provider: 'microsoft',
+      verifier: 'verifier-keep',
+      state: 'state-keep',
+      redirectUri: 'msauth.com.sachshaus.beacon://auth',
+      createdAt: Date.now(),
+    }));
+    setHttpTransportForTests(async () => {
+      throw new Error('token exchange should not run');
+    });
+    await expect(resumePendingOAuth('https://example.com/callback?code=stolen&state=state-keep')).resolves.toBe(false);
+    await expect(resumePendingOAuth('capacitor://localhost?code=stolen&state=state-keep')).resolves.toBe(false);
+    await expect(resumePendingOAuth('msauth.com.sachshaus.beacon://other?code=stolen&state=state-keep')).resolves.toBe(false);
+    const pending = await vaultGet('oauth.pending');
+    expect(pending).toContain('verifier-keep');
+    expect(await vaultGet('microsoft.access')).toBe('ms-access');
     vi.unstubAllEnvs();
   });
 });

@@ -28,6 +28,7 @@ describe('native calendar HTTP and OAuth scheme', () => {
     expect(oauth).toContain('App.getLaunchUrl');
     expect(oauth).toContain("App.addListener('appUrlOpen'");
     expect(oauth).toContain("vaultSet('oauth.pending'");
+    expect(oauth).toContain('oauthRedirectMatches');
     expect(hook).toContain('resumePendingOAuth');
     expect(hook).toContain('appUrlOpen');
   });

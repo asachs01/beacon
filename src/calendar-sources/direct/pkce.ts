@@ -55,3 +55,32 @@ export function parseOAuthRedirect(url: string): { code?: string; state?: string
     return {};
   }
 }
+
+/**
+ * True when `url` is a callback for `redirectUri`. Query and fragment are
+ * ignored. Percent-encoding is normalized so Android can deliver the
+ * Microsoft hash path decoded (`/` and `=`).
+ */
+export function oauthRedirectMatches(url: string, redirectUri: string): boolean {
+  const incoming = canonicalizeOauthRedirect(url);
+  const expected = canonicalizeOauthRedirect(redirectUri);
+  return incoming !== null && incoming === expected;
+}
+
+function canonicalizeOauthRedirect(raw: string): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = new URL(raw.trim());
+    parsed.search = '';
+    parsed.hash = '';
+    let href = parsed.href;
+    try {
+      href = decodeURIComponent(href);
+    } catch {
+      /* keep the encoded form when a stray % is present */
+    }
+    return href.replace(/\/$/, '');
+  } catch {
+    return null;
+  }
+}

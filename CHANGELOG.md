@@ -11,6 +11,7 @@
 * do not watch the OS calendar until on-device calendars are enabled and fully granted, so a fresh install does not query the calendar provider before the keyboard resize
 * seed the Android on-device E2E calendar as a local sync-adapter calendar, with shell quoting so the display name stays intact
 * open the device-calendar event editor from the details popover before the on-device E2E edits the seeded event
+* ignore OAuth deep links that do not match the pending Google or Microsoft redirect URI, so another app open cannot cancel sign-in or wipe the stored PKCE verifier
 
 ## [1.81.2](https://github.com/asachs01/beacon/compare/v1.81.1...v1.81.2) (2026-12-30)
 

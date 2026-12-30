@@ -8,7 +8,7 @@ import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { requestAllowlisted } from './http';
 import { assertGoogleApiUrl, assertMicrosoftApiUrl } from './hosts';
-import { buildAuthorizeUrl, parseOAuthRedirect, pkceChallengeS256, randomUrlSafe } from './pkce';
+import { buildAuthorizeUrl, oauthRedirectMatches, parseOAuthRedirect, pkceChallengeS256, randomUrlSafe } from './pkce';
 import { vaultGet, vaultRemove, vaultSet, type DirectSecretKey } from './vault';
 import { redactSecrets } from './redact';
 import {
@@ -27,7 +27,7 @@ export interface TokenSet {
 }
 
 type BrowserOpener = (url: string) => Promise<void>;
-type UrlWaiter = (timeoutMs: number) => Promise<string>;
+type UrlWaiter = (timeoutMs: number, redirectUri: string) => Promise<string>;
 
 let openBrowser: BrowserOpener = async (url) => {
   await Browser.open({ url, presentationStyle: 'popover' });
@@ -52,19 +52,28 @@ export function setOAuthRuntimeForTests(opts: { open?: BrowserOpener; wait?: Url
   if (opts.wait) waitForRedirect = opts.wait;
 }
 
-function defaultWaitForRedirect(timeoutMs: number): Promise<string> {
+function defaultWaitForRedirect(timeoutMs: number, redirectUri: string): Promise<string> {
   return new Promise((resolve, reject) => {
     let handle: { remove: () => Promise<void> } | undefined;
+    let settled = false;
     const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
       void handle?.remove();
       reject(new Error('oauth_timeout'));
     }, timeoutMs);
     void App.addListener('appUrlOpen', (event) => {
+      // Ignore other deep links (app links, leftover launch URLs). Keep waiting
+      // for the registered redirect so an unrelated open does not abort sign-in.
+      if (!oauthRedirectMatches(event.url, redirectUri)) return;
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       void handle?.remove();
       resolve(event.url);
     }).then((h) => {
       handle = h;
+      if (settled) void h.remove();
     });
   });
 }
@@ -206,7 +215,7 @@ async function runPkce(opts: {
   });
   signInWaiting = true;
   try {
-    const pending = waitForRedirect(180_000);
+    const pending = waitForRedirect(180_000, opts.redirectUri);
     await openBrowser(url);
     const redirected = await pending;
     try {
@@ -254,6 +263,10 @@ async function finishPendingRedirect(redirected: string): Promise<void> {
 async function finishPendingRedirectNow(redirected: string): Promise<void> {
   const pending = await readPending();
   if (!pending) throw new Error('oauth_no_pending');
+  // A mismatched URL is not this sign-in. Leave the stored PKCE verifier alone.
+  if (!oauthRedirectMatches(redirected, pending.redirectUri)) {
+    throw new Error('oauth_redirect_mismatch');
+  }
   const parsed = parseOAuthRedirect(redirected);
   if (parsed.error) {
     await vaultRemove('oauth.pending');
@@ -301,12 +314,15 @@ export async function resumePendingOAuth(launchUrl?: string | null): Promise<boo
     url = launch?.url ?? null;
   }
   if (!url) return false;
+  if (!oauthRedirectMatches(url, pending.redirectUri)) return false;
   const parsed = parseOAuthRedirect(url);
   if (!parsed.code && !parsed.error) return false;
   try {
     await finishPendingRedirect(url);
   } catch (err) {
-    if (err instanceof Error && err.message === 'oauth_no_pending') return false;
+    if (err instanceof Error && (err.message === 'oauth_no_pending' || err.message === 'oauth_redirect_mismatch')) {
+      return false;
+    }
     throw err;
   }
   return true;
