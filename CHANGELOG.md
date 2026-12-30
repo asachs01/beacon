@@ -4,6 +4,10 @@
 
 * on-device mode can show and edit calendars already synced to the phone or tablet (Google, Outlook, iCloud, and other device calendars), behind an opt-in Settings toggle with OS permission prompts
 
+### Bug Fixes
+
+* do not watch the OS calendar until on-device calendars are enabled and fully granted, so a fresh install does not query the calendar provider before the keyboard resize
+
 ## [1.81.1](https://github.com/asachs01/beacon/compare/v1.81.0...v1.81.1) (2026-12-30)
 
 

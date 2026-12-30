@@ -303,12 +303,21 @@ export function createDeviceCalendarSource(
       let unsub: (() => void) | undefined;
       const start = Date.now() - 90 * 24 * 60 * 60 * 1000;
       const end = Date.now() + 365 * 24 * 60 * 60 * 1000;
-      void bridge.startListening({ startMs: start, endMs: end }, () => {
-        if (!stopped) onChange();
-      }).then((fn) => {
+      // Device calendars are opt-in. Do not open the OS calendar provider, or
+      // start the change observer, until the user has enabled them and granted
+      // full access. A launch-time watch queries the provider on the Capacitor
+      // thread and stalls the first keyboard resize on a fresh install.
+      void (async () => {
+        const settings = await loadSettings();
+        if (stopped || !settings.enabled) return;
+        const access = await bridge.checkAccess();
+        if (stopped || access !== 'granted') return;
+        const fn = await bridge.startListening({ startMs: start, endMs: end }, () => {
+          if (!stopped) onChange();
+        });
         if (stopped) fn();
         else unsub = fn;
-      });
+      })();
       return () => {
         stopped = true;
         unsub?.();

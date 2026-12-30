@@ -325,15 +325,25 @@ class Driver:
         """
         before = self.webview_bottom()
         edit_node.click()
-        time.sleep(1.2)
-        after = self.webview_bottom()
-        ime = self.adb("shell", "dumpsys", "input_method")
-        ime_out = ime.stdout or ""
-        ime_shown = (
-            "mInputShown=true" in ime_out
-            or "mIsInputViewShown=true" in ime_out
-            or "isInputViewShown=true" in ime_out
-        )
+        # IME show and the SystemBars inset land on later frames. Keep requiring
+        # the WebView to shrink by more than 8px; only wait until that happens.
+        deadline = time.time() + 8
+        after = before
+        ime_shown = False
+        while True:
+            after = self.webview_bottom()
+            ime = self.adb("shell", "dumpsys", "input_method")
+            ime_out = ime.stdout or ""
+            ime_shown = (
+                "mInputShown=true" in ime_out
+                or "mIsInputViewShown=true" in ime_out
+                or "isInputViewShown=true" in ime_out
+            )
+            if ime_shown and after < before - 8:
+                break
+            if time.time() >= deadline:
+                break
+            time.sleep(0.25)
         detail = f"webview_bottom before={before} after={after} ime_shown={ime_shown}"
         print(f"    keyboard-check {detail}", flush=True)
         if after >= before - 8:
