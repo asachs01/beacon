@@ -25,9 +25,13 @@ describe('privacy policy on-device coverage', () => {
     assert.match(prose, /Beacon does not use your device's location/);
     assert.match(prose, /rounded to one decimal place/);
     assert.match(prose, /approximate location/);
-    assert.match(prose, /Weather data by Open-Meteo\.com/);
+    assert.match(prose, /Beacon fetches weather/);
+    assert.match(prose, /PINs are checked on the device/);
+    assert.match(md, /Weather data by \[Open-Meteo\.com\]/);
     assert.match(prose, /Export a backup first if you want to keep it/);
     assert.doesNotMatch(prose, /It does not work on its own/);
+    assert.doesNotMatch(prose, /on-device vault/);
+    assert.doesNotMatch(prose, /The app shows the credit/);
     assert.match(prose, /Outside on-device mode, the app connects to your server/);
   });
 });
