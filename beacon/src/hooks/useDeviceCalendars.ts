@@ -136,16 +136,24 @@ export function useDeviceCalendars(
       });
     }
 
-    const unsub = source.subscribe?.(() => {
-      void refresh();
-    });
-
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       void appHandle?.remove();
+    };
+  }, [enabled, refresh]);
+
+  // Watch the OS calendar only after the opt-in toggle and a full grant.
+  // Starting the observer on launch touches the calendar provider before the
+  // user has allowed it, and the failed provider call delays the first IME resize.
+  useEffect(() => {
+    if (!enabled || !settings.enabled || access !== 'granted') return;
+    const unsub = source.subscribe?.(() => {
+      void refresh();
+    });
+    return () => {
       unsub?.();
     };
-  }, [enabled, refresh, source]);
+  }, [enabled, settings.enabled, access, refresh, source]);
 
   const enable = useCallback(async () => {
     const status = await requestDeviceCalendarAccess();

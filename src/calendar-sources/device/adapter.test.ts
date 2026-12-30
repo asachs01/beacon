@@ -227,6 +227,42 @@ describe('device calendar source adapter', () => {
     ).rejects.toThrow(/series_start_required/);
   });
 
+  it('does not watch the OS calendar until device calendars are enabled and granted', async () => {
+    const startListening = vi.fn(async () => () => {});
+    const flush = async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+
+    const disabled = createDeviceCalendarSource(
+      makeBridge({ startListening }),
+      async () => ({ ...settings, enabled: false }),
+    );
+    const stopDisabled = disabled.subscribe?.(() => {});
+    await flush();
+    expect(startListening).not.toHaveBeenCalled();
+    stopDisabled?.();
+
+    const denied = createDeviceCalendarSource(
+      makeBridge({ startListening, checkAccess: async () => 'prompt' }),
+      async () => settings,
+    );
+    const stopDenied = denied.subscribe?.(() => {});
+    await flush();
+    expect(startListening).not.toHaveBeenCalled();
+    stopDenied?.();
+
+    const ready = createDeviceCalendarSource(
+      makeBridge({ startListening }),
+      async () => settings,
+    );
+    const stopReady = ready.subscribe?.(() => {});
+    await flush();
+    expect(startListening).toHaveBeenCalledTimes(1);
+    stopReady?.();
+  });
+
   it('uses thisAndFuture span without retargeting the master id', async () => {
     const bridge = makeBridge();
     const source = createDeviceCalendarSource(bridge, async () => settings);
