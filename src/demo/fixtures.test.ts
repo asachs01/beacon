@@ -32,6 +32,13 @@ describe('docs screenshot fixtures', () => {
     ]);
   });
 
+  it('uses a single School all-day bar instead of duplicate per-child bars', () => {
+    const school = DEMO_EVENTS.filter((event) => event.title === 'School');
+    expect(school).toHaveLength(1);
+    expect(school[0].calendarId).toBe('cal-family');
+    expect(school[0].allDay).toBe(true);
+  });
+
   it('seeds the stores the app reads on startup', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(parseISO('2026-06-17T10:30:00-04:00'));

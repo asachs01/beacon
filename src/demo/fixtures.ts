@@ -102,8 +102,8 @@ function event(
 
 export const DEMO_EVENTS: CalendarEvent[] = [
   // All-day spans use exclusive YYYY-MM-DD ends (HA calendar convention).
-  event('evt-school-sam', 'cal-sam', 'School', '2026-06-15', '2026-06-20', true),
-  event('evt-school-riley', 'cal-riley', 'School', '2026-06-15', '2026-06-20', true),
+  // One shared School bar — duplicate per-child bars looked identical on the week grid.
+  event('evt-school', 'cal-family', 'School', '2026-06-15', '2026-06-20', true),
   event('evt-market', 'cal-jordan', 'Farmers market', at('14', 9), at('14', 11)),
   event('evt-dentist', 'cal-alex', 'Dentist', at('16', 13), at('16', 14)),
   event('evt-standup', 'cal-alex', 'Team standup', at('17', 9), at('17', 10)),

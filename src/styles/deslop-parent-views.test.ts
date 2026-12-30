@@ -57,11 +57,12 @@ describe('deslop parent views', () => {
     }
   });
 
-  it('drops all-caps eyebrow styling on dashboard/meals/grocery section labels', () => {
+  it('drops all-caps eyebrow styling on dashboard/meals/grocery/calendar section labels', () => {
     const styles = [
       path.join(SRC, 'styles', 'dashboard.css'),
       path.join(SRC, 'styles', 'meals.css'),
       path.join(SRC, 'styles', 'grocery.css'),
+      path.join(SRC, 'styles', 'beacon.css'),
     ];
     const selectors = [
       '.dash-sidebar-heading',
@@ -73,6 +74,7 @@ describe('deslop parent views', () => {
       '.grocery-view-section-header',
       '.meals-grid th',
       '.meals-mealie-badge',
+      '.cal-sidebar-heading',
     ];
     for (const file of styles) {
       const css = readFileSync(file, 'utf8');

@@ -118,6 +118,101 @@ describe('WeekCalendar weekStartsOn', () => {
     expect(document.querySelector('.week-allday-label')?.textContent).toBe('All day');
   });
 
+  it('lines multi-day bars up with the All day gutter label (no empty row below)', () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'school',
+            title: 'School',
+            start: '2026-09-21',
+            end: '2026-09-26',
+            allDay: true,
+            calendarId: 'cal-1',
+            calendarName: 'Sam',
+            color: '#22c55e',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    const label = document.querySelector('.week-allday-label');
+    const multiday = document.querySelector('.week-allday-multiday-wrapper');
+    expect(label).toBeTruthy();
+    expect(multiday).toBeTruthy();
+    // Label belongs beside the multi-day bars, not on a vacant single-day row below.
+    expect(multiday!.contains(label!)).toBe(true);
+    expect(document.querySelector('.week-allday-row')).toBeNull();
+    expect(screen.getByTitle('School')).toBeInTheDocument();
+  });
+
+  it('keeps the All day label on the single-day row when there are no multi-day bars', () => {
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'holiday',
+            title: 'Holiday',
+            start: '2026-09-24',
+            end: '2026-09-25',
+            allDay: true,
+            calendarId: 'cal-1',
+            calendarName: 'Family',
+            color: '#14b8a6',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    const label = document.querySelector('.week-allday-label');
+    const row = document.querySelector('.week-allday-row');
+    expect(row).toBeTruthy();
+    expect(row!.contains(label!)).toBe(true);
+    expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
+  });
+
+  it('does not treat a same-date evening timed event as a multi-day bar in UTC', () => {
+    // 8–10 PM with a fixed -04:00 offset crosses UTC midnight; the written
+    // date prefix must still keep it in the timed grid.
+    render(
+      <WeekCalendar
+        events={[
+          {
+            id: 'pizza',
+            title: 'Pizza night',
+            start: '2026-09-24T20:00:00-04:00',
+            end: '2026-09-24T22:00:00-04:00',
+            allDay: false,
+            calendarId: 'cal-1',
+            calendarName: 'Family',
+            color: '#14b8a6',
+          },
+        ]}
+        hiddenCalendars={new Set()}
+        onEventClick={vi.fn()}
+        onSlotClick={vi.fn()}
+        weekStartsOn={0}
+      />,
+    );
+
+    expect(document.querySelector('.week-allday-multiday-wrapper')).toBeNull();
+    expect(document.querySelector('[data-event-id="pizza"]')).toBeTruthy();
+  });
+
   it('starts the week on Sunday when weekStartsOn is 0', () => {
     const { onVisibleWeekChange } = renderCalendar(0);
     expect(lastReportedDay(onVisibleWeekChange)).toBe('2026-09-20');

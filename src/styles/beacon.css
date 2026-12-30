@@ -135,7 +135,11 @@ a:focus:not(:focus-visible) {
 
 /* --- Main Layout (sidebar + content grid) --- */
 .beacon {
-  height: 100vh;
+  /* Fill the WebView via % height (html/body/#root are height: 100%).
+     100vh on Android WebView can be shorter than the layout viewport, leaving
+     an empty strip above the system navigation bar. Keep iOS insets alone:
+     Capacitor contentInset shrinks the WebView; do not add a second bottom pad. */
+  height: 100%;
   display: grid;
   overflow: hidden;
   background: var(--bg-primary);
@@ -379,7 +383,7 @@ a:focus:not(:focus-visible) {
   align-items: center;
   background: var(--bg-sidebar, #f0eeeb);
   padding: 12px 0;
-  height: 100vh;
+  height: 100%;
   min-height: 0;
   overflow: hidden;
   z-index: 15;
@@ -446,7 +450,7 @@ a:focus:not(:focus-visible) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 0;
   padding: 4px 2px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
@@ -467,6 +471,8 @@ a:focus:not(:focus-visible) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* Margin (not flex gap) so icon/label stay separated on Android WebViews. */
+  margin-top: 4px;
 }
 
 .sidebar-icon:hover {
@@ -531,7 +537,9 @@ a:focus:not(:focus-visible) {
 .header-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  /* Spacing comes from .header-separator margins — flex gap is skipped on
+     some Android WebViews, which made the family name run into the date. */
+  gap: 0;
   min-width: 0;
 }
 
@@ -555,6 +563,8 @@ a:focus:not(:focus-visible) {
   width: 1px;
   height: 24px;
   background: var(--border);
+  flex-shrink: 0;
+  margin: 0 16px;
 }
 
 .header-right {
@@ -665,10 +675,9 @@ a:focus:not(:focus-visible) {
 
 .cal-sidebar-heading {
   font-family: var(--font-family-heading);
-  font-size: 0.7rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
   margin-bottom: 10px;
 }
@@ -1322,14 +1331,26 @@ a:focus:not(:focus-visible) {
   flex-shrink: 0;
 }
 
-/* Multi-day wrapper uses same grid as allday row */
+/* Multi-day wrapper uses same grid as allday row; gutter label lives here
+   so bars line up with "All day" instead of sitting in a row above it. */
 .week-allday-multiday-wrapper {
   display: grid;
   grid-template-columns: var(--time-axis-width) 1fr;
+  align-items: start;
+}
+
+.week-allday-multiday-wrapper .week-allday-label {
+  /* Top-align with lane 0 (bars use top: lane*26+2). Do not stretch/center
+     across every lane — that parked the label between stacked bars. */
+  align-self: start;
+  align-items: center;
+  height: 24px;
+  margin-top: 2px;
+  padding-top: 0;
 }
 
 .week-allday-multiday-spacer {
-  /* Empty cell matching time-axis width */
+  /* Empty cell matching time-axis width when the label is on the multi-day row */
 }
 
 /* --- Multi-day spanning bars --- */

@@ -378,6 +378,8 @@
   color: var(--text-secondary);
   line-height: 1;
   margin-top: 2px;
+  /* Keep icon clear of the meal label when flex gap is ignored. */
+  margin-right: 12px;
   flex-shrink: 0;
 }
 

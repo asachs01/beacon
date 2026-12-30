@@ -37,7 +37,8 @@
 .settings-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  /* Icon/label spacing uses svg margin-right — flex gap is skipped on some Android WebViews. */
+  gap: 0;
   padding: 10px 20px;
   border: none;
   background: none;
@@ -64,6 +65,7 @@
 .settings-nav-item svg {
   flex-shrink: 0;
   opacity: 0.7;
+  margin-right: 12px;
 }
 
 .settings-nav-item--active svg {

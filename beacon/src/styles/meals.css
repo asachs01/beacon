@@ -222,7 +222,8 @@
 .dash-menu-button {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  /* Icon spacing via .dash-menu-icon margin — flex gap fails on some Android WebViews. */
+  gap: 0;
   width: 100%;
   padding: 0;
   border: none;
