@@ -764,7 +764,7 @@ export const fr: Record<TranslationKey, string> = {
   'settings.onDevice.photoConnectFailed': 'Impossible de terminer cette connexion photo.',
   'settings.onDevice.photoPickWaiting': 'En attente de Google Photos…',
   'settings.onDevice.backupTitle': 'Backup',
-  'settings.onDevice.backupDesc': 'Exportez ou importez une sauvegarde JSON des données familiales, réglages, URL de flux, préférences des calendriers de l’appareil et photos. Les connexions calendrier et photos cloud connectées ne sont pas incluses (les identifiants ne peuvent pas être restaurés depuis une sauvegarde). Ces données restent uniquement sur cet appareil et sont effacées si vous désinstallez l’application.',
+  'settings.onDevice.backupDesc': 'Exportez ou importez une sauvegarde JSON des données familiales, réglages, URL de flux, préférences des calendriers de l’appareil et photos. Ces données restent uniquement sur cet appareil et sont effacées si vous désinstallez l’application.',
   'settings.onDevice.backupExport': 'Exporter la sauvegarde (JSON)',
   'settings.onDevice.backupImport': 'Importer la sauvegarde (JSON)',
   'settings.onDevice.backupExported': 'Sauvegarde enregistrée. Utilisez le partage ou Téléchargements pour conserver le fichier.',

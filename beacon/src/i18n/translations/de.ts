@@ -764,7 +764,7 @@ export const de: Record<TranslationKey, string> = {
   'settings.onDevice.photoConnectFailed': 'Diese Fotoverbindung konnte nicht abgeschlossen werden.',
   'settings.onDevice.photoPickWaiting': 'Warten auf Google Fotos…',
   'settings.onDevice.backupTitle': 'Backup',
-  'settings.onDevice.backupDesc': 'JSON-Backup der lokalen Familiendaten, Einstellungen, Kalender-Feed-URLs, Gerätekalender-Einstellungen und Fotos exportieren oder importieren. Angemeldete Kalender- und Cloud-Foto-Verbindungen sind nicht enthalten (Zugangsdaten lassen sich aus einem Backup nicht wiederherstellen). Diese Daten liegen nur auf diesem Gerät und werden gelöscht, wenn du die App deinstallierst.',
+  'settings.onDevice.backupDesc': 'JSON-Backup der lokalen Familiendaten, Einstellungen, Kalender-Feed-URLs, Gerätekalender-Einstellungen und Fotos exportieren oder importieren. Diese Daten liegen nur auf diesem Gerät und werden gelöscht, wenn du die App deinstallierst.',
   'settings.onDevice.backupExport': 'Backup exportieren (JSON)',
   'settings.onDevice.backupImport': 'Backup importieren (JSON)',
   'settings.onDevice.backupExported': 'Backup gespeichert. Nutze die Teilen-Ansicht oder Downloads, um die Datei zu behalten.',

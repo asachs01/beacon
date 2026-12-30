@@ -55,8 +55,8 @@ describe('on-device setup guide', () => {
 
   it('does not document gated direct calendar or cloud photo sign-in', () => {
     const md = readFileSync(guidePath, 'utf8');
-    assert.doesNotMatch(md, /^## 4b\./m);
-    assert.doesNotMatch(md, /app-specific password|Connect iCloud|Photos Picker|OneDrive/i);
+    assert.match(md, /^## 4b\. Photos for the frame and screensaver$/m);
+    assert.doesNotMatch(md, /Sign in to iCloud|app-specific password|Connect iCloud|Photos Picker|OneDrive/i);
     assert.doesNotMatch(md, /accounts you sign in to/i);
   });
 });
