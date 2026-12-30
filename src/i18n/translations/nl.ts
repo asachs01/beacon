@@ -187,6 +187,7 @@ export const nl: Record<TranslationKey, string> = {
   'weekCalendar.nextDays': 'Volgende dagen',
   'weekCalendar.dayGroup': 'Dagengroep {n}',
   'weekCalendar.addEventOnAt': 'Afspraak toevoegen op {day} om {time}',
+  'weekCalendar.allDayGutter': 'Hele dag',
 
   // ---- calendar layout (week / month) ----
   'calendar.viewWeek': 'Week',

@@ -63,7 +63,8 @@ function useIsMobile() {
 function formatHour(hour: number): string {
   const ampm = hour >= 12 ? 'PM' : 'AM';
   const h = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
-  return `${h} ${ampm}`;
+  // NBSP keeps "10 AM" on one line inside the narrow phone time gutter.
+  return `${h}\u00A0${ampm}`;
 }
 
 /** Describes a multi-day bar segment for the all-day row */
@@ -174,7 +175,10 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
     return events.filter(e => !hiddenCalendars.has(e.calendarId));
   }, [events, hiddenCalendars]);
 
-  // Separate all-day / multi-day and timed events per day
+  // Separate all-day / multi-day and timed events per day.
+  // Multi-day column indices are always relative to the full 7-day week
+  // (allDays). On mobile, `days` is only a 3-day slice — using it for
+  // startCol/endCol made days[6] undefined and dropped spanning bars.
   const { multiDaySpans, singleAllDayByDay, timedByDay, allDayLaneCount } = useMemo(() => {
     const timed = new Map<string, CalendarEvent[]>();
     const singleAllDay = new Map<string, CalendarEvent[]>();
@@ -235,18 +239,19 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
 
     // Track which lanes are occupied at each column
     const laneCols: Map<number, Set<number>> = new Map();
+    const weekStartDay = allDays[0];
+    const weekEndDate = addDays(allDays[6], 1);
 
     for (const event of sorted) {
       const eventStart = parseISO(event.start);
       const eventEnd = parseISO(event.end);
 
-      // Clamp to visible week
-      const visStart = eventStart < days[0] ? days[0] : eventStart;
-      const weekEndDate = addDays(days[6], 1);
+      // Clamp to the full week (not the mobile 3-day slice)
+      const visStart = eventStart < weekStartDay ? weekStartDay : eventStart;
       const visEnd = eventEnd > weekEndDate ? weekEndDate : eventEnd;
 
-      const startCol = Math.max(0, differenceInCalendarDays(visStart, days[0]));
-      const endCol = Math.min(7, differenceInCalendarDays(visEnd, days[0]));
+      const startCol = Math.max(0, differenceInCalendarDays(visStart, weekStartDay));
+      const endCol = Math.min(7, differenceInCalendarDays(visEnd, weekStartDay));
       const span = endCol - startCol;
 
       if (span <= 0) continue;
@@ -283,7 +288,7 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
       timedByDay: timed,
       allDayLaneCount: maxLane,
     };
-  }, [days, visibleEvents]);
+  }, [days, allDays, visibleEvents]);
 
   const hasAnyAllDay = useMemo(() => {
     if (multiDaySpans.length > 0) return true;
@@ -607,7 +612,7 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
 
           {/* Single all-day events row */}
           <div className="week-allday-row" style={{ gridTemplateColumns: gridCols }}>
-            <div className="week-allday-label">{t('common.allDay')}</div>
+            <div className="week-allday-label">{t('weekCalendar.allDayGutter')}</div>
             {days.map((day) => {
               const key = format(day, 'yyyy-MM-dd');
               const dayAllDay = singleAllDayByDay.get(key) || [];

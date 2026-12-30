@@ -1044,9 +1044,9 @@ a:focus:not(:focus-visible) {
 .week-header-day-name {
   font-size: 0.7rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .week-header-day-number {
@@ -1105,12 +1105,14 @@ a:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 8px;
+  padding-right: 6px;
   font-size: 0.65rem;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  line-height: 1.1;
 }
 
 .week-allday-cell {
@@ -1174,6 +1176,7 @@ a:focus:not(:focus-visible) {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  white-space: nowrap;
 }
 
 /* Day Columns */
@@ -1988,7 +1991,8 @@ a:focus:not(:focus-visible) {
    ============================================================ */
 @media (max-width: 768px) {
   :root {
-    --time-axis-width: 44px;
+    /* Wide enough for "12 PM" / short all-day gutter labels without wrapping. */
+    --time-axis-width: 56px;
     --hour-height: 56px;
     --sidebar-width: 0px;
     --mobile-tab-bar-height: 72px;
@@ -2252,7 +2256,8 @@ a:focus:not(:focus-visible) {
    ============================================================ */
 @media (max-width: 480px) {
   :root {
-    --time-axis-width: 36px;
+    /* 36px wrapped "10 AM" / "All day"; 56px keeps them on one line at 360–440px. */
+    --time-axis-width: 56px;
     --hour-height: 52px;
   }
 
@@ -2278,8 +2283,8 @@ a:focus:not(:focus-visible) {
   }
 
   .week-header-day-name {
-    font-size: 0.55rem;
-    letter-spacing: 0.5px;
+    font-size: 0.6rem;
+    letter-spacing: 0.01em;
   }
 
   .week-header-day-number {
@@ -2292,8 +2297,17 @@ a:focus:not(:focus-visible) {
     padding: 6px 1px;
   }
 
+  .week-time-slot {
+    padding-right: 4px;
+  }
+
+  .week-allday-label {
+    padding-right: 4px;
+    font-size: 0.55rem;
+  }
+
   .week-time-label {
-    font-size: 0.6rem;
+    font-size: 0.58rem;
   }
 
   .event-block-title {
@@ -2427,9 +2441,9 @@ a:focus:not(:focus-visible) {
   text-align: center;
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .month-day {

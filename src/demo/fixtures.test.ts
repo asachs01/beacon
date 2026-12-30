@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import { format, parseISO } from 'date-fns';
 import { installDemo } from './install';
 import {
   DEMO_DAY,
@@ -6,8 +7,14 @@ import {
   DEMO_MEALS,
   DEMO_MEMBERS,
 } from './fixtures';
+import { getDemoEvents, shiftDemoTimestamp, demoWeekOffset } from './shift';
 
 describe('docs screenshot fixtures', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
   it('uses a fictional family and no contact details', () => {
     expect(DEMO_MEMBERS.map((member) => member.name)).toEqual(['Alex', 'Jordan', 'Sam', 'Riley']);
     const blob = JSON.stringify({ DEMO_EVENTS, DEMO_MEALS, DEMO_MEMBERS });
@@ -26,6 +33,8 @@ describe('docs screenshot fixtures', () => {
   });
 
   it('seeds the stores the app reads on startup', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(parseISO('2026-06-17T10:30:00-04:00'));
     installDemo();
     const members = JSON.parse(localStorage.getItem('beacon_family_members') ?? '[]') as { name: string }[];
     const meals = JSON.parse(localStorage.getItem('beacon_meal_plans') ?? '[]') as { name: string }[];
@@ -34,5 +43,15 @@ describe('docs screenshot fixtures', () => {
     expect(meals.some((meal) => meal.name === 'Veggie tacos')).toBe(true);
     expect(settings.familyName).toBe('Rivera');
     expect(localStorage.getItem('beacon_ha_token')).toBeNull();
+  });
+
+  it('seeds meals onto the current week when Try Demo is opened later', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 30, 12, 0, 0));
+    installDemo();
+    const meals = JSON.parse(localStorage.getItem('beacon_meal_plans') ?? '[]') as { date: string; name: string }[];
+    const todayKey = shiftDemoTimestamp(DEMO_DAY, demoWeekOffset(new Date()));
+    expect(meals.some((meal) => meal.date === todayKey && meal.name === 'Veggie tacos')).toBe(true);
+    expect(getDemoEvents(new Date()).some((event) => event.start.startsWith(format(new Date(), 'yyyy-MM-dd')))).toBe(true);
   });
 });

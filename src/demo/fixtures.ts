@@ -101,18 +101,22 @@ function event(
 }
 
 export const DEMO_EVENTS: CalendarEvent[] = [
-  event('evt-school-sam', 'cal-sam', 'School', at('15', 0), at('20', 0), true),
-  event('evt-school-riley', 'cal-riley', 'School', at('15', 0), at('20', 0), true),
+  // All-day spans use exclusive YYYY-MM-DD ends (HA calendar convention).
+  event('evt-school-sam', 'cal-sam', 'School', '2026-06-15', '2026-06-20', true),
+  event('evt-school-riley', 'cal-riley', 'School', '2026-06-15', '2026-06-20', true),
   event('evt-market', 'cal-jordan', 'Farmers market', at('14', 9), at('14', 11)),
   event('evt-dentist', 'cal-alex', 'Dentist', at('16', 13), at('16', 14)),
   event('evt-standup', 'cal-alex', 'Team standup', at('17', 9), at('17', 10)),
   event('evt-library', 'cal-jordan', 'Library volunteering', at('17', 10, 30), at('17', 11, 30)),
+  event('evt-lunch', 'cal-family', 'Family lunch', at('17', 12), at('17', 13)),
   event('evt-piano', 'cal-riley', 'Piano lesson', at('17', 14), at('17', 14, 45)),
   event('evt-errands', 'cal-alex', 'Grocery run', at('17', 15, 30), at('17', 16, 30)),
   event('evt-soccer', 'cal-sam', 'Soccer practice', at('17', 16), at('17', 17, 30)),
   event('evt-meeting', 'cal-family', 'Family meeting', at('17', 19), at('17', 19, 30)),
+  event('evt-tutoring', 'cal-sam', 'Math tutoring', at('18', 15), at('18', 16)),
   event('evt-dance', 'cal-riley', 'Dance class', at('18', 16), at('18', 17)),
   event('evt-books', 'cal-jordan', 'Book club', at('18', 18), at('18', 19, 30)),
+  event('evt-swim', 'cal-riley', 'Swim lessons', at('19', 16), at('19', 17)),
   event('evt-pizza', 'cal-family', 'Pizza night', at('19', 18), at('19', 20)),
   event('evt-game', 'cal-sam', 'Soccer game', at('20', 10), at('20', 12)),
   event('evt-hike', 'cal-family', 'Park hike', at('21', 10), at('21', 12)),

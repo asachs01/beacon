@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ForecastDay } from '../types';
 import { callHaService, haFetch, hasToken } from '../api/ha-rest';
 import { getConfig } from '../config';
-import { DEMO_FORECAST } from '../demo/fixtures';
+import { getDemoForecast } from '../demo/shift';
 import { isDemoMode } from '../demo/mode';
 
 const REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
@@ -13,7 +13,7 @@ const REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
  */
 export function useWeatherForecast(): ForecastDay[] {
   const demo = isDemoMode();
-  const [forecast, setForecast] = useState<ForecastDay[]>(demo ? DEMO_FORECAST : []);
+  const [forecast, setForecast] = useState<ForecastDay[]>(demo ? getDemoForecast() : []);
 
   const fetchForecast = useCallback(async () => {
     if (demo || !hasToken()) return;

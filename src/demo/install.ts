@@ -1,16 +1,21 @@
 import {
   DEMO_CHORES,
-  DEMO_COMPLETIONS,
   DEMO_GROCERY,
-  DEMO_MEALS,
   DEMO_MEMBERS,
-  DEMO_ROUTINE_COMPLETIONS,
   DEMO_ROUTINES,
   DEMO_SETTINGS,
-  DEMO_STREAKS,
 } from './fixtures';
+import {
+  demoWeekOffset,
+  getDemoCompletions,
+  getDemoMeals,
+  getDemoRoutineCompletions,
+  getDemoStreaks,
+  shiftDemoTimestamp,
+} from './shift';
 import { demoLayoutOverride, demoThemeOverride } from './location';
 import type { BeaconSettings } from '../hooks/useSettings';
+import type { RoutineTaskCompletion } from '../types/family';
 
 /**
  * Seed localStorage before React renders. The screenshot build calls this
@@ -46,24 +51,33 @@ export function installDemo(): void {
     }
   }
 
-  let routineCompletions = DEMO_ROUTINE_COMPLETIONS;
+  const now = new Date();
+  const offset = demoWeekOffset(now);
+  let routineCompletions: RoutineTaskCompletion[] = getDemoRoutineCompletions(now);
   if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('kidMoment') === 'winddown') {
-    routineCompletions = [
-      ...DEMO_ROUTINE_COMPLETIONS,
+    // Wind-down screenshot: evening routine fully done the night after DEMO_DAY.
+    const extras: RoutineTaskCompletion[] = [
       { routine_id: 'routine-sam-evening', task_id: 'task-sam-pajamas', member_id: 'sam-rivera', completed_at: '2026-06-18T00:00:00.000Z' },
       { routine_id: 'routine-sam-evening', task_id: 'task-sam-story', member_id: 'sam-rivera', completed_at: '2026-06-18T00:05:00.000Z' },
       { routine_id: 'routine-sam-evening', task_id: 'task-sam-lights', member_id: 'sam-rivera', completed_at: '2026-06-18T00:10:00.000Z' },
+    ];
+    routineCompletions = [
+      ...routineCompletions,
+      ...extras.map((row) => ({
+        ...row,
+        completed_at: shiftDemoTimestamp(row.completed_at, offset),
+      })),
     ];
   }
 
   const entries: Record<string, unknown> = {
     beacon_family_members: members,
     beacon_chores: DEMO_CHORES,
-    beacon_completions: DEMO_COMPLETIONS,
-    beacon_streaks: DEMO_STREAKS,
+    beacon_completions: getDemoCompletions(now),
+    beacon_streaks: getDemoStreaks(now),
     beacon_routines: DEMO_ROUTINES,
     beacon_routine_completions: routineCompletions,
-    beacon_meal_plans: DEMO_MEALS,
+    beacon_meal_plans: getDemoMeals(now),
     'beacon-local-tasks': DEMO_GROCERY,
     'beacon-settings': settings,
   };
