@@ -16,6 +16,7 @@ export function useSetupChecklist(input: {
   hasFamilyPin: boolean;
   demoMode: boolean;
   guestActive: boolean;
+  onDeviceMode?: boolean;
 }): {
   show: boolean;
   progress: SetupChecklistProgress;
@@ -51,6 +52,7 @@ export function useSetupChecklist(input: {
     hasFamilyPin: input.hasFamilyPin,
     demoMode: input.demoMode,
     guestActive: input.guestActive,
+    onDeviceMode: input.onDeviceMode,
   });
 
   const persist = useCallback((next: SetupChecklistPersisted) => {

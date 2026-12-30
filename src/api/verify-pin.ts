@@ -1,8 +1,10 @@
 /**
  * Ask Beacon whether a family PIN is valid.
+ * In on-device mode, verifies against the local salted hash vault instead.
  * A network error, HTTP 5xx, or an 8 second timeout fails closed.
- * There is no on-device comparison to fall back to.
  */
+import { isOnDeviceMode } from '../on-device/mode';
+import { verifyOnDeviceFamilyPin } from '../on-device/pins';
 import { getIngressBasePath } from '../utils/ha-env';
 
 export const VERIFY_PIN_TIMEOUT_MS = 8000;
@@ -14,6 +16,15 @@ export type VerifyPinResult =
   | { status: 'locked' };
 
 export async function verifyFamilyPin(pin: string, memberId?: string): Promise<VerifyPinResult> {
+  if (isOnDeviceMode()) {
+    const local = await verifyOnDeviceFamilyPin(pin, memberId);
+    if (local.status === 'accepted') {
+      return { status: 'accepted', memberId: local.memberId };
+    }
+    if (local.status === 'locked') return { status: 'locked' };
+    return { status: 'rejected' };
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), VERIFY_PIN_TIMEOUT_MS);
   try {

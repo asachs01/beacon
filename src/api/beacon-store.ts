@@ -8,13 +8,14 @@
  */
 
 import { getIngressBasePath, isAddOn } from '../utils/ha-env';
+import { isOnDeviceMode } from '../on-device/mode';
 
 /**
  * Read from server first, fall back to localStorage.
- * In non-add-on mode, reads from localStorage only.
+ * In non-add-on mode (and always in on-device mode), reads from localStorage only.
  */
 export async function loadData<T>(key: string, fallback: T): Promise<T> {
-  if (isAddOn()) {
+  if (isAddOn() && !isOnDeviceMode()) {
     try {
       const base = getIngressBasePath();
       const res = await fetch(`${base}/beacon-data/${key}`);
@@ -56,7 +57,7 @@ export function loadDataSync<T>(key: string, fallback: T): T {
 
 /** Read from the add-on server without consulting or updating localStorage. */
 export async function loadServerData<T>(key: string): Promise<T | null> {
-  if (!isAddOn()) return null;
+  if (!isAddOn() || isOnDeviceMode()) return null;
   try {
     const base = getIngressBasePath();
     const res = await fetch(`${base}/beacon-data/${key}`);
@@ -85,7 +86,7 @@ export async function saveData<T>(
       /* localStorage unavailable */
     }
   }
-  if (!isAddOn()) return;
+  if (!isAddOn() || isOnDeviceMode()) return;
   const base = getIngressBasePath();
   const payload = options.serverData !== undefined ? options.serverData : data;
   const serverWrite = fetch(`${base}/beacon-data/${key}`, {

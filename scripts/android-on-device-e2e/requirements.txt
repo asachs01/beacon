@@ -1,0 +1,2 @@
+uiautomator2==3.2.9
+pillow==11.1.0

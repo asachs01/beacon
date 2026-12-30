@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
-import { ArrowRight, Check, ExternalLink, Key, LogIn, Server } from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, Key, LogIn, Server, Smartphone } from 'lucide-react';
 import beaconLogo from '../assets/beacon-app-icon.svg';
 import { isMixedContentUrl } from '../api/addon-connection';
 import { useTranslation, type TranslationKey } from '../i18n';
@@ -16,6 +16,8 @@ interface OnboardingViewProps {
   onAddonConnect?: (addonUrl: string) => void;
   /** App Review / try-before-pairing: open the dashboard with fictional data. */
   onTryDemo?: () => void;
+  /** Run entirely on this device with no Beacon server or Home Assistant. */
+  onUseOnDevice?: () => void;
 }
 
 type Step = 1 | 2 | 3 | 'addon';
@@ -229,7 +231,7 @@ function messageForHttpStatus(status: number, t: Translate): string {
 // Component
 // ---------------------------------------------------------------------------
 
-export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnect, onTryDemo }: OnboardingViewProps) {
+export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnect, onTryDemo, onUseOnDevice }: OnboardingViewProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>(1);
   const [haUrl, setHaUrl] = useState('');
@@ -413,6 +415,19 @@ export default function OnboardingView({ onComplete, onOAuthStart, onAddonConnec
           </h2>
           <p style={styles.cardDesc}>{t('onboarding.directChoiceDesc')}</p>
         </button>
+        {onUseOnDevice && (
+          <button
+            type="button"
+            style={{ ...styles.card(false), width: '100%', textAlign: 'left', font: 'inherit', color: 'inherit' }}
+            onClick={onUseOnDevice}
+          >
+            <h2 style={styles.cardTitle}>
+              <Smartphone size={18} color="var(--color-brand-text, var(--accent))" />
+              {t('onboarding.onDeviceChoice')}
+            </h2>
+            <p style={styles.cardDesc}>{t('onboarding.onDeviceChoiceDesc')}</p>
+          </button>
+        )}
         {onTryDemo && (
           <button
             type="button"
