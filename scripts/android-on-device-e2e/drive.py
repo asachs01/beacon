@@ -794,10 +794,18 @@ class Driver:
             else:
                 raise AssertionError(f"Device event {DEVICE_EVENT_TITLE!r} not visible")
 
-            # Edit the device event title.
+            # Week view opens the event details popover first. The title field
+            # is on the editor, reached with Open / edit.
             self.d(textContains=DEVICE_EVENT_TITLE).click()
-            time.sleep(1)
-            title = self.find_edit(hint_contains="Event title") or self.find_edit()
+            self.wait_text("Open / edit", timeout=15)
+            self.tap_text("Open / edit")
+            deadline = time.time() + 15
+            title = None
+            while time.time() < deadline:
+                title = self.find_edit(hint_contains="Event title") or self.find_edit()
+                if title is not None:
+                    break
+                time.sleep(0.4)
             if title is None:
                 raise RuntimeError("Event title field not found for device event edit")
             self.set_edit(title, DEVICE_EVENT_TITLE_EDITED)
