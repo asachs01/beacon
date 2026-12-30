@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 import time
@@ -30,6 +29,9 @@ MEMBER_PIN = "2468"
 ICS_FEED_NAME = "E2E Calendar"
 EVENT_TITLE = "E2E Soccer Practice"
 BACKUP_NAME = "beacon-e2e-backup.json"
+# Dashboard after Try Demo shows demo members, not the Rivera family name
+# (that name is only in the Calendar header).
+DEMO_MEMBER = "Alex"
 
 
 @dataclass
@@ -59,7 +61,7 @@ class Driver:
         self.ics_url = ics_url
         self.report = Report(started_at=datetime.now(timezone.utc).isoformat())
         self.d = u2.connect()
-        self.d.implicitly_wait(10.0)
+        self.d.implicitly_wait(2.0)
         self.d.set_orientation("n")
 
     def adb(self, *args: str) -> subprocess.CompletedProcess[str]:
@@ -92,6 +94,25 @@ class Driver:
         self.adb("shell", "am", "start", "-n", ACTIVITY)
         time.sleep(3)
 
+    def has_text(self, text: str) -> bool:
+        return bool(self.d(text=text).exists or self.d(textContains=text).exists)
+
+    def has_desc(self, desc: str) -> bool:
+        return bool(
+            self.d(description=desc).exists or self.d(descriptionContains=desc).exists
+        )
+
+    def hide_keyboard(self) -> None:
+        try:
+            self.d.hide_keyboard()
+        except Exception:
+            pass
+        time.sleep(0.3)
+
+    def swipe_up(self) -> None:
+        self.d.swipe(0.55, 0.78, 0.55, 0.28, 0.25)
+        time.sleep(0.35)
+
     def wait_text(self, text: str, timeout: float = 30.0, **kwargs):
         deadline = time.time() + timeout
         while time.time() < deadline:
@@ -104,54 +125,81 @@ class Driver:
             time.sleep(0.4)
         raise TimeoutError(f"Timed out waiting for text: {text!r}")
 
+    def wait_any_text(self, texts: list[str], timeout: float = 30.0) -> str:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            for text in texts:
+                if self.has_text(text):
+                    return text
+            time.sleep(0.4)
+        raise TimeoutError(f"Timed out waiting for any of: {texts!r}")
+
+    def scroll_to_text(self, text: str, timeout: float = 30.0, swipes: int = 12):
+        deadline = time.time() + timeout
+        for _ in range(swipes + 1):
+            if time.time() > deadline:
+                break
+            if self.has_text(text):
+                return self.wait_text(text, timeout=2)
+            self.swipe_up()
+        return self.wait_text(text, timeout=max(1.0, deadline - time.time()))
+
     def tap_text(self, text: str, timeout: float = 30.0) -> None:
         self.wait_text(text, timeout=timeout).click()
         time.sleep(0.6)
 
-    def tap_desc(self, desc: str, timeout: float = 30.0) -> None:
+    def tap_text_scrolled(self, text: str, timeout: float = 30.0) -> None:
+        self.scroll_to_text(text, timeout=timeout).click()
+        time.sleep(0.6)
+
+    def tap_nav(self, label: str, timeout: float = 30.0) -> None:
+        """Sidebar / settings nav items expose their label as text in the WebView."""
         deadline = time.time() + timeout
         while time.time() < deadline:
-            node = self.d(description=desc)
-            if node.exists:
-                node.click()
+            if self.d(text=label).exists:
+                self.d(text=label).click()
                 time.sleep(0.6)
                 return
-            node = self.d(descriptionContains=desc)
-            if node.exists:
+            if self.has_desc(label):
+                node = self.d(description=label)
+                if not node.exists:
+                    node = self.d(descriptionContains=label)
                 node.click()
                 time.sleep(0.6)
                 return
             time.sleep(0.4)
-        raise TimeoutError(f"Timed out waiting for content-desc: {desc!r}")
+        raise TimeoutError(f"Timed out waiting for nav: {label!r}")
+
+    def set_edit(self, node, value: str) -> None:
+        node.click()
+        try:
+            node.clear_text()
+        except Exception:
+            pass
+        node.set_text(value)
+        time.sleep(0.3)
 
     def set_field_near_placeholder(self, placeholder: str, value: str) -> None:
-        # Prefer editable nodes; fall back to focused input after tapping placeholder text.
-        edit = self.d(className="android.widget.EditText")
         if placeholder:
             try:
                 self.tap_text(placeholder, timeout=5)
             except TimeoutError:
                 pass
-        # Fill the focused / last visible edit text.
         nodes = self.d(className="android.widget.EditText")
         if not nodes.exists:
             raise RuntimeError(f"No EditText for {placeholder!r}")
-        # Click the first matching empty-ish field when possible.
         count = nodes.count
         target = nodes[0]
         for i in range(count):
             info = nodes[i].info
-            text = (info.get("text") or "")
-            hint = (info.get("hint") or "")
+            text = info.get("text") or ""
+            hint = info.get("hint") or ""
             if placeholder and (placeholder in text or placeholder in hint):
                 target = nodes[i]
                 break
             if not text or text == placeholder:
                 target = nodes[i]
-        target.click()
-        target.clear_text()
-        target.set_text(value)
-        time.sleep(0.3)
+        self.set_edit(target, value)
 
     def dismiss_checklist_if_present(self) -> None:
         if self.d(text="Skip for now").exists:
@@ -160,18 +208,17 @@ class Driver:
 
     def open_settings(self) -> None:
         self.dismiss_checklist_if_present()
-        # Desktop sidebar or mobile "More" menu.
-        if self.d(description="Settings").exists:
-            self.tap_desc("Settings")
-        elif self.d(text="Settings").exists:
-            self.tap_text("Settings")
-        else:
-            if self.d(description="More").exists:
-                self.tap_desc("More")
-            elif self.d(text="More").exists:
-                self.tap_text("More")
-            self.tap_text("Settings")
-        self.wait_text("Settings", timeout=20)
+        self.tap_nav("Settings")
+        self.wait_any_text(["General", "Family Members", "Integrations"], timeout=20)
+
+    def leave_settings(self) -> None:
+        # Settings has a back control; otherwise tap Dashboard in the sidebar.
+        if self.d(text="Dashboard").exists:
+            self.tap_nav("Dashboard")
+        elif self.d(description="Back").exists:
+            self.d(description="Back").click()
+            time.sleep(0.6)
+        self.dismiss_checklist_if_present()
 
     def step(self, step_id: str, title: str, fn) -> None:
         print(f"==> {step_id}: {title}", flush=True)
@@ -192,6 +239,52 @@ class Driver:
             print(f"    FAIL {exc}", flush=True)
             raise
 
+    def tap_kid_clock(self) -> None:
+        deadline = time.time() + 30
+        clock = None
+        while time.time() < deadline:
+            if self.d(description="Clock").exists:
+                clock = self.d(description="Clock")
+                break
+            if self.d(descriptionContains="Clock").exists:
+                clock = self.d(descriptionContains="Clock")
+                break
+            time.sleep(0.3)
+        if clock is None:
+            raise AssertionError("Kid Display Clock control not found")
+        for _ in range(5):
+            clock.click()
+            time.sleep(0.15)
+
+    def submit_pin(self, pin: str) -> None:
+        self.wait_any_text(["Enter PIN", "PIN"], timeout=15)
+        pin_field = self.d(description="PIN")
+        if not pin_field.exists:
+            pin_field = self.d(className="android.widget.EditText")
+        if not pin_field.exists:
+            raise AssertionError("PIN field not found")
+        self.set_edit(pin_field, pin)
+        self.hide_keyboard()
+        self.tap_text("Continue")
+
+    def unlock_kid_display(self, pin: str) -> None:
+        self.tap_kid_clock()
+        self.submit_pin(pin)
+
+    def backup_on_device(self) -> bool:
+        check = self.adb("shell", "ls", f"/sdcard/Download/{BACKUP_NAME}")
+        if check.returncode == 0 and BACKUP_NAME in (check.stdout or ""):
+            return True
+        find = self.adb(
+            "shell",
+            "find",
+            "/sdcard",
+            "/storage/emulated/0",
+            "-name",
+            BACKUP_NAME,
+        )
+        return BACKUP_NAME in (find.stdout or "")
+
     # ---- scenarios ----
 
     def scenario_demo(self) -> None:
@@ -200,11 +293,16 @@ class Driver:
             self.wait_text("Welcome to Beacon", timeout=60)
             self.shot("demo-onboarding")
             self.tap_text("Try Demo")
-            # Demo reload
-            self.wait_text("Rivera", timeout=60)
+            # Reload into the dashboard. Family name Rivera is not on that screen.
+            self.wait_any_text(
+                [f"Filter chores for {DEMO_MEMBER}", DEMO_MEMBER, "Skip for now"],
+                timeout=60,
+            )
             self.dismiss_checklist_if_present()
-            if not self.d(textContains="Rivera").exists:
-                raise AssertionError("Demo family name Rivera not visible")
+            if not self.has_text(DEMO_MEMBER):
+                raise AssertionError(f"Demo member {DEMO_MEMBER} not visible")
+            self.tap_nav("Calendar")
+            self.wait_text("Rivera", timeout=30)
             return "Demo loaded with Rivera family"
 
         self.step("a-demo", "Fresh install → Try Demo → demo loads", run)
@@ -214,72 +312,60 @@ class Driver:
             self.launch_fresh()
             self.wait_text("Welcome to Beacon", timeout=60)
             self.tap_text("Use on this device (no server)")
-            # Reload into dashboard
             deadline = time.time() + 60
             while time.time() < deadline:
-                if self.d(description="Settings").exists or self.d(text="Settings").exists:
-                    break
-                if self.d(text="Skip for now").exists:
+                if self.has_text("Settings") or self.has_text("Skip for now"):
                     break
                 time.sleep(0.5)
             self.dismiss_checklist_if_present()
+            if not (self.has_text("Settings") or self.has_desc("Settings")):
+                raise AssertionError("On-device dashboard did not load")
             return "On-device mode entered"
 
         self.step("b1-on-device", "Fresh install → Use on this device", enter_on_device)
 
         def setup_family():
             self.open_settings()
-            self.tap_text("General")
-            # Family Name field — find edit near label
+            self.tap_nav("General")
             self.wait_text("Family Name", timeout=20)
             edits = self.d(className="android.widget.EditText")
-            if edits.exists:
-                edits[0].click()
-                edits[0].clear_text()
-                edits[0].set_text(FAMILY_NAME)
-            else:
+            if not edits.exists:
                 raise RuntimeError("No family name field")
-            time.sleep(0.5)
-            # Save may be implicit on blur; tap elsewhere
-            if self.d(text="Family Members").exists:
-                self.tap_text("Family Members")
-            else:
-                self.tap_text("Family")
+            self.set_edit(edits[0], FAMILY_NAME)
+            self.hide_keyboard()
+            time.sleep(0.6)
+            self.tap_nav("Family Members")
             self.wait_text("Add Member", timeout=20)
-            self.tap_text("+ Add Member") if self.d(text="+ Add Member").exists else self.tap_text("Add Member")
+            self.tap_text("+ Add Member") if self.has_text("+ Add Member") else self.tap_text("Add Member")
             self.wait_text("Name", timeout=20)
-            # Fill member name
             edits = self.d(className="android.widget.EditText")
-            # First text field is typically the name
-            edits[0].click()
-            edits[0].clear_text()
-            edits[0].set_text(MEMBER_NAME)
-            # Role Child
-            if self.d(text="Child").exists:
+            if not edits.exists:
+                raise RuntimeError("No member name field")
+            self.set_edit(edits[0], MEMBER_NAME)
+            if self.has_text("Child"):
                 self.tap_text("Child")
-            # PIN field
+            self.hide_keyboard()
+            self.scroll_to_text("Family PIN", timeout=25)
             pin = self.d(description="Family PIN")
             if pin.exists:
-                pin.click()
-                pin.set_text(MEMBER_PIN)
+                self.set_edit(pin, MEMBER_PIN)
             else:
-                # find password-ish edit
+                edits = self.d(className="android.widget.EditText")
+                filled = False
                 for i in range(edits.count):
                     info = edits[i].info
                     if info.get("password") or (info.get("hint") or "") == "****":
-                        edits[i].click()
-                        edits[i].set_text(MEMBER_PIN)
+                        self.set_edit(edits[i], MEMBER_PIN)
+                        filled = True
                         break
-                else:
-                    # last short edit
-                    edits[edits.count - 1].click()
-                    edits[edits.count - 1].set_text(MEMBER_PIN)
-            if self.d(text="Add Member").exists:
-                # submit button (not the + Add Member which opened the form)
-                buttons = self.d(text="Add Member")
-                buttons[buttons.count - 1].click()
-            time.sleep(1)
-            if not self.d(textContains=MEMBER_NAME).exists:
+                if not filled:
+                    raise RuntimeError("Family PIN field not found")
+            self.hide_keyboard()
+            self.scroll_to_text("Add Member", timeout=20)
+            buttons = self.d(text="Add Member")
+            buttons[buttons.count - 1].click()
+            time.sleep(1.2)
+            if not self.has_text(MEMBER_NAME):
                 raise AssertionError(f"Member {MEMBER_NAME} not listed")
             return f"Family {FAMILY_NAME} with {MEMBER_NAME} PIN set"
 
@@ -287,104 +373,74 @@ class Driver:
 
         def add_ics():
             self.open_settings()
-            self.tap_text("Integrations")
+            self.tap_nav("Integrations")
             self.wait_text("Calendar feeds", timeout=20)
-            # Feed name
-            if self.d(text="Feed name").exists or self.d(textContains="Feed name").exists:
+            if self.has_text("Feed name"):
                 self.set_field_near_placeholder("Feed name", ICS_FEED_NAME)
             else:
                 edits = self.d(className="android.widget.EditText")
-                edits[0].set_text(ICS_FEED_NAME)
-            # URL field
+                self.set_edit(edits[0], ICS_FEED_NAME)
             url_field = None
             edits = self.d(className="android.widget.EditText")
             for i in range(edits.count):
                 info = edits[i].info
                 hint = (info.get("hint") or "") + (info.get("text") or "")
-                if "http" in hint.lower() or "ical" in hint.lower() or "calendar" in hint.lower():
+                if "http" in hint.lower() or "ical" in hint.lower() or "calendar.google" in hint.lower():
                     url_field = edits[i]
                     break
             if url_field is None:
                 url_field = edits[edits.count - 1]
-            url_field.click()
-            url_field.clear_text()
-            url_field.set_text(self.ics_url)
+            self.set_edit(url_field, self.ics_url)
+            self.hide_keyboard()
             self.tap_text("Add feed")
             deadline = time.time() + 45
             while time.time() < deadline:
-                if self.d(textContains=ICS_FEED_NAME).exists:
+                if self.has_text(ICS_FEED_NAME) and not self.has_text("Could not add"):
                     break
-                if self.d(textContains="Could not add").exists:
+                if self.has_text("Could not add"):
                     raise AssertionError("ICS add failed in UI")
                 time.sleep(0.5)
-            # Refresh and open calendar
-            if self.d(text="Refresh feeds").exists:
+            else:
+                raise AssertionError(f"ICS feed {ICS_FEED_NAME} not listed after add")
+            if self.has_text("Refresh feeds"):
                 self.tap_text("Refresh feeds")
                 time.sleep(3)
-            # Leave settings to calendar
-            if self.d(description="Calendar").exists:
-                self.tap_desc("Calendar")
-            else:
-                self.tap_text("Calendar")
+            self.leave_settings()
+            self.tap_nav("Calendar")
             deadline = time.time() + 45
             while time.time() < deadline:
-                if self.d(textContains=EVENT_TITLE).exists:
+                if self.has_text(EVENT_TITLE):
                     return f"ICS event visible: {EVENT_TITLE}"
                 time.sleep(0.5)
-            # Month/week might truncate — dump and fail with hierarchy hint
             raise AssertionError(f"ICS event {EVENT_TITLE!r} not visible on calendar")
 
         self.step("b3-ics", "Add https ICS feed and confirm events", add_ics)
 
         def pin_gates_kid_display():
             self.open_settings()
-            self.tap_text("Display")
-            self.wait_text("Kid Display", timeout=20)
-            # Choose member in select — Android WebView selects are often dialogs
-            # Tap the choose-member control then Casey
-            if self.d(textContains="Choose a member").exists:
+            self.tap_nav("Display")
+            self.scroll_to_text("Kid Display", timeout=30)
+            if self.has_text("Choose a member"):
                 self.tap_text("Choose a member")
-            if self.d(text=MEMBER_NAME).exists:
-                self.tap_text(MEMBER_NAME)
-            else:
-                self.wait_text(MEMBER_NAME, timeout=10)
-                self.tap_text(MEMBER_NAME)
+                time.sleep(0.5)
+            # Native <select> options include the avatar, e.g. "🧑 Casey".
+            self.wait_text(MEMBER_NAME, timeout=10)
+            self.tap_text(MEMBER_NAME)
+            self.scroll_to_text("Start", timeout=15)
             self.tap_text("Start")
-            # Kid Display: clock five-tap unlock
-            deadline = time.time() + 30
-            clock = None
-            while time.time() < deadline:
-                if self.d(description="Clock").exists:
-                    clock = self.d(description="Clock")
-                    break
-                time.sleep(0.3)
-            if clock is None:
-                raise AssertionError("Kid Display Clock control not found")
-            for _ in range(5):
-                clock.click()
-                time.sleep(0.15)
-            self.wait_text("PIN", timeout=15)
-            # Wrong PIN
-            pin = self.d(description="PIN")
-            if not pin.exists:
-                pin = self.d(className="android.widget.EditText")
-            pin.click()
-            pin.clear_text()
-            pin.set_text("0000")
-            self.tap_text("Continue")
+            self.tap_kid_clock()
+            self.submit_pin("0000")
             time.sleep(0.8)
-            if self.d(text="Open Settings").exists:
+            if self.has_text("Open Settings") or self.has_text("Exit Kid Display"):
                 raise AssertionError("Wrong PIN should not unlock parent menu")
-            # Correct PIN
-            pin = self.d(description="PIN")
-            if not pin.exists:
-                pin = self.d(className="android.widget.EditText")
-            pin.click()
-            pin.clear_text()
-            pin.set_text(MEMBER_PIN)
-            self.tap_text("Continue")
+            if self.has_text("Enter PIN") or self.has_desc("PIN") or self.d(
+                className="android.widget.EditText"
+            ).exists:
+                self.submit_pin(MEMBER_PIN)
+            else:
+                self.unlock_kid_display(MEMBER_PIN)
             self.wait_text("Open Settings", timeout=15)
-            if not self.d(text="Exit Kid Display").exists:
+            if not self.has_text("Exit Kid Display"):
                 raise AssertionError("Exit Kid Display missing after PIN")
             self.tap_text("Exit Kid Display")
             time.sleep(1)
@@ -395,87 +451,62 @@ class Driver:
         def persist_across_relaunch():
             self.relaunch()
             self.dismiss_checklist_if_present()
-            # Family name in header or settings
             deadline = time.time() + 45
-            seen_family = False
+            seen = False
             while time.time() < deadline:
-                if self.d(textContains=FAMILY_NAME).exists or self.d(textContains=MEMBER_NAME).exists:
-                    seen_family = True
+                if self.has_text(FAMILY_NAME) or self.has_text(MEMBER_NAME):
+                    seen = True
                     break
                 time.sleep(0.4)
-            if not seen_family:
+            if not seen:
                 self.open_settings()
-                self.tap_text("Family Members") if self.d(text="Family Members").exists else self.tap_text("Family")
-                if not self.d(textContains=MEMBER_NAME).exists:
+                self.tap_nav("Family Members")
+                if not self.has_text(MEMBER_NAME):
                     raise AssertionError("Family data did not persist after relaunch")
-            # Confirm PIN still required
             self.open_settings()
-            self.tap_text("Display")
-            if self.d(textContains="Choose").exists or self.d(text=MEMBER_NAME).exists:
-                if self.d(textContains="Choose").exists:
-                    self.tap_text("Choose")
-                    self.tap_text(MEMBER_NAME)
-                elif self.d(text=MEMBER_NAME).exists:
-                    # already selected possibly
-                    pass
-                if self.d(text="Start").exists:
-                    self.tap_text("Start")
-                    deadline = time.time() + 20
-                    while time.time() < deadline and not self.d(description="Clock").exists:
-                        time.sleep(0.3)
-                    if self.d(description="Clock").exists:
-                        for _ in range(5):
-                            self.d(description="Clock").click()
-                            time.sleep(0.15)
-                        self.wait_text("PIN", timeout=15)
-                        return "Data and PIN persisted after force-stop/relaunch"
+            self.tap_nav("Display")
+            self.scroll_to_text("Kid Display", timeout=30)
+            if self.has_text("Choose a member"):
+                self.tap_text("Choose a member")
+                self.wait_text(MEMBER_NAME, timeout=10)
+                self.tap_text(MEMBER_NAME)
+            if self.has_text("Start"):
+                self.scroll_to_text("Start", timeout=10)
+                self.tap_text("Start")
+                self.tap_kid_clock()
+                self.submit_pin(MEMBER_PIN)
+                self.wait_text("Open Settings", timeout=15)
+                if self.has_text("Exit Kid Display"):
+                    self.tap_text("Exit Kid Display")
+                    time.sleep(1)
+                return "Data and PIN persisted after force-stop/relaunch"
             return "Data persisted after force-stop/relaunch"
 
         self.step("b5-persist", "Force-stop/relaunch keeps data and PIN", persist_across_relaunch)
 
         def export_share():
+            self.leave_settings()
             self.open_settings()
-            self.tap_text("Integrations")
-            self.wait_text("Backup", timeout=20)
+            self.tap_nav("Integrations")
+            self.scroll_to_text("Export backup (JSON)", timeout=30)
             self.tap_text("Export backup (JSON)")
-            # System share sheet — choose our Save to Downloads target
             deadline = time.time() + 30
             chosen = False
             while time.time() < deadline:
-                for label in ("Save to Downloads", "Beacon E2E Share Catcher", SHARE_PKG):
-                    if self.d(text=label).exists or self.d(textContains="Save to Downloads").exists:
-                        try:
-                            self.tap_text("Save to Downloads")
-                        except TimeoutError:
-                            self.d(textContains="Save to Downloads").click()
-                        chosen = True
-                        break
-                    if self.d(description=label).exists:
-                        self.d(description=label).click()
-                        chosen = True
-                        break
-                if chosen:
+                if self.has_text("Save to Downloads"):
+                    self.tap_text("Save to Downloads")
+                    chosen = True
                     break
-                # Sometimes the chooser uses a RecyclerView content description
-                if self.d(textContains="Downloads").exists:
-                    self.d(textContains="Downloads").click()
+                if self.has_text("Beacon E2E Share Catcher"):
+                    self.tap_text("Beacon E2E Share Catcher")
                     chosen = True
                     break
                 time.sleep(0.4)
             if not chosen:
                 raise AssertionError("Share sheet did not show Save to Downloads target")
-            time.sleep(2)
-            # Verify file exists in Downloads via adb
-            check = self.adb(
-                "shell",
-                "ls",
-                f"/sdcard/Download/{BACKUP_NAME}",
-            )
-            if check.returncode != 0:
-                # MediaStore path may differ; try find
-                find = self.adb("shell", "find", "/sdcard", "-name", BACKUP_NAME)
-                if BACKUP_NAME not in (find.stdout or ""):
-                    raise AssertionError("Backup file not found in shared storage after share")
+            time.sleep(3)
+            if not self.backup_on_device():
+                raise AssertionError("Backup file not found in shared storage after share")
             return f"Backup shared to Downloads as {BACKUP_NAME}"
 
         self.step("b6-export", "Export backup via real share sheet to Downloads", export_share)
@@ -486,59 +517,50 @@ class Driver:
             time.sleep(1)
             self.adb("shell", "am", "start", "-n", ACTIVITY)
             self.wait_text("Welcome to Beacon", timeout=60)
-            # Re-enter on-device (import lives under on-device settings)
             self.tap_text("Use on this device (no server)")
             deadline = time.time() + 60
             while time.time() < deadline:
-                if self.d(description="Settings").exists or self.d(text="Skip for now").exists:
+                if self.has_text("Settings") or self.has_text("Skip for now"):
                     break
                 time.sleep(0.4)
             self.dismiss_checklist_if_present()
             self.open_settings()
-            self.tap_text("Integrations")
-            self.wait_text("Import backup (JSON)", timeout=20)
+            self.tap_nav("Integrations")
+            self.scroll_to_text("Import backup (JSON)", timeout=30)
             self.tap_text("Import backup (JSON)")
-            # System file picker
             deadline = time.time() + 40
             picked = False
             while time.time() < deadline:
-                for label in (BACKUP_NAME, "Download", "Downloads", "Recent"):
-                    if self.d(text=label).exists or self.d(textContains=label).exists:
-                        node = self.d(textContains=label)
-                        node.click()
-                        time.sleep(0.8)
-                        if label != BACKUP_NAME and self.d(textContains=BACKUP_NAME).exists:
-                            self.d(textContains=BACKUP_NAME).click()
-                            picked = True
-                            break
-                        if label == BACKUP_NAME:
-                            picked = True
-                            break
-                if picked:
+                if self.has_text(BACKUP_NAME):
+                    self.tap_text(BACKUP_NAME)
+                    picked = True
                     break
-                # DocumentsUI show roots
-                if self.d(description="Show roots").exists:
-                    self.d(description="Show roots").click()
-                    time.sleep(0.5)
+                for label in ("Downloads", "Download", "Show roots"):
+                    if self.d(description="Show roots").exists:
+                        self.d(description="Show roots").click()
+                        time.sleep(0.5)
+                        break
+                    if self.has_text(label):
+                        self.tap_text(label)
+                        break
                 time.sleep(0.4)
             if not picked:
                 raise AssertionError("Could not pick backup in system file picker")
-            # Wait for restore reload
             time.sleep(3)
             deadline = time.time() + 60
             restored = False
             while time.time() < deadline:
-                if self.d(textContains=FAMILY_NAME).exists or self.d(textContains=MEMBER_NAME).exists:
+                if self.has_text(FAMILY_NAME) or self.has_text(MEMBER_NAME):
                     restored = True
                     break
-                if self.d(text="Skip for now").exists:
+                if self.has_text("Skip for now"):
                     self.d(text="Skip for now").click()
                 time.sleep(0.5)
             if not restored:
                 self.open_settings()
-                if self.d(text="Family Members").exists:
-                    self.tap_text("Family Members")
-                if not self.d(textContains=MEMBER_NAME).exists:
+                if self.has_text("Family Members"):
+                    self.tap_nav("Family Members")
+                if not self.has_text(MEMBER_NAME):
                     raise AssertionError("Restored family data not visible")
             return "Backup restored via system file picker; family data returned"
 
@@ -546,7 +568,9 @@ class Driver:
 
     def finish(self) -> int:
         self.report.finished_at = datetime.now(timezone.utc).isoformat()
-        self.report.ok = all(s.status == "pass" for s in self.report.steps) and bool(self.report.steps)
+        self.report.ok = all(s.status == "pass" for s in self.report.steps) and bool(
+            self.report.steps
+        )
         out = self.out_dir / "results.json"
         out.write_text(json.dumps(asdict(self.report), indent=2), encoding="utf-8")
         print(json.dumps(asdict(self.report), indent=2), flush=True)
