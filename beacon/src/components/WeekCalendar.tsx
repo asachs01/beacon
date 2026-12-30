@@ -17,8 +17,13 @@ import { EventDetailsPopover } from './EventDetailsPopover';
 import { CalendarViewSwitcher } from './CalendarViewSwitcher';
 import { useWeatherForecast } from '../hooks/useWeatherForecast';
 import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
+import { useHourHeight } from '../hooks/useHourHeight';
 import { WeatherGlyph } from './WeatherGlyph';
 import { useTranslation } from '../i18n';
+import {
+  currentTimeTopPx,
+  eventPlacementPx,
+} from '../utils/hour-height';
 
 interface WeekCalendarProps {
   events: CalendarEvent[];
@@ -84,7 +89,9 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
   const today = useLocalCalendarDay();
   const todayWeekStart = startOfWeek(today, { weekStartsOn });
   const scrollRef = useRef<HTMLDivElement>(null);
+  const didInitialScroll = useRef(false);
   const isMobile = useIsMobile();
+  const hourHeight = useHourHeight();
   const forecast = useWeatherForecast();
   const { t, dateLocale } = useTranslation();
 
@@ -298,16 +305,31 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
     return false;
   }, [multiDaySpans, singleAllDayByDay]);
 
-  // Scroll to current hour on mount
+  // Scroll to current hour on first paint; preserve the visible hour across
+  // --hour-height breakpoint / resize changes so the grid stays aligned.
+  const prevHourHeight = useRef(hourHeight);
   useEffect(() => {
-    if (scrollRef.current) {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    if (!didInitialScroll.current) {
+      didInitialScroll.current = true;
       const currentHour = getHours(new Date());
       const scrollToHour = Math.max(currentHour - 1, START_HOUR);
-      const hourHeight = 72; // matches --hour-height
-      scrollRef.current.scrollTop = (scrollToHour - START_HOUR) * hourHeight;
+      el.scrollTop = (scrollToHour - START_HOUR) * hourHeight;
+      prevHourHeight.current = hourHeight;
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+
+    if (prevHourHeight.current === hourHeight || prevHourHeight.current <= 0) {
+      prevHourHeight.current = hourHeight;
+      return;
+    }
+
+    const hourOffset = el.scrollTop / prevHourHeight.current;
+    el.scrollTop = hourOffset * hourHeight;
+    prevHourHeight.current = hourHeight;
+  }, [hourHeight]);
 
   // --- Inline event-detail handlers ---
   const handleEventBlockClick = useCallback(
@@ -352,21 +374,23 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
 
   const isCurrentWeek = weekOffset === 0;
 
-  // Calculate position and height for a timed event
+  // Calculate position and height for a timed event using live --hour-height
   function getEventStyle(event: CalendarEvent, layout?: OverlapLayout): React.CSSProperties {
     const start = parseISO(event.start);
     const end = parseISO(event.end);
     const startHour = getHours(start) + getMinutes(start) / 60;
     const endHour = getHours(end) + getMinutes(end) / 60;
 
-    const clampedStart = Math.max(startHour, START_HOUR);
-    const clampedEnd = Math.min(endHour, END_HOUR);
-
-    const topOffset = (clampedStart - START_HOUR) * 72;
-    const height = Math.max((clampedEnd - clampedStart) * 72, 22);
+    const { top, height } = eventPlacementPx({
+      startHour,
+      endHour,
+      gridStartHour: START_HOUR,
+      gridEndHour: END_HOUR,
+      hourHeight,
+    });
 
     const style: React.CSSProperties = {
-      top: `${topOffset}px`,
+      top: `${top}px`,
       height: `${height}px`,
     };
 
@@ -380,23 +404,19 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
     return style;
   }
 
-  // Current time indicator position — updates every 30s so the red line moves
-  const [currentTimeTop, setCurrentTimeTop] = useState<number | null>(() => {
-    const now = new Date();
-    const h = getHours(now) + getMinutes(now) / 60;
-    if (h < START_HOUR || h > END_HOUR) return null;
-    return (h - START_HOUR) * 72;
-  });
+  // Current time indicator — tracks the clock and --hour-height after resize
+  const [currentTimeTop, setCurrentTimeTop] = useState<number | null>(null);
 
   useEffect(() => {
     const tick = () => {
       const now = new Date();
       const h = getHours(now) + getMinutes(now) / 60;
-      setCurrentTimeTop(h < START_HOUR || h > END_HOUR ? null : (h - START_HOUR) * 72);
+      setCurrentTimeTop(currentTimeTopPx(h, START_HOUR, END_HOUR, hourHeight));
     };
+    tick();
     const interval = setInterval(tick, 30_000);
     return () => clearInterval(interval);
-  }, []);
+  }, [hourHeight]);
 
   // --- Drag handlers ---
   const handleDragStart = useCallback((event: CalendarEvent, e: React.DragEvent) => {
