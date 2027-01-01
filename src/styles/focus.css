@@ -1456,6 +1456,27 @@ html[data-theme="light"] .focus-view--winddown .focus-buddy .buddy-body {
   .focus-member .focus-buddy { display: none; }
 }
 
+/* Shared-screen personal focus session (#422). */
+.focus-session-back {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 40;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.focus-session-back:hover {
+  background: var(--bg-primary);
+}
+
 /* Parent unlock menu and in-place Settings on Kid Display. */
 .focus-parent-dialog {
   max-width: 380px;

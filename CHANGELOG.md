@@ -85,6 +85,7 @@
 * screensaver camera modes work in direct Home Assistant mode (browser) via authenticated blob fetch; native Capacitor direct-HA camera stays gated until device proof ([#430](https://github.com/asachs01/beacon/issues/430))
 * screensaver photo fit: cover (fill) or contain (fit whole photo) ([#430](https://github.com/asachs01/beacon/issues/430))
 * screensaver camera modes and up to three Home Assistant entity tiles (Part of [#430](https://github.com/asachs01/beacon/issues/430))
+* open a member's personal focus view from the shared dashboard, with Back and idle return (#422)
 * on-device Photo Frame can add pictures from the system picker
 * scroll the on-device E2E to the calendar feed fields when Integrations settings content is long
 

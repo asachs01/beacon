@@ -68,6 +68,10 @@ export interface DashboardCardContext {
   members: FamilyMember[];
   selectedMemberFilter: string | null;
   toggleMemberFilter: (memberId: string) => void;
+  /** Open a temporary personal focus session for this member (#422). */
+  onOpenPersonalFocus?: (memberId: string) => void;
+  /** Settings → Display → Personal focus from dashboard. */
+  personalFocusEnabled?: boolean;
   byMember: Map<string, CalendarEvent[]>;
   other: CalendarEvent[];
   /** Day currently browsed via the topbar's day navigation (defaults to today). */

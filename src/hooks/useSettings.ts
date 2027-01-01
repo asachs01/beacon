@@ -31,6 +31,7 @@ import {
   normalizeScreenSaverCameraEntity,
   normalizeScreenSaverTiles,
 } from '../display/screen-saver-tiles';
+import { normalizePersonalFocusIdleMinutes } from '../display/personal-focus';
 import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
@@ -258,6 +259,17 @@ export interface BeaconSettings {
   kidSounds: boolean;
   /** How big the Kid Display celebration is. */
   kidCelebration: 'calm' | 'normal' | 'party';
+  /**
+   * Shared-screen personal focus (#422). When on, tapping a member on the
+   * family dashboard opens their focused view without locking the device.
+   */
+  personalFocusEnabled: boolean;
+  /**
+   * Minutes of inactivity before a personal focus session returns to the
+   * shared dashboard. 0 disables the idle return. Locked Kid Display is
+   * unchanged.
+   */
+  personalFocusIdleMinutes: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -356,6 +368,8 @@ function buildDefaults(): BeaconSettings {
     payoutSchedule: 'weekly',
     kidSounds: true,
     kidCelebration: 'normal',
+    personalFocusEnabled: true,
+    personalFocusIdleMinutes: 2,
   };
 }
 
@@ -458,6 +472,8 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     screenSaverPhotoFit: normalizeScreenSaverPhotoFit(settings.screenSaverPhotoFit),
     screenSaverCameraEntity: normalizeScreenSaverCameraEntity(settings.screenSaverCameraEntity),
     screenSaverTiles: normalizeScreenSaverTiles(settings.screenSaverTiles),
+    personalFocusIdleMinutes: normalizePersonalFocusIdleMinutes(settings.personalFocusIdleMinutes),
+    personalFocusEnabled: settings.personalFocusEnabled !== false,
     ...normalizeBackgroundImageSettings(settings),
   };
 }

@@ -124,6 +124,8 @@ const settings = {
   nightModeOverride: 'schedule',
   nightModeBrightness: 30,
   nightModeClockOnly: false,
+  personalFocusEnabled: true,
+  personalFocusIdleMinutes: 2,
 } satisfies BeaconSettings;
 
 describe('Settings → Chores → Daily Reset Time', () => {

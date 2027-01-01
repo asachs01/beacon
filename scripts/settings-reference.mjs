@@ -143,6 +143,15 @@ const COPY = {
   payoutSchedule: { labelKey: 'settings.chores.payoutScheduleLabel', description: 'How often chore earnings are totaled.' },
   kidSounds: { labelKey: 'settings.display.kidSounds', descriptionKey: 'settings.display.kidSoundsSublabel' },
   kidCelebration: { labelKey: 'settings.display.kidCelebration', description: 'How big the Kid Display celebration is: calm, normal, or party. Reduced motion skips the burst.' },
+  personalFocusEnabled: {
+    labelKey: 'settings.display.personalFocusEnabledLabel',
+    descriptionKey: 'settings.display.personalFocusEnabledSublabel',
+  },
+  personalFocusIdleMinutes: {
+    labelKey: 'settings.display.personalFocusIdleLabel',
+    descriptionKey: 'settings.display.personalFocusIdleSublabel',
+    unit: 'minutes',
+  },
 };
 
 /**

@@ -527,13 +527,20 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
+  /** Temporary personal focus from the shared dashboard (#422). Not persisted. */
+  const [sessionFocusMemberId, setSessionFocusMemberId] = useState<string | null>(null);
   const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
   const [focusChoresTick, setFocusChoresTick] = useState(0);
   const [intercomActive, setIntercomActive] = useState(false);
   const onIntercomActivity = useCallback((active: boolean) => {
     setIntercomActive(active);
   }, []);
-  const focusMember = focusMemberId ? members.find((m) => m.id === focusMemberId) : undefined;
+  const lockedFocusMember = focusMemberId ? members.find((m) => m.id === focusMemberId) : undefined;
+  const sessionFocusMember = !lockedFocusMember && sessionFocusMemberId
+    ? members.find((m) => m.id === sessionFocusMemberId)
+    : undefined;
+  const focusMember = lockedFocusMember ?? sessionFocusMember;
+  const focusVariant = lockedFocusMember ? 'locked' as const : 'session' as const;
 
   // Escape hatch: if a display is assigned to a member but the family list
   // stays empty (fresh device, stale assignment), stop waiting after 10s and
@@ -554,13 +561,26 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const handleExitFocus = useCallback(() => {
     clearFocusMode();
     setFocusMemberId(null);
+    setSessionFocusMemberId(null);
+    setFocusSettingsOpen(false);
+  }, []);
+
+  const handleExitSessionFocus = useCallback(() => {
+    setSessionFocusMemberId(null);
     setFocusSettingsOpen(false);
   }, []);
 
   const handleEnterFocusMode = useCallback((memberId: string) => {
+    setSessionFocusMemberId(null);
     setDeviceFocusMember(memberId);
     setFocusMemberId(memberId);
   }, []);
+
+  const handleOpenPersonalFocus = useCallback((memberId: string) => {
+    if (!settings.personalFocusEnabled) return;
+    if (guest.active) return;
+    setSessionFocusMemberId(memberId);
+  }, [settings.personalFocusEnabled, guest.active]);
 
   // Visible week shown by the calendar. Dashboard day changes do not move
   // this — see eventRanges below.
@@ -1037,7 +1057,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   useEffect(() => {
     if (guest.active && activeView === 'settings') setActiveView('dashboard');
-    if (guest.active) setFocusSettingsOpen(false);
+    if (guest.active) {
+      setFocusSettingsOpen(false);
+      setSessionFocusMemberId(null);
+    }
   }, [guest.active, activeView]);
 
   // Handle onboarding completion
@@ -1202,13 +1225,15 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           settings={settings}
           events={dashboardEvents}
           weather={weather}
-          onExit={handleExitFocus}
+          onExit={focusVariant === 'session' ? handleExitSessionFocus : handleExitFocus}
           onOpenSettings={() => setFocusSettingsOpen(true)}
           settingsOpen={focusSettingsOpen}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
           choresTick={focusChoresTick}
+          variant={focusVariant}
+          styleOverride={focusVariant === 'session' && focusMember.role === 'parent' ? 'older' : undefined}
         />
         {focusSettingsOpen && !guest.active ? (
           <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
@@ -1324,6 +1349,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
               hiddenMenuMealTypes={settings.hiddenMenuMealTypes}
               mealTypeLabels={settings.mealTypeLabels}
+              onOpenPersonalFocus={handleOpenPersonalFocus}
+              personalFocusEnabled={settings.personalFocusEnabled && !guest.active}
             />
             <OmniAdd
               onAddEvent={handleAddEvent}
