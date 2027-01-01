@@ -99,6 +99,29 @@ describe('screen saver camera and tiles (#430)', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:camera-2');
   });
 
+  it('loads a direct-HA camera still with Bearer auth as a blob URL', async () => {
+    delete window.__BEACON_CONFIG__;
+    const { patchConfig, resetRuntimeConfigCache } = await import('../config');
+    resetRuntimeConfigCache();
+    patchConfig({ ha_url: 'http://ha.local:8123', ha_token: 'direct-token' });
+
+    render(
+      <ScreenSaver
+        mode="camera"
+        cameraEntity="camera.front_door"
+        screenSaverTimeoutMin={1}
+      />,
+    );
+    await idleFor(60_000);
+
+    expect(screen.getByTestId('screensaver-camera')).toBeInTheDocument();
+    expect(String(fetchMock.mock.calls[0][0])).toContain('http://ha.local:8123/api/camera_proxy/camera.front_door');
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      headers: { Authorization: 'Bearer direct-token' },
+    });
+    expect(String(fetchMock.mock.calls[0][0])).not.toContain('direct-token');
+  });
+
   it('shows the clock overlay in camera_clock mode', async () => {
     render(
       <ScreenSaver
