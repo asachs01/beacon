@@ -66,6 +66,7 @@ const { installNativeCors, nativeAppOrigin, nativeCorsHeaders } = require('./lib
 const { nativeBridgeDocument } = require('./lib/native-bridge.cjs');
 const { warnIfBrowserTokenSet, buildRuntimeConfig, renderRuntimeConfig } = require('./lib/runtime-config.cjs');
 const { haMediaUpstreamPath, isMediaSourceId, listMediaFolder, openHaWsSession } = require('./lib/ha-media-photos.cjs');
+const { haCameraEntityFromUrl } = require('./lib/ha-camera-proxy.cjs');
 const {
   ensureVoiceAssistToken,
   readVoiceFile,
@@ -1237,6 +1238,48 @@ function handleHaMedia(req, res) {
 }
 
 /**
+ * GET /beacon-api/ha-camera/<camera.entity>?t=...
+ * Session is already gated. Unlike signed ha-media URLs, camera_proxy needs
+ * the server-side Home Assistant token. Only image/* is passed through.
+ * The public /api/* allowlist is not widened.
+ */
+function handleHaCamera(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    rejectJson(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  const entityId = haCameraEntityFromUrl(stripSessionQuery(req.url));
+  if (!entityId || !HA_API_BASE || !HA_ACCESS_TOKEN) {
+    rejectJson(res, 404, { error: 'Not found' });
+    return;
+  }
+  const proxyReq = openHaRequest(`${HA_API_BASE}/api/camera_proxy/${entityId}`, {
+    method: req.method,
+    headers: {
+      Authorization: `Bearer ${HA_ACCESS_TOKEN}`,
+    },
+  }, (proxyRes) => {
+    const type = String(proxyRes.headers['content-type'] || '');
+    if (proxyRes.statusCode !== 200 || !type.startsWith('image/')) {
+      proxyRes.resume();
+      rejectJson(res, proxyRes.statusCode === 200 ? 415 : (proxyRes.statusCode || 502), { error: 'Camera unavailable' });
+      return;
+    }
+    const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };
+    if (proxyRes.headers['content-length']) headers['Content-Length'] = proxyRes.headers['content-length'];
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') {
+      proxyRes.resume();
+      res.end();
+      return;
+    }
+    proxyRes.pipe(res);
+  });
+  proxyReq.on('error', () => rejectJson(res, 502, { error: 'Failed to reach Home Assistant' }));
+  proxyReq.end();
+}
+
+/**
  * Server-internal Home Assistant request. Intentionally not checked by the
  * public proxy allowlist. Voice intents, chore events, privilege sync, and
  * the server's own config read use this directly and must keep working.
@@ -1874,6 +1917,12 @@ function handleRequest(req, res) {
   // Signed Home Assistant photos for browsers outside ingress (#174).
   if (pathname.startsWith('/beacon-api/ha-media/')) {
     handleHaMedia(req, res);
+    return;
+  }
+
+  // Home Assistant camera snapshots for the screensaver (#430).
+  if (pathname.startsWith('/beacon-api/ha-camera/')) {
+    handleHaCamera(req, res);
     return;
   }
 

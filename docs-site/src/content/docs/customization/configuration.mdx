@@ -24,7 +24,7 @@ These options are set in **Settings > Add-ons > Beacon > Configuration** when ru
 | `photo_directory` | string | `"/media/beacon/photos"` | The path to the photo directory on the Home Assistant server. Photos in this directory are displayed in the Photo Frame view. | `"/media/family-photos"` |
 | `photo_interval` | integer | `30` | Seconds between automatic photo transitions in the Photo Frame slideshow and in photo screen saver modes. | `15` |
 | `screen_saver_timeout` | integer | `5` | Minutes of inactivity before the screensaver starts. This is the in-app **Screen Saver After** setting (`screenSaverTimeout`). The default is 5. It does not set the dim delay. **Dim After** (`dimTimeout`) is a separate in-app setting and also defaults to 5 minutes. | `15` |
-| `screen_saver_mode` | list | `clock` | What the screensaver shows: `clock` (default), `photos`, or `photos_clock`. Photo modes use `photo_directory`, `photo_interval`, and the in-app transition. If no photos load, the clock is shown. | `photos_clock` |
+| `screen_saver_mode` | list | `clock` | What the screensaver shows: `clock` (default), `photos`, `photos_clock`, `camera`, or `camera_clock`. Photo modes use `photo_directory`, `photo_interval`, and the in-app transition. Camera modes need a camera entity chosen in Settings. If photos or the camera cannot load, the clock is shown. | `photos_clock` |
 | `ssl` | boolean | `false` | Also listen with HTTPS on container port 3443, using the certificate in `/ssl`. Port 3000 stays plain HTTP so the Home Assistant sidebar (ingress) keeps working. | `true` |
 | `certfile` | string | `fullchain.pem` | Certificate chain file name inside `/ssl`. | `fullchain.pem` |
 | `keyfile` | string | `privkey.pem` | Unencrypted private key file name inside `/ssl`. | `privkey.pem` |
@@ -199,7 +199,7 @@ const config = getConfig();
 // config.photo_directory - Photo directory path
 // config.photo_interval  - Photo interval in seconds
 // config.screen_saver_timeout - Minutes before the screensaver (screenSaverTimeout, default 5)
-// config.screen_saver_mode    - clock, photos, or photos_clock (default clock)
+// config.screen_saver_mode    - clock, photos, photos_clock, camera, or camera_clock (default clock)
 ```
 
 The config is cached after the first call, and later calls return the same object.

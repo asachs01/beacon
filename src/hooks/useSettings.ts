@@ -27,6 +27,10 @@ import {
 } from '../meals/settings';
 import type { MealType } from '../types/meals';
 import { normalizeScreenSaverPhotoFit } from '../display/screen-saver-photo-fit';
+import {
+  normalizeScreenSaverCameraEntity,
+  normalizeScreenSaverTiles,
+} from '../display/screen-saver-tiles';
 import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
@@ -170,12 +174,22 @@ export interface BeaconSettings {
   // Display
   screenSaverEnabled: boolean;
   /** What the screensaver shows after idle. Clock matches previous versions. */
-  screenSaverMode: 'clock' | 'photos' | 'photos_clock';
+  screenSaverMode: 'clock' | 'photos' | 'photos_clock' | 'camera' | 'camera_clock';
   /**
    * How screensaver photos fill the screen. Cover (default) crops to fill;
    * contain letterboxes so the whole image fits (#430 / Discussion #429).
    */
   screenSaverPhotoFit: 'cover' | 'contain';
+  /**
+   * Home Assistant camera entity for camera screensaver modes. Empty until
+   * chosen. Camera modes need a Beacon server that can proxy camera_proxy.
+   */
+  screenSaverCameraEntity: string;
+  /**
+   * Up to three Home Assistant entity ids shown as read-only screensaver
+   * tiles. Tiles are general entity state, not camera-only.
+   */
+  screenSaverTiles: string[];
   dimTimeout: number;       // minutes
   screenSaverTimeout: number; // minutes
   alwaysOnDisplay: boolean;
@@ -314,6 +328,8 @@ function buildDefaults(): BeaconSettings {
     screenSaverEnabled: true,
     screenSaverMode: config.screen_saver_mode,
     screenSaverPhotoFit: 'cover',
+    screenSaverCameraEntity: '',
+    screenSaverTiles: [],
     dimTimeout: 5,
     screenSaverTimeout: config.screen_saver_timeout,
     alwaysOnDisplay: false,
@@ -440,6 +456,8 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     hiddenMealsPageMealTypes: normalizeHiddenMealTypes(settings.hiddenMealsPageMealTypes),
     mealTypeLabels: normalizeMealTypeLabels(settings.mealTypeLabels),
     screenSaverPhotoFit: normalizeScreenSaverPhotoFit(settings.screenSaverPhotoFit),
+    screenSaverCameraEntity: normalizeScreenSaverCameraEntity(settings.screenSaverCameraEntity),
+    screenSaverTiles: normalizeScreenSaverTiles(settings.screenSaverTiles),
     ...normalizeBackgroundImageSettings(settings),
   };
 }

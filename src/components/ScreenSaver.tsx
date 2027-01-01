@@ -1,8 +1,10 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
 import { withDeviceSession } from '../api/device-session';
+import { cameraScreensaverAvailable, haCameraSnapshotUrl } from '../api/ha-camera';
 import {
   normalizeScreenSaverMode,
+  screenSaverModeShowsCamera,
   screenSaverModeShowsPhotos,
   type ScreenSaverMode,
 } from '../display/screen-saver-mode';
@@ -10,12 +12,18 @@ import {
   normalizeScreenSaverPhotoFit,
   type ScreenSaverPhotoFit,
 } from '../display/screen-saver-photo-fit';
+import {
+  normalizeScreenSaverCameraEntity,
+  normalizeScreenSaverTiles,
+} from '../display/screen-saver-tiles';
 import type { BeaconSettings } from '../hooks/useSettings';
+import { useHaEntities } from '../hooks/useHaEntities';
 import { usePhotos } from '../hooks/usePhotos';
 import { useTranslation } from '../i18n';
 import type { PhotoTransition } from '../types/photos';
 
 const POSITION_INTERVAL = 30_000; // move clock every 30s
+const CAMERA_POLL_MS = 8_000;
 const PHOTO_SOURCES = ['ha_media', 'local', 'google_photos'] as const;
 
 type Phase = 'awake' | 'dim' | 'screensaver';
@@ -32,6 +40,8 @@ interface ScreenSaverProps {
   photoTransition?: PhotoTransition;
   /** Cover (default) crops; contain letterboxes so the whole image fits. */
   photoFit?: ScreenSaverPhotoFit;
+  cameraEntity?: string;
+  tiles?: string[];
   showWeather?: boolean;
   weatherText?: string;
   /**
@@ -48,6 +58,8 @@ type DisplayScreenSaverSettings = Pick<
   | 'screenSaverTimeout'
   | 'screenSaverMode'
   | 'screenSaverPhotoFit'
+  | 'screenSaverCameraEntity'
+  | 'screenSaverTiles'
   | 'photoDirectory'
   | 'photoInterval'
   | 'photoTransition'
@@ -75,6 +87,8 @@ export function DisplayScreenSaver({
       photoInterval={settings.photoInterval}
       photoTransition={settings.photoTransition}
       photoFit={settings.screenSaverPhotoFit}
+      cameraEntity={settings.screenSaverCameraEntity}
+      tiles={settings.screenSaverTiles}
       showWeather={settings.showWeatherOnPhotos}
       weatherText={weatherText}
       suppressed={suppressed}
@@ -91,14 +105,19 @@ export function ScreenSaver({
   photoInterval = 30,
   photoTransition = 'fade',
   photoFit = 'cover',
+  cameraEntity = '',
+  tiles = [],
   showWeather = false,
   weatherText,
   suppressed = false,
 }: ScreenSaverProps) {
   const requestedMode = normalizeScreenSaverMode(mode);
   const fit = normalizeScreenSaverPhotoFit(photoFit);
+  const cameraId = normalizeScreenSaverCameraEntity(cameraEntity);
+  const tileIds = normalizeScreenSaverTiles(tiles);
   const [phase, setPhase] = useState<Phase>('awake');
   const [photoFallback, setPhotoFallback] = useState(false);
+  const [cameraFallback, setCameraFallback] = useState(false);
   const releasedSuppressionRef = useRef(false);
   const [now, setNow] = useState(new Date());
   const [position, setPosition] = useState({ x: 50, y: 50 });
@@ -110,8 +129,16 @@ export function ScreenSaver({
   const dimAfterMs = dimTimeoutMin * 60 * 1000;
   const screenSaverAfterMs = screenSaverTimeoutMin * 60 * 1000;
   const photosRequested = screenSaverModeShowsPhotos(requestedMode);
+  const cameraRequested = screenSaverModeShowsCamera(requestedMode) && cameraScreensaverAvailable();
   const showPhotos = phase === 'screensaver' && photosRequested && !photoFallback;
-  const showClock = phase === 'screensaver' && (!showPhotos || requestedMode === 'photos_clock');
+  const showCamera = phase === 'screensaver' && cameraRequested && !cameraFallback && Boolean(cameraId);
+  const showTiles = phase === 'screensaver' && tileIds.length > 0;
+  const showClock = phase === 'screensaver' && (
+    (!showPhotos && !showCamera)
+    || requestedMode === 'photos_clock'
+    || requestedMode === 'camera_clock'
+  );
+  const moveOverlay = showClock || showTiles;
 
   const wake = useCallback((event?: Event) => {
     if (event && (event.type === 'mousemove' || event.type === 'click')) {
@@ -131,13 +158,26 @@ export function ScreenSaver({
     setPhotoFallback(true);
   }, []);
 
-  useEffect(() => {
-    setPhotoFallback(false);
-  }, [requestedMode]);
+  const onCameraUnavailable = useCallback(() => {
+    setCameraFallback(true);
+  }, []);
 
   useEffect(() => {
-    if (phase !== 'screensaver') setPhotoFallback(false);
+    setPhotoFallback(false);
+    setCameraFallback(false);
+  }, [requestedMode, cameraId]);
+
+  useEffect(() => {
+    if (phase !== 'screensaver') {
+      setPhotoFallback(false);
+      setCameraFallback(false);
+    }
   }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'screensaver' || !cameraRequested) return;
+    if (!cameraId) setCameraFallback(true);
+  }, [phase, cameraRequested, cameraId]);
 
   // Listen for user interaction globally
   useEffect(() => {
@@ -215,9 +255,9 @@ export function ScreenSaver({
     return () => clearInterval(interval);
   }, [showClock]);
 
-  // Move screensaver clock position periodically to prevent burn-in
+  // Move screensaver clock and tiles periodically to prevent burn-in
   useEffect(() => {
-    if (!showClock) return;
+    if (!moveOverlay) return;
 
     const move = () => {
       setPosition({
@@ -229,7 +269,7 @@ export function ScreenSaver({
     move(); // initial position
     const interval = setInterval(move, POSITION_INTERVAL);
     return () => clearInterval(interval);
-  }, [showClock]);
+  }, [moveOverlay]);
 
   if (!enabled || phase === 'awake') return null;
 
@@ -242,7 +282,7 @@ export function ScreenSaver({
     return <div ref={overlayRef} className="screensaver-dim" data-testid="screensaver-dim" onClick={onOverlayClick} />;
   }
 
-  const visibleMode = showPhotos ? requestedMode : 'clock';
+  const visibleMode = showPhotos || showCamera ? requestedMode : 'clock';
   const photoWeather = visibleMode === 'photos_clock' && showWeather && weatherText;
 
   return (
@@ -262,10 +302,17 @@ export function ScreenSaver({
           onUnavailable={onPhotosUnavailable}
         />
       )}
-      {showClock && (
+      {showCamera && (
+        <ScreenSaverCamera
+          entityId={cameraId}
+          photoFit={fit}
+          onUnavailable={onCameraUnavailable}
+        />
+      )}
+      {(showClock || showTiles) && (
         <div
           className={`screensaver-clock${photoWeather ? ' screensaver-clock--weather' : ''}`}
-          data-testid="screensaver-clock"
+          data-testid={showClock ? 'screensaver-clock' : 'screensaver-tiles-anchor'}
           style={{
             left: `${position.x}%`,
             top: `${position.y}%`,
@@ -273,9 +320,14 @@ export function ScreenSaver({
             transform: photoWeather ? `translate(-${position.x}%, -${position.y}%)` : undefined,
           }}
         >
-          <div className="screensaver-time">{format(now, 'h:mm')}</div>
-          <div className="screensaver-date">{format(now, 'EEEE, MMMM d')}</div>
-          {photoWeather && <div className="photo-frame-weather">{photoWeather}</div>}
+          {showClock && (
+            <>
+              <div className="screensaver-time">{format(now, 'h:mm')}</div>
+              <div className="screensaver-date">{format(now, 'EEEE, MMMM d')}</div>
+              {photoWeather && <div className="photo-frame-weather">{photoWeather}</div>}
+            </>
+          )}
+          {showTiles && <ScreenSaverTiles entityIds={tileIds} />}
         </div>
       )}
     </div>
@@ -320,6 +372,109 @@ function ScreenSaverSlideshow({
       data-photo-fit={photoFit}
     >
       <img src={src} alt={currentPhoto.caption || t('photoFrame.photoAlt')} />
+    </div>
+  );
+}
+
+function ScreenSaverCamera({
+  entityId,
+  photoFit,
+  onUnavailable,
+}: {
+  entityId: string;
+  photoFit: ScreenSaverPhotoFit;
+  onUnavailable: () => void;
+}) {
+  const { t } = useTranslation();
+  const [src, setSrc] = useState<string | null>(null);
+  const [drift, setDrift] = useState({ x: 0, y: 0 });
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      const url = haCameraSnapshotUrl(entityId, Date.now());
+      if (!url) {
+        onUnavailable();
+        return;
+      }
+      try {
+        const response = await fetch(url, { cache: 'no-store' });
+        const type = response.headers.get('content-type') || '';
+        if (!response.ok || !type.startsWith('image/')) {
+          onUnavailable();
+          return;
+        }
+        const blob = await response.blob();
+        if (cancelled) return;
+        const next = URL.createObjectURL(blob);
+        if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = next;
+        setSrc(next);
+      } catch {
+        if (!cancelled) onUnavailable();
+      }
+    };
+
+    void load();
+    const interval = setInterval(() => { void load(); }, CAMERA_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, [entityId, onUnavailable]);
+
+  useEffect(() => {
+    const move = () => {
+      setDrift({
+        x: (Math.random() * 4) - 2,
+        y: (Math.random() * 4) - 2,
+      });
+    };
+    move();
+    const interval = setInterval(move, POSITION_INTERVAL);
+    return () => clearInterval(interval);
+  }, []);
+
+  if (!src) return null;
+
+  return (
+    <div
+      className={`screensaver-camera screensaver-photo--fit-${photoFit}`}
+      data-testid="screensaver-camera"
+      data-photo-fit={photoFit}
+      style={{ transform: `translate(${drift.x}%, ${drift.y}%)` }}
+    >
+      <img src={src} alt={t('screensaver.cameraAlt')} />
+    </div>
+  );
+}
+
+function ScreenSaverTiles({ entityIds }: { entityIds: string[] }) {
+  const entities = useHaEntities(entityIds);
+  return (
+    <div className="screensaver-tiles" data-testid="screensaver-tiles">
+      {entityIds.map((entityId) => {
+        const entity = entities[entityId] ?? null;
+        const name = typeof entity?.attributes.friendly_name === 'string'
+          ? entity.attributes.friendly_name
+          : entityId;
+        const unit = entity?.attributes.unit_of_measurement;
+        return (
+          <div key={entityId} className="screensaver-tile dash-ha-card" data-testid="screensaver-tile">
+            <div className="screensaver-tile-name">{name}</div>
+            <div className="dash-ha-card-state">
+              {entity ? entity.state : '—'}
+              {typeof unit === 'string' && entity ? <span className="dash-ha-card-unit">{unit}</span> : null}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
