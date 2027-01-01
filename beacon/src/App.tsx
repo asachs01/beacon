@@ -1316,6 +1316,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               grocyEnabled={settings.grocyEnabled}
               connected={connected}
               mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
+              hiddenMenuMealTypes={settings.hiddenMenuMealTypes}
+              mealTypeLabels={settings.mealTypeLabels}
             />
             <OmniAdd
               onAddEvent={handleAddEvent}
@@ -1362,6 +1364,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             weekStartsOn={settings.weekStartsOn}
             groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
             mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
+            hiddenMealsPageMealTypes={settings.hiddenMealsPageMealTypes}
+            mealTypeLabels={settings.mealTypeLabels}
           />
         ) : activeView === 'grocery' ? (
           <GroceryView

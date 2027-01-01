@@ -255,6 +255,7 @@ export const it: Record<TranslationKey, string> = {
   'settings.nav.integrations': 'Integrazioni',
   'settings.nav.display': 'Schermo',
   'settings.nav.chores': 'Faccende',
+  'settings.nav.meals': 'Pasti',
   'settings.nav.about': 'Informazioni',
 
   // ---- settings: general ----
@@ -634,6 +635,13 @@ export const it: Record<TranslationKey, string> = {
   'guest.actionBlocked': 'Gli ospiti non possono farlo su questo schermo.',
 
   // ---- settings: chores ----
+  'settings.meals.title': 'Pasti',
+  'settings.meals.desc': 'Nascondi i pasti che non pianifichi e rinominali per la tua regione.',
+  'settings.meals.showOnMenu': 'Mostra nella scheda Menu',
+  'settings.meals.showOnPage': 'Mostra nella pagina Pasti',
+  'settings.meals.customName': 'Nome personalizzato',
+  'settings.meals.slotIdHint': 'Salvato come {id} per Mealie e i piani pasti',
+
   'settings.chores.title': 'Faccende',
   'settings.chores.desc': 'Gestisci il monitoraggio delle faccende e le impostazioni dei premi.',
   'settings.chores.enableLabel': 'Attiva faccende',

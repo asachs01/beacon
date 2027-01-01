@@ -255,6 +255,7 @@ export const ja: Record<TranslationKey, string> = {
   'settings.nav.integrations': '連携',
   'settings.nav.display': 'ディスプレイ',
   'settings.nav.chores': '家事',
+  'settings.nav.meals': '食事',
   'settings.nav.about': '情報',
 
   // ---- settings: general ----
@@ -634,6 +635,13 @@ export const ja: Record<TranslationKey, string> = {
   'guest.actionBlocked': 'ゲストはこの画面ではそれをできません。',
 
   // ---- settings: chores ----
+  'settings.meals.title': '食事',
+  'settings.meals.desc': '計画しない食事枠を非表示にし、地域に合わせて名前を変更できます。',
+  'settings.meals.showOnMenu': 'メニューカードに表示',
+  'settings.meals.showOnPage': '食事ページに表示',
+  'settings.meals.customName': 'カスタム名',
+  'settings.meals.slotIdHint': 'Mealie と献立では {id} として保存されます',
+
   'settings.chores.title': '家事',
   'settings.chores.desc': '家事の管理と報酬の設定を行います。',
   'settings.chores.enableLabel': '家事機能を有効にする',

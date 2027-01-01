@@ -255,6 +255,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.nav.integrations': 'Integraties',
   'settings.nav.display': 'Scherm',
   'settings.nav.chores': 'Klusjes',
+  'settings.nav.meals': 'Maaltijden',
   'settings.nav.about': 'Over',
 
   // ---- settings: general ----
@@ -634,6 +635,13 @@ export const nl: Record<TranslationKey, string> = {
   'guest.actionBlocked': 'Gasten kunnen dat niet op dit scherm.',
 
   // ---- settings: chores ----
+  'settings.meals.title': 'Maaltijden',
+  'settings.meals.desc': 'Verberg maaltijden die je niet plant en hernoem ze voor jouw regio.',
+  'settings.meals.showOnMenu': 'Tonen op Menukaart',
+  'settings.meals.showOnPage': 'Tonen op Maaltijdenpagina',
+  'settings.meals.customName': 'Aangepaste naam',
+  'settings.meals.slotIdHint': 'Opgeslagen als {id} voor Mealie en maaltijdplannen',
+
   'settings.chores.title': 'Klusjes',
   'settings.chores.desc': 'Beheer het bijhouden van klusjes en beloningsinstellingen.',
   'settings.chores.enableLabel': 'Klusjes inschakelen',

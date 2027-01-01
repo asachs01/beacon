@@ -5,6 +5,8 @@ import { useTranslation } from '../../i18n';
 interface MealSlotEditorProps {
   date: string;
   mealType: MealType;
+  /** Optional display override (#399). Falls back to the i18n meal name. */
+  mealTypeLabel?: string;
   entry?: MealPlanEntry;
   recipes: BeaconRecipe[];
   onSave: (entry: MealPlanEntry) => Promise<void> | void;
@@ -25,6 +27,7 @@ export function formatMealEditorDay(dayKey: string, locale: string): string {
 export function MealSlotEditor({
   date,
   mealType,
+  mealTypeLabel,
   entry,
   recipes,
   onSave,
@@ -35,7 +38,8 @@ export function MealSlotEditor({
 }: MealSlotEditorProps) {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : lang;
-  const mealLabel = t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
+  const mealLabel = mealTypeLabel?.trim()
+    || t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
   const dayLabel = formatMealEditorDay(date, locale);
   const [name, setName] = useState(entry?.name ?? '');
   const [notes, setNotes] = useState(typeof entry?.notes === 'string' ? entry.notes : '');

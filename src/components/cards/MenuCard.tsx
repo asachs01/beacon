@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Apple, Moon, Sun, Sunrise } from 'lucide-react';
 import { filterMealieDuplicates, mealieEntryCoversDay } from '../../api/mealie';
 import { DashboardCardProps } from '../../types/dashboard-cards';
-import { MEAL_TYPES, MealType } from '../../types/meals';
+import { MealType } from '../../types/meals';
+import { resolveMealTypeLabel, visibleMealTypes } from '../../meals/settings';
 import { useTranslation } from '../../i18n';
 import { MealSlotEditor } from '../meals/MealSlotEditor';
 import { MealieMealRow } from '../meals/MealieMealRow';
@@ -24,16 +25,23 @@ export function MenuCard({ context }: DashboardCardProps) {
     mealieMeals = [],
     mealieUnavailable = false,
     mealieSkipDuplicates = false,
+    hiddenMenuMealTypes = [],
+    mealTypeLabels,
   } = context;
   const [editing, setEditing] = useState<MealType | null>(null);
+  const slots = visibleMealTypes(hiddenMenuMealTypes);
 
-  const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
+  const mealTypeLabel = (mealType: MealType) => resolveMealTypeLabel(
+    mealType,
+    mealTypeLabels,
+    t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast'),
+  );
 
   return (
     <section className="dash-sidebar-section">
       <h3 className="dash-sidebar-heading">{t('dashboard.menu')}</h3>
       <ul className="dash-menu-list">
-        {MEAL_TYPES.map((mealType) => {
+        {slots.map((mealType) => {
           const meal = todaysMenu.meals.find((entry) => entry.meal_type === mealType);
           const overlays = filterMealieDuplicates(
             mealieMeals.filter((entry) => (
@@ -73,6 +81,7 @@ export function MenuCard({ context }: DashboardCardProps) {
                 <MealSlotEditor
                   date={todaysMenu.date}
                   mealType={mealType}
+                  mealTypeLabel={mealTypeLabel(mealType)}
                   entry={meal}
                   recipes={mealPlan.recipes}
                   onSave={mealPlan.upsertMeal}

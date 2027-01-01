@@ -262,6 +262,7 @@ export const en = {
   'settings.nav.integrations': 'Integrations',
   'settings.nav.display': 'Display',
   'settings.nav.chores': 'Chores',
+  'settings.nav.meals': 'Meals',
   'settings.nav.about': 'About',
 
   // ---- settings: general ----
@@ -741,6 +742,13 @@ export const en = {
   'guest.actionBlocked': 'Guests can\u2019t do that on this screen.',
 
   // ---- settings: chores ----
+  'settings.meals.title': 'Meals',
+  'settings.meals.desc': 'Hide meal slots you do not plan, and rename them for your region (for example Quebec French Déjeuner for breakfast).',
+  'settings.meals.showOnMenu': 'Show on Menu card',
+  'settings.meals.showOnPage': 'Show on Meals page',
+  'settings.meals.customName': 'Custom name',
+  'settings.meals.slotIdHint': 'Stored as {id} for Mealie and meal plans',
+
   'settings.chores.title': 'Chores',
   'settings.chores.desc': 'Manage chore tracking and reward settings.',
   'settings.chores.enableLabel': 'Enable Chores',

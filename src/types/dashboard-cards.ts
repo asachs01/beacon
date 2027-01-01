@@ -91,6 +91,10 @@ export interface DashboardCardContext {
   mealieUnavailable?: boolean;
   /** Hide Mealie rows that duplicate a Beacon meal on the same day and slot. */
   mealieSkipDuplicates?: boolean;
+  /** MealType ids omitted from the Menu card (#399). */
+  hiddenMenuMealTypes?: import('./meals').MealType[];
+  /** Optional display names for meal slots (#399). */
+  mealTypeLabels?: Partial<Record<import('./meals').MealType, string>>;
   /** Present when the dashboard can edit today's meals. */
   mealPlan?: {
     recipes: BeaconRecipe[];

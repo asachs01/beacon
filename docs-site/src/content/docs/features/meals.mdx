@@ -17,11 +17,13 @@ This in-app planner needs Beacon **1.48.0** or later.
 | Dinner | 🌙 |
 | Snack | 🍎 |
 
+Under **Settings → Meals**, you can hide slots you do not plan (separately for the Menu card and the Meals page) and set a custom display name per slot. Storage, Mealie, and MCP keep the fixed ids (`Breakfast`, `Lunch`, `Dinner`, `Snack`). Custom names are for display only — useful when French locale lunch is **Déjeuner** but Quebec French uses **Déjeuner** for breakfast.
+
 ## Today's Menu card
 
 ![Menu widget showing today's meals (demo data)](/docs/images/screenshots/meals.png)
 
-The Menu card is on the dashboard (the sidebar in the Family layout, or the right column in Classic). It lists Breakfast, Lunch, Dinner, and Snack for today.
+The Menu card is on the dashboard (the sidebar in the Family layout, or the right column in Classic). It lists the meal slots that are still shown for the Menu card (Breakfast, Lunch, Dinner, and Snack by default).
 
 The card stays on the dashboard even when today has no meals. Each empty row still shows **Add meal**, so you can add one without opening the week view.
 
@@ -31,7 +33,7 @@ Dates are local calendar days (`YYYY-MM-DD`), not UTC, so an evening in US time 
 
 ## The week grid
 
-Open **Meals** in the sidebar to see a week of Breakfast, Lunch, Dinner, and Snack. Use the arrows to move by week, or **Today** to jump back to the current week. The week starts on the same day as the calendar (**Settings → General → Week Starts On**, Sunday or Monday).
+Open **Meals** in the sidebar to see a week of the slots still enabled for the Meals page. Use the arrows to move by week, or **Today** to jump back to the current week. The week starts on the same day as the calendar (**Settings → General → Week Starts On**, Sunday or Monday).
 
 Tap a cell to add, edit, or delete a meal. An empty cell says **Add meal**. The editor asks for:
 

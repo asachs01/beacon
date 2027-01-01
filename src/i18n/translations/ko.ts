@@ -255,6 +255,7 @@ export const ko: Record<TranslationKey, string> = {
   'settings.nav.integrations': '연동',
   'settings.nav.display': '디스플레이',
   'settings.nav.chores': '집안일',
+  'settings.nav.meals': '식사',
   'settings.nav.about': '정보',
 
   // ---- settings: general ----
@@ -634,6 +635,13 @@ export const ko: Record<TranslationKey, string> = {
   'guest.actionBlocked': '게스트는 이 화면에서 그렇게 할 수 없습니다.',
 
   // ---- settings: chores ----
+  'settings.meals.title': '식사',
+  'settings.meals.desc': '계획하지 않는 식사 칸을 숨기고 지역에 맞게 이름을 바꿀 수 있습니다.',
+  'settings.meals.showOnMenu': '메뉴 카드에 표시',
+  'settings.meals.showOnPage': '식사 페이지에 표시',
+  'settings.meals.customName': '사용자 지정 이름',
+  'settings.meals.slotIdHint': 'Mealie와 식단에는 {id}로 저장됩니다',
+
   'settings.chores.title': '집안일',
   'settings.chores.desc': '집안일 추적과 보상 설정을 관리합니다.',
   'settings.chores.enableLabel': '집안일 활성화',

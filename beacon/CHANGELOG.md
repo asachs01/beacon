@@ -18,6 +18,7 @@
 ### Features
 
 * hide or PIN-protect the Edit Dashboard button for kiosk and guest use (#385)
+* hide meal slots and customize meal names on the Menu card and Meals page (#399)
 * on-device Photo Frame can add pictures from the system picker
 * scroll the on-device E2E to the calendar feed fields when Integrations settings content is long
 

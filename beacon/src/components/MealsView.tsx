@@ -7,7 +7,8 @@ import { useMealPlans } from '../hooks/useMealPlans';
 import { useTranslation } from '../i18n';
 import { useMealieMeals } from '../hooks/useMealieMeals';
 import { filterMealieDuplicates, mealieEntryCoversDay } from '../api/mealie';
-import { MEAL_TYPES, type MealType } from '../types/meals';
+import { type MealType } from '../types/meals';
+import { resolveMealTypeLabel, visibleMealTypes } from '../meals/settings';
 import { MealSlotEditor } from './meals/MealSlotEditor';
 import { MealieMealRow } from './meals/MealieMealRow';
 
@@ -16,6 +17,10 @@ interface MealsViewProps {
   groceryListId?: string;
   /** Hide Mealie rows that duplicate a Beacon meal on the same day and slot. */
   mealieSkipDuplicates?: boolean;
+  /** MealType ids omitted from the Meals week grid (#399). */
+  hiddenMealsPageMealTypes?: MealType[];
+  /** Optional display names for meal slots (#399). */
+  mealTypeLabels?: Partial<Record<MealType, string>>;
 }
 
 function weekDateKeys(anchor: Date, weekStartsOn: 0 | 1): string[] {
@@ -37,6 +42,8 @@ export function MealsView({
   weekStartsOn = 0,
   groceryListId = 'beacon-shopping',
   mealieSkipDuplicates = false,
+  hiddenMealsPageMealTypes = [],
+  mealTypeLabels,
 }: MealsViewProps) {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : lang;
@@ -52,6 +59,7 @@ export function MealsView({
   // Offset 0 is this week and follows today. Next/previous week stays put overnight.
   const todayDate = useLocalCalendarDay();
   const anchor = useTodayAnchor(weekOffset === 0);
+  const slots = visibleMealTypes(hiddenMealsPageMealTypes);
 
   const dates = useMemo(() => {
     return weekDateKeys(addDays(anchor, weekOffset * 7), weekStartsOn);
@@ -59,7 +67,11 @@ export function MealsView({
 
   const mealie = useMealieMeals(dates[0] ?? '', dates[dates.length - 1] ?? '');
   const today = localDayKey(todayDate);
-  const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
+  const mealTypeLabel = (mealType: MealType) => resolveMealTypeLabel(
+    mealType,
+    mealTypeLabels,
+    t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast'),
+  );
 
   const selectedEntry = selection
     ? entries.find((entry) => entry.date === selection.date && entry.meal_type === selection.mealType)
@@ -94,7 +106,7 @@ export function MealsView({
             </tr>
           </thead>
           <tbody>
-            {MEAL_TYPES.map((mealType) => (
+            {slots.map((mealType) => (
               <tr key={mealType}>
                 <th scope="row">{mealTypeLabel(mealType)}</th>
                 {dates.map((date) => {
@@ -145,6 +157,7 @@ export function MealsView({
           key={`${selection.date}-${selection.mealType}`}
           date={selection.date}
           mealType={selection.mealType}
+          mealTypeLabel={mealTypeLabel(selection.mealType)}
           entry={selectedEntry}
           recipes={recipes}
           onSave={upsertMeal}
