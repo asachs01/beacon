@@ -46,6 +46,16 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 
+echo "== Emulator timezone =="
+# Pin UTC for reproducible "today" boundaries; the driver also reads this prop.
+adb shell setprop persist.sys.timezone UTC || true
+EMU_TZ="$(adb shell getprop persist.sys.timezone | tr -d '\r')"
+echo "persist.sys.timezone=$EMU_TZ"
+if [[ "$EMU_TZ" != "UTC" ]]; then
+  echo "Expected emulator timezone UTC (pin with emulator -timezone UTC), got: ${EMU_TZ:-<empty>}" >&2
+  exit 1
+fi
+
 echo "== WebView / Chrome versions (flex gap needs Chromium 84+) =="
 for pkg in com.google.android.webview com.android.webview com.android.chrome; do
   ver="$(adb shell dumpsys package "$pkg" 2>/dev/null | awk -F= '/versionName=/{print $2; exit}' | tr -d '\r')"

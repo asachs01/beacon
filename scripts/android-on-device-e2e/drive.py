@@ -23,7 +23,7 @@ from pathlib import Path
 import uiautomator2 as u2
 from PIL import Image
 
-from device_event_seed import device_event_window
+from device_event_seed import device_event_window, timezone_from_prop
 
 PKG = "com.sachshaus.beacon"
 SHARE_PKG = "com.sachshaus.beacon.e2eshare"
@@ -84,6 +84,12 @@ class Driver:
         # `adb shell` joins argv and the device shell splits on spaces and `&`.
         # Quote every argument so calendar names and content URIs stay intact.
         return self.adb("shell", shlex.join(args))
+
+    def emulator_timezone_name(self) -> str:
+        result = self.adb_shell("getprop", "persist.sys.timezone")
+        line = (result.stdout or "").strip().splitlines()
+        name = line[0].strip() if line else ""
+        return name or "UTC"
 
     def shot(self, name: str) -> str:
         path = self.shot_dir / f"{name}.png"
@@ -850,9 +856,10 @@ class Driver:
                     f"Seeded calendar {DEVICE_CAL_NAME!r} not found: {query.stdout!r}"
                 )
 
-            # Today sidebar filters by local calendar day. Keep the seeded
-            # start on the emulator's current day even near midnight.
-            start, end = device_event_window(datetime.now(timezone.utc))
+            # Today sidebar filters by the emulator's local calendar day.
+            # Keep the seeded start on that day even near midnight.
+            tz_name = self.emulator_timezone_name()
+            start, end = device_event_window(datetime.now(timezone_from_prop(tz_name)))
             start_ms = int(start.timestamp() * 1000)
             end_ms = int(end.timestamp() * 1000)
             insert = self.adb_shell(
@@ -869,7 +876,7 @@ class Driver:
                 "--bind",
                 f"dtend:l:{end_ms}",
                 "--bind",
-                "eventTimezone:s:UTC",
+                f"eventTimezone:s:{tz_name}",
                 "--bind",
                 "allDay:i:0",
             )
