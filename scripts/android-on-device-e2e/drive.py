@@ -23,6 +23,8 @@ from pathlib import Path
 import uiautomator2 as u2
 from PIL import Image
 
+from device_event_seed import device_event_window
+
 PKG = "com.sachshaus.beacon"
 SHARE_PKG = "com.sachshaus.beacon.e2eshare"
 ACTIVITY = "com.sachshaus.beacon/.MainActivity"
@@ -848,9 +850,11 @@ class Driver:
                     f"Seeded calendar {DEVICE_CAL_NAME!r} not found: {query.stdout!r}"
                 )
 
-            now_ms = int(time.time() * 1000)
-            start_ms = now_ms + 60 * 60 * 1000
-            end_ms = start_ms + 60 * 60 * 1000
+            # Today sidebar filters by local calendar day. Keep the seeded
+            # start on the emulator's current day even near midnight.
+            start, end = device_event_window(datetime.now(timezone.utc))
+            start_ms = int(start.timestamp() * 1000)
+            end_ms = int(end.timestamp() * 1000)
             insert = self.adb_shell(
                 "content",
                 "insert",

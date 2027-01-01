@@ -71,6 +71,9 @@ adb install -r "$BEACON_APK"
 adb install -r "$SHARE_APK"
 adb shell pm list packages | grep -E "sachshaus.beacon" || true
 
+echo "== Device-event seed helper unit tests =="
+"$PYTHON_BIN" -m unittest discover -s "$E2E_DIR" -p 'test_*.py'
+
 echo "== Python uiautomator2 =="
 "$PYTHON_BIN" -m venv "$VENV"
 # shellcheck disable=SC1091
@@ -81,7 +84,9 @@ python -m uiautomator2 init || true
 
 echo "== Drive UI =="
 set +e
-python "$E2E_DIR/drive.py" --out "$OUT_DIR" --ics-url "$ICS_URL" --only all
+# Keep sibling helpers (device_event_seed) importable when drive.py is a path script.
+PYTHONPATH="$E2E_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+  python "$E2E_DIR/drive.py" --out "$OUT_DIR" --ics-url "$ICS_URL" --only all
 RC=$?
 set -e
 

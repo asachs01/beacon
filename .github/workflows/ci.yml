@@ -31,6 +31,9 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
+      - name: On-device E2E seed helper unit tests
+        run: python3 -m unittest discover -s scripts/android-on-device-e2e -p 'test_*.py'
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
