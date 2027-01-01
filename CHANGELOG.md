@@ -1,3 +1,10 @@
+# [1.85.0](https://github.com/asachs01/beacon/compare/v1.84.0...v1.85.0) (2027-01-01)
+
+
+### Features
+
+* hide meal slots and customize meal names ([#436](https://github.com/asachs01/beacon/issues/436)) ([cf271e5](https://github.com/asachs01/beacon/commit/cf271e53746a4d3fafe6494e11688fb4c4ec61a1)), closes [#399](https://github.com/asachs01/beacon/issues/399)
+
 # [1.84.0](https://github.com/asachs01/beacon/compare/v1.83.1...v1.84.0) (2027-01-01)
 
 
