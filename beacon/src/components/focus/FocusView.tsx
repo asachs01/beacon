@@ -19,6 +19,7 @@ import { GuestBadge } from '../GuestBadge';
 import type { CalendarEvent, WeatherData } from '../../types';
 import { normalizeKidDisplayStyle } from '../../types/family';
 import { useTranslation } from '../../i18n';
+import { isTouchDerivedMouseEvent } from '../../display/personal-focus';
 import {
   inkOn,
   kidCalendarScope,
@@ -228,14 +229,28 @@ export function FocusView({
     const minutes = settings.personalFocusIdleMinutes;
     if (!minutes || minutes <= 0) return undefined;
     let last = Date.now();
+    let lastTouchAt = 0;
     const bump = () => { last = Date.now(); };
-    const activityEvents: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'mousemove'];
-    for (const name of activityEvents) window.addEventListener(name, bump, { passive: true });
+    const onTouchStart = () => {
+      lastTouchAt = Date.now();
+      bump();
+    };
+    const onMouseMove = (event: MouseEvent) => {
+      if (isTouchDerivedMouseEvent(event, lastTouchAt)) return;
+      bump();
+    };
+    window.addEventListener('pointerdown', bump, { passive: true });
+    window.addEventListener('keydown', bump, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
     const timer = window.setInterval(() => {
       if (Date.now() - last >= minutes * 60_000) onExit();
     }, 5_000);
     return () => {
-      for (const name of activityEvents) window.removeEventListener(name, bump);
+      window.removeEventListener('pointerdown', bump);
+      window.removeEventListener('keydown', bump);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('mousemove', onMouseMove);
       window.clearInterval(timer);
     };
   }, [session, settings.personalFocusIdleMinutes, onExit]);

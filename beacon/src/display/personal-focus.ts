@@ -6,7 +6,20 @@
 export function normalizePersonalFocusIdleMinutes(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n) || n < 0) return 2;
-  return Math.min(60, Math.round(n));
+  return Math.min(30, Math.round(n));
+}
+
+/** Ignore mouse events that the browser synthesizes from a touch. */
+export const PERSONAL_FOCUS_TOUCH_MOUSE_MS = 1500;
+
+export function isTouchDerivedMouseEvent(
+  event: { type?: string; sourceCapabilities?: { firesTouchEvents?: boolean } | null },
+  lastTouchAt: number,
+  now = Date.now(),
+): boolean {
+  if (event.type !== 'mousemove') return false;
+  if (event.sourceCapabilities?.firesTouchEvents) return true;
+  return lastTouchAt > 0 && now - lastTouchAt < PERSONAL_FOCUS_TOUCH_MOUSE_MS;
 }
 
 export type PersonalFocusOpenPlan =

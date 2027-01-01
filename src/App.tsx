@@ -709,7 +709,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   });
 
   // Event notifications (browser + HA mobile_app)
-  useNotifications(screenEvents, client, !focusMemberId, settings.notificationMinutes);
+  // Kid Display and a temporary personal-focus session both suppress event alerts.
+  useNotifications(screenEvents, client, !focusMember, settings.notificationMinutes);
 
   // Leaderboard is still a slide-over panel (not a full view); Chores is now
   // a real full-screen activeView (see PRD: dedicated chores screen).
@@ -1342,9 +1343,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onDismiss={() => setPersonalFocusUnlock(null)}
           onGrantedChange={(granted) => {
             if (!granted) return;
+            // Opening a view must not drop the device Kid Display assignment.
             const nextMemberId = personalFocusUnlock.memberId;
-            clearFocusMode();
-            setFocusMemberId(null);
             setPersonalFocusUnlock(null);
             setSessionFocusMemberId(nextMemberId);
           }}

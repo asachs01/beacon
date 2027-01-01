@@ -91,6 +91,7 @@
 
 ### Bug Fixes
 
+* personal focus keeps an existing Kid Display assignment after a correct PIN, restores the kiosk corner when the unlock prompt times out, and suppresses event notifications during a session (#422)
 * browse nested Immich albums and other expandable media-source folders in the screensaver and photo-frame source picker (#355)
 * keep kiosk sidebar auto-hide and dim/screensaver running after a touch corner reveal ([#432](https://github.com/asachs01/beacon/issues/432))
 * keep the kiosk family PIN prompt open when an on-screen keyboard appears after the corner gesture

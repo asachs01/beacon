@@ -232,6 +232,17 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       onGrantedChangeRef.current(state.phase === 'granted');
     }, [state.phase]);
 
+    const promptPhaseRef = useRef(state.phase);
+    useEffect(() => {
+      const previous = promptPhaseRef.current;
+      promptPhaseRef.current = state.phase;
+      // Timeout and a guest PIN both return to idle without Cancel. Callers
+      // that hid the kiosk corner for this prompt need that signal.
+      if ((previous === 'pin' || previous === 'confirm') && state.phase === 'idle') {
+        onDismissRef.current?.();
+      }
+    }, [state.phase]);
+
     useEffect(() => () => onGrantedChangeRef.current(false), []);
 
     // Poll idle hide like the screensaver. A one-shot timeout that fires even
