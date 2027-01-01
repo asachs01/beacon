@@ -1,3 +1,10 @@
+## [1.85.2](https://github.com/asachs01/beacon/compare/v1.85.1...v1.85.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* keep kiosk PIN open when on-screen keyboard appears ([#442](https://github.com/asachs01/beacon/issues/442)) ([3fbb7d4](https://github.com/asachs01/beacon/commit/3fbb7d4c4959809bcd85956aa47500c9b545d462)), closes [#433](https://github.com/asachs01/beacon/issues/433)
+
 ## [1.85.1](https://github.com/asachs01/beacon/compare/v1.85.0...v1.85.1) (2027-01-01)
 
 
