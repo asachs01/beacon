@@ -55,7 +55,7 @@ Photo modes reuse the Photos settings. They do not have a second copy of those o
 - **Source**: `photoDirectory` (add-on option `photo_directory`). Use **Browse** in Settings → Photos to walk Home Assistant media sources, including nested Immich albums
 - **Interval**: `photoInterval`, in seconds (add-on option `photo_interval`)
 - **Transition**: `photoTransition`, fade or slide
-- **Photo fit**: `screenSaverPhotoFit` — **Cover** (default) fills the screen and may crop; **Contain** shows the whole photo with empty edges if the aspect ratios differ
+- **Photo fit**: `screenSaverPhotoFit`. **Cover** (default) fills the screen and may crop; **Contain** shows the whole photo with empty edges if the aspect ratios differ
 
 Beacon loads those photos with the same photo loader as the Photos view. The slideshow advances on `photoInterval` and uses `photoTransition` for the change. A touch, click, or key still leaves the screensaver and returns to the view that was open. It does not open the Photos controls.
 
