@@ -346,6 +346,47 @@ describe('HiddenCornerGesture', () => {
     expect(onGrantedChange).toHaveBeenLastCalledWith(true);
   });
 
+  it('keeps the PIN dialog open after a leftover backdrop click from the corner gesture', () => {
+    setup({ members: [{ hasPin: true }] });
+    fireEvent.pointerDown(hotZone(), { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('PIN')).toHaveFocus();
+
+    // Chromium/touch kiosks (and OSK extensions that focus the field) can deliver a
+    // leftover click on the newly mounted backdrop without any intentional dismiss.
+    fireEvent.pointerUp(document.body, { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+    fireEvent.click(document.querySelector('.kiosk-reveal-backdrop')!);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('PIN')).toBeInTheDocument();
+  });
+
+  it('keeps the PIN dialog open after a leftover click following triple-tap', () => {
+    setup({ members: [{ hasPin: true }] });
+    const zone = hotZone();
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.pointerDown(zone, { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+      fireEvent.pointerUp(zone, { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+      act(() => { vi.advanceTimersByTime(120); });
+    }
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(document.querySelector('.kiosk-reveal-backdrop')!);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('still closes the PIN dialog with Cancel or Escape', () => {
+    setup({ members: [{ hasPin: true }] });
+    fireEvent.pointerDown(hotZone(), { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+    act(() => { vi.advanceTimersByTime(2000); });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.pointerDown(hotZone(), { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+    act(() => { vi.advanceTimersByTime(2000); });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('dismisses an abandoned confirm with Escape', () => {
     const { ref } = setup({ purpose: 'kid-display', memberName: 'Sam', members: [] });
     act(() => { ref.current?.request(); });
