@@ -62,11 +62,12 @@ import { buildMonthGrid } from './utils/month-grid';
 import { getConfig, patchConfig } from './config';
 import { loadProtectedRuntimeConfig } from './api/runtime-config';
 import { I18nContext, createI18n } from './i18n';
-import { HiddenCornerGesture } from './components/HiddenCornerGesture';
+import { HiddenCornerGesture, type HiddenCornerGestureHandle } from './components/HiddenCornerGesture';
 import { GuestBadge } from './components/GuestBadge';
 import { kioskHotCorner, kioskNavVisible, shouldOfferKioskGesture } from './display/hidden-gesture';
 import { filterCalendarsForGuest, filterEventsForGuest, guestCanSee, guestMayMutateEvent, guestPinConfigured } from './display/guest-mode';
 import { checklistCompletedIds, checklistGuestCheckedIds, planChecklistToggle } from './display/checklist-completion';
+import { planPersonalFocusOpen } from './display/personal-focus';
 import { ToastHost } from './components/ToastHost';
 import { useGuestMode } from './hooks/useGuestMode';
 import { attachDirectHaClient } from './api/home-sensor-stream';
@@ -529,6 +530,11 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
   /** Temporary personal focus from the shared dashboard (#422). Not persisted. */
   const [sessionFocusMemberId, setSessionFocusMemberId] = useState<string | null>(null);
+  /** PIN gate when personal focus would skip an existing Kid Display lock. */
+  const [personalFocusUnlock, setPersonalFocusUnlock] = useState<{
+    memberId: string;
+    lockedMemberId: string;
+  } | null>(null);
   const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
   const [focusChoresTick, setFocusChoresTick] = useState(0);
   const [intercomActive, setIntercomActive] = useState(false);
@@ -577,10 +583,37 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   }, []);
 
   const handleOpenPersonalFocus = useCallback((memberId: string) => {
-    if (!settings.personalFocusEnabled) return;
-    if (guest.active) return;
-    setSessionFocusMemberId(memberId);
-  }, [settings.personalFocusEnabled, guest.active]);
+    const plan = planPersonalFocusOpen({
+      memberId,
+      personalFocusEnabled: settings.personalFocusEnabled,
+      guestActive: guest.active,
+      // Prefer React lock state; fall back to storage/URL so a stale lock cannot
+      // be skipped by opening personal focus from the shared dashboard.
+      lockedFocusMemberId: focusMemberId ?? getFocusMemberId(),
+      familyPinConfigured: familyPinConfigured(members),
+    });
+    if (plan.type === 'open-session') {
+      setPersonalFocusUnlock(null);
+      setSessionFocusMemberId(plan.memberId);
+      return;
+    }
+    if (plan.type === 'require-lock-pin') {
+      setPersonalFocusUnlock({
+        memberId: plan.memberId,
+        lockedMemberId: plan.lockedMemberId,
+      });
+      return;
+    }
+    if (plan.type === 'restore-lock') {
+      setPersonalFocusUnlock(null);
+      setSessionFocusMemberId(null);
+      setFocusMemberId(plan.lockedMemberId);
+    }
+  }, [settings.personalFocusEnabled, guest.active, focusMemberId, members]);
+
+  const attachPersonalFocusUnlock = useCallback((handle: HiddenCornerGestureHandle | null) => {
+    handle?.request();
+  }, []);
 
   // Visible week shown by the calendar. Dashboard day changes do not move
   // this — see eventRanges below.
@@ -1277,7 +1310,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         blur={settings.backgroundImageBlur}
       />
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
-      {(offerKioskGesture || offerGuestGesture) && (
+      {(offerKioskGesture || offerGuestGesture) && !personalFocusUnlock && (
         <HiddenCornerGesture
           purpose={offerKioskGesture ? 'kiosk' : 'guest'}
           corner={kioskHotCorner(sidebarPos)}
@@ -1289,6 +1322,31 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onGrantedChange={(granted) => {
             if (guest.active) return;
             setKioskNavRevealed(granted);
+          }}
+        />
+      )}
+      {personalFocusUnlock && (
+        <HiddenCornerGesture
+          ref={attachPersonalFocusUnlock}
+          purpose="kid-display"
+          memberName={
+            members.find((member) => member.id === personalFocusUnlock.lockedMemberId)?.name
+            ?? personalFocusUnlock.lockedMemberId
+          }
+          corner={kioskHotCorner(sidebarPos)}
+          members={members}
+          guestPin={settings.guestPin}
+          guestActive={guest.active}
+          onEnterGuest={guest.enter}
+          onExitGuest={guest.exit}
+          onDismiss={() => setPersonalFocusUnlock(null)}
+          onGrantedChange={(granted) => {
+            if (!granted) return;
+            const nextMemberId = personalFocusUnlock.memberId;
+            clearFocusMode();
+            setFocusMemberId(null);
+            setPersonalFocusUnlock(null);
+            setSessionFocusMemberId(nextMemberId);
           }}
         />
       )}

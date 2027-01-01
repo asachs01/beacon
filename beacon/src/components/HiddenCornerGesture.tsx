@@ -42,6 +42,8 @@ interface HiddenCornerGestureProps {
    * Open Settings / Exit Kid Display. Missing-member lock keeps confirm-to-exit.
    */
   parentMenu?: boolean;
+  /** Fired when the PIN or confirm dialog is dismissed without granting. */
+  onDismiss?: () => void;
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -62,6 +64,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
     onEnterGuest,
     onExitGuest,
     parentMenu = false,
+    onDismiss,
   }, ref) {
     const { t } = useTranslation();
     const [state, setState] = useState<HiddenGestureState>(initialHiddenGestureState);
@@ -77,6 +80,8 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
     stateRef.current = state;
     const onGrantedChangeRef = useRef(onGrantedChange);
     onGrantedChangeRef.current = onGrantedChange;
+    const onDismissRef = useRef(onDismiss);
+    onDismissRef.current = onDismiss;
     const pressTimer = useRef<number | null>(null);
     const activePointerId = useRef<number | null>(null);
     /** Ignore leftover events from the granting pointer briefly after release (#432). */
@@ -206,6 +211,12 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       reduce({ type: 'press-cancel' });
     };
 
+    const dismissPrompt = () => {
+      const phase = stateRef.current.phase;
+      reduce({ type: 'cancel' });
+      if (phase === 'pin' || phase === 'confirm') onDismissRef.current?.();
+    };
+
     useImperativeHandle(ref, () => ({
       request: () => reduce({ type: 'request', now: Date.now() }),
       reset: () => {
@@ -281,7 +292,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
         const phase = stateRef.current.phase;
         if (phase === 'pin' || phase === 'confirm') {
           event.preventDefault();
-          reduce({ type: 'cancel' });
+          dismissPrompt();
           return;
         }
         if (phase !== 'idle') {
@@ -519,7 +530,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
                 <button
                   type="button"
                   className="settings-btn"
-                  onClick={() => reduce({ type: 'cancel' })}
+                  onClick={() => dismissPrompt()}
                 >
                   {t('common.cancel')}
                 </button>
@@ -550,7 +561,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
                   ref={cancelRef}
                   type="button"
                   className="settings-btn"
-                  onClick={() => reduce({ type: 'cancel' })}
+                  onClick={() => dismissPrompt()}
                 >
                   {t('common.cancel')}
                 </button>

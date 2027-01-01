@@ -8,7 +8,14 @@ order: 12
 
 Kid Display Mode locks a screen or tablet to a single family member. It is built for wall-mounted tablets in kids' rooms, where you want a focused view instead of the full Beacon dashboard. Each person has a **kid display style**: **Younger** (the default) or **Older**. The [Home sensors](/docs/features/home-sensors/) card and [Magic Import](/docs/features/magic-import/) are not shown on Kid Display.
 
-On a **shared family screen**, use **Settings → Display → Personal focus** instead of locking the device. Tap a member on the dashboard to open a temporary focused view (children keep their Younger/Older style; parents use Older). **Back to dashboard** and an idle timeout return to the shared dashboard. Opening does not ask for a PIN; Settings and locked Kid Display still use the existing family PIN gates. Guest mode turns personal focus off.
+On a **shared family screen**, use **Settings → Display → Personal focus** instead of locking the device. Tap a member on the dashboard to open a temporary focused view. Design choices:
+
+- Opening does **not** ask for a PIN. If this device already has a PIN-locked Kid Display assignment, tapping a member asks for that family PIN first so personal focus cannot skip the lock.
+- Children keep their Younger/Older style; **parents use the Older layout**.
+- A personal-focus session uses the same screensaver and night mode behavior as Kid Display. Idle auto-exit returns to the shared dashboard first (before those idle dim/screensaver timers matter on the dashboard again).
+- A separate **Filter** button beside the name filters chores without opening personal focus.
+
+**Back to dashboard** and the idle timeout also return to the shared dashboard. Settings, locked Kid Display exit, guest mode, and kiosk reveal keep their existing family PIN gates. Guest mode turns personal focus off.
 
 ---
 
@@ -141,7 +148,7 @@ The way out is also described under [How do I hide the sidebar for wall tablets 
 
 ## Screen saver, night mode, and notifications
 
-- The normal [Screen Saver](/docs/features/screensaver/) behavior (dim mode, then the clock or the photo mode you chose) still runs on kid displays according to your usual Display settings, which keeps burn-in protection active on always-on screens. `screenSaverTimeout` defaults to 5 minutes. An intercom call wakes that display and holds it awake until the call ends.
+- The normal [Screen Saver](/docs/features/screensaver/) behavior (dim mode, then the clock or the photo mode you chose) still runs on kid displays **and on personal-focus sessions** according to your usual Display settings, which keeps burn-in protection active on always-on screens. `screenSaverTimeout` defaults to 5 minutes. An intercom call wakes that display and holds it awake until the call ends. When a personal-focus idle timer returns to the shared dashboard first, dim and screensaver then follow the dashboard's usual idle clocks.
 - [Night mode](/docs/features/night-mode/) also runs on a kid display when it is turned on. The dim overlay does not capture taps, so children can still check off tasks. The hidden corner used to leave Kid Display stays open, including when Clock only is on.
 - Kid displays do **not** fire event push notifications and do not prompt for notification permission. See [Notifications](/docs/features/notifications/) for how that works on the full dashboard.
 
