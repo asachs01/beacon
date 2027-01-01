@@ -69,7 +69,34 @@ describe('screen saver camera and tiles (#430)', () => {
     expect(screen.getByRole('img', { name: 'Camera' })).toHaveAttribute('src', 'blob:camera');
     expect(screen.queryByTestId('screensaver-clock')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/beacon-api/ha-camera/camera.front_door');
+    const firstUrl = String(fetchMock.mock.calls[0][0]);
+    expect(firstUrl).toContain('/beacon-api/ha-camera/camera.front_door');
+    expect(firstUrl).not.toContain('session=');
+    expect(fetchMock.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ cache: 'no-store', credentials: 'same-origin' }),
+    );
+  });
+
+  it('revokes the previous blob URL on refresh and on unmount', async () => {
+    let blobCount = 0;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:camera-${++blobCount}`);
+    const { unmount } = render(
+      <ScreenSaver
+        mode="camera"
+        cameraEntity="camera.front_door"
+        screenSaverTimeoutMin={1}
+      />,
+    );
+    await idleFor(60_000);
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    await idleFor(8_000);
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:camera-1');
+
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:camera-2');
   });
 
   it('shows the clock overlay in camera_clock mode', async () => {

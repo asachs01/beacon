@@ -69,6 +69,11 @@ describe('camera snapshots through Beacon\'s server (#430)', () => {
         res.end('#EXTM3U');
         return;
       }
+      if ((req.url || '') === '/api/camera_proxy/camera.denied') {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ message: 'Invalid token' }));
+        return;
+      }
       res.writeHead(404);
       res.end('404: Not Found');
     });
@@ -134,6 +139,17 @@ describe('camera snapshots through Beacon\'s server (#430)', () => {
   it('rejects a non-image camera response', async () => {
     const res = await request('GET', '/beacon-api/ha-camera/camera.playlist');
     expect(res.status).toBe(415);
+  });
+
+  it('maps a rejected Home Assistant token to 502, not Beacon 401', async () => {
+    const res = await request('GET', '/beacon-api/ha-camera/camera.denied');
+    expect(res.status).toBe(502);
+    expect(JSON.parse(res.body.toString())).toEqual({ error: 'Camera unavailable' });
+  });
+
+  it('rejects a session query on the camera path', async () => {
+    const res = await request('GET', `/beacon-api/ha-camera/camera.front_door?t=1&session=${encodeURIComponent(sessionToken)}`);
+    expect(res.status).toBe(404);
   });
 
   it('rejects a non-camera entity', async () => {

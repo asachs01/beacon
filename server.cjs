@@ -1239,16 +1239,21 @@ function handleHaMedia(req, res) {
 
 /**
  * GET /beacon-api/ha-camera/<camera.entity>?t=...
- * Session is already gated. Unlike signed ha-media URLs, camera_proxy needs
- * the server-side Home Assistant token. Only image/* is passed through.
- * The public /api/* allowlist is not widened.
+ * Session is already gated (cookie or Authorization Bearer). Unlike signed
+ * ha-media URLs shown in <img> tags, camera stills are fetched by the client
+ * and shown as blob URLs, so the Beacon session must not appear in the query.
+ * camera_proxy needs the server-side Home Assistant token. Only image/* is
+ * passed through. Non-200 HA responses become 502 so a rejected HA token is
+ * not mistaken for a Beacon session failure. The public /api/* allowlist is
+ * not widened.
  */
 function handleHaCamera(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     rejectJson(res, 405, { error: 'Method not allowed' });
     return;
   }
-  const entityId = haCameraEntityFromUrl(stripSessionQuery(req.url));
+  // Parse the raw URL so a leaked ?session= is rejected (not stripped first).
+  const entityId = haCameraEntityFromUrl(req.url);
   if (!entityId || !HA_API_BASE || !HA_ACCESS_TOKEN) {
     rejectJson(res, 404, { error: 'Not found' });
     return;
@@ -1260,9 +1265,14 @@ function handleHaCamera(req, res) {
     },
   }, (proxyRes) => {
     const type = String(proxyRes.headers['content-type'] || '');
-    if (proxyRes.statusCode !== 200 || !type.startsWith('image/')) {
+    if (proxyRes.statusCode !== 200) {
       proxyRes.resume();
-      rejectJson(res, proxyRes.statusCode === 200 ? 415 : (proxyRes.statusCode || 502), { error: 'Camera unavailable' });
+      rejectJson(res, 502, { error: 'Camera unavailable' });
+      return;
+    }
+    if (!type.startsWith('image/')) {
+      proxyRes.resume();
+      rejectJson(res, 415, { error: 'Camera unavailable' });
       return;
     }
     const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };

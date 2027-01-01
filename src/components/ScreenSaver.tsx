@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
 import { withDeviceSession } from '../api/device-session';
-import { cameraScreensaverAvailable, haCameraSnapshotUrl } from '../api/ha-camera';
+import { cameraScreensaverAvailable, fetchHaCameraSnapshot } from '../api/ha-camera';
 import {
   normalizeScreenSaverMode,
   screenSaverModeShowsCamera,
@@ -394,19 +394,12 @@ function ScreenSaverCamera({
     let cancelled = false;
 
     const load = async () => {
-      const url = haCameraSnapshotUrl(entityId, Date.now());
-      if (!url) {
-        onUnavailable();
-        return;
-      }
       try {
-        const response = await fetch(url, { cache: 'no-store' });
-        const type = response.headers.get('content-type') || '';
-        if (!response.ok || !type.startsWith('image/')) {
-          onUnavailable();
+        const blob = await fetchHaCameraSnapshot(entityId, Date.now());
+        if (!blob) {
+          if (!cancelled) onUnavailable();
           return;
         }
-        const blob = await response.blob();
         if (cancelled) return;
         const next = URL.createObjectURL(blob);
         if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
