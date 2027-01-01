@@ -27,8 +27,15 @@ function isMediaSourceId(value) {
     && !value.includes('\0');
 }
 
+/**
+ * Immich (and some other HA media sources) mark expandable directories with
+ * media_content_type "image" while setting can_expand: true. Those nodes are
+ * folders, not photos (#355). Prefer can_expand; only treat as an image when
+ * the node is not expandable.
+ */
 function isImageChild(child) {
   if (!child || typeof child !== 'object') return false;
+  if (child.can_expand === true) return false;
   const type = String(child.media_content_type || '');
   if (type.startsWith('image')) return true;
   return child.media_class === 'image' && child.can_play === true;

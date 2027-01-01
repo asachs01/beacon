@@ -44,7 +44,7 @@ Set the `photo_directory` option to point to your photos:
 - **Docker**: Environment variable `PHOTO_DIRECTORY=/media/beacon/photos`
 - **Development**: `.env` file > `VITE_PHOTO_DIRECTORY=/media/beacon/photos`
 
-In **Settings > Photos**, the same field accepts either that filesystem path or any Home Assistant media-source id (`media-source://...`). Use **Browse** to walk the media browser and pick a folder, including one exposed by another integration such as Immich or a NAS share. Beacon reads the images in that folder (not nested folders).
+In **Settings > Photos**, the same field accepts either that filesystem path or any Home Assistant media-source id (`media-source://...`). Use **Browse** to walk the media browser and pick a folder, including nested Immich users → albums → album paths (`media-source://immich/<user>|albums|<album>`) or a NAS share. Beacon reads the images directly in the folder you select (not nested subfolders of that selection).
 
 ### Step 4: Verify in Home Assistant
 
