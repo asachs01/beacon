@@ -1300,6 +1300,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               layout={settings.dashboardLayout}
               advancedDashboard={settings.advancedDashboard}
               hideDashboardSidebar={settings.hideDashboardSidebar}
+              dashboardEditAccess={settings.dashboardEditAccess}
               timeFormat={settings.timeFormat}
               selectedDate={dashboardDate}
               onSelectedDateChange={setDashboardDate}

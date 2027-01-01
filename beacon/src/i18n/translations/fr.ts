@@ -117,6 +117,7 @@ export const fr: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ Modifier le tableau de bord',
+  'dashboard.editPinPrompt': 'Entrez un NIP familial pour modifier le tableau de bord.',
   'dashboard.previousDay': 'Jour précédent',
   'dashboard.nextDay': 'Jour suivant',
   'dashboard.nothingScheduledOpen': 'Rien de prévu — votre journée est libre',
@@ -356,6 +357,11 @@ export const fr: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': 'Désactivez les onglets que vous n’utilisez pas. Ils sont masqués dans la barre latérale et la barre d’onglets du téléphone, sur chaque écran.',
   'settings.appearance.advancedDashboardLabel': 'Tableau de bord avancé',
   'settings.appearance.advancedDashboardSublabel': 'Active les widgets et dispositions de tableau de bord personnalisables',
+  'settings.appearance.dashboardEditAccessLabel': 'Bouton Modifier le tableau de bord',
+  'settings.appearance.dashboardEditAccessSublabel': 'Afficher, protéger par NIP ou masquer Modifier le tableau de bord lorsque le tableau avancé est activé. Le mode invité le masque toujours.',
+  'settings.appearance.dashboardEditAccessOpen': 'Afficher',
+  'settings.appearance.dashboardEditAccessPin': 'Exiger le NIP',
+  'settings.appearance.dashboardEditAccessHidden': 'Masquer',
 
   // ---- settings: family ----
   'settings.family.title': 'Membres de la famille',

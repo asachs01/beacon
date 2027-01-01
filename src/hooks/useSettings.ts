@@ -16,6 +16,10 @@ import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensor
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
+import {
+  normalizeDashboardEditAccess,
+  type DashboardEditAccess,
+} from '../display/dashboard-edit-access';
 import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
@@ -134,6 +138,12 @@ export interface BeaconSettings {
    * brings the sidebar back.
    */
   hideDashboardSidebar: boolean;
+  /**
+   * Settings → Appearance → Edit Dashboard access. Controls the Edit Dashboard
+   * button on the advanced dashboard: open, family-PIN gated, or hidden.
+   * Guest mode always hides the button regardless of this setting (#385).
+   */
+  dashboardEditAccess: DashboardEditAccess;
 
   // Display
   screenSaverEnabled: boolean;
@@ -269,6 +279,7 @@ function buildDefaults(): BeaconSettings {
     dashboardLayout: 'default',
     advancedDashboard: false,
     hideDashboardSidebar: false,
+    dashboardEditAccess: 'open',
 
     screenSaverEnabled: true,
     screenSaverMode: config.screen_saver_mode,
@@ -393,6 +404,7 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     defaultCalendarView: normalizeCalendarLayout(settings.defaultCalendarView),
     hiddenTabs: normalizeHiddenTabs(settings.hiddenTabs),
     screenSaverMode: normalizeScreenSaverMode(settings.screenSaverMode),
+    dashboardEditAccess: normalizeDashboardEditAccess(settings.dashboardEditAccess),
     ...normalizeBackgroundImageSettings(settings),
   };
 }

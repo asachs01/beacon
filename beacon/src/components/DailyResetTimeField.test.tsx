@@ -91,6 +91,7 @@ const settings = {
   dashboardLayout: 'default',
   advancedDashboard: false,
   hideDashboardSidebar: false,
+  dashboardEditAccess: 'open',
   screenSaverEnabled: true,
   screenSaverMode: 'clock',
   dimTimeout: 5,

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { isSameDay, startOfDay, addDays, parseISO } from 'date-fns';
 import { useLocalCalendarDay, useTickingNow } from '../hooks/useLocalCalendarDay';
 import { CalendarEvent, WeatherData } from '../types';
@@ -24,6 +24,12 @@ import { DashboardCard, DashboardCardContext, DashboardRegionLayout, TodoItem } 
 import { useTranslation } from '../i18n';
 import { addIngredientsToGroceryList } from '../api/grocery-write';
 import type { HomeSensorPick } from '../home-sensors/types';
+import { verifyFamilyPin } from '../api/verify-pin';
+import {
+  dashboardEditPinRequired,
+  dashboardEditVisible,
+  type DashboardEditAccess,
+} from '../display/dashboard-edit-access';
 
 export type { TodoItem } from '../types/dashboard-cards';
 
@@ -48,6 +54,11 @@ interface DashboardViewProps {
    * advanced alike.
    */
   hideDashboardSidebar?: boolean;
+  /**
+   * Settings → Appearance → Edit Dashboard access (#385). Guest mode always
+   * hides the button regardless of this value.
+   */
+  dashboardEditAccess?: DashboardEditAccess;
   timeFormat: '12h' | '24h';
   selectedDate: Date;
   onSelectedDateChange: (date: Date) => void;
@@ -67,6 +78,116 @@ interface DashboardViewProps {
   connected?: boolean;
   /** Settings → Integrations → Mealie. Hide Mealie rows that duplicate a Beacon meal. */
   mealieSkipDuplicates?: boolean;
+}
+
+function EditDashboardToggle({
+  editMode,
+  onEditMode,
+  access,
+  guestActive,
+  members,
+}: {
+  editMode: boolean;
+  onEditMode: (next: boolean) => void;
+  access: DashboardEditAccess;
+  guestActive: boolean;
+  members: FamilyMember[];
+}) {
+  const { t } = useTranslation();
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState(false);
+  const [pinUnreachable, setPinUnreachable] = useState(false);
+
+  if (!dashboardEditVisible(access, guestActive)) return null;
+
+  const requestEdit = () => {
+    if (editMode) {
+      onEditMode(false);
+      return;
+    }
+    if (!dashboardEditPinRequired(access, members)) {
+      onEditMode(true);
+      return;
+    }
+    setPin('');
+    setPinError(false);
+    setPinUnreachable(false);
+    setPinOpen(true);
+  };
+
+  const submitPin = (value: string) => {
+    void verifyFamilyPin(value).then((result) => {
+      if (result.status === 'unreachable' || result.status === 'locked') {
+        setPin('');
+        setPinError(false);
+        setPinUnreachable(true);
+        return;
+      }
+      if (result.status !== 'accepted') {
+        setPin('');
+        setPinUnreachable(false);
+        setPinError(true);
+        return;
+      }
+      setPinOpen(false);
+      setPin('');
+      setPinUnreachable(false);
+      onEditMode(true);
+    });
+  };
+
+  return (
+    <>
+      <button type="button" className="dash-edit-toggle" onClick={requestEdit}>
+        {editMode ? t('common.done') : t('dashboard.editDashboard')}
+      </button>
+      {pinOpen && (
+        <div className="kiosk-reveal-backdrop">
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dashboard-edit-pin-title"
+            className="kiosk-reveal-dialog"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitPin(pin);
+            }}
+          >
+            <h2 id="dashboard-edit-pin-title" className="kiosk-reveal-title">{t('gesture.pinTitle')}</h2>
+            <p className="kiosk-reveal-copy">{t('dashboard.editPinPrompt')}</p>
+            <label className="kiosk-reveal-label" htmlFor="dashboard-edit-pin">{t('gesture.pinLabel')}</label>
+            <input
+              id="dashboard-edit-pin"
+              className="settings-input"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={6}
+              value={pin}
+              aria-invalid={pinError || pinUnreachable || undefined}
+              onChange={(event) => {
+                setPin(event.target.value.replace(/\D/g, '').slice(0, 6));
+                if (pinError) setPinError(false);
+                if (pinUnreachable) setPinUnreachable(false);
+              }}
+            />
+            {pinUnreachable && (
+              <p className="kiosk-reveal-error" role="alert">{t('gesture.pinUnreachable')}</p>
+            )}
+            {pinError && <p className="kiosk-reveal-error" role="alert">{t('gesture.pinError')}</p>}
+            <div className="kiosk-reveal-actions">
+              <button type="button" className="settings-btn" onClick={() => setPinOpen(false)}>
+                {t('common.cancel')}
+              </button>
+              <button type="submit" className="settings-btn settings-btn--primary">{t('gesture.continue')}</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
 }
 
 function GrocySidebarCards({ expiring, missing }: { expiring: boolean; missing: boolean }) {
@@ -102,6 +223,7 @@ export function DashboardView({
   layout = 'default',
   advancedDashboard = false,
   hideDashboardSidebar = false,
+  dashboardEditAccess = 'open',
   timeFormat,
   selectedDate,
   onSelectedDateChange,
@@ -118,11 +240,15 @@ export function DashboardView({
   connected = false,
   mealieSkipDuplicates = false,
 }: DashboardViewProps) {
-  const { t } = useTranslation();
   const now = useTickingNow(1000);
   const today = useLocalCalendarDay();
   const [selectedMemberFilter, setSelectedMemberFilter] = useState<string | null>(null);
   const [editMode, setEditMode] = useState(false);
+  const showEditToggle = dashboardEditVisible(dashboardEditAccess, guestActive);
+
+  useEffect(() => {
+    if (!showEditToggle && editMode) setEditMode(false);
+  }, [showEditToggle, editMode]);
 
   const toggleMemberFilter = (memberId: string) => {
     setSelectedMemberFilter((prev) => (prev === memberId ? null : memberId));
@@ -263,9 +389,13 @@ export function DashboardView({
   if (layout === 'classic') {
     return (
       <div className={`dashboard dashboard--classic dashboard--advanced${hideDashboardSidebar ? ' dashboard--no-sidebar' : ''}`}>
-        <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
-          {editMode ? t('common.done') : t('dashboard.editDashboard')}
-        </button>
+        <EditDashboardToggle
+          editMode={editMode}
+          onEditMode={setEditMode}
+          access={dashboardEditAccess}
+          guestActive={guestActive}
+          members={members}
+        />
         <div className="dash-topbar-region">
           {(views.length > 1 || editMode) && (
             <DashboardViewTabs
@@ -312,9 +442,13 @@ export function DashboardView({
   return (
     <div className={`dashboard dashboard--${layout} dashboard--advanced${hideDashboardSidebar ? ' dashboard--no-sidebar' : ''}`}>
       {/* ─── TOP BAR: Time + Date + Weather ─── */}
-      <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
-        {editMode ? t('common.done') : t('dashboard.editDashboard')}
-      </button>
+      <EditDashboardToggle
+        editMode={editMode}
+        onEditMode={setEditMode}
+        access={dashboardEditAccess}
+        guestActive={guestActive}
+        members={members}
+      />
       <div className="dash-topbar-region">
         {(views.length > 1 || editMode) && (
           <DashboardViewTabs

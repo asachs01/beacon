@@ -123,6 +123,7 @@ export const en = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ Edit Dashboard',
+  'dashboard.editPinPrompt': 'Enter a family PIN to edit the dashboard.',
   'dashboard.previousDay': 'Previous day',
   'dashboard.nextDay': 'Next day',
   'dashboard.nothingScheduledOpen': 'Nothing scheduled — your day is wide open',
@@ -363,6 +364,11 @@ export const en = {
   'settings.appearance.sidebarTabsDesc': "Switch off tabs you don't use. They're hidden from the sidebar and the phone's tab bar on every screen.",
   'settings.appearance.advancedDashboardLabel': 'Advanced Dashboard',
   'settings.appearance.advancedDashboardSublabel': 'Enable customizable dashboard widgets and layouts',
+  'settings.appearance.dashboardEditAccessLabel': 'Edit Dashboard button',
+  'settings.appearance.dashboardEditAccessSublabel': 'Show, PIN-protect, or hide Edit Dashboard when Advanced Dashboard is on. Guest mode always hides it.',
+  'settings.appearance.dashboardEditAccessOpen': 'Show',
+  'settings.appearance.dashboardEditAccessPin': 'Require PIN',
+  'settings.appearance.dashboardEditAccessHidden': 'Hide',
 
   // ---- settings: family ----
   'settings.family.title': 'Family Members',

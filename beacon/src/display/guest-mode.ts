@@ -170,6 +170,7 @@ function seedGuestFeatures(): void {
   screen('rewards', false);
   screen('rewardsRedeem', false);
   screen('magicImport', false);
+  screen('editDashboard', false);
   screen('createEvents', false);
   screen('editEvents', false);
   screen('deleteEvents', false);

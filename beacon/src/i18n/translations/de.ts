@@ -117,6 +117,7 @@ export const de: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ Übersicht bearbeiten',
+  'dashboard.editPinPrompt': 'Gib eine Familien-PIN ein, um die Übersicht zu bearbeiten.',
   'dashboard.previousDay': 'Vorheriger Tag',
   'dashboard.nextDay': 'Nächster Tag',
   'dashboard.nothingScheduledOpen': 'Nichts geplant — dein Tag ist frei',
@@ -356,6 +357,11 @@ export const de: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': 'Schalte Tabs aus, die du nicht nutzt. Sie werden auf jedem Bildschirm in der Seitenleiste und in der Tab-Leiste des Handys ausgeblendet.',
   'settings.appearance.advancedDashboardLabel': 'Erweiterte Übersicht',
   'settings.appearance.advancedDashboardSublabel': 'Anpassbare Übersichts-Widgets und -Layouts aktivieren',
+  'settings.appearance.dashboardEditAccessLabel': 'Übersicht bearbeiten-Schaltfläche',
+  'settings.appearance.dashboardEditAccessSublabel': 'Anzeigen, mit PIN schützen oder ausblenden, wenn die erweiterte Übersicht an ist. Der Gastmodus blendet sie immer aus.',
+  'settings.appearance.dashboardEditAccessOpen': 'Anzeigen',
+  'settings.appearance.dashboardEditAccessPin': 'PIN erforderlich',
+  'settings.appearance.dashboardEditAccessHidden': 'Ausblenden',
 
   // ---- settings: family ----
   'settings.family.title': 'Familienmitglieder',

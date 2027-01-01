@@ -117,6 +117,7 @@ export const ko: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ 대시보드 편집',
+  'dashboard.editPinPrompt': '대시보드를 편집하려면 가족 PIN을 입력하세요.',
   'dashboard.previousDay': '이전 날',
   'dashboard.nextDay': '다음 날',
   'dashboard.nothingScheduledOpen': '예정된 일정이 없습니다 — 오늘은 자유로운 하루예요',
@@ -356,6 +357,11 @@ export const ko: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': '사용하지 않는 탭을 끄세요. 모든 화면의 사이드바와 휴대폰 탭 바에서 숨겨집니다.',
   'settings.appearance.advancedDashboardLabel': '고급 대시보드',
   'settings.appearance.advancedDashboardSublabel': '사용자 지정 가능한 대시보드 위젯과 레이아웃을 활성화합니다',
+  'settings.appearance.dashboardEditAccessLabel': '대시보드 편집 버튼',
+  'settings.appearance.dashboardEditAccessSublabel': '고급 대시보드가 켜져 있을 때 편집 버튼을 표시하거나 PIN으로 보호하거나 숨깁니다. 게스트 모드에서는 항상 숨깁니다.',
+  'settings.appearance.dashboardEditAccessOpen': '표시',
+  'settings.appearance.dashboardEditAccessPin': 'PIN 필요',
+  'settings.appearance.dashboardEditAccessHidden': '숨기기',
 
   // ---- settings: family ----
   'settings.family.title': '가족 구성원',

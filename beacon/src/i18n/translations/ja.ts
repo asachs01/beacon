@@ -117,6 +117,7 @@ export const ja: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ ダッシュボードを編集',
+  'dashboard.editPinPrompt': 'ダッシュボードを編集するには家族の PIN を入力してください。',
   'dashboard.previousDay': '前の日',
   'dashboard.nextDay': '次の日',
   'dashboard.nothingScheduledOpen': '予定はありません — 今日は自由な一日です',
@@ -356,6 +357,11 @@ export const ja: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': '使わないタブをオフにすると、すべての画面のサイドバーとスマートフォンのタブバーで非表示になります。',
   'settings.appearance.advancedDashboardLabel': '高度なダッシュボード',
   'settings.appearance.advancedDashboardSublabel': 'カスタマイズ可能なダッシュボードウィジェットとレイアウトを有効にします',
+  'settings.appearance.dashboardEditAccessLabel': 'ダッシュボード編集ボタン',
+  'settings.appearance.dashboardEditAccessSublabel': '高度なダッシュボードがオンのとき、編集ボタンを表示・PIN 保護・非表示にします。ゲストモードでは常に非表示です。',
+  'settings.appearance.dashboardEditAccessOpen': '表示',
+  'settings.appearance.dashboardEditAccessPin': 'PIN が必要',
+  'settings.appearance.dashboardEditAccessHidden': '非表示',
 
   // ---- settings: family ----
   'settings.family.title': '家族メンバー',

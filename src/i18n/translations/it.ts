@@ -117,6 +117,7 @@ export const it: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ Modifica bacheca',
+  'dashboard.editPinPrompt': 'Inserisci un PIN familiare per modificare la bacheca.',
   'dashboard.previousDay': 'Giorno precedente',
   'dashboard.nextDay': 'Giorno successivo',
   'dashboard.nothingScheduledOpen': 'Nulla in programma — la tua giornata è libera',
@@ -356,6 +357,11 @@ export const it: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': 'Disattiva le voci che non usi. Vengono nascoste nella barra laterale e nella barra in basso del telefono, su ogni schermo.',
   'settings.appearance.advancedDashboardLabel': 'Bacheca avanzata',
   'settings.appearance.advancedDashboardSublabel': 'Attiva widget e layout della bacheca personalizzabili',
+  'settings.appearance.dashboardEditAccessLabel': 'Pulsante Modifica bacheca',
+  'settings.appearance.dashboardEditAccessSublabel': 'Mostra, proteggi con PIN o nascondi Modifica bacheca quando la bacheca avanzata è attiva. La modalità ospite la nasconde sempre.',
+  'settings.appearance.dashboardEditAccessOpen': 'Mostra',
+  'settings.appearance.dashboardEditAccessPin': 'Richiedi PIN',
+  'settings.appearance.dashboardEditAccessHidden': 'Nascondi',
 
   // ---- settings: family ----
   'settings.family.title': 'Membri della famiglia',
