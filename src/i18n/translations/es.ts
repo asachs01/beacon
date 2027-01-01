@@ -117,6 +117,7 @@ export const es: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ Editar panel',
+  'dashboard.editPinPrompt': 'Introduce un PIN familiar para editar el panel.',
   'dashboard.previousDay': 'Día anterior',
   'dashboard.nextDay': 'Día siguiente',
   'dashboard.nothingScheduledOpen': 'Nada programado — tu día está libre',
@@ -356,6 +357,11 @@ export const es: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': 'Desactiva las pestañas que no uses. Se ocultan en la barra lateral y en la barra de pestañas del móvil, en todas las pantallas.',
   'settings.appearance.advancedDashboardLabel': 'Panel avanzado',
   'settings.appearance.advancedDashboardSublabel': 'Activa widgets y diseños de panel personalizables',
+  'settings.appearance.dashboardEditAccessLabel': 'Botón Editar panel',
+  'settings.appearance.dashboardEditAccessSublabel': 'Mostrar, proteger con PIN u ocultar Editar panel cuando el panel avanzado está activo. El modo invitado siempre lo oculta.',
+  'settings.appearance.dashboardEditAccessOpen': 'Mostrar',
+  'settings.appearance.dashboardEditAccessPin': 'Requerir PIN',
+  'settings.appearance.dashboardEditAccessHidden': 'Ocultar',
 
   // ---- settings: family ----
   'settings.family.title': 'Miembros de la familia',

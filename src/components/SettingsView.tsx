@@ -944,6 +944,21 @@ export function SettingsView({
             onChange={(v) => onUpdateSettings({ advancedDashboard: v })}
           />
         </div>
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.appearance.dashboardEditAccessLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.appearance.dashboardEditAccessSublabel')}</div>
+          </div>
+          <Segment
+            value={settings.dashboardEditAccess}
+            options={[
+              { value: 'open', label: t('settings.appearance.dashboardEditAccessOpen') },
+              { value: 'pin', label: t('settings.appearance.dashboardEditAccessPin') },
+              { value: 'hidden', label: t('settings.appearance.dashboardEditAccessHidden') },
+            ]}
+            onChange={(v) => onUpdateSettings({ dashboardEditAccess: v })}
+          />
+        </div>
       </div>
     </>
   );

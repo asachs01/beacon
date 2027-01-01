@@ -217,6 +217,7 @@ describe('guest visibility registry', () => {
     expect(guestCanSee(true, 'rewards')).toBe(false);
     expect(guestCanSee(true, 'rewardsRedeem')).toBe(false);
     expect(guestCanSee(true, 'magicImport')).toBe(false);
+    expect(guestCanSee(true, 'editDashboard')).toBe(false);
     expect(guestCanSee(true, 'createEvents')).toBe(false);
     expect(guestCanSee(true, 'editEvents')).toBe(false);
     expect(guestCanSee(true, 'deleteEvents')).toBe(false);

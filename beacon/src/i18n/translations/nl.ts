@@ -117,6 +117,7 @@ export const nl: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ Dashboard bewerken',
+  'dashboard.editPinPrompt': 'Voer een familie-PIN in om het dashboard te bewerken.',
   'dashboard.previousDay': 'Vorige dag',
   'dashboard.nextDay': 'Volgende dag',
   'dashboard.nothingScheduledOpen': 'Niets gepland — je dag is helemaal vrij',
@@ -356,6 +357,11 @@ export const nl: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': 'Zet tabbladen uit die je niet gebruikt. Ze worden op elk scherm verborgen in de zijbalk en de tabbalk van de telefoon.',
   'settings.appearance.advancedDashboardLabel': 'Geavanceerd dashboard',
   'settings.appearance.advancedDashboardSublabel': 'Schakel aanpasbare dashboardwidgets en -indelingen in',
+  'settings.appearance.dashboardEditAccessLabel': 'Dashboard bewerken-knop',
+  'settings.appearance.dashboardEditAccessSublabel': 'Toon, beveilig met PIN of verberg Dashboard bewerken als Geavanceerd dashboard aan staat. Gastmodus verbergt het altijd.',
+  'settings.appearance.dashboardEditAccessOpen': 'Tonen',
+  'settings.appearance.dashboardEditAccessPin': 'PIN vereisen',
+  'settings.appearance.dashboardEditAccessHidden': 'Verbergen',
 
   // ---- settings: family ----
   'settings.family.title': 'Gezinsleden',

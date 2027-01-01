@@ -117,6 +117,7 @@ export const pt: Record<TranslationKey, string> = {
 
   // ---- dashboard / cards ----
   'dashboard.editDashboard': '✎ Editar painel',
+  'dashboard.editPinPrompt': 'Introduza um PIN familiar para editar o painel.',
   'dashboard.previousDay': 'Dia anterior',
   'dashboard.nextDay': 'Dia seguinte',
   'dashboard.nothingScheduledOpen': 'Nada agendado — o seu dia está livre',
@@ -356,6 +357,11 @@ export const pt: Record<TranslationKey, string> = {
   'settings.appearance.sidebarTabsDesc': 'Desative os separadores que não usa. Ficam ocultos na barra lateral e na barra de separadores do telemóvel, em todos os ecrãs.',
   'settings.appearance.advancedDashboardLabel': 'Painel avançado',
   'settings.appearance.advancedDashboardSublabel': 'Ativa widgets e esquemas de painel personalizáveis',
+  'settings.appearance.dashboardEditAccessLabel': 'Botão Editar painel',
+  'settings.appearance.dashboardEditAccessSublabel': 'Mostrar, proteger com PIN ou ocultar Editar painel quando o painel avançado está ligado. O modo convidado oculta-o sempre.',
+  'settings.appearance.dashboardEditAccessOpen': 'Mostrar',
+  'settings.appearance.dashboardEditAccessPin': 'Exigir PIN',
+  'settings.appearance.dashboardEditAccessHidden': 'Ocultar',
 
   // ---- settings: family ----
   'settings.family.title': 'Membros da família',
