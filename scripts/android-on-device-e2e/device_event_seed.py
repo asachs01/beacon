@@ -9,6 +9,13 @@ from zoneinfo import ZoneInfo
 def timezone_from_prop(name: str | None) -> tzinfo:
     """Resolve an Android ``persist.sys.timezone`` value to a tzinfo."""
     cleaned = (name or "").strip() or "UTC"
+    aliases = {
+        "UTC": "UTC",
+        "GMT": "UTC",
+        "Etc/UTC": "UTC",
+        "Etc/GMT": "UTC",
+    }
+    cleaned = aliases.get(cleaned, cleaned)
     try:
         return ZoneInfo(cleaned)
     except Exception:

@@ -859,7 +859,8 @@ class Driver:
             # Today sidebar filters by the emulator's local calendar day.
             # Keep the seeded start on that day even near midnight.
             tz_name = self.emulator_timezone_name()
-            start, end = device_event_window(datetime.now(timezone_from_prop(tz_name)))
+            local_tz = timezone_from_prop(tz_name)
+            start, end = device_event_window(datetime.now(local_tz))
             start_ms = int(start.timestamp() * 1000)
             end_ms = int(end.timestamp() * 1000)
             insert = self.adb_shell(

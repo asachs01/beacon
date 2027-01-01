@@ -59,6 +59,8 @@ class DeviceEventWindowTests(unittest.TestCase):
     def test_timezone_from_prop_defaults_and_parses(self) -> None:
         self.assertEqual(timezone_from_prop(None).key, "UTC")
         self.assertEqual(timezone_from_prop("").key, "UTC")
+        self.assertEqual(timezone_from_prop("Etc/UTC").key, "UTC")
+        self.assertEqual(timezone_from_prop("GMT").key, "UTC")
         self.assertEqual(timezone_from_prop("America/New_York").key, "America/New_York")
         self.assertEqual(timezone_from_prop("Not/AZone").key, "UTC")
 

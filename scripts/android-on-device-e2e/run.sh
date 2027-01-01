@@ -47,14 +47,18 @@ adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 
 echo "== Emulator timezone =="
-# Pin UTC for reproducible "today" boundaries; the driver also reads this prop.
-adb shell setprop persist.sys.timezone UTC || true
+# Emulator -timezone wants a zoneinfo id. Android may report UTC or Etc/UTC.
+adb shell setprop persist.sys.timezone Etc/UTC || true
 EMU_TZ="$(adb shell getprop persist.sys.timezone | tr -d '\r')"
 echo "persist.sys.timezone=$EMU_TZ"
-if [[ "$EMU_TZ" != "UTC" ]]; then
-  echo "Expected emulator timezone UTC (pin with emulator -timezone UTC), got: ${EMU_TZ:-<empty>}" >&2
-  exit 1
-fi
+case "$EMU_TZ" in
+  UTC|Etc/UTC|GMT|Etc/GMT)
+    ;;
+  *)
+    echo "Expected emulator timezone UTC/Etc/UTC (pin with emulator -timezone Etc/UTC), got: ${EMU_TZ:-<empty>}" >&2
+    exit 1
+    ;;
+esac
 
 echo "== WebView / Chrome versions (flex gap needs Chromium 84+) =="
 for pkg in com.google.android.webview com.android.webview com.android.chrome; do
