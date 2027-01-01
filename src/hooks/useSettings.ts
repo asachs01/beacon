@@ -20,6 +20,12 @@ import {
   normalizeDashboardEditAccess,
   type DashboardEditAccess,
 } from '../display/dashboard-edit-access';
+import {
+  normalizeHiddenMealTypes,
+  normalizeMealTypeLabels,
+  type MealTypeLabels,
+} from '../meals/settings';
+import type { MealType } from '../types/meals';
 import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
@@ -105,6 +111,21 @@ export interface BeaconSettings {
    * planner behavior.
    */
   mealieSkipDuplicates: boolean;
+  /**
+   * MealType ids hidden on the dashboard Menu card (#399). Empty shows all
+   * four slots. Does not delete stored meals or change Mealie ids.
+   */
+  hiddenMenuMealTypes: MealType[];
+  /**
+   * MealType ids hidden on the Meals week page (#399). Independent of the
+   * Menu card list.
+   */
+  hiddenMealsPageMealTypes: MealType[];
+  /**
+   * Optional display names keyed by MealType. Blank falls back to i18n, so
+   * Quebec French can label Breakfast as Déjeuner without a new locale.
+   */
+  mealTypeLabels: MealTypeLabels;
   defaultGroceryList: string;
   groceryListIds: string[];
   shoppingEntity: string;
@@ -265,6 +286,9 @@ function buildDefaults(): BeaconSettings {
     grocyMissingEnabled: false,
     anylistEnabled: false,
     mealieSkipDuplicates: false,
+    hiddenMenuMealTypes: [],
+    hiddenMealsPageMealTypes: [],
+    mealTypeLabels: {},
     defaultGroceryList: '',
     groceryListIds: [],
     shoppingEntity: '',
@@ -405,6 +429,9 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     hiddenTabs: normalizeHiddenTabs(settings.hiddenTabs),
     screenSaverMode: normalizeScreenSaverMode(settings.screenSaverMode),
     dashboardEditAccess: normalizeDashboardEditAccess(settings.dashboardEditAccess),
+    hiddenMenuMealTypes: normalizeHiddenMealTypes(settings.hiddenMenuMealTypes),
+    hiddenMealsPageMealTypes: normalizeHiddenMealTypes(settings.hiddenMealsPageMealTypes),
+    mealTypeLabels: normalizeMealTypeLabels(settings.mealTypeLabels),
     ...normalizeBackgroundImageSettings(settings),
   };
 }

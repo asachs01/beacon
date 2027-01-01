@@ -255,6 +255,7 @@ export const fr: Record<TranslationKey, string> = {
   'settings.nav.integrations': 'Intégrations',
   'settings.nav.display': 'Affichage',
   'settings.nav.chores': 'Corvées',
+  'settings.nav.meals': 'Repas',
   'settings.nav.about': 'À propos',
 
   // ---- settings: general ----
@@ -634,6 +635,13 @@ export const fr: Record<TranslationKey, string> = {
   'guest.actionBlocked': 'Les invités ne peuvent pas faire cela sur cet écran.',
 
   // ---- settings: chores ----
+  'settings.meals.title': 'Repas',
+  'settings.meals.desc': 'Masquez les repas que vous ne planifiez pas et renommez-les pour votre région (par exemple Déjeuner au Québec pour le petit-déjeuner).',
+  'settings.meals.showOnMenu': 'Afficher sur la carte Menu',
+  'settings.meals.showOnPage': 'Afficher sur la page Repas',
+  'settings.meals.customName': 'Nom personnalisé',
+  'settings.meals.slotIdHint': 'Enregistré comme {id} pour Mealie et les plans',
+
   'settings.chores.title': 'Corvées',
   'settings.chores.desc': 'Gérez le suivi des corvées et les paramètres de récompense.',
   'settings.chores.enableLabel': 'Activer les corvées',

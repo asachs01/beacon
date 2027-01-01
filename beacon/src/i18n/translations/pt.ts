@@ -255,6 +255,7 @@ export const pt: Record<TranslationKey, string> = {
   'settings.nav.integrations': 'Integrações',
   'settings.nav.display': 'Ecrã',
   'settings.nav.chores': 'Tarefas',
+  'settings.nav.meals': 'Refeições',
   'settings.nav.about': 'Sobre',
 
   // ---- settings: general ----
@@ -634,6 +635,13 @@ export const pt: Record<TranslationKey, string> = {
   'guest.actionBlocked': 'Os convidados não podem fazer isso neste ecrã.',
 
   // ---- settings: chores ----
+  'settings.meals.title': 'Refeições',
+  'settings.meals.desc': 'Oculte refeições que não planeia e renomeie-as para a sua região.',
+  'settings.meals.showOnMenu': 'Mostrar no cartão Menu',
+  'settings.meals.showOnPage': 'Mostrar na página Refeições',
+  'settings.meals.customName': 'Nome personalizado',
+  'settings.meals.slotIdHint': 'Guardado como {id} para o Mealie e planos de refeições',
+
   'settings.chores.title': 'Tarefas',
   'settings.chores.desc': 'Faça a gestão do registo de tarefas e das definições de recompensas.',
   'settings.chores.enableLabel': 'Ativar tarefas',

@@ -15,7 +15,9 @@ import {
   Pencil,
   Trash2,
   ChevronLeft,
+  UtensilsCrossed,
 } from 'lucide-react';
+import { MEAL_TYPES, type MealType } from '../types/meals';
 import { AnyListClient } from '../api/anylist';
 import { GroceryList } from '../types/grocery';
 import { themes } from '../styles/themes';
@@ -79,6 +81,7 @@ export type SettingsSection =
   | 'voice'
   | 'devices'
   | 'chores'
+  | 'meals'
   | 'about';
 
 interface SettingsViewProps {
@@ -143,6 +146,7 @@ const NAV_ITEMS: Array<{ id: SettingsSection; labelKey: TranslationKey; icon: Re
   { id: 'voice', labelKey: 'settings.nav.voice', icon: <Mic size={18} /> },
   { id: 'devices', labelKey: 'settings.nav.devices', icon: <Smartphone size={18} /> },
   { id: 'chores', labelKey: 'settings.nav.chores', icon: <ListChecks size={18} /> },
+  { id: 'meals', labelKey: 'settings.nav.meals', icon: <UtensilsCrossed size={18} /> },
   { id: 'about', labelKey: 'settings.nav.about', icon: <Info size={18} /> },
 ];
 
@@ -636,6 +640,8 @@ export function SettingsView({
         );
       case 'chores':
         return renderChores();
+      case 'meals':
+        return renderMeals();
       case 'about':
         return renderAbout();
     }
@@ -2556,6 +2562,80 @@ export function SettingsView({
       </div>
     </>
   );
+
+  // ==== MEALS ====
+  const renderMeals = () => {
+    const defaultLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
+    const toggleHidden = (
+      key: 'hiddenMenuMealTypes' | 'hiddenMealsPageMealTypes',
+      mealType: MealType,
+      show: boolean,
+    ) => {
+      const current = settings[key];
+      const next = show
+        ? current.filter((entry) => entry !== mealType)
+        : current.includes(mealType)
+          ? current
+          : [...current, mealType];
+      onUpdateSettings({ [key]: next });
+    };
+
+    return (
+      <>
+        <h2 className="settings-section-title">{t('settings.meals.title')}</h2>
+        <p className="settings-section-desc">{t('settings.meals.desc')}</p>
+        <div className="settings-group">
+          {MEAL_TYPES.map((mealType) => {
+            const custom = settings.mealTypeLabels[mealType] ?? '';
+            return (
+              <div key={mealType} className="settings-row" style={{ alignItems: 'flex-start' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="settings-row-label">{defaultLabel(mealType)}</div>
+                  <div className="settings-row-sublabel">{t('settings.meals.slotIdHint', { id: mealType })}</div>
+                  <label className="settings-row-sublabel" htmlFor={`meal-label-${mealType}`}>
+                    {t('settings.meals.customName')}
+                  </label>
+                  <input
+                    id={`meal-label-${mealType}`}
+                    type="text"
+                    className="settings-input settings-input--wide"
+                    value={custom}
+                    placeholder={defaultLabel(mealType)}
+                    maxLength={40}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      const next = { ...settings.mealTypeLabels };
+                      if (value.trim()) next[mealType] = value;
+                      else delete next[mealType];
+                      onUpdateSettings({ mealTypeLabels: next });
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'grid', gap: 8 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="settings-row-sublabel">{t('settings.meals.showOnMenu')}</span>
+                    <Toggle
+                      checked={!settings.hiddenMenuMealTypes.includes(mealType)}
+                      onChange={(show) => toggleHidden('hiddenMenuMealTypes', mealType, show)}
+                      ariaLabel={`${t('settings.meals.showOnMenu')} ${defaultLabel(mealType)}`}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="settings-row-sublabel">{t('settings.meals.showOnPage')}</span>
+                    <Toggle
+                      checked={!settings.hiddenMealsPageMealTypes.includes(mealType)}
+                      onChange={(show) => toggleHidden('hiddenMealsPageMealTypes', mealType, show)}
+                      ariaLabel={`${t('settings.meals.showOnPage')} ${defaultLabel(mealType)}`}
+                    />
+                  </label>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </>
+    );
+  };
 
   // ==== CHORES ====
   const renderChores = () => (

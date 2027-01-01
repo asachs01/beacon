@@ -255,6 +255,7 @@ export const de: Record<TranslationKey, string> = {
   'settings.nav.integrations': 'Integrationen',
   'settings.nav.display': 'Anzeige',
   'settings.nav.chores': 'Aufgaben',
+  'settings.nav.meals': 'Mahlzeiten',
   'settings.nav.about': 'Info',
 
   // ---- settings: general ----
@@ -634,6 +635,13 @@ export const de: Record<TranslationKey, string> = {
   'guest.actionBlocked': 'Gäste können das auf diesem Bildschirm nicht tun.',
 
   // ---- settings: chores ----
+  'settings.meals.title': 'Mahlzeiten',
+  'settings.meals.desc': 'Blende Mahlzeiten aus, die du nicht planst, und benenne sie für deine Region um.',
+  'settings.meals.showOnMenu': 'Im Menü-Widget zeigen',
+  'settings.meals.showOnPage': 'Auf der Mahlzeiten-Seite zeigen',
+  'settings.meals.customName': 'Eigener Name',
+  'settings.meals.slotIdHint': 'Gespeichert als {id} für Mealie und Speisepläne',
+
   'settings.chores.title': 'Aufgaben',
   'settings.chores.desc': 'Aufgabenverfolgung und Belohnungseinstellungen verwalten.',
   'settings.chores.enableLabel': 'Aufgaben aktivieren',

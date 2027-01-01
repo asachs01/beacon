@@ -64,6 +64,9 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `grocyMissingEnabled` | Low stock | `boolean` | false | Show products below their minimum stock. Hidden if the Grocy sensor is missing. |
 | `anylistEnabled` | AnyList Integration | `boolean` | false | Shared shopping lists |
 | `mealieSkipDuplicates` | Skip duplicate meals | `boolean` | false | Hide a Mealie meal when Beacon already has the same title for that slot. |
+| `hiddenMenuMealTypes` | Show on Menu card | `MealType[]` | [] | MealType ids hidden on the dashboard Menu card. Empty shows Breakfast, Lunch, Dinner, and Snack. Does not delete stored meals. |
+| `hiddenMealsPageMealTypes` | Show on Meals page | `MealType[]` | [] | MealType ids hidden on the Meals week page. Independent of the Menu card list. |
+| `mealTypeLabels` | Custom name | `MealTypeLabels` | {} | Optional display names keyed by MealType (Breakfast, Lunch, Dinner, Snack). Blank falls back to the translated meal name. |
 | `defaultGroceryList` | Default Grocery List | `string` | (empty) | List shown when opening grocery view |
 | `groceryListIds` | Grocery Lists | `string[]` | [] | Select which HA todo entities are grocery/shopping lists |
 | `shoppingEntity` | Shopping Card Entity | `string` | (empty) | HA todo list for sidebar shopping card |

@@ -68,6 +68,18 @@ const COPY = {
   grocyMissingEnabled: { labelKey: 'settings.integrations.grocyMissingLabel', descriptionKey: 'settings.integrations.grocyMissingSublabel' },
   anylistEnabled: { labelKey: 'settings.integrations.anylistLabel', descriptionKey: 'settings.integrations.anylistSublabel' },
   mealieSkipDuplicates: { labelKey: 'settings.integrations.mealieSkipDuplicatesLabel', descriptionKey: 'settings.integrations.mealieSkipDuplicatesSublabel' },
+  hiddenMenuMealTypes: {
+    labelKey: 'settings.meals.showOnMenu',
+    description: 'MealType ids hidden on the dashboard Menu card. Empty shows Breakfast, Lunch, Dinner, and Snack. Does not delete stored meals.',
+  },
+  hiddenMealsPageMealTypes: {
+    labelKey: 'settings.meals.showOnPage',
+    description: 'MealType ids hidden on the Meals week page. Independent of the Menu card list.',
+  },
+  mealTypeLabels: {
+    labelKey: 'settings.meals.customName',
+    description: 'Optional display names keyed by MealType (Breakfast, Lunch, Dinner, Snack). Blank falls back to the translated meal name.',
+  },
   defaultGroceryList: { labelKey: 'settings.integrations.defaultGroceryListLabel', descriptionKey: 'settings.integrations.defaultGroceryListSublabel' },
   groceryListIds: { labelKey: 'settings.integrations.groceryListsLabel', descriptionKey: 'settings.integrations.groceryListsSublabel' },
   shoppingEntity: { labelKey: 'settings.integrations.shoppingEntityLabel', descriptionKey: 'settings.integrations.shoppingEntitySublabel' },

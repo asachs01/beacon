@@ -78,6 +78,10 @@ interface DashboardViewProps {
   connected?: boolean;
   /** Settings → Integrations → Mealie. Hide Mealie rows that duplicate a Beacon meal. */
   mealieSkipDuplicates?: boolean;
+  /** MealType ids omitted from the Menu card (#399). */
+  hiddenMenuMealTypes?: import('../types/meals').MealType[];
+  /** Optional display names for meal slots (#399). */
+  mealTypeLabels?: Partial<Record<import('../types/meals').MealType, string>>;
 }
 
 function EditDashboardToggle({
@@ -239,6 +243,8 @@ export function DashboardView({
   grocyEnabled = false,
   connected = false,
   mealieSkipDuplicates = false,
+  hiddenMenuMealTypes = [],
+  mealTypeLabels,
 }: DashboardViewProps) {
   const now = useTickingNow(1000);
   const today = useLocalCalendarDay();
@@ -322,6 +328,8 @@ export function DashboardView({
     mealieMeals: mealie.entries,
     mealieUnavailable: mealie.unavailable,
     mealieSkipDuplicates,
+    hiddenMenuMealTypes,
+    mealTypeLabels,
     mealPlan: {
       recipes: mealPlans.recipes,
       upsertMeal: mealPlans.upsertMeal,

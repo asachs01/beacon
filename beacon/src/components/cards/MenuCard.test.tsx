@@ -23,6 +23,25 @@ describe('MenuCard', () => {
     expect(screen.getAllByText('Add meal')).toHaveLength(4);
   });
 
+  it('hides Menu slots and uses custom labels (#399)', () => {
+    render(
+      <MenuCard
+        config={{}}
+        context={{
+          todaysMenu: { date: '2026-11-20', meals: [] },
+          hiddenMenuMealTypes: ['Breakfast', 'Snack'],
+          mealTypeLabels: { Lunch: 'Déjeuner', Dinner: 'Souper' },
+        } as DashboardCardContext}
+      />,
+    );
+
+    expect(screen.queryByText('Breakfast')).toBeNull();
+    expect(screen.queryByText('Snack')).toBeNull();
+    expect(screen.getByText('Déjeuner')).toBeInTheDocument();
+    expect(screen.getByText('Souper')).toBeInTheDocument();
+    expect(screen.getAllByText('Add meal')).toHaveLength(2);
+  });
+
   it('shows Mealie meals beside a Beacon meal and does not edit the Mealie row', async () => {
     const user = userEvent.setup();
     render(
