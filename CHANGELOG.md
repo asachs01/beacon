@@ -1,3 +1,10 @@
+## [1.85.1](https://github.com/asachs01/beacon/compare/v1.85.0...v1.85.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* keep kiosk idle timers after touch sidebar reveal ([#437](https://github.com/asachs01/beacon/issues/437)) ([5758595](https://github.com/asachs01/beacon/commit/57585958fd7c1f1b9bca59245c799b209d8701dc)), closes [#432](https://github.com/asachs01/beacon/issues/432)
+
 # [1.85.0](https://github.com/asachs01/beacon/compare/v1.84.0...v1.85.0) (2027-01-01)
 
 
