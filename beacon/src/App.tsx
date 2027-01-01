@@ -1005,9 +1005,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     setShowLeaderboard(false);
   }, []);
 
-  // Family check-offs on these lists still use the first member. A guest
-  // check-off uses the chore's assignee and the same `by: 'guest'` marker
-  // as the Chores screen. An unassigned guest check-off has no member.
+  // Checklist check-offs use the chore's assignee (same as Chores / Kid
+  // Display). A guest check-off also sets `by: 'guest'`. An unassigned
+  // check-off has no member, so it awards no points.
   const checklistScope = useMemo(() => ({
     chores: chartChores,
     members,

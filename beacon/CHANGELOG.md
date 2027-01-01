@@ -72,6 +72,7 @@
 * hide Calendar "Connecting..." when Home Assistant is not configured ([#428](https://github.com/asachs01/beacon/issues/428))
 * keep the on-device E2E device-calendar event on the emulator's local day near midnight (UTC-pinned) so the Calendar Today sidebar still lists it
 * keep Kid Display Chores header progress after a child finishes a chore ([#424](https://github.com/asachs01/beacon/issues/424))
+* credit Dashboard and Calendar task checkboxes to the chore's assignee instead of the first family member
 * tap Android on-device E2E WebView buttons at their center, and retry **Use on this device** if the welcome screen is still showing
 * retry Android debug APK assembly when Maven Central returns 429 Too Many Requests
 * wait for the Android share sheet to finish listing targets before tapping Save to Downloads, and retry if the chooser stays open
