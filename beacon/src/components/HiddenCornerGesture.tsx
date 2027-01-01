@@ -468,13 +468,16 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
         )}
 
         {state.phase === 'pin' && (
-          <div className="kiosk-reveal-backdrop" onClick={() => reduce({ type: 'cancel' })}>
+          // No backdrop dismiss: a leftover touch/compat click after the corner
+          // gesture (or an on-screen keyboard extension focusing the field) can
+          // land on the backdrop and close the PIN before anyone types (#433).
+          // Cancel, Escape, and the idle timer still close it.
+          <div className="kiosk-reveal-backdrop">
             <form
               role="dialog"
               aria-modal="true"
               aria-labelledby="kiosk-reveal-pin-title"
               className="kiosk-reveal-dialog"
-              onClick={(event) => event.stopPropagation()}
               onSubmit={(event) => {
                 event.preventDefault();
                 submitPin(draft);
@@ -529,13 +532,12 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
         )}
 
         {state.phase === 'confirm' && (
-          <div className="kiosk-reveal-backdrop" onClick={() => reduce({ type: 'cancel' })}>
+          <div className="kiosk-reveal-backdrop">
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="kiosk-reveal-confirm-title"
               className="kiosk-reveal-dialog"
-              onClick={(event) => event.stopPropagation()}
             >
               <h2 id="kiosk-reveal-confirm-title" className="kiosk-reveal-title">
                 {t('gesture.confirmExitTitle')}
