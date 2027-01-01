@@ -93,6 +93,8 @@ export function ScreenSaver({
   const [now, setNow] = useState(new Date());
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const lastActivityRef = useRef(Date.now());
+  /** Chromium synthesizes mouse events after touch; those must not pin idle awake (#432). */
+  const lastTouchAtRef = useRef(0);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   const dimAfterMs = dimTimeoutMin * 60 * 1000;
@@ -101,7 +103,16 @@ export function ScreenSaver({
   const showPhotos = phase === 'screensaver' && photosRequested && !photoFallback;
   const showClock = phase === 'screensaver' && (!showPhotos || requestedMode === 'photos_clock');
 
-  const wake = useCallback(() => {
+  const wake = useCallback((event?: Event) => {
+    if (event && (event.type === 'mousemove' || event.type === 'click')) {
+      const mouse = event as MouseEvent & {
+        sourceCapabilities?: { firesTouchEvents?: boolean };
+      };
+      if (mouse.sourceCapabilities?.firesTouchEvents) return;
+      // Compatibility mouse after a real touch — ignore briefly so a leftover
+      // mouse pointer from a kiosk corner gesture cannot stall dim/screensaver.
+      if (Date.now() - lastTouchAtRef.current < 1500) return;
+    }
     lastActivityRef.current = Date.now();
     setPhase('awake');
   }, []);
@@ -120,17 +131,27 @@ export function ScreenSaver({
 
   // Listen for user interaction globally
   useEffect(() => {
-    const events = ['mousemove', 'click', 'keydown', 'scroll'];
+    const onMouseMove = (event: Event) => wake(event);
+    const onClick = (event: Event) => wake(event);
+    const onKeyDown = () => wake();
+    const onScroll = () => wake();
     const onTouchStart = (event: TouchEvent) => {
+      lastTouchAtRef.current = Date.now();
       if (event.target instanceof Node && overlayRef.current?.contains(event.target)) {
         event.preventDefault();
       }
       wake();
     };
-    events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('click', onClick, { passive: true });
+    window.addEventListener('keydown', onKeyDown, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: false });
     return () => {
-      events.forEach((e) => window.removeEventListener(e, wake));
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('click', onClick);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('touchstart', onTouchStart);
     };
   }, [wake]);
