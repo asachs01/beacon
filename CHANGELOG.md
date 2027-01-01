@@ -24,6 +24,7 @@
 ### Bug Fixes
 
 * browse nested Immich albums and other expandable media-source folders in the screensaver and photo-frame source picker (#355)
+* keep kiosk sidebar auto-hide and dim/screensaver running after a touch corner reveal ([#432](https://github.com/asachs01/beacon/issues/432))
 * tap Android on-device E2E WebView buttons at their center, and retry **Use on this device** if the welcome screen is still showing
 * retry Android debug APK assembly when Maven Central returns 429 Too Many Requests
 * wait for the Android share sheet to finish listing targets before tapping Save to Downloads, and retry if the chooser stays open

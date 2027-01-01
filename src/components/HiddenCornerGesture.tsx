@@ -3,7 +3,6 @@ import { useTranslation } from '../i18n';
 import { verifyFamilyPin } from '../api/verify-pin';
 import {
   HIDDEN_GESTURE_HOT_ZONE_PX,
-  HIDDEN_GESTURE_IDLE_MS,
   HIDDEN_GESTURE_LONG_PRESS_MS,
   HIDDEN_GESTURE_MOVE_CANCEL_PX,
   familyPinConfigured,
@@ -67,14 +66,26 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
     const { t } = useTranslation();
     const [state, setState] = useState<HiddenGestureState>(initialHiddenGestureState);
     const [draft, setDraft] = useState('');
+    /**
+     * Keep the hot zone mounted for the pointer that started a press, even after
+     * the gesture grants. Unmounting a captured target mid-touch makes Chromium
+     * on Pi kiosk panels drop touchend and invent a stuck mouse pointer, which
+     * pins the sidebar hide timer and dim/screensaver awake (#432).
+     */
+    const [holdingPointer, setHoldingPointer] = useState(false);
     const stateRef = useRef(state);
     stateRef.current = state;
     const onGrantedChangeRef = useRef(onGrantedChange);
     onGrantedChangeRef.current = onGrantedChange;
     const pressTimer = useRef<number | null>(null);
+    const activePointerId = useRef<number | null>(null);
+    /** Ignore leftover events from the granting pointer briefly after release (#432). */
+    const suppressPointerId = useRef<number | null>(null);
+    const suppressPointerUntil = useRef(0);
     const origin = useRef<{ x: number; y: number } | null>(null);
     const pinInputRef = useRef<HTMLInputElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
+    const hotZoneRef = useRef<HTMLButtonElement>(null);
 
     const familyConfigured = familyPinConfigured(members);
     const guestConfigured = guestPinConfigured(guestPin);
@@ -128,8 +139,41 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       }
     };
 
-    const beginPress = (x?: number, y?: number) => {
+    const releaseActivePointer = (pointerId?: number) => {
+      if (pointerId != null && activePointerId.current != null && pointerId !== activePointerId.current) {
+        return false;
+      }
+      if (activePointerId.current == null && !holdingPointer) return false;
+      const capturedId = activePointerId.current;
+      activePointerId.current = null;
+      setHoldingPointer(false);
+      if (capturedId != null) {
+        suppressPointerId.current = capturedId;
+        suppressPointerUntil.current = Date.now() + 1500;
+      }
+      const el = hotZoneRef.current;
+      if (el && capturedId != null) {
+        try {
+          if (el.hasPointerCapture?.(capturedId)) el.releasePointerCapture(capturedId);
+        } catch { /* jsdom / already released */ }
+      }
+      return true;
+    };
+
+    const isSuppressedPointer = (pointerId: number) => (
+      activePointerId.current === pointerId
+      || (
+        suppressPointerId.current === pointerId
+        && Date.now() < suppressPointerUntil.current
+      )
+    );
+
+    const beginPress = (x?: number, y?: number, pointerId?: number) => {
       if (stateRef.current.phase !== 'idle') return;
+      if (pointerId != null) {
+        activePointerId.current = pointerId;
+        setHoldingPointer(true);
+      }
       origin.current = x == null || y == null ? null : { x, y };
       reduce({ type: 'press-start', now: Date.now() });
       clearPressTimer();
@@ -144,18 +188,20 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       }, HIDDEN_GESTURE_LONG_PRESS_MS);
     };
 
-    const finishPress = (inside: boolean) => {
+    const finishPress = (inside: boolean, pointerId?: number) => {
       const pending = pressTimer.current != null;
       clearPressTimer();
       origin.current = null;
+      releaseActivePointer(pointerId);
       if (!pending) return;
       reduce({ type: 'press-end', now: Date.now(), inside });
     };
 
-    const cancelHold = () => {
+    const cancelHold = (pointerId?: number) => {
       const pending = pressTimer.current != null;
       clearPressTimer();
       origin.current = null;
+      releaseActivePointer(pointerId);
       if (!pending) return;
       reduce({ type: 'press-cancel' });
     };
@@ -165,6 +211,8 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       reset: () => {
         clearPressTimer();
         origin.current = null;
+        activePointerId.current = null;
+        setHoldingPointer(false);
         setState(initialHiddenGestureState());
       },
     }), []);
@@ -175,16 +223,42 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
 
     useEffect(() => () => onGrantedChangeRef.current(false), []);
 
+    // Poll idle hide like the screensaver. A one-shot timeout that fires even
+    // 1ms early used to be ignored by idle-elapsed with nothing rescheduling it.
     useEffect(() => {
       if (state.phase === 'idle' || state.lastActivityAt == null) return;
-      const delay = HIDDEN_GESTURE_IDLE_MS - (Date.now() - state.lastActivityAt);
-      const id = window.setTimeout(() => {
+      const id = window.setInterval(() => {
         reduce({ type: 'idle-elapsed', now: Date.now() });
-      }, Math.max(0, delay));
-      return () => window.clearTimeout(id);
+      }, 1000);
+      return () => window.clearInterval(id);
       // `reduce` is recreated each render and closes over the latest options ref.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state.phase, state.lastActivityAt]);
+
+    // Finish the press on document when the hot zone was removed mid-touch
+    // (grant/pin/confirm) or the browser cancelled capture. While still idle the
+    // button handlers own tap counting so swipe cancel stays accurate.
+    useEffect(() => {
+      if (!holdingPointer) return;
+      const onEnd = (event: PointerEvent) => {
+        if (activePointerId.current != null && event.pointerId !== activePointerId.current) return;
+        if (event.type === 'pointercancel' || event.type === 'lostpointercapture') {
+          cancelHold(event.pointerId);
+          return;
+        }
+        if (stateRef.current.phase === 'idle' && hotZoneRef.current) return;
+        finishPress(true, event.pointerId);
+      };
+      document.addEventListener('pointerup', onEnd, true);
+      document.addEventListener('pointercancel', onEnd, true);
+      document.addEventListener('lostpointercapture', onEnd, true);
+      return () => {
+        document.removeEventListener('pointerup', onEnd, true);
+        document.removeEventListener('pointercancel', onEnd, true);
+        document.removeEventListener('lostpointercapture', onEnd, true);
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [holdingPointer]);
 
     useEffect(() => {
       if (state.phase === 'pin') {
@@ -238,7 +312,12 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
 
     useEffect(() => {
       if (state.phase === 'idle') return;
-      const noteActivity = () => reduce({ type: 'activity', now: Date.now() });
+      const noteActivity = (event: PointerEvent) => {
+        // The finger (and Chromium's leftover mouse with the same id) that just
+        // granted must not keep resetting the hide timer.
+        if (isSuppressedPointer(event.pointerId)) return;
+        reduce({ type: 'activity', now: Date.now() });
+      };
       window.addEventListener('pointerdown', noteActivity, true);
       window.addEventListener('pointerup', noteActivity, true);
       return () => {
@@ -340,30 +419,36 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
             ? t('gesture.startGuest')
             : t('gesture.showNavigation');
 
+    const showHotZone = state.phase === 'idle' || holdingPointer;
+
     return (
       <>
-        {state.phase === 'idle' && (
+        {showHotZone && (
           <button
+            ref={hotZoneRef}
             type="button"
             className={`kiosk-reveal-hotzone kiosk-reveal-hotzone--${corner}`}
             style={{ width: HIDDEN_GESTURE_HOT_ZONE_PX, height: HIDDEN_GESTURE_HOT_ZONE_PX }}
             aria-label={t('gesture.hotZone')}
             aria-describedby="kiosk-reveal-hint"
             aria-keyshortcuts="Escape"
+            aria-hidden={state.phase !== 'idle' || undefined}
+            tabIndex={state.phase === 'idle' ? undefined : -1}
             onContextMenu={(event) => event.preventDefault()}
             onPointerDown={(event) => {
               if (event.button !== 0) return;
+              if (stateRef.current.phase !== 'idle') return;
               const el = event.currentTarget;
               try { el.setPointerCapture(event.pointerId); } catch { /* jsdom */ }
-              beginPress(event.clientX, event.clientY);
+              beginPress(event.clientX, event.clientY, event.pointerId);
             }}
             onPointerMove={(event) => {
-              if (movedTooFar(event.clientX, event.clientY)) cancelHold();
+              if (movedTooFar(event.clientX, event.clientY)) cancelHold(event.pointerId);
             }}
             onPointerUp={(event) => {
-              finishPress(!movedTooFar(event.clientX, event.clientY));
+              finishPress(!movedTooFar(event.clientX, event.clientY), event.pointerId);
             }}
-            onPointerCancel={() => cancelHold()}
+            onPointerCancel={(event) => cancelHold(event.pointerId)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' && event.key !== ' ') return;
               if (event.repeat) return;

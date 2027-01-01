@@ -226,6 +226,47 @@ describe('HiddenCornerGesture', () => {
     expect(onGrantedChange).toHaveBeenLastCalledWith(false);
   });
 
+  it('keeps the hot zone mounted through a long-press grant until the pointer is released', () => {
+    const { onGrantedChange } = setup();
+    const zone = hotZone();
+    fireEvent.pointerDown(zone, { button: 0, clientX: 8, clientY: 8, pointerId: 7 });
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(onGrantedChange).toHaveBeenLastCalledWith(true);
+    // Capture target must survive until pointerup so Chromium does not invent a stuck mouse (#432).
+    // aria-hidden while granted; still in the DOM for the active pointer.
+    expect(document.querySelector('.kiosk-reveal-hotzone')).toBe(zone);
+    expect(zone.getAttribute('aria-hidden')).toBe('true');
+    fireEvent.pointerUp(zone, { button: 0, clientX: 8, clientY: 8, pointerId: 7 });
+    expect(document.querySelector('.kiosk-reveal-hotzone')).toBeNull();
+  });
+
+  it('auto-hides after a touch triple-tap reveal once idle', () => {
+    const { onGrantedChange } = setup();
+    const zone = hotZone();
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.pointerDown(zone, { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+      fireEvent.pointerUp(zone, { button: 0, clientX: 8, clientY: 8, pointerId: 1 });
+      act(() => { vi.advanceTimersByTime(120); });
+    }
+    expect(onGrantedChange).toHaveBeenLastCalledWith(true);
+    // Spurious events from the granting pointer must not pin the hide timer.
+    fireEvent.pointerUp(window, { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    act(() => { vi.advanceTimersByTime(HIDDEN_GESTURE_IDLE_MS); });
+    expect(onGrantedChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('still hides when the idle check first runs slightly early', () => {
+    const { onGrantedChange } = setup();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(onGrantedChange).toHaveBeenLastCalledWith(true);
+    // The old one-shot timeout could fire 1ms early, get ignored, and never retry.
+    act(() => { vi.advanceTimersByTime(HIDDEN_GESTURE_IDLE_MS - 500); });
+    expect(onGrantedChange).toHaveBeenLastCalledWith(true);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(onGrantedChange).toHaveBeenLastCalledWith(false);
+  });
+
   it('resets the hide timer while the navigation is being used', () => {
     const { onGrantedChange } = setup();
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -234,7 +275,7 @@ describe('HiddenCornerGesture', () => {
     fireEvent.pointerDown(document.body, { button: 0, clientX: 200, clientY: 200, pointerId: 2 });
     act(() => { vi.advanceTimersByTime(HIDDEN_GESTURE_IDLE_MS - 1); });
     expect(onGrantedChange).toHaveBeenLastCalledWith(true);
-    act(() => { vi.advanceTimersByTime(1); });
+    act(() => { vi.advanceTimersByTime(1000); });
     expect(onGrantedChange).toHaveBeenLastCalledWith(false);
   });
 

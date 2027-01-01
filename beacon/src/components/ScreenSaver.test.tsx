@@ -254,6 +254,24 @@ describe('screen saver mode', () => {
     expect(view).toHaveTextContent('Calendar');
   });
 
+  it('ignores compatibility mouse moves after a touch so idle timers can resume (#432)', async () => {
+    render(<Host dimTimeoutMin={1} screenSaverTimeoutMin={1} />);
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
+
+    fireEvent.touchStart(window);
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+
+    // Chromium compatibility mouse after touch must not keep resetting activity.
+    fireEvent.mouseMove(window, {
+      sourceCapabilities: { firesTouchEvents: true },
+    } as unknown as MouseEvent);
+    await idleFor(500);
+    fireEvent.mouseMove(window);
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
+  });
+
   it('wakes immediately when suppressed, stays awake, and resumes the idle timer', async () => {
     const { rerender } = render(<Host dimTimeoutMin={1} screenSaverTimeoutMin={1} />);
     const view = screen.getByTestId('prior-view');
