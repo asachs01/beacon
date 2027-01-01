@@ -2219,6 +2219,26 @@ export function SettingsView({
                 <option value="photos_clock">{t('settings.display.screenSaverModePhotosClock')}</option>
               </select>
             </div>
+            {(normalizeScreenSaverMode(settings.screenSaverMode) === 'photos'
+              || normalizeScreenSaverMode(settings.screenSaverMode) === 'photos_clock') && (
+              <div className="settings-row">
+                <div>
+                  <label className="settings-row-label" htmlFor="screen-saver-photo-fit">{t('settings.display.screenSaverPhotoFitLabel')}</label>
+                  <div className="settings-row-sublabel">{t('settings.display.screenSaverPhotoFitSublabel')}</div>
+                </div>
+                <select
+                  id="screen-saver-photo-fit"
+                  className="settings-select"
+                  value={settings.screenSaverPhotoFit === 'contain' ? 'contain' : 'cover'}
+                  onChange={(e) => onUpdateSettings({
+                    screenSaverPhotoFit: e.target.value === 'contain' ? 'contain' : 'cover',
+                  })}
+                >
+                  <option value="cover">{t('settings.display.screenSaverPhotoFitCover')}</option>
+                  <option value="contain">{t('settings.display.screenSaverPhotoFitContain')}</option>
+                </select>
+              </div>
+            )}
             <div className="settings-row">
               <div>
                 <div className="settings-row-label">{t('settings.display.dimAfterLabel')}</div>

@@ -98,6 +98,7 @@ const settings = {
   dashboardEditAccess: 'open',
   screenSaverEnabled: true,
   screenSaverMode: 'clock',
+  screenSaverPhotoFit: 'cover',
   dimTimeout: 5,
   screenSaverTimeout: 5,
   alwaysOnDisplay: false,

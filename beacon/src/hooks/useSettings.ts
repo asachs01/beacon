@@ -26,6 +26,7 @@ import {
   type MealTypeLabels,
 } from '../meals/settings';
 import type { MealType } from '../types/meals';
+import { normalizeScreenSaverPhotoFit } from '../display/screen-saver-photo-fit';
 import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
@@ -170,6 +171,11 @@ export interface BeaconSettings {
   screenSaverEnabled: boolean;
   /** What the screensaver shows after idle. Clock matches previous versions. */
   screenSaverMode: 'clock' | 'photos' | 'photos_clock';
+  /**
+   * How screensaver photos fill the screen. Cover (default) crops to fill;
+   * contain letterboxes so the whole image fits (#430 / Discussion #429).
+   */
+  screenSaverPhotoFit: 'cover' | 'contain';
   dimTimeout: number;       // minutes
   screenSaverTimeout: number; // minutes
   alwaysOnDisplay: boolean;
@@ -307,6 +313,7 @@ function buildDefaults(): BeaconSettings {
 
     screenSaverEnabled: true,
     screenSaverMode: config.screen_saver_mode,
+    screenSaverPhotoFit: 'cover',
     dimTimeout: 5,
     screenSaverTimeout: config.screen_saver_timeout,
     alwaysOnDisplay: false,
@@ -432,6 +439,7 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     hiddenMenuMealTypes: normalizeHiddenMealTypes(settings.hiddenMenuMealTypes),
     hiddenMealsPageMealTypes: normalizeHiddenMealTypes(settings.hiddenMealsPageMealTypes),
     mealTypeLabels: normalizeMealTypeLabels(settings.mealTypeLabels),
+    screenSaverPhotoFit: normalizeScreenSaverPhotoFit(settings.screenSaverPhotoFit),
     ...normalizeBackgroundImageSettings(settings),
   };
 }

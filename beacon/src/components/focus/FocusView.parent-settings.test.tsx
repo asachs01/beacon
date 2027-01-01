@@ -51,6 +51,7 @@ const baseSettings = {
   advancedDashboard: false,
   screenSaverEnabled: false,
   screenSaverMode: 'clock',
+  screenSaverPhotoFit: 'cover',
   dimTimeout: 5,
   screenSaverTimeout: 5,
   alwaysOnDisplay: false,

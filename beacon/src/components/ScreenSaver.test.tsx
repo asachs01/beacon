@@ -24,6 +24,7 @@ function Host({
   photoDirectory = '/media/family',
   photoInterval = 30,
   photoTransition = 'fade' as PhotoTransition,
+  photoFit = 'cover' as const,
   suppressed = false,
 }: {
   mode?: ScreenSaverMode;
@@ -32,6 +33,7 @@ function Host({
   photoDirectory?: string;
   photoInterval?: number;
   photoTransition?: PhotoTransition;
+  photoFit?: 'cover' | 'contain';
   suppressed?: boolean;
 }) {
   return (
@@ -47,6 +49,7 @@ function Host({
         photoDirectory={photoDirectory}
         photoInterval={photoInterval}
         photoTransition={photoTransition}
+        photoFit={photoFit}
         suppressed={suppressed}
       />
     </div>
@@ -108,6 +111,8 @@ describe('screen saver mode', () => {
     expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'photos');
     expect(screen.getByRole('img', { name: 'One' })).toHaveAttribute('src', '/photos/one.jpg');
     expect(screen.getByTestId('screensaver-photo')).toHaveClass('screensaver-photo--slide');
+    expect(screen.getByTestId('screensaver-photo')).toHaveAttribute('data-photo-fit', 'cover');
+    expect(screen.getByTestId('screensaver-photo')).toHaveClass('screensaver-photo--fit-cover');
     expect(screen.queryByTestId('screensaver-clock')).not.toBeInTheDocument();
     expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(getPhotos).toHaveBeenCalledWith(
@@ -119,6 +124,14 @@ describe('screen saver mode', () => {
 
     expect(screen.getByRole('img', { name: 'Two' })).toBeInTheDocument();
     expect(screen.getByTestId('prior-view')).toHaveTextContent('Calendar');
+  });
+
+  it('applies contain photo fit so the whole image can letterbox (#430)', async () => {
+    render(<Host mode="photos" photoFit="contain" />);
+    await idleFor(60_000);
+    const photo = screen.getByTestId('screensaver-photo');
+    expect(photo).toHaveAttribute('data-photo-fit', 'contain');
+    expect(photo).toHaveClass('screensaver-photo--fit-contain');
   });
 
   it('shows the photo slideshow with a clock overlay that moves every 30 seconds', async () => {

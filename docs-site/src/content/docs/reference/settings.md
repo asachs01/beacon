@@ -93,6 +93,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | --- | --- | --- | --- | --- |
 | `screenSaverEnabled` | Screen Saver | `boolean` | true | After idle, dims the screen and then shows a clock or your photos |
 | `screenSaverMode` | Screen Saver Mode | `'clock' / 'photos' / 'photos_clock'` | clock | Photo modes use the Photos source. Clock shows if no photos load. Uses add-on option `screen_saver_mode` when Home Assistant provides it. |
+| `screenSaverPhotoFit` | Photo fit | `'cover' / 'contain'` | cover | Cover fills the screen and may crop. Contain shows the whole photo with empty edges if needed. |
 | `dimTimeout` | Dim After | `number` | 5 minutes | Minutes of inactivity before dimming |
 | `screenSaverTimeout` | Screen Saver After | `number` | 5 minutes | Minutes before screen saver activates. Uses add-on option `screen_saver_timeout` when Home Assistant provides it. |
 | `alwaysOnDisplay` | Always-On Display | `boolean` | false | Prevent screen from sleeping |
