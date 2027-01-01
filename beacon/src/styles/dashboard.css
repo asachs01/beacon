@@ -274,8 +274,8 @@
 }
 
 .dash-member-filter[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  color: var(--color-brand-text, var(--accent));
+  border-color: color-mix(in srgb, var(--color-brand-text, var(--accent)) 50%, var(--border));
 }
 
 .dash-member-header {
