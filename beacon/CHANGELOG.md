@@ -1,3 +1,10 @@
+## [1.83.1](https://github.com/asachs01/beacon/compare/v1.83.0...v1.83.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* browse nested Immich albums in photo source picker ([#434](https://github.com/asachs01/beacon/issues/434)) ([6a10d77](https://github.com/asachs01/beacon/commit/6a10d7791ea7063b4caf34e581e3b39b33f754a0)), closes [#355](https://github.com/asachs01/beacon/issues/355)
+
 # [1.83.0](https://github.com/asachs01/beacon/compare/v1.82.0...v1.83.0) (2026-12-30)
 
 
