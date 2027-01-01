@@ -1,3 +1,10 @@
+# [1.84.0](https://github.com/asachs01/beacon/compare/v1.83.1...v1.84.0) (2027-01-01)
+
+
+### Features
+
+* hide or PIN-protect Edit Dashboard for kiosk and guest use ([#435](https://github.com/asachs01/beacon/issues/435)) ([4d5c7b4](https://github.com/asachs01/beacon/commit/4d5c7b4a985482bc3b6adcbfe9c6f1deca0ce3c1)), closes [#385](https://github.com/asachs01/beacon/issues/385)
+
 ## [1.83.1](https://github.com/asachs01/beacon/compare/v1.83.0...v1.83.1) (2027-01-01)
 
 
