@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { attachPhotoClient, browseMediaFolders, getPhotos } from './photos';
+import {
+  attachPhotoClient,
+  browseMediaFolders,
+  getPhotos,
+  isExpandableMediaFolder,
+  isResolvableMediaImage,
+} from './photos';
 import { callBeaconAction, hasToken } from './ha-rest';
 import { getIngressBasePath, isAddOn } from '../utils/ha-env';
 
@@ -159,6 +165,59 @@ describe('getPhotos with a browser-held token (dev server, native built-in dashb
     ]);
   });
 
+  it('browses Immich-shaped expandable image nodes and resolves only real photos (#355)', async () => {
+    mockHasToken.mockReturnValue(true);
+    const albumId = 'media-source://immich/user|albums|album-1';
+    const client = {
+      isConnected: true,
+      browseMedia: vi.fn(async () => ({
+        children: [
+          {
+            media_content_id: 'media-source://immich/user|albums',
+            title: 'albums',
+            media_content_type: 'image',
+            media_class: 'directory',
+            can_expand: true,
+          },
+          {
+            media_content_id: `${albumId}|photo-1`,
+            title: 'Sunset',
+            media_content_type: 'image',
+            media_class: 'image',
+            can_expand: false,
+            can_play: true,
+          },
+          {
+            media_content_id: 'media-source://media_source/local/Pictures/2024',
+            title: '2024',
+            media_content_type: 'directory',
+            can_expand: true,
+          },
+        ],
+      })),
+      resolveMedia: vi.fn(async () => ({
+        url: '/immich/user/photo-1/thumbnail/image/jpg',
+        mime_type: 'image/jpeg',
+      })),
+    };
+    attachPhotoClient(client);
+
+    const folders = await browseMediaFolders(albumId);
+    expect(folders.map((f) => f.title)).toEqual(['albums', '2024']);
+    expect(client.resolveMedia).not.toHaveBeenCalled();
+
+    const photos = await getPhotos(['local'], albumId);
+    expect(client.resolveMedia).toHaveBeenCalledTimes(1);
+    expect(client.resolveMedia).toHaveBeenCalledWith(`${albumId}|photo-1`);
+    expect(photos).toEqual([
+      {
+        url: 'http://ha.local:8123/immich/user/photo-1/thumbnail/image/jpg',
+        caption: 'Sunset',
+        source: 'local',
+      },
+    ]);
+  });
+
   it('merges cached Google Photos with the other sources', async () => {
     mockHasToken.mockReturnValue(false);
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -177,5 +236,24 @@ describe('getPhotos with a browser-held token (dev server, native built-in dashb
       { url: '/beacon-api/google-photos/file/abc/one.jpg?v=1', caption: 'Picnic', source: 'google_photos' },
     ]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('Immich-shaped media classification (#355)', () => {
+  it('classifies expandable image directories as folders, not resolvable photos', () => {
+    const immichUser = {
+      media_content_id: 'media-source://immich/user',
+      media_content_type: 'image',
+      can_expand: true,
+      media_class: 'directory',
+    };
+    expect(isExpandableMediaFolder(immichUser)).toBe(true);
+    expect(isResolvableMediaImage(immichUser)).toBe(false);
+  });
+
+  it('still treats ordinary local directories and photos the same way', () => {
+    expect(isExpandableMediaFolder({ media_content_type: 'directory', can_expand: true })).toBe(true);
+    expect(isResolvableMediaImage({ media_content_type: 'image/jpeg', can_expand: false })).toBe(true);
+    expect(isResolvableMediaImage({ media_content_type: 'video/mp4' })).toBe(false);
   });
 });

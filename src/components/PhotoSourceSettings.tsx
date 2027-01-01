@@ -14,9 +14,15 @@ interface MediaChild {
   media_content_id?: string;
   title?: string;
   media_content_type?: string;
+  can_expand?: boolean;
 }
 
-function isFolder(child: MediaChild): boolean {
+/**
+ * Immich directories report media_content_type "image" with can_expand: true
+ * (#355). Prefer can_expand so nested albums stay browsable.
+ */
+export function isMediaBrowserFolder(child: MediaChild): boolean {
+  if (child.can_expand === true) return true;
   const type = child.media_content_type || '';
   return !type.startsWith('image') && !type.startsWith('video') && !type.startsWith('audio');
 }
@@ -41,7 +47,7 @@ function MediaFolderField({
     setError('');
     try {
       const children = await browseMediaFolders(id);
-      setEntries(children.filter(isFolder));
+      setEntries(children.filter(isMediaBrowserFolder));
     } catch {
       setEntries([]);
       setError(t('settings.integrations.mediaBrowseFailed'));

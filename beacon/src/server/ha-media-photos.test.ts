@@ -82,6 +82,71 @@ describe('listMediaFolder (#174)', () => {
     const send = vi.fn(async () => { throw Object.assign(new Error('Unknown source directory.'), { code: 'browse_media_failed' }); });
     await expect(listMediaFolder(send, 'media-source://media_source/nope', { resolve: true })).rejects.toThrow('Unknown source directory.');
   });
+
+  it('treats Immich can_expand image nodes as folders, not photos (#355)', async () => {
+    const immichChildren = [
+      {
+        media_content_id: 'media-source://immich/cbb4c827-25ab-4d10-9706-9f9580c61545',
+        title: 'Family',
+        media_class: 'directory',
+        media_content_type: 'image',
+        can_expand: true,
+        can_play: false,
+      },
+      {
+        media_content_id: 'media-source://immich/cbb4c827-25ab-4d10-9706-9f9580c61545|albums|918064d2-348e-4818-8c66-cd964ec828d6|asset-1',
+        title: 'Beach',
+        media_class: 'image',
+        media_content_type: 'image',
+        can_expand: false,
+        can_play: true,
+      },
+    ];
+    const send = fakeHa(immichChildren, (id) => ({
+      url: `/immich/thumb/${id.split('|').pop()}.jpg`,
+      mime_type: 'image/jpeg',
+    }));
+
+    const browsed = await listMediaFolder(send, 'media-source://immich', { resolve: false });
+    expect(browsed.children.map((c: { title: string }) => c.title)).toEqual(['Family']);
+    expect(browsed.photos).toEqual([]);
+
+    const resolved = await listMediaFolder(
+      send,
+      'media-source://immich/cbb4c827-25ab-4d10-9706-9f9580c61545|albums|918064d2-348e-4818-8c66-cd964ec828d6',
+      { resolve: true, viaHomeAssistant: true },
+    );
+    expect(resolved.children.map((c: { title: string }) => c.title)).toEqual(['Family']);
+    expect(send.mock.calls.filter(([c]) => c.type === 'media_source/resolve_media')).toHaveLength(1);
+    expect(resolved.photos).toEqual([
+      { url: '/immich/thumb/asset-1.jpg', caption: 'Beach', via: 'home-assistant' },
+    ]);
+  });
+
+  it('keeps nested local media directories browsable alongside Immich-shaped nodes', async () => {
+    const mixed = [
+      { media_content_id: 'media-source://media_source/local/Pictures/2024', title: '2024', media_content_type: 'directory', can_expand: true },
+      {
+        media_content_id: 'media-source://immich/user|albums',
+        title: 'albums',
+        media_class: 'directory',
+        media_content_type: 'image',
+        can_expand: true,
+      },
+      {
+        media_content_id: 'media-source://media_source/local/Pictures/shot.jpg',
+        title: 'shot',
+        media_content_type: 'image/jpeg',
+        media_class: 'image',
+        can_play: true,
+      },
+    ];
+    const send = fakeHa(mixed, () => ({ url: '/media/local/Pictures/shot.jpg?authSig=s', mime_type: 'image/jpeg' }));
+    const result = await listMediaFolder(send, 'media-source://media_source/local/Pictures', { resolve: true });
+    expect(result.children.map((c: { title: string }) => c.title)).toEqual(['2024', 'albums']);
+    expect(result.photos).toHaveLength(1);
+    expect(result.photos[0].caption).toBe('shot');
+  });
 });
 
 describe('media-source id and media path guards', () => {

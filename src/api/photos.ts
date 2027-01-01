@@ -46,6 +46,29 @@ export interface MediaFolderEntry {
   can_expand?: boolean;
 }
 
+/** Immich directories use media_content_type "image" with can_expand: true (#355). */
+export function isExpandableMediaFolder(child: {
+  can_expand?: unknown;
+  media_content_type?: unknown;
+}): boolean {
+  if (child.can_expand === true) return true;
+  const type = String(child.media_content_type || '');
+  return !/^(image|video|audio)/.test(type);
+}
+
+/** Playable images only — never expandable Immich directory nodes (#355). */
+export function isResolvableMediaImage(child: {
+  can_expand?: unknown;
+  media_content_type?: unknown;
+  media_class?: unknown;
+  can_play?: unknown;
+}): boolean {
+  if (child.can_expand === true) return false;
+  const type = String(child.media_content_type || '');
+  if (type.startsWith('image')) return true;
+  return child.media_class === 'image' && child.can_play === true;
+}
+
 interface MediaPhotosResponse {
   children?: MediaFolderEntry[];
   photos?: Array<{ url?: string; caption?: string; via?: string }>;
@@ -83,7 +106,7 @@ async function browseMediaSource(mediaContentId: string, resolve: boolean): Prom
   const browsed = (await client.browseMedia(mediaContentId)) as { children?: Array<Record<string, unknown>> } | null;
   const children = Array.isArray(browsed?.children) ? browsed!.children : [];
   const folders = children
-    .filter((c) => c.can_expand === true || !/^(image|video|audio)/.test(String(c.media_content_type || '')))
+    .filter((c) => isExpandableMediaFolder(c))
     .map((c) => ({
       media_content_id: String(c.media_content_id || ''),
       title: String(c.title || c.media_content_id || ''),
@@ -92,7 +115,8 @@ async function browseMediaSource(mediaContentId: string, resolve: boolean): Prom
     }));
   if (!resolve) return { children: folders, photos: [] };
   const haBase = (getConfig().ha_url || '').replace(/\/$/, '');
-  const images = children.filter((c) => String(c.media_content_type || '').startsWith('image'));
+  // Immich album/user nodes use media_content_type "image" with can_expand (#355).
+  const images = children.filter((c) => isResolvableMediaImage(c));
   const photos = await Promise.all(images.map(async (c) => {
     try {
       const r = (await client.resolveMedia(String(c.media_content_id))) as { url?: string; mime_type?: string } | null;
