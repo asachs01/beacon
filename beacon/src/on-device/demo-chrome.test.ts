@@ -23,8 +23,10 @@ describe('demo chrome matches main', () => {
   it('wires App.tsx connecting indicator and badge to connectionBanners, not haUi', () => {
     const source = readFileSync(APP, 'utf8');
     expect(source).toMatch(/showConnectionBanners\(onDeviceMode,\s*demoMode\)/);
-    expect(source).toMatch(/\{!connected && connectionBanners && \(/);
+    expect(source).toMatch(/showConnectingIndicator\(connected,\s*connectionBanners,\s*haStatus\)/);
+    expect(source).toMatch(/\{connectingIndicator && \(/);
     expect(source).toMatch(/\{!connected && !isHaManaged && connectionBanners && \(/);
+    expect(source).not.toMatch(/\{!connected && connectionBanners && \(/);
     expect(source).not.toMatch(/\{!connected && haUi && \(/);
     expect(source).not.toMatch(/\{!connected && !isHaManaged && haUi && \(/);
     // Demo still mounts Intercom the same way main does (gated only off on-device).
