@@ -1,3 +1,10 @@
+## [1.89.3](https://github.com/asachs01/beacon/compare/v1.89.2...v1.89.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* replace raw Home Assistant errors in standalone mode ([#456](https://github.com/asachs01/beacon/issues/456)) ([001f57c](https://github.com/asachs01/beacon/commit/001f57c0bbce3b6d2ce5d3036b42503002ed82e0)), closes [#373](https://github.com/asachs01/beacon/issues/373)
+
 ## [1.89.2](https://github.com/asachs01/beacon/compare/v1.89.1...v1.89.2) (2027-01-02)
 
 
