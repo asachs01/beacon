@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, render } from '@testing-library/react';
-import { chromium, type Browser } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { findFloatingOverlaps } from '../../bombadil/floating-overlap';
 import { FocusMakeItMine } from './focus/FocusMakeItMine';
@@ -108,12 +108,18 @@ describe('floating controls', () => {
 
   afterEach(cleanup);
 
+  /** Views slide in when they mount. Measure where they come to rest. */
+  const settle = (tab: Page) => tab.evaluate(() => {
+    for (const animation of document.getAnimations()) animation.finish();
+  });
+
   /** Overlaps as the view opens, plus any left once every scroller is at its end. */
   async function overlapsIn(html: string, viewport: { width: number; height: number }) {
     const context = await browser.newContext({ viewport });
     try {
       const tab = await context.newPage();
       await tab.setContent(html);
+      await settle(tab);
       const check = `(${findFloatingOverlaps.toString()})(document, window)`;
       const opened = await tab.evaluate(check) as ReturnType<typeof findFloatingOverlaps>;
       await tab.evaluate(() => {
@@ -155,6 +161,7 @@ describe('floating controls', () => {
     try {
       const tab = await context.newPage();
       await tab.setContent(shell(layout === 'classic' ? classicDashboard : dashboard, { floats: quickAdd, picture }));
+      await settle(tab);
       const sidebar = await tab.locator('.dash-sidebar, .dash-classic-sidebar').boundingBox();
       const button = await tab.locator('.omni-add-fab').boundingBox();
       expect(sidebar!.y + sidebar!.height, '--quick-add-clearance is not applied').toBeLessThanOrEqual(button!.y);
