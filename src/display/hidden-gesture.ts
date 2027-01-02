@@ -28,6 +28,15 @@ export interface HiddenGestureState {
   pinError: boolean;
   /** The PIN check could not reach Beacon. The screen stays locked. */
   pinUnreachable: boolean;
+  /**
+   * PIN attempts are throttled, so the PIN was not checked. The screen stays
+   * locked. `retryAfter` is the wait in seconds, when known.
+   */
+  pinLocked: PinLockout | null;
+}
+
+export interface PinLockout {
+  retryAfter?: number;
 }
 
 export interface HiddenGestureOptions {
@@ -46,7 +55,7 @@ export type HiddenGestureEvent =
   | { type: 'press-hold-elapsed'; now: number }
   | { type: 'press-end'; now: number; inside: boolean }
   | { type: 'request'; now: number }
-  | { type: 'submit-pin'; now: number; accepted: boolean; unreachable?: boolean }
+  | { type: 'submit-pin'; now: number; accepted: boolean; unreachable?: boolean; locked?: PinLockout }
   | { type: 'confirm'; now: number }
   | { type: 'cancel' }
   | { type: 'activity'; now: number }
@@ -60,6 +69,7 @@ export function initialHiddenGestureState(): HiddenGestureState {
     lastActivityAt: null,
     pinError: false,
     pinUnreachable: false,
+    pinLocked: null,
   };
 }
 
@@ -114,6 +124,7 @@ function succeed(now: number, options: HiddenGestureOptions): HiddenGestureState
       lastActivityAt: now,
       pinError: false,
       pinUnreachable: false,
+      pinLocked: null,
     };
   }
   if (options.whenNoPin === 'confirm') {
@@ -124,6 +135,7 @@ function succeed(now: number, options: HiddenGestureOptions): HiddenGestureState
       lastActivityAt: now,
       pinError: false,
       pinUnreachable: false,
+      pinLocked: null,
     };
   }
   return {
@@ -133,6 +145,7 @@ function succeed(now: number, options: HiddenGestureOptions): HiddenGestureState
     lastActivityAt: now,
     pinError: false,
     pinUnreachable: false,
+    pinLocked: null,
   };
 }
 
@@ -181,10 +194,13 @@ export function reduceHiddenGesture(
     case 'submit-pin': {
       if (state.phase !== 'pin') return state;
       if (event.unreachable) {
-        return { ...state, pinError: false, pinUnreachable: true, lastActivityAt: event.now };
+        return { ...state, pinError: false, pinUnreachable: true, pinLocked: null, lastActivityAt: event.now };
+      }
+      if (event.locked) {
+        return { ...state, pinError: false, pinUnreachable: false, pinLocked: event.locked, lastActivityAt: event.now };
       }
       if (!event.accepted) {
-        return { ...state, pinError: true, pinUnreachable: false, lastActivityAt: event.now };
+        return { ...state, pinError: true, pinUnreachable: false, pinLocked: null, lastActivityAt: event.now };
       }
       return {
         phase: 'granted',
@@ -193,6 +209,7 @@ export function reduceHiddenGesture(
         lastActivityAt: event.now,
         pinError: false,
         pinUnreachable: false,
+        pinLocked: null,
       };
     }
     case 'confirm': {
@@ -204,6 +221,7 @@ export function reduceHiddenGesture(
         lastActivityAt: event.now,
         pinError: false,
         pinUnreachable: false,
+        pinLocked: null,
       };
     }
     case 'cancel': {

@@ -2,8 +2,9 @@ name: Nightly Bombadil
 
 # semantic-release ignores `ci:` commits. Keep this workflow under ci:/chore:
 # titles so a merge does not cut a release.
-# Non-blocking nightly property-based UI fuzzing against the demo build.
-# Not a required check; does not run on pull_request.
+# Non-blocking nightly property-based UI fuzzing against the demo build and a
+# standalone (no Home Assistant) server. Not a required check; does not run on
+# pull_request.
 on:
   schedule:
     # 08:00 UTC — after the UI audit cron (07:00)
@@ -20,7 +21,7 @@ jobs:
     timeout-minutes: 45
     continue-on-error: true
     concurrency:
-      group: bombadil-${{ github.workflow }}-${{ github.ref }}-${{ matrix.viewport }}
+      group: bombadil-demo-${{ github.workflow }}-${{ github.ref }}-${{ matrix.viewport }}
       cancel-in-progress: true
     strategy:
       fail-fast: false
@@ -33,9 +34,9 @@ jobs:
             width: 800
             height: 531
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -80,7 +81,7 @@ jobs:
 
       - name: Upload Bombadil report and traces
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bombadil-${{ matrix.viewport }}-${{ github.run_id }}
           path: artifacts/bombadil-${{ matrix.viewport }}/
@@ -98,9 +99,128 @@ jobs:
           BOMBADIL_VIEWPORT: ${{ matrix.viewport }}
           BOMBADIL_TRACE: artifacts/bombadil-${{ matrix.viewport }}/trace
           BOMBADIL_BIN: ${{ github.workspace }}/node_modules/.bin/bombadil
+          BOMBADIL_TRACKER_KIND: demo
         run: node scripts/bombadil-file-issue.mjs
 
       - name: Stop demo preview
         if: always()
         run: |
           if [ -f preview.pid ]; then kill "$(cat preview.pid)" || true; fi
+
+  # Standalone (no Home Assistant): production build + server.cjs with HA unset.
+  # Seeds 3 family members with chores so Chores has a third column; exercises
+  # text commands, Weather, and Chores for #373 / #380.
+  bombadil-standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    concurrency:
+      group: bombadil-standalone-${{ github.workflow }}-${{ github.ref }}-${{ matrix.viewport }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - viewport: 1280x800
+            width: 1280
+            height: 800
+          - viewport: 800x531
+            width: 800
+            height: 531
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Inject runtime-config script tag
+        run: |
+          # Match run.sh so window.__BEACON_CONFIG__ loads (voice button default).
+          if ! grep -q 'runtime-config.js' dist/index.html; then
+            sed -i 's|</head>|<script src="./runtime-config.js"></script></head>|' dist/index.html
+          fi
+
+      - name: Start standalone Beacon (no Home Assistant)
+        run: |
+          mkdir -p /tmp/beacon-bombadil-data "artifacts/bombadil-standalone-${{ matrix.viewport }}"
+          env -u HA_URL -u HA_TOKEN -u SUPERVISOR_TOKEN \
+            BEACON_PORT=4174 \
+            BEACON_DATA=/tmp/beacon-bombadil-data \
+            BEACON_DIST="$PWD/dist" \
+            BEACON_DISABLE_JOBS=1 \
+            FAMILY_NAME='Bombadil Family' \
+            node server.cjs > "artifacts/bombadil-standalone-${{ matrix.viewport }}/server.log" 2>&1 &
+          echo $! > standalone.pid
+          curl --retry 40 --retry-all-errors --retry-delay 2 --silent --fail http://127.0.0.1:4174/health >/dev/null
+
+      - name: Pair and seed standalone data
+        id: seed
+        run: |
+          set -euo pipefail
+          JSON=$(node scripts/bombadil-standalone-seed.mjs \
+            --base-url=http://127.0.0.1:4174 \
+            --server-log="artifacts/bombadil-standalone-${{ matrix.viewport }}/server.log")
+          TOKEN=$(node -e 'const j=JSON.parse(process.argv[1]); if(!j.token) process.exit(1); process.stdout.write(j.token)' "$JSON")
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Run Bombadil (standalone)
+        id: bombadil
+        continue-on-error: true
+        uses: antithesishq/bombadil-action@d4f3fa478dfd54605f544d2c0d5f0fcfdeeec893
+        with:
+          driver: browser
+          origin: http://127.0.0.1:4174/
+          specification: ./bombadil/standalone.ts
+          version: '0.9.0'
+          # Keep running briefly after the first hit so both #373 and #380
+          # can land in one trace (exit-on-violation would stop at the first).
+          time-limit: 5m
+          width: ${{ matrix.width }}
+          height: ${{ matrix.height }}
+          exit-on-violation: false
+          output-path: artifacts/bombadil-standalone-${{ matrix.viewport }}/trace
+          output-path-overwrite: true
+          no-sandbox: true
+          cookies: |
+            beacon_session=${{ steps.seed.outputs.token }}
+
+      - name: Capture Bombadil step outcome
+        if: always()
+        run: |
+          echo "Bombadil standalone outcome=${{ steps.bombadil.outcome }} exit-code=${{ steps.bombadil.outputs.exit-code }}" | tee "artifacts/bombadil-standalone-${{ matrix.viewport }}/outcome.txt"
+
+      - name: Upload Bombadil standalone report and traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bombadil-standalone-${{ matrix.viewport }}-${{ github.run_id }}
+          path: artifacts/bombadil-standalone-${{ matrix.viewport }}/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: File or update standalone Bombadil tracking issue on failure
+        if: always() && (steps.bombadil.outcome == 'failure' || steps.bombadil.outputs.exit-code == '2')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_SHA: ${{ github.sha }}
+          BOMBADIL_VIEWPORT: ${{ matrix.viewport }}
+          BOMBADIL_TRACE: artifacts/bombadil-standalone-${{ matrix.viewport }}/trace
+          BOMBADIL_BIN: ${{ github.workspace }}/node_modules/.bin/bombadil
+          BOMBADIL_TRACKER_KIND: standalone
+        run: node scripts/bombadil-file-issue.mjs
+
+      - name: Stop standalone Beacon
+        if: always()
+        run: |
+          if [ -f standalone.pid ]; then kill "$(cat standalone.pid)" || true; fi

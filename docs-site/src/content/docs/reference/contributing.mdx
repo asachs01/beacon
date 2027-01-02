@@ -338,15 +338,18 @@ Example: Adding a new data source (e.g., a task manager).
 
 ### Bombadil (property-based UI testing)
 
-Beacon runs [Bombadil](https://github.com/antithesishq/bombadil) nightly against the **demo** build: `vite build --mode demo`, then serve `dist/` with `vite preview` (same path as docs screenshots). The workflow lives next to the UI audit job at `.github/workflows/bombadil.yml`. It is non-blocking, does not run on pull requests, and is not a required check. Specs live in `bombadil/`; noise and driver gaps are in `bombadil/FALSE_ALARMS.md`.
+Beacon runs [Bombadil](https://github.com/antithesishq/bombadil) nightly in two non-blocking jobs (schedule + `workflow_dispatch` only; not on pull requests; not a required check). Workflow: `.github/workflows/bombadil.yml`. Specs live in `bombadil/`; noise and driver gaps are in `bombadil/FALSE_ALARMS.md`.
 
-CI pins [`antithesishq/bombadil-action@v3`](https://github.com/antithesishq/bombadil-action) (SHA) with Bombadil `0.9.0`, the current action README line for 0.7+, not `@v2` (0.6.x). A property violation exits with code `2`.
+1. **Demo:** `vite build --mode demo` + `vite preview`, origin `/?bombadil=1`, `bombadil/specification.ts`.
+2. **Standalone (no Home Assistant):** `npm run build` + `node server.cjs` with HA unset, pair + seed via `scripts/bombadil-standalone-seed.mjs`, origin `/`, `bombadil/standalone.ts`. This is the job that can see raw HA error text (#373) and Chores third-column clipping (#380).
+
+CI pins [`antithesishq/bombadil-action@v3`](https://github.com/antithesishq/bombadil-action) (SHA) with Bombadil `0.9.0`, and also pins `actions/checkout`, `actions/setup-node`, and `actions/upload-artifact` by SHA. A property violation exits with code `2`. Each target keeps one open tracker issue (updated in place).
 
 Open the demo with `?bombadil=1` so `installDemo` seeds a family PIN lock (`hasPin` only, with no plaintext PIN for the fuzzer), a short screensaver idle (3s), edit-dashboard PIN, kiosk mode, and night dim so those invariants are reachable.
 
-Do **not** re-export default `noHttpErrorCodes` / `noConsoleErrors` for this demo target: expected HA connection errors in preview will trip them. Keep `noUncaughtExceptions` / `noUnhandledPromiseRejections`.
+Do **not** re-export default `noHttpErrorCodes` / `noConsoleErrors` for the demo target: expected HA connection errors in preview will trip them. Keep `noUncaughtExceptions` / `noUnhandledPromiseRejections`.
 
-Local run:
+Local demo run:
 
 ```bash
 npm ci
@@ -358,9 +361,27 @@ npm run bombadil -- --width=1280 --height=800 --time-limit=5m \
   "http://127.0.0.1:4173/?bombadil=1" bombadil/specification.ts
 ```
 
+Local standalone run:
+
+```bash
+npm ci
+npm run build
+# inject runtime-config.js script tag into dist/index.html (same as run.sh)
+mkdir -p /tmp/beacon-bombadil-data
+env -u HA_URL -u HA_TOKEN -u SUPERVISOR_TOKEN \
+  BEACON_PORT=4174 BEACON_DATA=/tmp/beacon-bombadil-data BEACON_DIST="$PWD/dist" \
+  BEACON_DISABLE_JOBS=1 node server.cjs
+# other terminal:
+node scripts/bombadil-standalone-seed.mjs --base-url=http://127.0.0.1:4174 --server-log=...
+npm run bombadil -- --width=800 --height=531 --time-limit=2m \
+  --cookie="beacon_session=TOKEN" \
+  --output-path=artifacts/bombadil-standalone-local --output-path-overwrite \
+  "http://127.0.0.1:4174/" bombadil/standalone.ts
+```
+
 `npm run bombadil` is `bombadil browser test --headless --no-sandbox` via the `@antithesishq/bombadil` devDependency.
 
-To add a property: export a temporal formula from `bombadil/specification.ts` (or a module it re-exports). Keep raw error substrings in `bombadil/raw-error-patterns.json` only. Re-export or selectively import defaults from `@antithesishq/bombadil/browser/defaults` rather than inventing parallel console/HTTP checks. Run a short `--time-limit` campaign and confirm the new property’s trigger states appear in `bombadil browser inspect`. If you silence a noisy check, record why in `bombadil/FALSE_ALARMS.md`.
+To add a property: export a temporal formula from `bombadil/specification.ts` or `bombadil/standalone.ts`. Keep raw error substrings in `bombadil/raw-error-patterns.json` only. Re-export or selectively import defaults from `@antithesishq/bombadil/browser/defaults` rather than inventing parallel console/HTTP checks. Run a short `--time-limit` campaign and confirm the new property’s trigger states appear in `bombadil browser inspect`. If you silence a noisy check, record why in `bombadil/FALSE_ALARMS.md`.
 
 **Driver gaps:** Bombadil’s browser driver here has no touch actions (so #432-style touch kiosk bugs may not reproduce), no GridStack / `@dnd-kit` drag exploration, and no native Capacitor drivers. See `bombadil/FALSE_ALARMS.md`.
 ---
