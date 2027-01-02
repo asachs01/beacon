@@ -104,6 +104,7 @@ const COPY = {
   },
   screenSaverEnabled: { labelKey: 'settings.display.screenSaverLabel', descriptionKey: 'settings.display.screenSaverSublabel' },
   screenSaverMode: { labelKey: 'settings.display.screenSaverModeLabel', descriptionKey: 'settings.display.screenSaverModeSublabel' },
+  screenSaverPhotoFit: { labelKey: 'settings.display.screenSaverPhotoFitLabel', descriptionKey: 'settings.display.screenSaverPhotoFitSublabel' },
   dimTimeout: { labelKey: 'settings.display.dimAfterLabel', descriptionKey: 'settings.display.dimAfterSublabel', unit: 'minutes' },
   screenSaverTimeout: { labelKey: 'settings.display.screenSaverAfterLabel', descriptionKey: 'settings.display.screenSaverAfterSublabel', unit: 'minutes' },
   alwaysOnDisplay: { labelKey: 'settings.display.alwaysOnLabel', descriptionKey: 'settings.display.alwaysOnSublabel' },

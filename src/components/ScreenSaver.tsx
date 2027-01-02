@@ -6,6 +6,10 @@ import {
   screenSaverModeShowsPhotos,
   type ScreenSaverMode,
 } from '../display/screen-saver-mode';
+import {
+  normalizeScreenSaverPhotoFit,
+  type ScreenSaverPhotoFit,
+} from '../display/screen-saver-photo-fit';
 import type { BeaconSettings } from '../hooks/useSettings';
 import { usePhotos } from '../hooks/usePhotos';
 import { useTranslation } from '../i18n';
@@ -26,6 +30,8 @@ interface ScreenSaverProps {
   photoDirectory?: string;
   photoInterval?: number;
   photoTransition?: PhotoTransition;
+  /** Cover (default) crops; contain letterboxes so the whole image fits. */
+  photoFit?: ScreenSaverPhotoFit;
   showWeather?: boolean;
   weatherText?: string;
   /**
@@ -41,6 +47,7 @@ type DisplayScreenSaverSettings = Pick<
   | 'dimTimeout'
   | 'screenSaverTimeout'
   | 'screenSaverMode'
+  | 'screenSaverPhotoFit'
   | 'photoDirectory'
   | 'photoInterval'
   | 'photoTransition'
@@ -67,6 +74,7 @@ export function DisplayScreenSaver({
       photoDirectory={settings.photoDirectory}
       photoInterval={settings.photoInterval}
       photoTransition={settings.photoTransition}
+      photoFit={settings.screenSaverPhotoFit}
       showWeather={settings.showWeatherOnPhotos}
       weatherText={weatherText}
       suppressed={suppressed}
@@ -82,11 +90,13 @@ export function ScreenSaver({
   photoDirectory,
   photoInterval = 30,
   photoTransition = 'fade',
+  photoFit = 'cover',
   showWeather = false,
   weatherText,
   suppressed = false,
 }: ScreenSaverProps) {
   const requestedMode = normalizeScreenSaverMode(mode);
+  const fit = normalizeScreenSaverPhotoFit(photoFit);
   const [phase, setPhase] = useState<Phase>('awake');
   const [photoFallback, setPhotoFallback] = useState(false);
   const releasedSuppressionRef = useRef(false);
@@ -248,6 +258,7 @@ export function ScreenSaver({
           photoDirectory={photoDirectory}
           intervalSeconds={photoInterval}
           transition={photoTransition}
+          photoFit={fit}
           onUnavailable={onPhotosUnavailable}
         />
       )}
@@ -275,11 +286,13 @@ function ScreenSaverSlideshow({
   photoDirectory,
   intervalSeconds,
   transition,
+  photoFit,
   onUnavailable,
 }: {
   photoDirectory?: string;
   intervalSeconds: number;
   transition: PhotoTransition;
+  photoFit: ScreenSaverPhotoFit;
   onUnavailable: () => void;
 }) {
   const { t } = useTranslation();
@@ -302,8 +315,9 @@ function ScreenSaverSlideshow({
   return (
     <div
       key={currentPhoto.url}
-      className={`screensaver-photo screensaver-photo--${motion}`}
+      className={`screensaver-photo screensaver-photo--${motion} screensaver-photo--fit-${photoFit}`}
       data-testid="screensaver-photo"
+      data-photo-fit={photoFit}
     >
       <img src={src} alt={currentPhoto.caption || t('photoFrame.photoAlt')} />
     </div>

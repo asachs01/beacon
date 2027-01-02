@@ -11,6 +11,7 @@ const settings = {
   timeFormat: '12h',
   screenSaverEnabled: true,
   screenSaverMode: 'clock',
+  screenSaverPhotoFit: 'cover',
   dimTimeout: 1,
   screenSaverTimeout: 1,
   currencySymbol: '$',

@@ -46,6 +46,15 @@
   user-select: none;
 }
 
+/* Contain letterboxes so the whole photo fits; cover (default) still crops. */
+.screensaver-photo--fit-contain img {
+  object-fit: contain;
+}
+
+.screensaver-photo--fit-cover img {
+  object-fit: cover;
+}
+
 .screensaver-photo--fade {
   animation: screensaver-fade-in 1s ease;
 }
