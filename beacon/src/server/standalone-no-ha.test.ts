@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
+import http from 'node:http';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -176,6 +177,63 @@ describe('standalone server without Home Assistant', () => {
     });
     expect((await beacon.call('GET', '/beacon-data/beacon-local-tasks')).json).toBeNull();
     expect((await beacon.call('GET', '/beacon-api/runtime-config')).json).not.toHaveProperty('ha_configured');
+  }, 20000);
+
+  it('tells 4xx refusals apart from reachability failures when Home Assistant is configured', async () => {
+    const hits: string[] = [];
+    let mode: 'refuse' | 'crash' = 'refuse';
+    const ha = http.createServer((req, res) => {
+      hits.push(`${req.method} ${req.url}`);
+      if (mode === 'crash' || (req.method === 'POST' && String(req.url || '').includes('/api/services/'))) {
+        const status = mode === 'crash' ? 503 : 404;
+        const body = status === 503
+          ? '{"message":"Internal error"}'
+          : '{"message":"Entity not found."}';
+        res.writeHead(status, { 'Content-Type': 'application/json', Connection: 'close' });
+        res.end(body);
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json', Connection: 'close' });
+      res.end('[]');
+    });
+    ha.listen(0, '127.0.0.1');
+    await once(ha, 'listening');
+    const { port } = ha.address() as net.AddressInfo;
+    try {
+      const beacon = await startBeacon({
+        HA_URL: `http://127.0.0.1:${port}`,
+        HA_TOKEN: 'test-token',
+      });
+
+      const refused = await beacon.say('add milk to the shopping list');
+      expect(refused).toEqual({
+        response: "Home Assistant couldn't do that.",
+        action: 'add_item',
+        entity_id: null,
+        success: false,
+      });
+      expect(hits.some((line) => line.startsWith('POST /api/services/todo/'))).toBe(true);
+
+      mode = 'crash';
+      const serverError = await beacon.say('add bread to the shopping list');
+      expect(serverError).toEqual({
+        response: "Couldn't reach Home Assistant. Please try again.",
+        action: 'add_item',
+        entity_id: null,
+        success: false,
+      });
+
+      // Tear down HA so the next call is a network failure, not a status code.
+      await new Promise<void>((resolve) => ha.close(() => resolve()));
+      const down = await beacon.say('add eggs to the shopping list');
+      expect(down).toEqual({
+        response: "Couldn't reach Home Assistant. Please try again.",
+        action: 'add_item',
+        success: false,
+      });
+    } finally {
+      if (ha.listening) await new Promise<void>((resolve) => ha.close(() => resolve()));
+    }
   }, 20000);
 });
 

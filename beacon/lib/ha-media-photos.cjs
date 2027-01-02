@@ -148,8 +148,8 @@ function haMediaUpstreamPath(rawUrl) {
  */
 function openHaWsSession({ url, token, WebSocketImpl, timeoutMs = 20000 }) {
   return new Promise((resolveSession, rejectSession) => {
-    if (!url) { rejectSession(haNotConfiguredError()); return; }
-    if (!token) { rejectSession(new Error('No Home Assistant token available')); return; }
+    // URL or token missing is the same "not configured" state for the UI.
+    if (!url || !token) { rejectSession(haNotConfiguredError()); return; }
     const ws = new WebSocketImpl(url);
     const pending = new Map();
     let nextId = 1;

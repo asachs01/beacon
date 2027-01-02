@@ -1683,14 +1683,20 @@ function handleVoiceAction(req, res) {
         }
 
         const ok = resp.status >= 200 && resp.status < 300;
+        // 4xx: Home Assistant answered and refused (missing entity, bad service).
+        // 5xx / anything else unexpected: treat like a reachability problem.
+        const failureResponse = resp.status >= 400 && resp.status < 500
+          ? "Home Assistant couldn't do that."
+          : "Couldn't reach Home Assistant. Please try again.";
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
-          response: ok ? intent.response : `Action failed (${resp.status}).`,
+          response: ok ? intent.response : failureResponse,
           action: intent.name,
           entity_id: entityId,
           success: ok,
         }));
       } catch (err) {
+        // Network errors, timeouts, and connection refused land here.
         console.warn(`[beacon] voice ${intent.name} failed: ${err.message}`);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
