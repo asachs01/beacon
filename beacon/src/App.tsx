@@ -108,6 +108,7 @@ import { PairDeviceScreen } from './components/PairDeviceScreen';
 import { SetupChecklist } from './components/SetupChecklist';
 import { useDevicePairing } from './hooks/useDevicePairing';
 import { useSetupChecklist } from './hooks/useSetupChecklist';
+import { haSetupStepsUnavailable } from './display/setup-checklist';
 import { isRemoteUiPreferenceOff, setRemoteUiPreference, useRemoteUiGate } from './hooks/useRemoteUiGate';
 import { REMOTE_UI_ENABLED, remoteUiSchemeAllowed } from './native/remote-ui';
 import { RemoteUiConnecting, RemoteUiFallback } from './components/RemoteUiFallback';
@@ -513,6 +514,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     demoInitialView((settings.defaultView as SidebarView) || 'dashboard')
   );
 
+  const noHaSetupSteps = haSetupStepsUnavailable(onDeviceMode, haStatus);
   const setupChecklist = useSetupChecklist({
     loaded: familyLoaded && settingsLoaded,
     memberCount: members.length,
@@ -522,7 +524,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     hasFamilyPin: familyPinConfigured(members),
     demoMode,
     guestActive: guest.active,
-    onDeviceMode,
+    onDeviceMode: noHaSetupSteps,
   });
 
   const openSettingsSection = useCallback((section: SettingsSection) => {
@@ -1363,7 +1365,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           progress={setupChecklist.progress}
           onOpenSection={openSettingsSection}
           onSkip={setupChecklist.dismiss}
-          onDeviceMode={onDeviceMode}
+          onDeviceMode={noHaSetupSteps}
         />
       )}
       {showNav && (
