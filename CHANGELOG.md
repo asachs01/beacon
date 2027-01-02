@@ -1,3 +1,10 @@
+## [1.89.4](https://github.com/asachs01/beacon/compare/v1.89.3...v1.89.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* keep server tasks after a brief outage ([#458](https://github.com/asachs01/beacon/issues/458)) ([8e53e50](https://github.com/asachs01/beacon/commit/8e53e506056ed1a7d1062a2ae2eb483705895b42))
+
 ## [1.89.3](https://github.com/asachs01/beacon/compare/v1.89.2...v1.89.3) (2027-01-02)
 
 
