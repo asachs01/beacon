@@ -1,3 +1,10 @@
+## [1.85.3](https://github.com/asachs01/beacon/compare/v1.85.2...v1.85.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* hide Connecting when Home Assistant is not configured ([#439](https://github.com/asachs01/beacon/issues/439)) ([da9c8a3](https://github.com/asachs01/beacon/commit/da9c8a3f93ca2321e0e04ffee2686f2454e67e0a)), closes [#428](https://github.com/asachs01/beacon/issues/428)
+
 ## [1.85.2](https://github.com/asachs01/beacon/compare/v1.85.1...v1.85.2) (2027-01-01)
 
 
