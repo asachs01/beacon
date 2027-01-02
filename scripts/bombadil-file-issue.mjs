@@ -262,11 +262,42 @@ async function listOpenTrackers(api, owner, repo) {
 }
 
 /**
+ * Combine failing-property sections from every open tracker so a later
+ * upsert does not drop properties that only landed on a duplicate.
+ */
+export function combinedTrackerPreviousBody(trackers) {
+  const map = new Map();
+  let fallback = '';
+  for (const tracker of trackers) {
+    fallback = tracker.body || fallback;
+    for (const chunk of mergeProperties(tracker.body || '', [])) {
+      const name = chunk.match(/^\s*- \*\*`([^`]+)`\*\*/)?.[1];
+      if (name) map.set(name, chunk);
+    }
+  }
+  if (map.size === 0) return fallback;
+  const blocks = [...map.keys()].sort().map((key) => map.get(key));
+  return `## Failing properties\n\n${blocks.join('\n\n')}\n## Minimal reproduction`;
+}
+
+async function closeDuplicateTrackers(api, owner, repo, keepNumber, trackers) {
+  for (const tracker of trackers) {
+    if (tracker.number === keepNumber) continue;
+    await api(`/repos/${owner}/${repo}/issues/${tracker.number}`, {
+      method: 'PATCH',
+      body: { state: 'closed', state_reason: 'not_planned' },
+    });
+  }
+}
+
+/**
  * Keep exactly one open tracker. If an open issue with the marker exists, it
- * is updated in place (PATCH) and no new issue is opened. Only when none is
- * open do we create one. The two nightly viewports run in parallel, so after
- * creating we re-list and, if a sibling job also created one, fold ours into
- * the oldest open tracker and close ours as a duplicate.
+ * is updated in place (PATCH) and no new issue is opened. Extra open trackers
+ * from an earlier parallel-viewport race are folded into the oldest and
+ * closed. Only when none is open do we create one. The two nightly viewports
+ * run in parallel, so after creating we re-list and, if a sibling job also
+ * created one, fold ours into the oldest open tracker and close ours as a
+ * duplicate.
  *
  * `api(pathname, { method, body })` is injected so this is unit-testable.
  */
@@ -275,12 +306,13 @@ export async function upsertTrackerIssue({ api, owner, repo, buildIssueBody }) {
   const existing = trackers[0];
 
   if (existing) {
-    const body = buildIssueBody(existing.body || '');
+    const body = buildIssueBody(combinedTrackerPreviousBody(trackers));
     assertBodySize(body);
     await api(`/repos/${owner}/${repo}/issues/${existing.number}`, {
       method: 'PATCH',
       body: { title: TRACKER_TITLE, body, labels: [LABEL] },
     });
+    await closeDuplicateTrackers(api, owner, repo, existing.number, trackers);
     return { action: 'updated', number: existing.number };
   }
 
@@ -292,18 +324,21 @@ export async function upsertTrackerIssue({ api, owner, repo, buildIssueBody }) {
   });
 
   const after = await listOpenTrackers(api, owner, repo);
-  const oldest = after[0];
-  if (oldest && oldest.number !== created.number) {
-    const merged = buildIssueBody(oldest.body || '');
+  const oldest = after[0] || created;
+  if (oldest.number !== created.number || after.length > 1) {
+    const merged = buildIssueBody(combinedTrackerPreviousBody(after));
     assertBodySize(merged);
     await api(`/repos/${owner}/${repo}/issues/${oldest.number}`, {
       method: 'PATCH',
       body: { title: TRACKER_TITLE, body: merged, labels: [LABEL] },
     });
-    await api(`/repos/${owner}/${repo}/issues/${created.number}`, {
-      method: 'PATCH',
-      body: { state: 'closed', state_reason: 'not_planned' },
-    });
+    await closeDuplicateTrackers(api, owner, repo, oldest.number, after);
+    if (created.number !== oldest.number && !after.some((issue) => issue.number === created.number)) {
+      await api(`/repos/${owner}/${repo}/issues/${created.number}`, {
+        method: 'PATCH',
+        body: { state: 'closed', state_reason: 'not_planned' },
+      });
+    }
     return { action: 'updated', number: oldest.number };
   }
   return { action: 'created', number: created.number };

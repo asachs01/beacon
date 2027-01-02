@@ -5,6 +5,7 @@ import {
   collectViolations,
   mergeProperties,
   upsertTrackerIssue,
+  combinedTrackerPreviousBody,
 } from './bombadil-file-issue.mjs';
 
 describe('bombadil-file-issue', () => {
@@ -114,6 +115,43 @@ describe('bombadil-file-issue', () => {
       const close = calls.find((c) => c.method === 'PATCH' && c.body.state === 'closed');
       assert.equal(close.pathname, '/repos/o/r/issues/900');
     });
+
+    it('closes leftover open trackers and keeps the oldest when updating', async () => {
+      const { api, calls } = fakeApi([
+        { number: 12, body: `${MARKER}\nold`, state: 'open' },
+        { number: 13, body: `${MARKER}\ndupe`, state: 'open' },
+      ]);
+      const result = await upsertTrackerIssue({ api, owner: 'o', repo: 'r', buildIssueBody: build });
+      assert.deepEqual(result, { action: 'updated', number: 12 });
+      assert.equal(calls.filter((c) => c.method === 'POST').length, 0);
+      const close = calls.find((c) => c.method === 'PATCH' && c.body.state === 'closed');
+      assert.equal(close.pathname, '/repos/o/r/issues/13');
+    });
+  });
+
+  it('combines failing-property sections from duplicate trackers', () => {
+    const marker = '<!-- beacon-automated-bombadil -->';
+    const a = [
+      marker,
+      '## Failing properties',
+      '',
+      '- **`noHorizontalOverflow`**',
+      '  - Detail: first',
+      '',
+      '## Minimal reproduction',
+    ].join('\n');
+    const b = [
+      marker,
+      '## Failing properties',
+      '',
+      '- **`rootIsNeverBlank`**',
+      '  - Detail: second',
+      '',
+      '## Minimal reproduction',
+    ].join('\n');
+    const combined = combinedTrackerPreviousBody([{ body: a }, { body: b }]);
+    assert.match(combined, /noHorizontalOverflow/);
+    assert.match(combined, /rootIsNeverBlank/);
   });
 });
 
