@@ -1,3 +1,10 @@
+## [1.85.5](https://github.com/asachs01/beacon/compare/v1.85.4...v1.85.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* credit checklist tasks to the chore assignee ([#441](https://github.com/asachs01/beacon/issues/441)) ([afe968a](https://github.com/asachs01/beacon/commit/afe968a719a81d53f737b5036d15657203bf33d8)), closes [#372](https://github.com/asachs01/beacon/issues/372)
+
 ## [1.85.4](https://github.com/asachs01/beacon/compare/v1.85.3...v1.85.4) (2027-01-02)
 
 
