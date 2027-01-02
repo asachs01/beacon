@@ -105,6 +105,14 @@ describe('dashboard text over the background image (#378)', () => {
     },
   );
 
+  it('uses the strongest scrim when the stored strength is not a number', () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const opacity = backgroundScrimOpacity(bad);
+      expect(Number.isFinite(opacity)).toBe(true);
+      expect(opacity).toBeCloseTo(backgroundScrimOpacity(100), 6);
+    }
+  });
+
   it('leaves weak pictures alone and caps the rest', () => {
     expect(backgroundScrimOpacity(BACKGROUND_STRENGTH_MIN)).toBe(0);
     expect(backgroundScrimOpacity(25)).toBe(0);
