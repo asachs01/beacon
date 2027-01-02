@@ -841,7 +841,7 @@ export const nl: Record<TranslationKey, string> = {
   'cards.homeSensors.staleMinutes': 'Geen update in {count} min',
   'cards.homeSensors.staleDays': 'Geen update in {count} d',
   'weatherView.loading': 'Weergegevens laden...',
-  'weatherView.notConnected': 'Niet verbonden met Home Assistant',
+  'weatherView.notConnected': 'Verbind Home Assistant om het weer te zien.',
   'weatherView.noEntityFound': 'Geen weer-entiteit gevonden',
   'weatherView.fetchFailed': 'Ophalen van het weer is mislukt',
   'weatherView.retry': 'Opnieuw proberen',

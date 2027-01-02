@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Mic } from 'lucide-react';
 import { callHaService, haFetch, callBeaconAction } from '../api/ha-rest';
 import type { HomeAssistantClient } from '../api/homeassistant';
+import { LOCAL_TASKS_CHANGED_EVENT } from '../hooks/useLocalTasks';
 import type { SidebarView } from './Sidebar';
 import { useTranslation } from '../i18n';
 import { isAddOn } from '../utils/ha-env';
@@ -147,6 +148,7 @@ export function VoiceAssist({
       setPhase('reply');
       if (result.navigate) onNavigate(result.navigate);
       if (result.refreshChores) onRefreshChores();
+      if (result.refreshLists) window.dispatchEvent(new Event(LOCAL_TASKS_CHANGED_EVENT));
     } finally {
       submitLock.current = false;
     }

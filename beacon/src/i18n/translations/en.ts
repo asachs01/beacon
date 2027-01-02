@@ -954,7 +954,7 @@ export const en = {
 
   // ---- weather view (full-screen Weather tab) ----
   'weatherView.loading': 'Loading weather data...',
-  'weatherView.notConnected': 'Not connected to Home Assistant',
+  'weatherView.notConnected': 'Connect Home Assistant to see the weather.',
   'weatherView.noEntityFound': 'No weather entity found',
   'weatherView.fetchFailed': 'Failed to fetch weather',
   'weatherView.retry': 'Retry',

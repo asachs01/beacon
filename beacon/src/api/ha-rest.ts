@@ -53,6 +53,28 @@ export function setHaToken(token: string) {
 }
 
 /**
+ * Beacon's server has no Home Assistant to call. Callers that show an error
+ * should use their own translated text instead of this message.
+ */
+export class HaNotConfiguredError extends Error {
+  constructor() {
+    super('Home Assistant is not connected to Beacon yet.');
+    this.name = 'HaNotConfiguredError';
+  }
+}
+
+/** True when calls go through a Beacon server that reported no Home Assistant. */
+function haMissing(): boolean {
+  return isAddOn() && getConfig().ha_configured === false;
+}
+
+function haApiError(res: Response, body: unknown): Error {
+  const code = body && typeof body === 'object' ? (body as { code?: unknown }).code : null;
+  if (code === 'ha_not_configured') return new HaNotConfiguredError();
+  return new Error(`HA API ${res.status}: ${res.statusText}`);
+}
+
+/**
  * Fetch from the HA REST API.
  * In add-on mode, requests go through the ingress proxy (no auth header needed).
  * In standalone mode, requests go directly to HA with Bearer token.
@@ -63,6 +85,7 @@ export function setHaToken(token: string) {
  * requires before an AI Task attachment.
  */
 export async function haFormPost(path: string, body: FormData): Promise<unknown> {
+  if (haMissing()) throw new HaNotConfiguredError();
   const token = getHaToken();
   const headers: Record<string, string> = {};
   if (token && !isAddOn()) {
@@ -82,11 +105,12 @@ export async function haFormPost(path: string, body: FormData): Promise<unknown>
       data = null;
     }
   }
-  if (!res.ok) throw new Error(`HA API ${res.status}: ${res.statusText}`);
+  if (!res.ok) throw haApiError(res, data);
   return data;
 }
 
 export async function haFetch(path: string, options?: RequestInit): Promise<unknown> {
+  if (haMissing()) throw new HaNotConfiguredError();
   const token = getHaToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -103,7 +127,7 @@ export async function haFetch(path: string, options?: RequestInit): Promise<unkn
     ...options,
     headers,
   });
-  if (!res.ok) throw new Error(`HA API ${res.status}: ${res.statusText}`);
+  if (!res.ok) throw haApiError(res, await res.json().catch(() => null));
   const text = await res.text();
   return text ? JSON.parse(text) : null;
 }
@@ -120,6 +144,7 @@ export async function callHaService(
 ): Promise<unknown> {
   // In add-on mode, route through the dedicated service endpoint
   // (HA ingress proxy can mangle POST bodies on /api/* paths)
+  if (haMissing()) throw new HaNotConfiguredError();
   if (isAddOn()) {
     const base = getBaseUrl();
     const res = await fetch(`${base}/beacon-action/service`, {
@@ -178,9 +203,10 @@ export async function getAllEntityStates(): Promise<Array<{
   }
 }
 
-/** Whether HA API calls should work (add-on proxy or token configured) */
+/** Whether HA API calls should work (Beacon server with Home Assistant, or token configured) */
 export function hasToken(): boolean {
-  return isAddOn() || !!getHaToken();
+  if (isAddOn()) return !haMissing();
+  return !!getHaToken();
 }
 
 /**

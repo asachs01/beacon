@@ -38,6 +38,8 @@ function pickRuntimeConfig(value: unknown): Partial<BeaconConfig> | null {
   if ('screen_saver_mode' in source) {
     patch.screen_saver_mode = normalizeScreenSaverMode(source.screen_saver_mode);
   }
+  // The server sends this only when it is false, so a missing value is true.
+  patch.ha_configured = source.ha_configured !== false;
   return patch;
 }
 
