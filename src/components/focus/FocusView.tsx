@@ -63,6 +63,8 @@ interface FocusViewProps {
   variant?: 'locked' | 'session';
   /** Force Older style for adult personal-focus sessions. */
   styleOverride?: 'younger' | 'older';
+  /** The voice buttons are on screen, so keep their corner clear. */
+  voiceButtons?: boolean;
 }
 
 const PERIOD_KEY = {
@@ -90,6 +92,7 @@ export function FocusView({
   choresTick = 0,
   variant = 'locked',
   styleOverride,
+  voiceButtons = false,
 }: FocusViewProps) {
   const { t, dateLocale } = useTranslation();
   const { members, updateMember } = useFamily();
@@ -313,6 +316,7 @@ export function FocusView({
         'focus-view',
         older ? 'focus-view--older' : 'focus-view--younger',
         period === 'evening' ? 'focus-view--evening' : '',
+        voiceButtons ? 'focus-view--voice' : '',
         windDown ? 'focus-view--winddown' : '',
         calm ? 'focus-view--calm' : '',
         night ? 'focus-view--night' : '',

@@ -25,6 +25,12 @@ CI uses `antithesishq/bombadil-action@v3` (commit SHA) with `version: 0.9.0`, an
 | `noRawErrorTextInUi` | Ignore matches inside `<script>` / `<style>` text and the Bombadil seed marker attributes | Source and tooling strings are not user-visible chrome. |
 | `noHorizontalOverflow` | Ignore `aria-hidden` / `[hidden]` ancestors, zero-size rects, opacity 0, elements that do not intersect the viewport, and controls inside `overflow-x: auto|scroll` ancestors | Off-canvas drawers and intentional horizontal chip/scroller rows (e.g. member headers mid-scroll) are not document overflow bugs. Document `scrollWidth <= viewport` still applies. |
 | `choresColumnsFit` (standalone only) | Only evaluates when `.chores-family-grid` is mounted | The demo `noHorizontalOverflow` filter skips controls inside `overflow-x: auto` ancestors, so the Chores third-column clip (#380) needs this dedicated grid `scrollWidth > clientWidth` check. |
+| `floatingControlsStayClear` (standalone only) | Ignore floats and controls that are `aria-hidden` / `[hidden]` / `[inert]`, `visibility: hidden`, `display: none`, opacity 0 (self or ancestor), zero-size, or offscreen | Nothing is painted there, so nothing is covered. The Make it mine sheet hides the voice buttons with `visibility: hidden` while it is open. |
+| `floatingControlsStayClear` | Ignore a float whose centre is covered by a `position: fixed` layer that fills the viewport | Modals and the photo screensaver stack above the floats, so the floats cannot cover them. |
+| `floatingControlsStayClear` | Clip each control to its `overflow` ancestors, and ignore one that a vertical scroller can still raise clear of the float | A row passing under a button mid-scroll is normal. The bug is a control that stays covered at the end of the scroll. |
+| `floatingControlsStayClear` | Ignore controls in the same cluster as the float | The quick add menu and the voice card belong to the button. |
+| `floatingControlsStayClear` | Ignore `.month-day` cells | The month grid fills the view and each cell is larger than a button, so the rest of the cell stays tappable. |
+| `floatingControlsStayClear` | Ignore overlaps of 3px or less on either axis | Subpixel rounding and the hover scale on the round buttons. |
 | `controlsAreNotClipped` (standalone only) | Skip `.sidebar-icon--active` | The active tab's indicator bar is a `::before` drawn 8px outside the button, which raises `scrollWidth`. The label itself fits. Inactive sidebar icons are still checked. |
 | `controlsAreNotClipped` | Ignore a `<select>` with a non-empty value, and typed text in an `<input>` | Those hold user data (entity, calendar and list names, tokens) of any length, and the field truncates or scrolls it on purpose. Placeholders and empty-value options such as "All domains" are Beacon's own copy and must fit. |
 | `controlsAreNotClipped` | Ignore `aria-hidden` / `[hidden]` ancestors, `visibility: hidden`, opacity 0, and zero-size or inline boxes | Nothing visible to clip; inline boxes have no `clientWidth`. |
@@ -77,5 +83,7 @@ Bombadil’s browser driver (as used here) does **not**:
 ## Standalone vs demo
 
 The demo job cannot see raw `HA_URL is not set` / `HA API 503` UI (#373) or a real three-column Chores board without HA. The standalone job skips screensaver / PIN-lock demo contracts (multi-minute product idle; no `?bombadil=1` seed). Each job keeps its own open tracker issue (distinct HTML markers), updated in place.
+
+The demo job also has the voice buttons off, so `floatingControlsStayClear` (#367, #377, #425) runs in the standalone job. Its geometry lives in `bombadil/floating-overlap.ts`, which the vitest suite `src/components/floating-controls-layout.test.tsx` runs too. The seed writes one cached album photo (`--data-dir`) because Photo Frame has no clock without a photo.
 
 Document new gaps here when a property cannot be exercised for driver reasons.

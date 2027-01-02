@@ -1,4 +1,5 @@
 import { useTranslation } from '../../i18n';
+import { useHideFloatingControls } from '../../hooks/useHideFloatingControls';
 import { MEMBER_COLORS } from '../../types/family';
 import { FocusBuddy } from './FocusBuddy';
 import { BUDDY_LABEL, KID_AVATARS, KID_BUDDIES, type KidBuddyId } from './kid-model';
@@ -14,6 +15,7 @@ interface FocusMakeItMineProps {
 /** No PIN. The parent can hide this sheet. Choices stay inside the approved set. */
 export function FocusMakeItMine({ color, avatar, buddy, onChange, onClose }: FocusMakeItMineProps) {
   const { t } = useTranslation();
+  useHideFloatingControls();
   return (
     <div className="focus-sheet-backdrop" role="presentation" onClick={onClose}>
       <div

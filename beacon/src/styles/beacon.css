@@ -185,6 +185,22 @@ a:focus:not(:focus-visible) {
      by default (mic above type); compact landscape switches to a row. */
   --voice-assist-cluster-width: var(--voice-assist-size);
   --voice-assist-cluster-height: calc(var(--voice-assist-size) * 2 + 10px);
+  /* Gutters a view reserves so nothing tappable sits under those controls.
+     Measured from the edges of .beacon-main, which already ends above the
+     bottom tab bar. --fab-size is the quick add button, --fab-inset the gap
+     under it. The voice gutters only apply under .beacon--voice. */
+  --fab-size: 56px;
+  --fab-inset: 24px;
+  --fab-gutter-bottom: calc(var(--fab-inset) + env(safe-area-inset-bottom, 0px) + var(--fab-size) + 12px);
+  --voice-gutter-left: calc(16px + env(safe-area-inset-left, 0px) + var(--voice-assist-cluster-width) + 12px);
+  --voice-gutter-bottom: calc(var(--fab-inset) + env(safe-area-inset-bottom, 0px) + var(--voice-assist-cluster-height) + 12px);
+}
+
+/* Omni-Add scales up on large displays. */
+@media (min-width: 1400px) {
+  .beacon {
+    --fab-size: 72px;
+  }
 }
 
 :root {
@@ -193,6 +209,9 @@ a:focus:not(:focus-visible) {
   --voice-assist-cluster-height: calc(var(--voice-assist-size) * 2 + 10px);
   --fab-left: calc(16px + env(safe-area-inset-left, 0px));
   --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  --fab-inset: 24px;
+  --voice-gutter-left: calc(16px + env(safe-area-inset-left, 0px) + var(--voice-assist-cluster-width) + 12px);
+  --voice-gutter-bottom: calc(var(--fab-inset) + env(safe-area-inset-bottom, 0px) + var(--voice-assist-cluster-height) + 12px);
 }
 
 /* Phones (<=768px) hide the rail; the media block below resets these. */
@@ -208,6 +227,7 @@ a:focus:not(:focus-visible) {
 
 .beacon--sidebar-bottom,
 .beacon--compact {
+  --fab-inset: 16px;
   --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -1168,6 +1188,9 @@ a:focus:not(:focus-visible) {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  /* Lets the last hours scroll out from under quick add.
+     Fallback matches --fab-inset(24) + --fab-size(56) + 12 without safe-area. */
+  padding-bottom: var(--fab-gutter-bottom, 92px);
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
@@ -2080,6 +2103,8 @@ html[data-theme="dark"] .form-input {
     --fab-left: calc(16px + env(safe-area-inset-left, 0px));
     --fab-right: calc(16px + env(safe-area-inset-right, 0px));
     --fab-bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+    --fab-inset: 16px;
+    --fab-size: 52px;
   }
 
   .beacon .beacon-main,
@@ -2336,6 +2361,10 @@ html[data-theme="dark"] .form-input {
     --hour-height: 52px;
   }
 
+  .beacon {
+    --fab-size: 48px;
+  }
+
   .header-family-name {
     font-size: 1rem;
   }
@@ -2439,6 +2468,14 @@ html[data-theme="dark"] .form-input {
 
 .beacon--ingress.beacon--sidebar-left {
   grid-template-columns: 52px 1fr;
+}
+
+/* The ingress track is 12px narrower than --sidebar-width, so the voice
+   buttons sit that much further into the view. */
+@media (min-width: 769px) {
+  .beacon--ingress.beacon--sidebar-left:not(.beacon--compact) {
+    --voice-gutter-left: calc(28px + env(safe-area-inset-left, 0px) + var(--voice-assist-cluster-width) + 12px);
+  }
 }
 
 .beacon--ingress.beacon--sidebar-right {
@@ -2810,10 +2847,12 @@ html[data-theme="dark"] .form-input {
     --voice-assist-cluster-width: calc(var(--voice-assist-size) * 2 + 8px);
     --voice-assist-cluster-height: var(--voice-assist-size);
     --fab-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    --fab-inset: 16px;
   }
 
   .beacon--sidebar-bottom,
   .beacon--compact {
+    --fab-inset: 12px;
     --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 12px + env(safe-area-inset-bottom, 0px));
   }
 

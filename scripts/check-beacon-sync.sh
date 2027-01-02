@@ -6,13 +6,25 @@ set -e
 
 echo "Checking beacon/src/ sync with root src/..."
 
+# Browser-only Chromium layout tests import ../../bombadil/*, which resolves
+# at the repo root (src/components → bombadil/). Under beacon/src/ the same
+# relative path would look for beacon/bombadil/, which is not part of the
+# add-on image. Keep those files root-only.
+BEACON_SRC_DIFF_EXCLUDES=(
+  -x floating-controls-layout.test.tsx
+  -x settings-clipping.test.tsx
+)
+
 # Compare directories
-if ! diff -r src/ beacon/src/ --brief; then
+if ! diff -r src/ beacon/src/ --brief "${BEACON_SRC_DIFF_EXCLUDES[@]}"; then
   echo ""
   echo "❌ ERROR: beacon/src/ is out of sync with root src/"
   echo ""
   echo "After ANY source change, you must sync with:"
-  echo "  rsync -av --delete src/ beacon/src/"
+  echo "  rsync -av --delete \\"
+  echo "    --exclude floating-controls-layout.test.tsx \\"
+  echo "    --exclude settings-clipping.test.tsx \\"
+  echo "    src/ beacon/src/"
   echo "  rsync -av --delete lib/ beacon/lib/"
   echo "  rsync -av --delete claude-plugin/ beacon/claude-plugin/"
   echo "  cp Dockerfile run.sh CHANGELOG.md server.cjs mcp-server.cjs beacon/"

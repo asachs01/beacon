@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   STANDALONE_CHORES,
   STANDALONE_MEMBERS,
   pairingCodeFromLog,
   seedStandaloneBombadil,
+  seedStandalonePhoto,
 } from './bombadil-standalone-seed.mjs';
+
+const { createGooglePhotoCache } = createRequire(import.meta.url)('../lib/google-photos-cache.cjs');
 
 describe('bombadil-standalone-seed', () => {
   it('seeds at least three members each with chores', () => {
@@ -24,6 +31,24 @@ describe('bombadil-standalone-seed', () => {
       '748931',
     );
     assert.equal(pairingCodeFromLog('no code here'), '');
+  });
+
+  it('fills the Dashboard task list down to the Quick add button', () => {
+    assert.ok(STANDALONE_CHORES.length >= 5);
+  });
+
+  it('seeds a photo the server album cache lists', async () => {
+    const dataDir = mkdtempSync(path.join(tmpdir(), 'bombadil-seed-'));
+    try {
+      seedStandalonePhoto(dataDir);
+      const cache = createGooglePhotoCache({ dataDir: path.join(dataDir, 'photo-cache', 'google') });
+      const photos = await cache.listPhotos();
+      assert.equal(photos.length, 1);
+      const [, hash, file] = photos[0].url.match(/file\/([^/]+)\/([^?]+)/);
+      assert.ok(await cache.resolveFile(hash, file));
+    } finally {
+      rmSync(dataDir, { recursive: true, force: true });
+    }
   });
 
   it('pairs once then PUTs members, chores, checklist, and settings', async () => {

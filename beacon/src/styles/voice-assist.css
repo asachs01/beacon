@@ -185,3 +185,94 @@ html[data-theme="dark"] .voice-assist-card {
   }
 }
 
+/* Full-screen sheets that sit below the voice buttons hide them while open
+   (see useHideFloatingControls). */
+.floating-controls-hidden .voice-assist,
+.floating-controls-hidden .intercom-launch {
+  visibility: hidden;
+}
+
+/* --- Room for the voice buttons ---
+   They float over the bottom-left corner of every view, so each view reserves
+   that corner with the --voice-gutter-* values from beacon.css. Views that
+   scroll as one page get bottom padding, so their last row scrolls clear. */
+.beacon--voice .photo-frame-overlay,
+.beacon--voice .photo-frame-music .now-playing-bar {
+  padding-left: var(--voice-gutter-left);
+}
+
+.beacon--voice .week-grid-scroll,
+.beacon--voice .grocery-view-list,
+.beacon--voice .meals-view,
+.beacon--voice .music-view,
+.beacon--voice .weather-view {
+  padding-bottom: var(--voice-gutter-bottom);
+}
+
+/* Kid Display renders outside .beacon. */
+.focus-view.focus-view--voice .focus-body {
+  padding-bottom: var(--voice-gutter-bottom);
+}
+
+.focus-view.focus-view--voice .focus-oops {
+  bottom: var(--voice-gutter-bottom);
+}
+
+/* The older style fills the height with its own scrolling columns, so on wide
+   screens it starts beside the buttons instead. */
+@media (min-width: 961px) and (min-height: 701px) {
+  .focus-view.focus-view--voice.focus-view--older .focus-body {
+    padding-bottom: 8px;
+    padding-left: var(--voice-gutter-left);
+  }
+
+  .focus-view.focus-view--voice.focus-view--older .focus-oops {
+    bottom: 8px;
+  }
+}
+
+@media (min-width: 769px) {
+  /* Chores pins "Add chore" to the bottom of each column, so the columns start
+     beside the buttons. The tighter right edge and gap keep four 260px columns
+     on one row at 1280px. */
+  .beacon--voice .chores-view {
+    padding-left: var(--voice-gutter-left);
+    padding-right: 20px;
+  }
+
+  .beacon--voice .chores-family-grid {
+    gap: 16px;
+  }
+
+  .beacon--voice .settings-nav {
+    padding-bottom: var(--voice-gutter-bottom);
+  }
+
+  .beacon--voice .dashboard:not(.dashboard--compact) .dash-member-col:first-child .dash-member-events,
+  .beacon--voice .dashboard:not(.dashboard--compact) .dash-events-fallback .dashboard-events-scroll,
+  .beacon--voice .dashboard .dash-classic-col:first-child .dashboard-events-scroll {
+    padding-bottom: calc(var(--voice-gutter-bottom) - 12px);
+  }
+
+  .beacon--voice .dashboard--compact {
+    padding-bottom: var(--voice-gutter-bottom);
+  }
+}
+
+/* The buttons sit side by side here. A left gutter that wide would cost a
+   column, so Chores ends above them instead. */
+@media (orientation: landscape) and (max-height: 700px) and (min-width: 769px) {
+  .beacon--voice .chores-view {
+    padding-left: 32px;
+    padding-right: 32px;
+    padding-bottom: var(--voice-gutter-bottom);
+  }
+}
+
+@media (max-width: 768px) {
+  .beacon--voice .dashboard,
+  .beacon--voice .chores-family-grid,
+  .beacon--voice .settings-content {
+    padding-bottom: var(--voice-gutter-bottom);
+  }
+}
