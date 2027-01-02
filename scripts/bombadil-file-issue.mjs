@@ -18,10 +18,75 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MARKER = '<!-- beacon-automated-bombadil -->';
+const DEMO_MARKER = '<!-- beacon-automated-bombadil -->';
+const STANDALONE_MARKER = '<!-- beacon-automated-bombadil-standalone -->';
 const LABEL = 'bombadil';
 export const GITHUB_ISSUE_BODY_MAX = 60_000;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Demo build tracker (default) or standalone no-HA tracker. */
+export function trackerProfile(env = process.env) {
+  const kind = String(env.BOMBADIL_TRACKER_KIND || 'demo').toLowerCase();
+  if (kind === 'standalone') {
+    return {
+      kind: 'standalone',
+      marker: STANDALONE_MARKER,
+      title: 'Nightly Bombadil standalone property violations',
+      intro: 'Nightly Bombadil property-based UI testing found violations on the standalone (no Home Assistant) build.',
+      artifactPrefix: 'bombadil-standalone',
+      reproduceBuild: [
+        '2. `npm run build`',
+        '3. Start standalone with no HA:',
+        '',
+        '```bash',
+        'mkdir -p /tmp/beacon-bombadil-data',
+        'env -u HA_URL -u HA_TOKEN -u SUPERVISOR_TOKEN \\',
+        '  BEACON_PORT=4174 BEACON_DATA=/tmp/beacon-bombadil-data BEACON_DIST="$PWD/dist" \\',
+        '  BEACON_DISABLE_JOBS=1 node server.cjs',
+        '```',
+        '',
+        '4. `node scripts/bombadil-standalone-seed.mjs --base-url=http://127.0.0.1:4174 --server-log=...`',
+        '5. Download the Bombadil artifact from the run linked above.',
+        '6. Reproduce with the same viewport, cookie, and specification:',
+        '',
+        '```bash',
+        'npx --yes @antithesishq/bombadil@0.9.0 browser test \\',
+        '  --reproduce=./path/to/trace \\',
+        '  --width=WIDTH --height=HEIGHT \\',
+        '  --cookie="beacon_session=TOKEN" \\',
+        '  --headless --no-sandbox \\',
+        '  "http://127.0.0.1:4174/" \\',
+        '  bombadil/standalone.ts',
+        '```',
+      ],
+    };
+  }
+  return {
+    kind: 'demo',
+    marker: DEMO_MARKER,
+    title: 'Nightly Bombadil property violations',
+    intro: 'Nightly Bombadil property-based UI testing found violations on the demo build.',
+    artifactPrefix: 'bombadil',
+    reproduceBuild: [
+      '2. `npx vite build --mode demo`',
+      '3. `npx vite preview --host 127.0.0.1 --port 4173 --strictPort`',
+      '4. Download the Bombadil artifact from the run linked above.',
+      '5. Reproduce with the same viewport and specification:',
+      '',
+      '```bash',
+      'npx --yes @antithesishq/bombadil@0.9.0 browser test \\',
+      '  --reproduce=./path/to/trace \\',
+      '  --width=WIDTH --height=HEIGHT \\',
+      '  --headless --no-sandbox \\',
+      '  "http://127.0.0.1:4173/?bombadil=1" \\',
+      '  bombadil/specification.ts',
+      '```',
+    ],
+  };
+}
+
+/** @deprecated use trackerProfile().marker — kept for existing tests */
+export const MARKER = DEMO_MARKER;
 
 function requireEnv(name, env = process.env) {
   const value = env[name];
@@ -68,6 +133,39 @@ function truncate(text, maxLen = 400) {
 }
 
 /**
+ * Normalize one `bombadil trace --json` state line into violation rows.
+ * Bombadil 0.9.0 stores `{ name, violation }` under `metadata.violations`.
+ */
+export function violationsFromTraceState(state) {
+  if (!state || typeof state !== 'object') return [];
+  const meta = state.metadata && typeof state.metadata === 'object'
+    ? state.metadata
+    : {};
+  const violations = state.violations
+    || state.property_violations
+    || meta.violations
+    || [];
+  const rows = [];
+  for (const item of violations) {
+    const name = typeof item === 'string'
+      ? item
+      : (item.property || item.name || item.id);
+    if (!name) continue;
+    const detail = typeof item === 'string'
+      ? ''
+      : (item.message || item.detail || (
+        item.violation != null ? JSON.stringify(item.violation) : JSON.stringify(item)
+      ));
+    rows.push({
+      property: name,
+      detail: truncate(detail, 800),
+      stateIndex: state.index ?? state.state_index ?? null,
+    });
+  }
+  return rows;
+}
+
+/**
  * Prefer structured violations from `bombadil trace --json`. Fall back to
  * scanning the job log for violated property names.
  */
@@ -86,22 +184,8 @@ export function collectViolations({ tracePath, logPath, bombadilBin } = {}) {
         if (!line.trim()) continue;
         let state;
         try { state = JSON.parse(line); } catch { continue; }
-        const violations = state.violations || state.property_violations || [];
-        for (const item of violations) {
-          const name = typeof item === 'string'
-            ? item
-            : (item.property || item.name || item.id);
-          if (!name) continue;
-          const detail = typeof item === 'string'
-            ? ''
-            : (item.message || item.detail || JSON.stringify(item));
-          if (!byProperty.has(name)) {
-            byProperty.set(name, {
-              property: name,
-              detail: truncate(detail, 800),
-              stateIndex: state.index ?? state.state_index ?? null,
-            });
-          }
+        for (const row of violationsFromTraceState(state)) {
+          if (!byProperty.has(row.property)) byProperty.set(row.property, row);
         }
       }
     }
@@ -113,6 +197,8 @@ export function collectViolations({ tracePath, logPath, bombadilBin } = {}) {
       ...log.matchAll(/property\s+`?([A-Za-z0-9_]+)`?\s+(?:was\s+)?violated/gi),
       ...log.matchAll(/violated(?:\s+property)?\s+`?([A-Za-z0-9_]+)`?/gi),
       ...log.matchAll(/Property\s+([A-Za-z0-9_]+)\s+failed/gi),
+      // Bombadil 0.9.0 console: "noRawErrorTextInUi was violated:"
+      ...log.matchAll(/\b([A-Za-z][A-Za-z0-9_]*)\s+was\s+violated\b/gi),
     ];
     for (const match of propertyHits) {
       const name = match[1];
@@ -154,13 +240,14 @@ export function mergeProperties(previousBody, latestViolations) {
 export function buildBody(violations, env = process.env, options = {}) {
   const maxLen = options.maxLen ?? GITHUB_ISSUE_BODY_MAX;
   const previousBody = options.previousBody || '';
+  const profile = options.profile || trackerProfile(env);
   const server = env.GITHUB_SERVER_URL || 'https://github.com';
   const repo = requireEnv('GITHUB_REPOSITORY', env);
   const runId = requireEnv('GITHUB_RUN_ID', env);
   const sha = env.GITHUB_SHA || '';
   const viewport = env.BOMBADIL_VIEWPORT || 'unknown';
   const runUrl = `${server}/${repo}/actions/runs/${runId}`;
-  const artifactName = `bombadil-${viewport}-${runId}`;
+  const artifactName = `${profile.artifactPrefix}-${viewport}-${runId}`;
   const width = viewport.split('x')[0] || '1280';
   const height = viewport.split('x')[1] || '800';
 
@@ -177,9 +264,9 @@ export function buildBody(violations, env = process.env, options = {}) {
   ].join('\n');
 
   const header = [
-    MARKER,
+    profile.marker,
     '',
-    'Nightly Bombadil property-based UI testing found violations on the demo build.',
+    profile.intro,
     '',
     `- Latest run: ${runUrl}`,
     `- Latest artifact: [${artifactName}](${runUrl}#artifacts)`,
@@ -196,19 +283,9 @@ export function buildBody(violations, env = process.env, options = {}) {
     '## Minimal reproduction',
     '',
     '1. `npm ci`',
-    '2. `npx vite build --mode demo`',
-    '3. `npx vite preview --host 127.0.0.1 --port 4173 --strictPort`',
-    '4. Download the Bombadil artifact from the run linked above.',
-    '5. Reproduce with the same viewport and specification:',
-    '',
-    '```bash',
-    'npx --yes @antithesishq/bombadil@0.9.0 browser test \\',
-    '  --reproduce=./path/to/trace \\',
-    `  --width=${width} --height=${height} \\`,
-    '  --headless --no-sandbox \\',
-    '  "http://127.0.0.1:4173/?bombadil=1" \\',
-    '  bombadil/specification.ts',
-    '```',
+    ...profile.reproduceBuild.map((line) => line
+      .replace('--width=WIDTH', `--width=${width}`)
+      .replace('--height=HEIGHT', `--height=${height}`)),
     '',
     'Inspect with `bombadil browser inspect ./path/to/trace`.',
   ];
@@ -222,11 +299,12 @@ export function buildBody(violations, env = process.env, options = {}) {
 
 async function main() {
   const [owner, repo] = requireEnv('GITHUB_REPOSITORY').split('/');
+  const profile = trackerProfile(process.env);
   const viewport = process.env.BOMBADIL_VIEWPORT || 'unknown';
   const tracePath = process.env.BOMBADIL_TRACE
-    || path.join(root, `artifacts/bombadil-${viewport}/trace`);
+    || path.join(root, `artifacts/${profile.artifactPrefix}-${viewport}/trace`);
   const logPath = process.env.BOMBADIL_LOG
-    || path.join(root, `artifacts/bombadil-${viewport}/bombadil.log`);
+    || path.join(root, `artifacts/${profile.artifactPrefix}-${viewport}/bombadil.log`);
 
   const violations = collectViolations({
     tracePath,
@@ -245,19 +323,24 @@ async function main() {
     api: gh,
     owner,
     repo,
-    buildIssueBody: (previousBody) => buildBody(violations, process.env, { previousBody }),
+    marker: profile.marker,
+    title: profile.title,
+    buildIssueBody: (previousBody) => buildBody(violations, process.env, {
+      previousBody,
+      profile,
+    }),
   });
   console.log(`${result.action === 'updated' ? 'Updated' : 'Opened'} issue #${result.number}`);
 }
 
 export const TRACKER_TITLE = 'Nightly Bombadil property violations';
 
-async function listOpenTrackers(api, owner, repo) {
+async function listOpenTrackers(api, owner, repo, marker = DEMO_MARKER) {
   const open = await api(
     `/repos/${owner}/${repo}/issues?state=open&labels=${encodeURIComponent(LABEL)}&per_page=50`,
   );
   return (open || [])
-    .filter((issue) => !issue.pull_request && String(issue.body || '').includes(MARKER))
+    .filter((issue) => !issue.pull_request && String(issue.body || '').includes(marker))
     .sort((a, b) => a.number - b.number);
 }
 
@@ -301,8 +384,15 @@ async function closeDuplicateTrackers(api, owner, repo, keepNumber, trackers) {
  *
  * `api(pathname, { method, body })` is injected so this is unit-testable.
  */
-export async function upsertTrackerIssue({ api, owner, repo, buildIssueBody }) {
-  const trackers = await listOpenTrackers(api, owner, repo);
+export async function upsertTrackerIssue({
+  api,
+  owner,
+  repo,
+  buildIssueBody,
+  marker = DEMO_MARKER,
+  title = TRACKER_TITLE,
+}) {
+  const trackers = await listOpenTrackers(api, owner, repo, marker);
   const existing = trackers[0];
 
   if (existing) {
@@ -310,7 +400,7 @@ export async function upsertTrackerIssue({ api, owner, repo, buildIssueBody }) {
     assertBodySize(body);
     await api(`/repos/${owner}/${repo}/issues/${existing.number}`, {
       method: 'PATCH',
-      body: { title: TRACKER_TITLE, body, labels: [LABEL] },
+      body: { title, body, labels: [LABEL] },
     });
     await closeDuplicateTrackers(api, owner, repo, existing.number, trackers);
     return { action: 'updated', number: existing.number };
@@ -320,17 +410,17 @@ export async function upsertTrackerIssue({ api, owner, repo, buildIssueBody }) {
   assertBodySize(body);
   const created = await api(`/repos/${owner}/${repo}/issues`, {
     method: 'POST',
-    body: { title: TRACKER_TITLE, body, labels: [LABEL] },
+    body: { title, body, labels: [LABEL] },
   });
 
-  const after = await listOpenTrackers(api, owner, repo);
+  const after = await listOpenTrackers(api, owner, repo, marker);
   const oldest = after[0] || created;
   if (oldest.number !== created.number || after.length > 1) {
     const merged = buildIssueBody(combinedTrackerPreviousBody(after));
     assertBodySize(merged);
     await api(`/repos/${owner}/${repo}/issues/${oldest.number}`, {
       method: 'PATCH',
-      body: { title: TRACKER_TITLE, body: merged, labels: [LABEL] },
+      body: { title, body: merged, labels: [LABEL] },
     });
     await closeDuplicateTrackers(api, owner, repo, oldest.number, after);
     if (created.number !== oldest.number && !after.some((issue) => issue.number === created.number)) {
