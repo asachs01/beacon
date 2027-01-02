@@ -137,9 +137,14 @@ export function useCalendarEvents(
       setLoadedRanges((prev) => recordLoadedRange(prev, range, Date.now()));
     };
 
-    const commit = (incoming: CalendarEvent[]) => {
+    const commit = (incoming: CalendarEvent[], keepCalendarIds?: ReadonlySet<string>) => {
       if (!stillCurrent()) return;
-      setEvents((prev) => mergeEventsForRange(prev, incoming, range));
+      setEvents((prev) => {
+        const retained = keepCalendarIds && keepCalendarIds.size > 0
+          ? prev.filter((event) => keepCalendarIds.has(event.calendarId))
+          : [];
+        return mergeEventsForRange(prev, [...incoming, ...retained], range);
+      });
       markRangeLoaded();
     };
 
@@ -166,6 +171,7 @@ export function useCalendarEvents(
       const allEvents: CalendarEvent[] = [];
       let fetchedOk = 0;
       let sawUnreachable = false;
+      const unreachableCalendarIds = new Set<string>();
       for (const cal of cals) {
         try {
           const params = new URLSearchParams({ start, end });
@@ -210,17 +216,23 @@ export function useCalendarEvents(
           }
         } catch (err) {
           logCalendarFailure(`Failed to fetch events for ${cal.name}:`, err);
-          if (err instanceof HaUnreachableError) sawUnreachable = true;
+          if (err instanceof HaUnreachableError) {
+            sawUnreachable = true;
+            unreachableCalendarIds.add(cal.id);
+          }
         }
       }
 
       if (!stillCurrent()) return;
       if (fetchedOk > 0) {
-        markReachableSuccess();
+        // A partial outage is not a full recovery: keep counting toward the
+        // on-screen note, and do not drop the calendars we could not reach.
+        if (sawUnreachable) markUnreachableFailure();
+        else markReachableSuccess();
         allEvents.sort((a, b) => a.start.localeCompare(b.start));
         // Merge into events already loaded for other windows. Replacing the
         // whole list would blank today while a later dashboard day loads.
-        commit(allEvents);
+        commit(allEvents, unreachableCalendarIds);
       } else if (sawUnreachable) {
         markUnreachableFailure();
         // Every calendar request failed with no response. Keep the last
