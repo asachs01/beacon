@@ -7,9 +7,10 @@
  * setup checklist dismissed, voice button on, one cached photo).
  *
  * Catches product bugs the demo build cannot: raw HA error text (#373),
- * Chores column clipping at tablet widths (#380), and floating buttons
- * covering other controls (#367, #377, #425). Screensaver / PIN-lock demo
- * contracts stay in `specification.ts`.
+ * Chores column clipping at tablet widths (#380), floating buttons covering
+ * other controls (#367, #377, #425), and low-contrast text in Beacon Dark,
+ * Beacon Light, and over a dashboard picture (#426, #427, #378).
+ * Screensaver / PIN-lock demo contracts stay in `specification.ts`.
  */
 import { always } from '@antithesishq/bombadil';
 import {
@@ -35,6 +36,7 @@ import {
   noRawErrorTextInUi,
   rootIsNeverBlank,
 } from './specification.ts';
+import { CHROME_TEXT, DASHBOARD_PICTURE_TEXT, findLowContrastText } from './contrast.ts';
 
 export {
   noUncaughtExceptions,
@@ -88,6 +90,22 @@ const floatingOverlaps = extract((state) => (
 export const floatingControlsStayClear = always(() => (
   floatingOverlaps.current.length === 0
 ));
+
+/**
+ * Under a dashboard picture only the dashboard and the nav (which has its own
+ * surface) are checked. See bombadil/FALSE_ALARMS.md for what is left out.
+ */
+const lowContrastText = extract((state) => {
+  const hasPicture = state.document.querySelector('.beacon--with-background') !== null;
+  return findLowContrastText(
+    state.document,
+    state.window,
+    hasPicture ? DASHBOARD_PICTURE_TEXT : CHROME_TEXT,
+  );
+});
+
+/** Interface text meets WCAG AA (4.5:1, or 3:1 when large) on its background. */
+export const textMeetsContrastMinimum = always(() => lowContrastText.current.length === 0);
 
 function findNavButton(document: Document, name: string): HTMLElement | null {
   const buttons = [...document.querySelectorAll('button')];
@@ -145,6 +163,69 @@ const openWeather = registerCustomAction('openWeather', async (document) => {
   await openNamedView(document, 'Weather');
 });
 
+const openCalendar = registerCustomAction('openCalendar', async (document) => {
+  await openNamedView(document, 'Calendar');
+});
+
+const openMeals = registerCustomAction('openMeals', async (document) => {
+  await openNamedView(document, 'Meals');
+});
+
+const openTimer = registerCustomAction('openTimer', async (document) => {
+  await openNamedView(document, 'Timer');
+});
+
+/** 1x1 PNG. The contrast check assumes the worst pixel, so the picture itself does not matter. */
+const PICTURE_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR42mP4DwABAQEAHLCMmQAAAABJRU5ErkJggg==';
+const PICTURE_STRENGTH = 90;
+
+/**
+ * Save a theme, with or without a strong dashboard picture, and reload into it.
+ * Also clears completions: finished chores fade, and faded text is not checked,
+ * so the fuzzer would otherwise hide the rewards within seconds.
+ */
+async function applyLook(window: Window, themeId: string, withPicture: boolean): Promise<void> {
+  const headers = { 'Content-Type': 'application/json' };
+  let backgroundImage = '';
+  if (withPicture) {
+    const upload = await window.fetch('/beacon-data/background-image', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ contentType: 'image/png', data: PICTURE_PNG, slot: 'landscape' }),
+    });
+    backgroundImage = (await upload.json()).id;
+  }
+  const current = await (await window.fetch('/beacon-data/beacon-settings')).json();
+  await window.fetch('/beacon-data/beacon-settings', {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      ...current,
+      themeId,
+      backgroundImage,
+      backgroundImageStrength: PICTURE_STRENGTH,
+    }),
+  });
+  await window.fetch('/beacon-data/beacon_completions', { method: 'PUT', headers, body: '[]' });
+  window.location.reload();
+}
+
+const showBeaconDark = registerCustomAction('showBeaconDark', async (_document, window) => {
+  await applyLook(window, 'midnight', false);
+});
+
+const showBeaconLight = registerCustomAction('showBeaconLight', async (_document, window) => {
+  await applyLook(window, 'midnight-light', false);
+});
+
+const showBeaconDarkPicture = registerCustomAction('showBeaconDarkPicture', async (_document, window) => {
+  await applyLook(window, 'midnight', true);
+});
+
+const showBeaconLightPicture = registerCustomAction('showBeaconLightPicture', async (_document, window) => {
+  await applyLook(window, 'midnight-light', true);
+});
+
 const submitShoppingCommand = registerCustomAction(
   'submitShoppingCommand',
   async (document, window) => {
@@ -193,13 +274,29 @@ const targetSurfaceActions = actions(() => (
     ]
 ));
 
+const contrastViewActions = actions(() => [
+  openDashboard(),
+  openCalendar(),
+  openMeals(),
+  openTimer(),
+]);
+
+const lookActions = actions(() => [
+  showBeaconDark(),
+  showBeaconLight(),
+  showBeaconDarkPicture(),
+  showBeaconLightPicture(),
+]);
+
 /**
- * Prefer the surfaces that exercise #373 / #380 / #367 / #377 / #425, then
- * light exploration.
+ * Prefer the surfaces that exercise #373 / #380 / #367 / #377 / #425 and the
+ * contrast check, then light exploration.
  * No idle/screensaver nudges: standalone has a multi-minute product idle.
  */
 export const standaloneScenarioActions = weighted([
   [8, targetSurfaceActions],
+  [6, contrastViewActions],
+  [2, lookActions],
   [2, waitOnce],
 ]);
 

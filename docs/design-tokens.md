@@ -15,7 +15,9 @@ don't reach for an arbitrary Tailwind hex in a component.
 | `--color-cat-lavender` | `#8b5cf6` | Category color 2 |
 | `--color-cat-coral` | `#f97316` | Category color 3 |
 | `--color-cat-teal` | `#14b8a6` | Category color 4 |
-| `--color-success` | `#22c55e` | Semantic success state |
+| `--color-success` | `#22c55e` | Semantic success state (dots, borders, tints; not text) |
+| `--color-success-text` | Set per theme | Green text, at least 4.5:1 on the theme's background and surface |
+| `--color-success-fill` | `#15803d` | Green buttons with white text (5.02:1) |
 | `--color-warning` | `#d97706` | Semantic warning state — deliberately distinct from `--color-brand` |
 | `--color-error` | `#ef4444` | Semantic error state |
 

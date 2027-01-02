@@ -1,7 +1,7 @@
 /* Dashboard background picture (Settings → Appearance → Background image).
    The layer paints the theme background, then the picture on top at the
-   chosen strength, so text keeps the theme's contrast in every theme and in
-   night mode. Cards keep their own surface colour. */
+   chosen strength. Cards keep their own surface colour. Dashboard text that is
+   not on a card gets a theme-coloured scrim (end of this file). */
 .beacon-background {
   position: fixed;
   inset: 0;
@@ -35,4 +35,90 @@
 .beacon.beacon--with-background,
 .beacon.beacon--with-background .beacon-main {
   background: transparent;
+}
+
+/* ─── Dashboard text with no card behind it ───
+   The scrim lets at most a quarter of the picture through, whatever the
+   strength slider says (backgroundScrimOpacity in display/background-image.ts).
+   Muted text would still fail on that, so these regions use the primary text
+   colour. The picture keeps its full strength everywhere else. */
+:root {
+  /* Resolved here so cards inside the dashboard can go back to them. */
+  --card-text-secondary: var(--text-secondary);
+  --card-text-muted: var(--text-muted);
+}
+
+.beacon--with-background .dashboard {
+  --text-secondary: var(--text-primary);
+  --text-muted: var(--text-primary);
+  --text-light: var(--text-primary);
+  --color-brand-text: var(--text-primary);
+  --color-success-text: var(--text-primary);
+  /* Solid when color-mix() is missing, so old WebViews still get readable text. */
+  --dashboard-scrim: var(--bg-primary);
+}
+
+@supports (background: color-mix(in srgb, red 50%, blue)) {
+  .beacon--with-background .dashboard {
+    --dashboard-scrim: color-mix(in srgb, var(--bg-primary) var(--beacon-background-scrim, 75%), transparent);
+  }
+}
+
+.beacon--with-background .dash-menu-item,
+.beacon--with-background .dash-topbar-weather {
+  --text-secondary: var(--card-text-secondary);
+  --text-muted: var(--card-text-muted);
+}
+
+/* The background paints under a transparent border, and the margin takes that
+   width back, so the text stays put when a picture is chosen. */
+.beacon--with-background .dash-topbar-left,
+.beacon--with-background .dash-view-tabs,
+.beacon--with-background .dash-member-header-row,
+.beacon--with-background .dash-member-col--other > .dash-member-header,
+.beacon--with-background .dash-sidebar,
+.beacon--with-background .dash-classic-sidebar {
+  margin: -8px;
+  border: 8px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--dashboard-scrim);
+}
+
+/* .dash-classic clips its columns, so this one keeps its edge inside. */
+.beacon--with-background .dash-classic-sidebar {
+  margin: 0;
+}
+
+/* These sit in scrollers that would clip anything outside their own box. */
+.beacon--with-background .dash-main .dash-sidebar-section,
+.beacon--with-background .dash-topbar-region .dash-sidebar-section,
+.beacon--with-background .dash-classic > .dash-sidebar-section {
+  padding: 8px 12px;
+  background: var(--dashboard-scrim);
+  border-radius: var(--radius-sm);
+}
+
+.beacon--with-background .dash-member-empty,
+.beacon--with-background .dash-main .dashboard-empty,
+.beacon--with-background .dash-classic .dashboard-empty,
+.beacon--with-background .dash-week-day-label,
+.beacon--with-background .dash-week-empty,
+.beacon--with-background .dash-classic-col > .dashboard-section-title {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  background: var(--dashboard-scrim);
+  border-radius: var(--radius-sm);
+}
+
+/* Member colours are set inline and can be anything. The avatar ring still
+   carries the colour. */
+.beacon--with-background .dashboard .dash-member-name,
+.beacon--with-background .dashboard .task-checklist-assignee-name,
+.beacon--with-background .dashboard .task-group-name {
+  color: var(--text-primary) !important;
+}
+
+.beacon--with-background .dashboard .task-checkbox:not(.task-checkbox--checked) .task-checkbox-box {
+  border-color: var(--text-primary);
 }

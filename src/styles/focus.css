@@ -979,7 +979,7 @@
 .focus-view .focus-pill--done .focus-due,
 .focus-view .focus-pill--done .focus-jar,
 .focus-view .focus-pill-check {
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 .focus-view .focus-pill--done::after {
   content: "";
@@ -1099,7 +1099,7 @@
   color: var(--text-primary);
   border: 1px solid var(--border);
 }
-.focus-done-check { color: var(--color-success); }
+.focus-done-check { color: var(--color-success-text); }
 
 .focus-party {
   position: absolute;
@@ -1161,6 +1161,7 @@
 .focus-view--winddown:not(.focus-view--night) .focus-name,
 .focus-view--winddown:not(.focus-view--night) .focus-time,
 .focus-view--winddown:not(.focus-view--night) .focus-wind-note,
+.focus-view--winddown:not(.focus-view--night) .focus-weather span,
 .focus-view--winddown:not(.focus-view--night) .focus-pill-label {
   color: var(--color-paper);
 }

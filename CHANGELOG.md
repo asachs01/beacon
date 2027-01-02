@@ -1,3 +1,10 @@
+## [1.89.6](https://github.com/asachs01/beacon/compare/v1.89.5...v1.89.6) (2027-01-02)
+
+
+### Bug Fixes
+
+* Leaderboard panel leak, native time/photo inputs, and pre-checked weather step ([#461](https://github.com/asachs01/beacon/issues/461)) ([810bc13](https://github.com/asachs01/beacon/commit/810bc13649a2940a3d954de4c1edc28753b18d0e)), closes [#366](https://github.com/asachs01/beacon/issues/366) [#370](https://github.com/asachs01/beacon/issues/370) [#379](https://github.com/asachs01/beacon/issues/379)
+
 ## [1.89.5](https://github.com/asachs01/beacon/compare/v1.89.4...v1.89.5) (2027-01-02)
 
 

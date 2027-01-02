@@ -295,13 +295,14 @@
 }
 
 .timer-btn--play {
-  background: var(--color-green-full);
-  border-color: var(--color-green-full);
+  background: var(--color-success-fill);
+  border-color: var(--color-success-fill);
   color: white;
 }
 
 .timer-btn--play:hover {
-  background: #16a34a;
+  background: color-mix(in srgb, var(--color-success-fill) 85%, black);
+  color: white;
 }
 
 .timer-btn--pause {

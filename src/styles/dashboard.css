@@ -760,7 +760,7 @@
 
 .task-checklist-done {
   font-size: 16px;
-  color: var(--color-green-full, #22c55e);
+  color: var(--color-success-text);
   padding: 24px 0;
   font-weight: 500;
 }
