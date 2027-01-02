@@ -461,7 +461,8 @@ export function IntercomCall({
         });
         if (stopped || gen !== generation) {
           connected.close();
-          if (stopped) throw new Error('intercom signaling stopped');
+          // Resolve quietly on intentional stop/unmount so reconnect does not
+          // treat teardown as a failed dial and console.warn after stop().
           return;
         }
         if (sawClose) return;

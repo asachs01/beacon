@@ -1,12 +1,20 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { RUNTIME_DEMO_FLAG } from './demo/mode';
 import { HIDDEN_GESTURE_IDLE_MS, HIDDEN_GESTURE_LONG_PRESS_MS } from './display/hidden-gesture';
 import { useNotifications } from './hooks/useNotifications';
+import { resetLocalCalendarDayForTests } from './hooks/useLocalCalendarDay';
 
 vi.mock('./hooks/useNotifications', () => ({
   useNotifications: vi.fn(),
+}));
+
+// This suite only exercises personal-focus / kiosk PIN flows. The real
+// IntercomCall mounts a forever reconnect loop against /beacon-ws/intercom,
+// and a late console.warn from a rejected dial races Vitest worker teardown.
+vi.mock('./components/IntercomCall', () => ({
+  IntercomCall: () => null,
 }));
 
 const ADA = {
@@ -78,6 +86,10 @@ describe('App personal focus (#422)', () => {
   });
 
   afterEach(() => {
+    // Unmount while fake timers (if any) are still installed so reconnect /
+    // screensaver cleanup runs before we restore real timers.
+    cleanup();
+    resetLocalCalendarDayForTests();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
