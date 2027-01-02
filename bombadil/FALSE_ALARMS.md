@@ -29,8 +29,36 @@ CI uses `antithesishq/bombadil-action@v3` (commit SHA) with `version: 0.9.0`, an
 | `controlsAreNotClipped` | Ignore a `<select>` with a non-empty value, and typed text in an `<input>` | Those hold user data (entity, calendar and list names, tokens) of any length, and the field truncates or scrolls it on purpose. Placeholders and empty-value options such as "All domains" are Beacon's own copy and must fit. |
 | `controlsAreNotClipped` | Ignore `aria-hidden` / `[hidden]` ancestors, `visibility: hidden`, opacity 0, and zero-size or inline boxes | Nothing visible to clip; inline boxes have no `clientWidth`. |
 | `controlsAreNotClipped` | The squeezed-description check needs text that wraps within a text node, in a `.settings-row-sublabel` under 150px wide | Status lines stacked on purpose (`.settings-status-lines`) are narrow but not wrapped. |
+| `textMeetsContrastMinimum` (standalone only) | See [Text contrast filters](#text-contrast-filters) | Checks a list of interface text, not every node. |
 
 `controlsAreNotClipped` does not exempt the `.settings-btn` ellipsis. It is a last resort for text wider than a whole row, and a button reading "Dow..." is the #423 bug.
+
+## Text contrast filters
+
+`textMeetsContrastMinimum` (`bombadil/standalone.ts`, logic in `bombadil/contrast.ts`) fails when listed text is under WCAG AA: 4.5:1, or 3:1 for large text (24px, or 18.66px bold). It blends translucent backgrounds up to the first opaque ancestor. Over the dashboard picture it blends the picture at its strength with a black and then a white pixel, so the result does not depend on the photo.
+
+Nodes it skips:
+
+| Skipped | Why |
+| --- | --- |
+| `aria-hidden`, `[hidden]`, `[inert]`, `display: none`, `visibility: hidden`, rects of 1px or less, off-viewport | Nobody can see the text. |
+| Fully transparent text, or any ancestor with opacity under 1 | Transparent text is not drawn. Faded rows (completed tasks, past events) are dimmed on purpose. |
+| Disabled controls | WCAG 1.4.3 exempts them. |
+| Running animations and transitions | In-between colors are not a resting state. |
+| Text with no letter or number | Emoji, arrows and dots are glyphs, not text. |
+| An ancestor with a CSS `background-image`, or a color the parser does not know | The background cannot be computed. |
+
+Real low contrast the selector list leaves out. These are gaps, not false alarms. Add the selector when one is fixed:
+
+| Left out | Why |
+| --- | --- |
+| Active nav label, today's weekday, active buttons, primary buttons | They use the theme accent. Several accents (Skylight blue, Nord, Dracula, Rose, Forest) are under 4.5:1. |
+| Member names away from the picture | The family picks those colors. |
+| Event card text | It sits on a calendar's own color. |
+| Screens other than the Dashboard while a picture is set | Only the Dashboard has a scrim (#378). Chores, Calendar and Meals text can still be hard to read over a strong picture. |
+| Photo frame hint, Kid Display | Not part of #426, #427 or #378. |
+
+It is not in the demo spec: that job runs in kiosk mode with the nav hidden, always in Beacon Dark, and stops at the first violation.
 
 ## Screensaver timing
 

@@ -126,7 +126,7 @@ Assignment order: Ocean is the default first-member color. Additional members re
 | Border | `#475569` | `--color-border` |
 | Text Primary | `#f8fafc` | `--color-text` |
 | Text Secondary | `#94a3b8` | `--color-text-secondary` |
-| Text Muted | `#64748b` | `--color-text-muted` |
+| Text Muted | `#8b9ab0` | `--color-text-muted` |
 | Accent | `#f7a832` | `--color-accent` |
 | Brand text | `#f7a832` | `--color-brand-text` |
 
@@ -140,7 +140,7 @@ Assignment order: Ocean is the default first-member color. Additional members re
 | Border | `#e2e8f0` | `--color-border` |
 | Text Primary | `#0f172a` | `--color-text` |
 | Text Secondary | `#475569` | `--color-text-secondary` |
-| Text Muted | `#94a3b8` | `--color-text-muted` |
+| Text Muted | `#566377` | `--color-text-muted` |
 | Accent | `#f7a832` | `--color-accent` |
 | Brand text | `#9a5b00` | `--color-brand-text` |
 
@@ -496,7 +496,7 @@ For implementation reference, here are the recommended CSS custom property names
   --color-border: #475569;
   --color-text: #f8fafc;
   --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
+  --color-text-muted: #8b9ab0;
   --color-accent: #f7a832;
   --color-brand-text: #f7a832; /* Beacon Light overrides this to #9a5b00 */
   --color-interactive: #3b82f6;
@@ -551,7 +551,7 @@ For implementation reference, here are the recommended CSS custom property names
     --color-border: #e2e8f0;
     --color-text: #0f172a;
     --color-text-secondary: #475569;
-    --color-text-muted: #94a3b8;
+    --color-text-muted: #566377;
   }
 }
 

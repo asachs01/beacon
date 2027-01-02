@@ -8,6 +8,8 @@ export const midnight: Theme = {
     surface: '#1e293b',
     text: '#f8fafc',
     textSecondary: '#94a3b8',
+    textMuted: '#8b9ab0',
+    successText: '#4ade80',
     gridLines: '#334155',
     accent: '#f7a832',
     accentForeground: '#101d3c',

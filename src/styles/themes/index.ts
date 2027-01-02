@@ -6,6 +6,10 @@ export interface Theme {
     surface: string;
     text: string;
     textSecondary: string;
+    /** Labels and empty states. At least 4.5:1 on `background` and `surface`. */
+    textMuted: string;
+    /** Green used as text (rewards, "Saved"). At least 4.5:1 on `background` and `surface`. */
+    successText: string;
     gridLines: string;
     accent: string;
     /**

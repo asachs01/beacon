@@ -28,6 +28,10 @@
 
   /* Semantic state colors — deliberately distinct from brand/category hues */
   --color-success: #22c55e;
+  /* #22c55e is for dots, borders and tints. It is about 2.28:1 against white,
+     so green text and white-on-green controls use these instead. */
+  --color-success-text: #166534; /* fallback; each theme sets its own */
+  --color-success-fill: #15803d;
   --color-warning: #d97706; /* NOT #f7a832 — that's brand gold; warning needs
                                 its own hue so a warning toast is never visually
                                 identical to the Beacon brand mark */
