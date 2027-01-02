@@ -1,3 +1,10 @@
+# [1.88.0](https://github.com/asachs01/beacon/compare/v1.87.0...v1.88.0) (2027-01-02)
+
+
+### Features
+
+* load screensaver camera stills in direct HA mode ([#446](https://github.com/asachs01/beacon/issues/446)) ([dbba636](https://github.com/asachs01/beacon/commit/dbba636aa3d6e3529c27a3318ce6e73966bbfbaa)), closes [#430](https://github.com/asachs01/beacon/issues/430)
+
 # [1.87.0](https://github.com/asachs01/beacon/compare/v1.86.0...v1.87.0) (2027-01-02)
 
 
