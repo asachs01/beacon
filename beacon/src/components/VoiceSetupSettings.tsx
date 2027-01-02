@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { getIngressBasePath } from '../utils/ha-env';
 import { useTranslation } from '../i18n';
 
@@ -125,7 +125,12 @@ export function VoiceSetupSettings() {
                   <div className="settings-row-label">
                     {FILE_LABELS[file.id] ? t(FILE_LABELS[file.id]) : file.filename}
                   </div>
-                  <div className="settings-row-sublabel">{file.destination}</div>
+                  <div className="settings-row-sublabel">
+                    {/* Break a long path after a slash, not inside the file name. */}
+                    {file.destination.split('/').map((part, index) => (
+                      <Fragment key={index}>{index > 0 && <>/<wbr /></>}{part}</Fragment>
+                    ))}
+                  </div>
                 </div>
                 <a className="settings-btn" href={`${base}/beacon-api/voice-files/${encodeURIComponent(file.id)}`}>
                   {t('settings.voice.download')}

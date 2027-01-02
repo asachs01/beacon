@@ -1221,19 +1221,23 @@
   gap: 8px;
 }
 
+/* Sized from their text, and the domain filter wraps below the search box
+   when both do not fit. */
 .dash-entity-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .dash-entity-filters .form-input {
-  flex: 2 1 0;
+  flex: 2 1 10rem;
   min-width: 0;
 }
 
 .dash-entity-filters .form-select {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
 }
 
 .dash-card-picker-entity-option {
