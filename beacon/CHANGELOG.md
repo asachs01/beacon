@@ -1,3 +1,10 @@
+# [1.89.0](https://github.com/asachs01/beacon/compare/v1.88.0...v1.89.0) (2027-01-02)
+
+
+### Features
+
+* open personal focus from the shared family dashboard ([#438](https://github.com/asachs01/beacon/issues/438)) ([ed1511b](https://github.com/asachs01/beacon/commit/ed1511b9de751dffa5a342feb3a5999a356b9d9f)), closes [#422](https://github.com/asachs01/beacon/issues/422) [#422](https://github.com/asachs01/beacon/issues/422)
+
 # [1.88.0](https://github.com/asachs01/beacon/compare/v1.87.0...v1.88.0) (2027-01-02)
 
 
