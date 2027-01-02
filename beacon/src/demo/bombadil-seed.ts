@@ -51,6 +51,11 @@ export function applyBombadilDemoSeed(
     dashboardEditAccess: 'pin',
     kioskMode: true,
     kioskRevealGesture: true,
+    // So `.night-dim` can appear and the pointer-events invariant is reachable.
+    nightModeEnabled: true,
+    nightModeOverride: 'on',
+    nightModeBrightness: 40,
+    nightModeClockOnly: false,
   };
 
   const nextMembers = members.map((member) => {

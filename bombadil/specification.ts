@@ -2,8 +2,13 @@
  * Nightly Bombadil specification for the Beacon demo build.
  *
  * Origin should be the demo preview with `?bombadil=1` so installDemo seeds a
- * family PIN lock (hasPin only), 1-minute screensaver idle, edit-dashboard PIN,
- * and kiosk mode. See bombadil/FALSE_ALARMS.md for tuned-out defaults.
+ * family PIN lock (hasPin only), short screensaver idle, edit-dashboard PIN,
+ * and kiosk mode. See bombadil/FALSE_ALARMS.md for tuned-out defaults and
+ * known driver gaps (no touch / drag / native).
+ *
+ * Defaults `noHttpErrorCodes` and `noConsoleErrors` are intentionally not
+ * re-exported: demo HA connection noise is expected. Uncaught exceptions and
+ * unhandled rejections stay exported.
  */
 import { always, eventually } from '@antithesishq/bombadil';
 import {
@@ -30,7 +35,7 @@ export { noUncaughtExceptions, noUnhandledPromiseRejections };
 
 /**
  * Short no-input nudge. Bombadil aborts custom actions around ~5s, so we stay
- * under that and let many nudges accumulate toward the 1-minute idle seed.
+ * under that and let many nudges accumulate toward the short idle seed.
  */
 const IDLE_NUDGE_MS = 4_000;
 
@@ -69,6 +74,96 @@ export const noRawErrorTextInUi = always(() => {
   const text = pageText.current;
   return rawPatterns.every((pattern) => !text.includes(pattern));
 });
+
+const rootMount = extract((state) => {
+  const root = state.document.querySelector('#root');
+  if (!root) return { exists: false, blank: true };
+  const hasChild = root.childElementCount > 0;
+  const hasText = (root.textContent || '').trim().length > 0;
+  return { exists: true, blank: !hasChild && !hasText };
+});
+
+/** React mount point `#root` is present and never stays empty. */
+export const rootIsNeverBlank = always(() => (
+  rootMount.current.exists && !rootMount.current.blank
+));
+
+const setupChecklistCount = extract(
+  (state) => state.document.querySelectorAll('.setup-checklist-overlay').length,
+);
+
+/** At most one setup checklist overlay (demo suppresses it; still guard duplicates). */
+export const atMostOneSetupChecklistOverlay = always(() => (
+  setupChecklistCount.current <= 1
+));
+
+function parseTimerDisplay(text: string): { ok: boolean } {
+  const trimmed = text.replace(/\s+/g, ' ').trim();
+  if (!trimmed) return { ok: true };
+  if (/nan/i.test(trimmed)) return { ok: false };
+  // Displayed countdowns look like 05:00, 1:02:03, or 0:00 — never signed.
+  if (/-/.test(trimmed)) return { ok: false };
+  return { ok: true };
+}
+
+const timerDisplays = extract((state) => {
+  const nodes = state.document.querySelectorAll(
+    '.timer-display, .timer-card-time, .timer-chip-time',
+  );
+  const values: string[] = [];
+  for (const node of nodes) {
+    const text = (node.textContent || '').trim();
+    if (text) values.push(text);
+  }
+  return values;
+});
+
+/** Visible timer readouts are never negative or NaN. */
+export const timersNeverNegativeOrNaN = always(() => (
+  timerDisplays.current.every((text) => parseTimerDisplay(text).ok)
+));
+
+const sidebarActive = extract((state) => {
+  const icons = [...state.document.querySelectorAll('.sidebar-icon')].filter((el) => {
+    if (!(el instanceof HTMLElement)) return false;
+    const style = state.window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+  if (icons.length === 0) {
+    return { sidebarVisible: false, active: 0 };
+  }
+  const active = icons.filter((el) => el.classList.contains('sidebar-icon--active')).length;
+  return { sidebarVisible: true, active };
+});
+
+/**
+ * When the sidebar is on screen, exactly one nav icon is active.
+ * Kiosk-hidden sidebars (no visible icons) are exempt.
+ */
+export const exactlyOneActiveSidebarIcon = always(() => {
+  const snap = sidebarActive.current;
+  if (!snap.sidebarVisible) return true;
+  return snap.active === 1;
+});
+
+const nightDimBlocking = extract((state) => {
+  const dim = state.document.querySelector('.night-dim, [data-testid="night-dim"]');
+  if (!(dim instanceof HTMLElement)) {
+    return { present: false, blocksPointer: false };
+  }
+  const pe = state.window.getComputedStyle(dim).pointerEvents;
+  return { present: true, blocksPointer: pe !== 'none' };
+});
+
+/**
+ * Night dim never intercepts taps (including after wake). The overlay must
+ * keep `pointer-events: none` whenever it is mounted.
+ */
+export const nightDimNeverBlocksNavigation = always(() => (
+  !nightDimBlocking.current.blocksPointer
+));
 
 type OverflowHit = {
   scrollWidth: number;

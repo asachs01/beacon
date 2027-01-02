@@ -29,6 +29,8 @@ describe('bombadil demo seed', () => {
     expect(settings.screenSaverTimeout).toBeCloseTo(3 / 60);
     expect(settings.dashboardEditAccess).toBe('pin');
     expect(settings.kioskMode).toBe(true);
+    expect(settings.nightModeEnabled).toBe(true);
+    expect(settings.nightModeOverride).toBe('on');
     const alex = members.find((member) => member.id === 'alex-rivera');
     expect(alex?.hasPin).toBe(true);
     expect(alex?.pin).toBeUndefined();

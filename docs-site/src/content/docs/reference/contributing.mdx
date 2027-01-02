@@ -338,9 +338,13 @@ Example: Adding a new data source (e.g., a task manager).
 
 ### Bombadil (property-based UI testing)
 
-Beacon runs [Bombadil](https://github.com/antithesishq/bombadil) nightly against the **demo** build (same `vite build --mode demo` + `vite preview` path as docs screenshots). The job is non-blocking, does not run on pull requests, and is not a required check. Specs live in `bombadil/`; known noise is documented in `bombadil/FALSE_ALARMS.md`.
+Beacon runs [Bombadil](https://github.com/antithesishq/bombadil) nightly against the **demo** build: `vite build --mode demo`, then serve `dist/` with `vite preview` (same path as docs screenshots). The workflow lives next to the UI audit job at `.github/workflows/bombadil.yml`. It is non-blocking, does not run on pull requests, and is not a required check. Specs live in `bombadil/`; noise and driver gaps are in `bombadil/FALSE_ALARMS.md`.
 
-Open the demo with `?bombadil=1` so `installDemo` seeds a family PIN lock (`hasPin` only, with no plaintext PIN for the fuzzer), a short screensaver idle (3s, long enough to be a real idle contract, short enough that Bombadil’s CDP capture does not keep waking a 1-minute timer), edit-dashboard PIN, and kiosk mode.
+CI pins [`antithesishq/bombadil-action@v3`](https://github.com/antithesishq/bombadil-action) (SHA) with Bombadil `0.9.0`, the current action README line for 0.7+, not `@v2` (0.6.x). A property violation exits with code `2`.
+
+Open the demo with `?bombadil=1` so `installDemo` seeds a family PIN lock (`hasPin` only, with no plaintext PIN for the fuzzer), a short screensaver idle (3s), edit-dashboard PIN, kiosk mode, and night dim so those invariants are reachable.
+
+Do **not** re-export default `noHttpErrorCodes` / `noConsoleErrors` for this demo target: expected HA connection errors in preview will trip them. Keep `noUncaughtExceptions` / `noUnhandledPromiseRejections`.
 
 Local run:
 
@@ -358,6 +362,7 @@ npm run bombadil -- --width=1280 --height=800 --time-limit=5m \
 
 To add a property: export a temporal formula from `bombadil/specification.ts` (or a module it re-exports). Keep raw error substrings in `bombadil/raw-error-patterns.json` only. Re-export or selectively import defaults from `@antithesishq/bombadil/browser/defaults` rather than inventing parallel console/HTTP checks. Run a short `--time-limit` campaign and confirm the new property’s trigger states appear in `bombadil browser inspect`. If you silence a noisy check, record why in `bombadil/FALSE_ALARMS.md`.
 
+**Driver gaps:** Bombadil’s browser driver here has no touch actions (so #432-style touch kiosk bugs may not reproduce), no GridStack / `@dnd-kit` drag exploration, and no native Capacitor drivers. See `bombadil/FALSE_ALARMS.md`.
 ---
 
 ## PR review process
