@@ -42,6 +42,7 @@ import { VoiceAssist } from './components/VoiceAssist';
 import { voiceAssistVisible } from './voice/assist';
 import { MagicImportModal } from './components/MagicImportModal';
 import { CalendarSidebar } from './components/CalendarSidebar';
+import { CalendarUnreachableNote } from './components/CalendarUnreachableNote';
 import { Timer } from './components/Timer';
 import { ActiveTimerChip } from './components/ActiveTimerChip';
 import { TimerProvider } from './timer/TimerProvider';
@@ -321,6 +322,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     calendars: haCalendars,
     events: haEvents,
     loadedRanges,
+    unreachable: calendarHaUnreachable,
     fetchCalendars,
     fetchEvents,
     createEvent: createHaEvent,
@@ -1535,6 +1537,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             {/* Calendar Body — two-column on desktop */}
             <div className="beacon-body beacon-body--two-col">
               <div className="beacon-body-calendar">
+                <CalendarUnreachableNote
+                  show={
+                    calendarHaUnreachable
+                    && connectionBanners
+                    && haStatus !== 'not_configured'
+                  }
+                />
                 {calendarLayout === 'month' ? (
                   <MonthCalendar
                     events={screenEvents}

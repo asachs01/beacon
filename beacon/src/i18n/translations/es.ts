@@ -203,6 +203,7 @@ export const es: Record<TranslationKey, string> = {
   'calendar.dayEvents': 'Eventos del {date}',
   'calendar.showDay': 'Ver {date}',
   'calendar.addEventOn': 'Añadir evento el {date}',
+  'calendar.unreachableHa': 'No se puede contactar con Home Assistant. Se muestra el último calendario cargado.',
 
   // ---- event modal ----
   'eventModal.editTitle': 'Detalles del evento',

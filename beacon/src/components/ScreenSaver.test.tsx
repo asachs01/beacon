@@ -80,6 +80,29 @@ describe('screen saver mode', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    ['?bombadil=1', true],
+    ['?bombadil', true],
+    ['?bombadil=0', false],
+    ['?bombadil=false', false],
+    ['', false],
+  ])('polls for idle every second in the demo build only when Bombadil is requested: "%s"', async (search, fastPoll) => {
+    vi.stubEnv('VITE_DEMO', 'true');
+    window.history.replaceState({}, '', `/${search}`);
+    try {
+      render(<Host dimTimeoutMin={3 / 60} screenSaverTimeoutMin={3 / 60} />);
+
+      await idleFor(4_000);
+      expect(screen.queryByTestId('screensaver-overlay') !== null).toBe(fastPoll);
+
+      await idleFor(6_000);
+      expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+      window.history.replaceState({}, '', '/');
+    }
+  });
+
   it('keeps clock as the default for missing and unknown values', () => {
     expect(normalizeScreenSaverMode(undefined)).toBe('clock');
     expect(normalizeScreenSaverMode('')).toBe('clock');
