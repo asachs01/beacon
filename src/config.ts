@@ -30,6 +30,12 @@ export interface BeaconConfig {
   screen_saver_mode: ScreenSaverMode;
 }
 
+/**
+ * Placeholder used when nobody has chosen a weather entity. Home Assistant may
+ * not have an entity by this name, so it does not mean weather is configured.
+ */
+export const DEFAULT_WEATHER_ENTITY = 'weather.home';
+
 declare global {
   interface Window {
     __BEACON_CONFIG__?: Partial<BeaconConfig>;
@@ -51,7 +57,7 @@ export function getConfig(): BeaconConfig {
     save_config_in_browser: runtime.save_config_in_browser ?? (import.meta.env.VITE_SAVE_CONFIG_IN_BROWSER !== 'false'),
     theme: runtime.theme || import.meta.env.VITE_THEME || 'skylight',
     auto_dark_mode: runtime.auto_dark_mode ?? (import.meta.env.VITE_AUTO_DARK_MODE !== 'false'),
-    weather_entity: runtime.weather_entity || import.meta.env.VITE_HA_WEATHER_ENTITY || 'weather.home',
+    weather_entity: runtime.weather_entity || import.meta.env.VITE_HA_WEATHER_ENTITY || DEFAULT_WEATHER_ENTITY,
     photo_directory: runtime.photo_directory || import.meta.env.VITE_PHOTO_DIRECTORY || '/media/beacon/photos',
     photo_interval: runtime.photo_interval ?? (Number(import.meta.env.VITE_PHOTO_INTERVAL) || 30),
     screen_saver_timeout: runtime.screen_saver_timeout ?? (Number(import.meta.env.VITE_SCREEN_SAVER_TIMEOUT) || 5),

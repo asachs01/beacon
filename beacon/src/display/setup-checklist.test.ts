@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_WEATHER_ENTITY } from '../config';
 import {
   computeSetupChecklistProgress,
   evaluateSetupChecklist,
@@ -22,7 +23,7 @@ describe('setup checklist progress', () => {
     expect(computeSetupChecklistProgress({
       memberCount: 2,
       haCalendarCount: 1,
-      weatherEntity: 'weather.home',
+      weatherEntity: 'weather.forecast_home',
       hasFamilyPin: true,
     })).toEqual({
       family: true,
@@ -30,6 +31,34 @@ describe('setup checklist progress', () => {
       weather: true,
       pin: true,
     });
+  });
+
+  it.each(['weather.home', ' weather.home ', DEFAULT_WEATHER_ENTITY, '', '  '])(
+    'leaves weather unchecked when nobody has configured it (%j)',
+    (weatherEntity) => {
+      const input = { memberCount: 0, haCalendarCount: 0, weatherEntity, hasFamilyPin: false };
+      expect(computeSetupChecklistProgress(input).weather).toBe(false);
+      expect(computeSetupChecklistProgress({ ...input, weatherConnected: false }).weather).toBe(false);
+    },
+  );
+
+  it('checks weather once the user picks another entity', () => {
+    expect(computeSetupChecklistProgress({
+      memberCount: 0,
+      haCalendarCount: 0,
+      weatherEntity: 'weather.backyard',
+      hasFamilyPin: false,
+    }).weather).toBe(true);
+  });
+
+  it('checks weather when the default entity really returns weather', () => {
+    expect(computeSetupChecklistProgress({
+      memberCount: 0,
+      haCalendarCount: 0,
+      weatherEntity: 'weather.home',
+      weatherConnected: true,
+      hasFamilyPin: false,
+    }).weather).toBe(true);
   });
 
   it('treats family PIN as optional for overall completion', () => {
@@ -98,12 +127,26 @@ describe('evaluateSetupChecklist', () => {
       active: true,
       memberCount: 1,
       haCalendarCount: 1,
-      weatherEntity: 'weather.home',
+      weatherEntity: 'weather.forecast_home',
       hasFamilyPin: false,
     });
     expect(result.show).toBe(false);
     expect(result.complete).toBe(true);
     expect(result.shouldAutoDismiss).toBe(true);
+  });
+
+  it('keeps showing when only the default weather entity is left', () => {
+    const almostDone = {
+      ...emptyFresh,
+      active: true,
+      memberCount: 1,
+      haCalendarCount: 1,
+    };
+    const result = evaluateSetupChecklist(almostDone);
+    expect(result.show).toBe(true);
+    expect(result.complete).toBe(false);
+    expect(result.shouldAutoDismiss).toBe(false);
+    expect(evaluateSetupChecklist({ ...almostDone, weatherConnected: true }).shouldAutoDismiss).toBe(true);
   });
 
   it('waits for data to load and skips demo or guest mode', () => {
