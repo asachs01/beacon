@@ -8,6 +8,8 @@ export const nord: Theme = {
     surface: '#E5E9F0',
     text: '#2E3440',
     textSecondary: '#4C566A',
+    textMuted: '#566075',
+    successText: '#166534',
     gridLines: '#D8DEE9',
     accent: '#5E81AC',
     headerBg: '#E5E9F0',

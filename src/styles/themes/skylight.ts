@@ -8,6 +8,8 @@ export const skylight: Theme = {
     surface: '#ffffff',
     text: '#1a1a1a',
     textSecondary: '#6b7280',
+    textMuted: '#6b7280',
+    successText: '#166534',
     gridLines: '#e5e5e5',
     accent: '#3b82f6',
     headerBg: '#ffffff',

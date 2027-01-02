@@ -140,7 +140,7 @@
 }
 
 .fm-card-role--child {
-  color: var(--color-green-full);
+  color: var(--color-success-text);
 }
 
 .fm-card-dot {
@@ -487,7 +487,7 @@
 .chore-card-value {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-green-full);
+  color: var(--color-success-text);
 }
 
 .chore-card-frequency {
@@ -950,7 +950,7 @@
   font-family: var(--font-family-heading);
   font-weight: 700;
   font-size: 1.1rem;
-  color: var(--color-green-full);
+  color: var(--color-success-text);
   min-width: 60px;
   text-align: right;
 }

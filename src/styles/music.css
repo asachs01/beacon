@@ -239,7 +239,7 @@
 
 .music-player-dropdown-playing {
   font-size: 0.75rem;
-  color: var(--color-green-full);
+  color: var(--color-success-text);
   font-weight: 500;
   letter-spacing: 0.01em;
 }
