@@ -171,4 +171,89 @@ describe('useCalendarEvents unreachable flag', () => {
     await act(async () => { await result.current.fetchEvents(START, END); });
     expect(result.current.unreachable).toBe(true);
   });
+
+  it('keeps the last loaded window when later event fetches stay unreachable', async () => {
+    const event = {
+      uid: 'evt-1',
+      summary: 'Dinner',
+      start: { dateTime: START, date: '' },
+      end: { dateTime: END, date: '' },
+    };
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/api/calendars')) return Promise.resolve(json(CALENDARS));
+      return Promise.resolve(json([event]));
+    });
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.events).toHaveLength(1);
+    expect(result.current.events[0].title).toBe('Dinner');
+
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/api/calendars')) return Promise.resolve(json(CALENDARS));
+      return Promise.reject(new TypeError('Failed to fetch'));
+    });
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.events).toHaveLength(1);
+    expect(result.current.unreachable).toBe(false);
+    expect(result.current.loadedRanges.length).toBeGreaterThan(0);
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.events).toHaveLength(1);
+    expect(result.current.unreachable).toBe(true);
+  });
+
+  it('records the range when the first calendars request is unreachable', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+
+    expect(result.current.events).toEqual([]);
+    expect(result.current.loadedRanges.length).toBeGreaterThan(0);
+    expect(result.current.unreachable).toBe(false);
+  });
+
+  it('keeps events from a calendar that stayed unreachable while another loaded', async () => {
+    const calendars = [
+      { entity_id: 'calendar.family', name: 'Family' },
+      { entity_id: 'calendar.work', name: 'Work' },
+    ];
+    const familyEvent = {
+      uid: 'fam-1',
+      summary: 'Dinner',
+      start: { dateTime: START, date: '' },
+      end: { dateTime: END, date: '' },
+    };
+    const workEvent = {
+      uid: 'work-1',
+      summary: 'Standup',
+      start: { dateTime: START, date: '' },
+      end: { dateTime: END, date: '' },
+    };
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/api/calendars')) return Promise.resolve(json(calendars));
+      if (url.includes('calendar.family')) return Promise.resolve(json([familyEvent]));
+      return Promise.resolve(json([workEvent]));
+    });
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.events.map((event) => event.title).sort()).toEqual(['Dinner', 'Standup']);
+
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/api/calendars')) return Promise.resolve(json(calendars));
+      if (url.includes('calendar.family')) return Promise.resolve(json([familyEvent]));
+      return Promise.reject(new TypeError('Failed to fetch'));
+    });
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.events.map((event) => event.title).sort()).toEqual(['Dinner', 'Standup']);
+    expect(result.current.unreachable).toBe(false);
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.events.map((event) => event.title).sort()).toEqual(['Dinner', 'Standup']);
+    expect(result.current.unreachable).toBe(true);
+  });
 });

@@ -72,6 +72,9 @@ export function useCalendarEvents(
   const colorOptionsRef = useRef(colorOptions);
   colorOptionsRef.current = colorOptions;
   const consecutiveUnreachableRef = useRef(0);
+  // Distinguishes "HA returned no calendars" from "the calendars request
+  // never came back", so an outage does not look like an empty account.
+  const calendarsUnreachableRef = useRef(false);
   // Bumped per requested window so a slower response for the same window
   // cannot overwrite a newer one. Distinct windows still merge.
   const rangeEpoch = useRef(new Map<string, number>());
@@ -99,12 +102,18 @@ export function useCalendarEvents(
         color: resolveCalendarColor(cal.entity_id, index, colorOptionsRef.current),
       }));
       calendarsRef.current = cals;
+      calendarsUnreachableRef.current = false;
       markReachableSuccess();
       setCalendars(cals);
       return cals;
     } catch (err) {
       logCalendarFailure('Failed to fetch calendars:', err);
-      if (err instanceof HaUnreachableError) markUnreachableFailure();
+      if (err instanceof HaUnreachableError) {
+        calendarsUnreachableRef.current = true;
+        markUnreachableFailure();
+      } else {
+        calendarsUnreachableRef.current = false;
+      }
       // HaNotConfiguredError stays silent — do not set unreachable.
       return [];
     }
@@ -123,10 +132,20 @@ export function useCalendarEvents(
     const stillCurrent = () => rangeEpoch.current.get(rangeKey) === epoch;
     const range = { startMs, endMs };
 
-    const commit = (incoming: CalendarEvent[]) => {
+    const markRangeLoaded = () => {
       if (!stillCurrent()) return;
-      setEvents((prev) => mergeEventsForRange(prev, incoming, range));
       setLoadedRanges((prev) => recordLoadedRange(prev, range, Date.now()));
+    };
+
+    const commit = (incoming: CalendarEvent[], keepCalendarIds?: ReadonlySet<string>) => {
+      if (!stillCurrent()) return;
+      setEvents((prev) => {
+        const retained = keepCalendarIds && keepCalendarIds.size > 0
+          ? prev.filter((event) => keepCalendarIds.has(event.calendarId))
+          : [];
+        return mergeEventsForRange(prev, [...incoming, ...retained], range);
+      });
+      markRangeLoaded();
     };
 
     setLoading(true);
@@ -137,17 +156,22 @@ export function useCalendarEvents(
       }
       if (!stillCurrent()) return;
       // No calendars: remember the window so the dashboard can leave the
-      // loading state, and drop any HA events previously cached in it.
-      // A failed calendars fetch already updated the unreachable counter;
-      // do not treat this empty result as a success that clears it.
+      // loading state. A real empty list drops HA events previously cached
+      // in it. An unreachable calendars request must keep the last events
+      // so the on-screen note is not a lie over a blank window.
       if (cals.length === 0) {
-        commit([]);
+        if (calendarsUnreachableRef.current) {
+          markRangeLoaded();
+        } else {
+          commit([]);
+        }
         return;
       }
 
       const allEvents: CalendarEvent[] = [];
       let fetchedOk = 0;
       let sawUnreachable = false;
+      const unreachableCalendarIds = new Set<string>();
       for (const cal of cals) {
         try {
           const params = new URLSearchParams({ start, end });
@@ -192,20 +216,32 @@ export function useCalendarEvents(
           }
         } catch (err) {
           logCalendarFailure(`Failed to fetch events for ${cal.name}:`, err);
-          if (err instanceof HaUnreachableError) sawUnreachable = true;
+          if (err instanceof HaUnreachableError) {
+            sawUnreachable = true;
+            unreachableCalendarIds.add(cal.id);
+          }
         }
       }
 
       if (!stillCurrent()) return;
       if (fetchedOk > 0) {
-        markReachableSuccess();
+        // A partial outage is not a full recovery: keep counting toward the
+        // on-screen note, and do not drop the calendars we could not reach.
+        if (sawUnreachable) markUnreachableFailure();
+        else markReachableSuccess();
+        allEvents.sort((a, b) => a.start.localeCompare(b.start));
+        // Merge into events already loaded for other windows. Replacing the
+        // whole list would blank today while a later dashboard day loads.
+        commit(allEvents, unreachableCalendarIds);
       } else if (sawUnreachable) {
         markUnreachableFailure();
+        // Every calendar request failed with no response. Keep the last
+        // events for this window; still record the range so loading ends.
+        markRangeLoaded();
+      } else {
+        allEvents.sort((a, b) => a.start.localeCompare(b.start));
+        commit(allEvents);
       }
-      allEvents.sort((a, b) => a.start.localeCompare(b.start));
-      // Merge into events already loaded for other windows. Replacing the
-      // whole list would blank today while a later dashboard day loads.
-      commit(allEvents);
     } finally {
       if (stillCurrent()) setLoading(false);
     }
