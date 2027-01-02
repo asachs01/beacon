@@ -87,7 +87,7 @@ The light version of Beacon's brand theme, with the same gold accent on a cool o
 | Background | Off-white | `#f8fafc` |
 | Surface | Light slate | `#f1f5f9` |
 | Text | Deep navy | `#0f172a` |
-| Text secondary | Slate gray | `#64748b` |
+| Text secondary | Slate gray | `#475569` |
 | Grid lines | Light slate | `#e2e8f0` |
 | Accent | Brand gold | `#f7a832` |
 | Text on accent | Dark navy | `#101d3c` |
@@ -129,7 +129,7 @@ Based on the popular [Dracula theme](https://draculatheme.com/). A purple-accent
 | Background | Dark gray | `#282A36` |
 | Surface | Medium gray | `#44475A` |
 | Text | White | `#F8F8F2` |
-| Text secondary | Blue-gray | `#6272A4` |
+| Text secondary | Pale blue-gray | `#B4BCD9` |
 | Grid lines | Medium gray | `#44475A` |
 | Accent | Purple | `#BD93F9` |
 | Header | Medium gray | `#44475A` |
@@ -148,7 +148,7 @@ Inspired by the [Monokai](https://monokai.pro/) color scheme. A warm dark theme 
 | Background | Dark olive | `#272822` |
 | Surface | Medium olive | `#3E3D32` |
 | Text | White | `#F8F8F2` |
-| Text secondary | Olive gray | `#75715E` |
+| Text secondary | Pale olive gray | `#B8B49E` |
 | Grid lines | Medium olive | `#3E3D32` |
 | Accent | Green | `#A6E22E` |
 | Header | Medium olive | `#3E3D32` |
@@ -167,7 +167,7 @@ A soft, warm light theme with pink and rose tones. Ideal for a feminine or playf
 | Background | Pale rose | `#fff1f2` |
 | Surface | White | `#ffffff` |
 | Text | Dark brown | `#4a2c2a` |
-| Text secondary | Muted brown | `#9b7a78` |
+| Text secondary | Muted brown | `#7d5c5a` |
 | Grid lines | Light rose | `#fce7e8` |
 | Accent | Rose red | `#e11d48` |
 | Header | White | `#ffffff` |
@@ -186,7 +186,7 @@ An earthy, nature-inspired light theme with warm greens and natural tones.
 | Background | Beige | `#f5f5dc` |
 | Surface | Warm white | `#fefdf5` |
 | Text | Dark olive | `#3d3929` |
-| Text secondary | Muted olive | `#7c7560` |
+| Text secondary | Muted olive | `#645e4b` |
 | Grid lines | Sand | `#e8e4cc` |
 | Accent | Forest green | `#5f7c47` |
 | Header | Warm white | `#fefdf5` |
@@ -233,7 +233,9 @@ interface Theme {
     background: string;    // Main background color
     surface: string;       // Card/panel background
     text: string;          // Primary text color
-    textSecondary: string; // Secondary/muted text
+    textSecondary: string; // Secondary text
+    textMuted: string;     // Labels and empty states, at least 4.5:1 on background and surface
+    successText: string;   // Green used as text, at least 4.5:1 on background and surface
     gridLines: string;     // Calendar grid lines, borders
     accent: string;        // Primary accent (buttons, highlights)
     accentForeground?: string; // Optional: text and icons on the accent
@@ -266,6 +268,8 @@ export const mytheme: Theme = {
     surface: '#16213e',
     text: '#eaeaea',
     textSecondary: '#a0a0b0',
+    textMuted: '#9a9aac',
+    successText: '#4ade80',
     gridLines: '#2a2a4e',
     accent: '#e94560',
     headerBg: '#16213e',
@@ -313,7 +317,9 @@ These CSS custom properties are set on `:root` by the theme system and used thro
 | `--border` | `colors.gridLines` | Primary border color |
 | `--border-subtle` | `colors.gridLines` | Subtle border color |
 | `--text-primary` | `colors.text` | Primary text color |
-| `--text-secondary` | `colors.textSecondary` | Secondary/muted text |
+| `--text-secondary` | `colors.textSecondary` | Secondary text |
+| `--text-muted` | `colors.textMuted` | Labels and empty states |
+| `--color-success-text` | `colors.successText` | Green text, such as chore rewards |
 | `--grid-lines` | `colors.gridLines` | Calendar grid line color |
 | `--accent` | `colors.accent` | Accent color for buttons, links |
 | `--color-on-accent` | `colors.accentForeground` | Text and icons on accent buttons. Falls back to white when a theme leaves it out |

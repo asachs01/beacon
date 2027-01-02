@@ -326,7 +326,7 @@
 }
 
 .intercom-answer {
-  background: #16a34a;
+  background: var(--color-success-fill);
   color: white;
 }
 

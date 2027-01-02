@@ -341,7 +341,7 @@ Example: Adding a new data source (e.g., a task manager).
 Beacon runs [Bombadil](https://github.com/antithesishq/bombadil) nightly in two non-blocking jobs (schedule + `workflow_dispatch` only; not on pull requests; not a required check). Workflow: `.github/workflows/bombadil.yml`. Specs live in `bombadil/`; noise and driver gaps are in `bombadil/FALSE_ALARMS.md`.
 
 1. **Demo:** `vite build --mode demo` + `vite preview`, origin `/?bombadil=1`, `bombadil/specification.ts`.
-2. **Standalone (no Home Assistant):** `npm run build` + `node server.cjs` with HA unset, pair + seed via `scripts/bombadil-standalone-seed.mjs`, origin `/`, `bombadil/standalone.ts`. This is the job that can see raw HA error text (#373) and Chores third-column clipping (#380).
+2. **Standalone (no Home Assistant):** `npm run build` + `node server.cjs` with HA unset, pair + seed via `scripts/bombadil-standalone-seed.mjs`, origin `/`, `bombadil/standalone.ts`. This is the job that can see raw HA error text (#373) and Chores third-column clipping (#380). It also switches between Beacon Dark and Beacon Light, with and without a dashboard picture, and checks that interface text meets WCAG AA contrast (`textMeetsContrastMinimum`, logic in `bombadil/contrast.ts`).
 
 CI pins [`antithesishq/bombadil-action@v3`](https://github.com/antithesishq/bombadil-action) (SHA) with Bombadil `0.9.0`, and also pins `actions/checkout`, `actions/setup-node`, and `actions/upload-artifact` by SHA. A property violation exits with code `2`. Each target keeps one open tracker issue (updated in place).
 

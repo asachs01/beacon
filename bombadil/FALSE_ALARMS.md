@@ -25,6 +25,34 @@ CI uses `antithesishq/bombadil-action@v3` (commit SHA) with `version: 0.9.0`, an
 | `noRawErrorTextInUi` | Ignore matches inside `<script>` / `<style>` text and the Bombadil seed marker attributes | Source and tooling strings are not user-visible chrome. |
 | `noHorizontalOverflow` | Ignore `aria-hidden` / `[hidden]` ancestors, zero-size rects, opacity 0, elements that do not intersect the viewport, and controls inside `overflow-x: auto|scroll` ancestors | Off-canvas drawers and intentional horizontal chip/scroller rows (e.g. member headers mid-scroll) are not document overflow bugs. Document `scrollWidth <= viewport` still applies. |
 | `choresColumnsFit` (standalone only) | Only evaluates when `.chores-family-grid` is mounted | The demo `noHorizontalOverflow` filter skips controls inside `overflow-x: auto` ancestors, so the Chores third-column clip (#380) needs this dedicated grid `scrollWidth > clientWidth` check. |
+| `textMeetsContrastMinimum` (standalone only) | See [Text contrast filters](#text-contrast-filters) | Checks a list of interface text, not every node. |
+
+## Text contrast filters
+
+`textMeetsContrastMinimum` (`bombadil/standalone.ts`, logic in `bombadil/contrast.ts`) fails when listed text is under WCAG AA: 4.5:1, or 3:1 for large text (24px, or 18.66px bold). It blends translucent backgrounds up to the first opaque ancestor. Over the dashboard picture it blends the picture at its strength with a black and then a white pixel, so the result does not depend on the photo.
+
+Nodes it skips:
+
+| Skipped | Why |
+| --- | --- |
+| `aria-hidden`, `[hidden]`, `[inert]`, `display: none`, `visibility: hidden`, rects of 1px or less, off-viewport | Nobody can see the text. |
+| Fully transparent text, or any ancestor with opacity under 1 | Transparent text is not drawn. Faded rows (completed tasks, past events) are dimmed on purpose. |
+| Disabled controls | WCAG 1.4.3 exempts them. |
+| Running animations and transitions | In-between colors are not a resting state. |
+| Text with no letter or number | Emoji, arrows and dots are glyphs, not text. |
+| An ancestor with a CSS `background-image`, or a color the parser does not know | The background cannot be computed. |
+
+Real low contrast the selector list leaves out. These are gaps, not false alarms. Add the selector when one is fixed:
+
+| Left out | Why |
+| --- | --- |
+| Active nav label, today's weekday, active buttons, primary buttons | They use the theme accent. Several accents (Skylight blue, Nord, Dracula, Rose, Forest) are under 4.5:1. |
+| Member names away from the picture | The family picks those colors. |
+| Event card text | It sits on a calendar's own color. |
+| Screens other than the Dashboard while a picture is set | Only the Dashboard has a scrim (#378). Chores, Calendar and Meals text can still be hard to read over a strong picture. |
+| Photo frame hint, Kid Display | Not part of #426, #427 or #378. |
+
+It is not in the demo spec: that job runs in kiosk mode with the nav hidden, always in Beacon Dark, and stops at the first violation.
 
 ## Screensaver timing
 

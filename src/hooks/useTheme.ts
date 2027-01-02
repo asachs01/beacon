@@ -36,6 +36,8 @@ function applyThemeToDOM(theme: Theme): void {
   root.style.setProperty('--border-subtle', colors.gridLines);
   root.style.setProperty('--text-primary', colors.text);
   root.style.setProperty('--text-secondary', colors.textSecondary);
+  root.style.setProperty('--text-muted', colors.textMuted);
+  root.style.setProperty('--color-success-text', colors.successText);
   root.style.setProperty('--grid-lines', colors.gridLines);
   root.style.setProperty('--accent', colors.accent);
   // Text/icons on the accent fill. Only themes that cannot use white
