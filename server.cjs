@@ -992,7 +992,12 @@ async function handleDataApi(req, res) {
       res.end(body);
     } catch (err) {
       if (err.code === 'ENOENT') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        // Clients treat this as empty only when they see Beacon's own marker
+        // (header and/or JSON null). A bare proxy 404 must not look like empty.
+        res.writeHead(200, {
+          'Content-Type': 'application/json',
+          'X-Beacon-Store': 'empty',
+        });
         res.end('null');
       } else {
         res.writeHead(500, { 'Content-Type': 'application/json' });

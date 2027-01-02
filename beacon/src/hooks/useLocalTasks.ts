@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { loadDataSync, loadServerData, saveData } from '../api/beacon-store';
+import { loadDataSync, loadServerDataResult, saveData, type ServerDataLoad } from '../api/beacon-store';
 
 /**
  * Built-in local task/todo list synced via beacon-store.
@@ -54,24 +54,36 @@ export function useLocalTasks() {
   const loadedLists = useRef(lists);
   const loadedTasks = useRef(tasks);
 
+  const applyServerLoad = useCallback(<T,>(
+    result: ServerDataLoad<T>,
+    key: string,
+    fallback: T,
+    loaded: { current: T },
+    setValue: (value: T) => void,
+  ) => {
+    if (result.status === 'unavailable') {
+      // Keep the last good copy. Do not fall back to the browser cache or save.
+      return;
+    }
+    if (result.status === 'ok') {
+      cacheLocally(key, result.data);
+      loaded.current = result.data;
+      setValue(result.data);
+      return;
+    }
+    // Empty server: this browser's copy is used and then saved there.
+    setValue(loadDataSync<T>(key, fallback));
+  }, []);
+
   /** Re-fetch tasks and lists from server. */
   const refresh = useCallback(async () => {
     const [serverLists, serverTasks] = await Promise.all([
-      loadServerData<LocalTaskList[]>(LISTS_KEY),
-      loadServerData<LocalTask[]>(STORAGE_KEY),
+      loadServerDataResult<LocalTaskList[]>(LISTS_KEY),
+      loadServerDataResult<LocalTask[]>(STORAGE_KEY),
     ]);
-    if (serverLists) {
-      cacheLocally(LISTS_KEY, serverLists);
-      loadedLists.current = serverLists;
-    }
-    if (serverTasks) {
-      cacheLocally(STORAGE_KEY, serverTasks);
-      loadedTasks.current = serverTasks;
-    }
-    // With nothing on the server, this browser's copy is used and then saved there.
-    setLists(serverLists ?? loadDataSync<LocalTaskList[]>(LISTS_KEY, DEFAULT_LISTS));
-    setTasks(serverTasks ?? loadDataSync<LocalTask[]>(STORAGE_KEY, []));
-  }, []);
+    applyServerLoad(serverLists, LISTS_KEY, DEFAULT_LISTS, loadedLists, setLists);
+    applyServerLoad(serverTasks, STORAGE_KEY, [], loadedTasks, setTasks);
+  }, [applyServerLoad]);
 
   // Fetch from server on mount
   useEffect(() => {
