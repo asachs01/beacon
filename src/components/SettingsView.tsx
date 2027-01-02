@@ -1467,10 +1467,11 @@ export function SettingsView({
                 placeholder={t('settings.family.kidSavingsAmount')}
                 onChange={(event) => setMemberForm((form) => ({ ...form, kidSavingsAmount: event.target.value }))}
               />
-              <label className="kid-task-photo">
-                <span>{t('settings.family.taskPhoto')}</span>
+              <label className="form-field">
+                <span className="form-label">{t('settings.family.taskPhoto')}</span>
                 <input
                   type="file"
+                  className="form-input"
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   onChange={async (event) => {
                     const file = event.target.files?.[0];
