@@ -1,0 +1,97 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useCalendarEvents } from './useCalendarEvents';
+
+const CALENDARS = [{ entity_id: 'calendar.family', name: 'Family' }];
+const START = '2027-01-02T00:00:00.000Z';
+const END = '2027-01-03T00:00:00.000Z';
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status });
+}
+
+describe('useCalendarEvents failure logging', () => {
+  const fetchMock = vi.fn();
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let warnSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function fetchCalendars() {
+    const { result } = renderHook(() => useCalendarEvents(true));
+    let calendars: unknown;
+    await act(async () => { calendars = await result.current.fetchCalendars(); });
+    return calendars;
+  }
+
+  it('warns instead of erroring when the calendar request gets no response (#405)', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    expect(await fetchCalendars()).toEqual([]);
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Failed to fetch calendars:',
+      expect.objectContaining({ message: 'Failed to fetch' }),
+    );
+  });
+
+  it('warns when the response body is cut off', async () => {
+    const response = json(CALENDARS);
+    vi.spyOn(response, 'text').mockRejectedValue(new TypeError('network error'));
+    fetchMock.mockResolvedValue(response);
+
+    expect(await fetchCalendars()).toEqual([]);
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs nothing when Beacon reports no Home Assistant', async () => {
+    fetchMock.mockResolvedValue(json({ error: 'none', code: 'ha_not_configured' }, 503));
+
+    expect(await fetchCalendars()).toEqual([]);
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an HTTP error', () => json({ error: 'boom' }, 500)],
+    ['a rejected token', () => json({ message: 'Unauthorized' }, 401)],
+    ['a body that is not JSON', () => new Response('<html>', { status: 200 })],
+    ['JSON of the wrong shape', () => json({ not: 'a list' })],
+  ])('still reports %s as an error', async (_name, respond) => {
+    fetchMock.mockImplementation(async () => respond());
+
+    expect(await fetchCalendars()).toEqual([]);
+
+    expect(errorSpy).toHaveBeenCalledWith('Failed to fetch calendars:', expect.any(Error));
+  });
+
+  it.each([
+    ['warns when', 'gets no response', () => Promise.reject(new TypeError('Failed to fetch')), 0, 1],
+    ['errors when', 'fails on the server', () => Promise.resolve(json({}, 500)), 1, 0],
+  ])('%s an event request %s', async (_level, _name, respond, errors, warnings) => {
+    fetchMock.mockImplementation((url: string) => (
+      url.endsWith('/api/calendars') ? Promise.resolve(json(CALENDARS)) : respond()
+    ));
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+
+    expect(errorSpy).toHaveBeenCalledTimes(errors);
+    expect(warnSpy).toHaveBeenCalledTimes(warnings);
+    expect(result.current.loading).toBe(false);
+  });
+});

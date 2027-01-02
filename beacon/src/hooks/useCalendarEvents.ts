@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { CalendarEvent, CalendarInfo, CalendarColorMember, resolveCalendarColor } from '../types';
-import { haFetch, hasToken, callBeaconAction, BeaconActionError } from '../api/ha-rest';
+import {
+  haFetch, hasToken, callBeaconAction, BeaconActionError, HaNotConfiguredError, HaUnreachableError,
+} from '../api/ha-rest';
 import { HomeAssistantClient, toWsEventPayload } from '../api/homeassistant';
 import { LoadedEventRange, mergeEventsForRange, recordLoadedRange } from '../utils/event-fetch-range';
 
@@ -22,6 +24,20 @@ function isNotSupported(err: unknown): boolean {
   if (err instanceof BeaconActionError) return err.code === 'not_supported';
   if (err && typeof err === 'object' && 'code' in err) return (err as { code?: string }).code === 'not_supported';
   return false;
+}
+
+/**
+ * No Home Assistant is a normal setup, and losing the connection (or leaving
+ * the page mid-request) is expected on a wall display, so neither is reported
+ * as an error. HTTP errors and malformed responses still are.
+ */
+function logCalendarFailure(message: string, err: unknown): void {
+  if (err instanceof HaNotConfiguredError) return;
+  if (err instanceof HaUnreachableError) {
+    console.warn(message, err);
+    return;
+  }
+  console.error(message, err);
 }
 
 /**
@@ -67,7 +83,7 @@ export function useCalendarEvents(
       setCalendars(cals);
       return cals;
     } catch (err) {
-      console.error('Failed to fetch calendars:', err);
+      logCalendarFailure('Failed to fetch calendars:', err);
       return [];
     }
   }, [connected]);
@@ -148,7 +164,7 @@ export function useCalendarEvents(
             });
           }
         } catch (err) {
-          console.error(`Failed to fetch events for ${cal.name}:`, err);
+          logCalendarFailure(`Failed to fetch events for ${cal.name}:`, err);
         }
       }
 

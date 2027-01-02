@@ -63,6 +63,22 @@ export class HaNotConfiguredError extends Error {
   }
 }
 
+/**
+ * The request got no response: Home Assistant or Beacon is offline, or the
+ * page navigated away and the browser cancelled it. Stays a TypeError with the
+ * browser's own message so callers that show or check it see no difference.
+ */
+export class HaUnreachableError extends TypeError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'HaUnreachableError';
+  }
+}
+
+function rethrowTransportError(err: unknown): never {
+  throw err instanceof TypeError ? new HaUnreachableError(err.message) : err;
+}
+
 /** True when calls go through a Beacon server that reported no Home Assistant. */
 function haMissing(): boolean {
   return isAddOn() && getConfig().ha_configured === false;
@@ -126,9 +142,9 @@ export async function haFetch(path: string, options?: RequestInit): Promise<unkn
   const res = await fetch(`${base}${path}`, {
     ...options,
     headers,
-  });
+  }).catch(rethrowTransportError);
   if (!res.ok) throw haApiError(res, await res.json().catch(() => null));
-  const text = await res.text();
+  const text = await res.text().catch(rethrowTransportError);
   return text ? JSON.parse(text) : null;
 }
 
