@@ -1,3 +1,10 @@
+## [1.89.7](https://github.com/asachs01/beacon/compare/v1.89.6...v1.89.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* bring secondary text, green text and dashboard picture text up to WCAG AA contrast ([#464](https://github.com/asachs01/beacon/issues/464)) ([7a16903](https://github.com/asachs01/beacon/commit/7a16903a3878026c22b3e9d0591ccb3febf16141)), closes [#6b7280](https://github.com/asachs01/beacon/issues/6b7280) [#426](https://github.com/asachs01/beacon/issues/426) [#427](https://github.com/asachs01/beacon/issues/427) [#378](https://github.com/asachs01/beacon/issues/378)
+
 ## [1.89.6](https://github.com/asachs01/beacon/compare/v1.89.5...v1.89.6) (2027-01-02)
 
 
