@@ -1,3 +1,10 @@
+## [1.85.4](https://github.com/asachs01/beacon/compare/v1.85.3...v1.85.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* keep Kid Display Chores progress after completing a chore ([#440](https://github.com/asachs01/beacon/issues/440)) ([6391056](https://github.com/asachs01/beacon/commit/6391056a637a82d02d223803480e240488801ad7)), closes [#424](https://github.com/asachs01/beacon/issues/424)
+
 ## [1.85.3](https://github.com/asachs01/beacon/compare/v1.85.2...v1.85.3) (2027-01-02)
 
 
