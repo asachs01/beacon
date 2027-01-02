@@ -25,6 +25,12 @@ CI uses `antithesishq/bombadil-action@v3` (commit SHA) with `version: 0.9.0`, an
 | `noRawErrorTextInUi` | Ignore matches inside `<script>` / `<style>` text and the Bombadil seed marker attributes | Source and tooling strings are not user-visible chrome. |
 | `noHorizontalOverflow` | Ignore `aria-hidden` / `[hidden]` ancestors, zero-size rects, opacity 0, elements that do not intersect the viewport, and controls inside `overflow-x: auto|scroll` ancestors | Off-canvas drawers and intentional horizontal chip/scroller rows (e.g. member headers mid-scroll) are not document overflow bugs. Document `scrollWidth <= viewport` still applies. |
 | `choresColumnsFit` (standalone only) | Only evaluates when `.chores-family-grid` is mounted | The demo `noHorizontalOverflow` filter skips controls inside `overflow-x: auto` ancestors, so the Chores third-column clip (#380) needs this dedicated grid `scrollWidth > clientWidth` check. |
+| `controlsAreNotClipped` (standalone only) | Skip `.sidebar-icon--active` | The active tab's indicator bar is a `::before` drawn 8px outside the button, which raises `scrollWidth`. The label itself fits. Inactive sidebar icons are still checked. |
+| `controlsAreNotClipped` | Ignore a `<select>` with a non-empty value, and typed text in an `<input>` | Those hold user data (entity, calendar and list names, tokens) of any length, and the field truncates or scrolls it on purpose. Placeholders and empty-value options such as "All domains" are Beacon's own copy and must fit. |
+| `controlsAreNotClipped` | Ignore `aria-hidden` / `[hidden]` ancestors, `visibility: hidden`, opacity 0, and zero-size or inline boxes | Nothing visible to clip; inline boxes have no `clientWidth`. |
+| `controlsAreNotClipped` | The squeezed-description check needs text that wraps within a text node, in a `.settings-row-sublabel` under 150px wide | Status lines stacked on purpose (`.settings-status-lines`) are narrow but not wrapped. |
+
+`controlsAreNotClipped` does not exempt the `.settings-btn` ellipsis. It is a last resort for text wider than a whole row, and a button reading "Dow..." is the #423 bug.
 
 ## Screensaver timing
 

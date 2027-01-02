@@ -6,9 +6,10 @@
  * `scripts/bombadil-standalone-seed.mjs` (3+ family members with chores,
  * setup checklist dismissed, voice button on).
  *
- * Catches product bugs the demo build cannot: raw HA error text (#373) and
- * Chores column clipping at tablet widths (#380). Screensaver / PIN-lock
- * demo contracts stay in `specification.ts`.
+ * Catches product bugs the demo build cannot: raw HA error text (#373),
+ * Chores column clipping at tablet widths (#380), and clipped Settings
+ * controls (#368, #369, #374, #423). Screensaver / PIN-lock demo contracts
+ * stay in `specification.ts`.
  */
 import { always } from '@antithesishq/bombadil';
 import {
@@ -29,6 +30,7 @@ import {
   noUncaughtExceptions,
   noUnhandledPromiseRejections,
 } from '@antithesishq/bombadil/browser/defaults/properties';
+import { findClippedControls } from './clipped-controls.ts';
 import {
   noRawErrorTextInUi,
   rootIsNeverBlank,
@@ -75,6 +77,11 @@ export const choresColumnsFit = always(() => {
   return !hit.clipped;
 });
 
+const clippedControls = extract((state) => findClippedControls(state.document, state.window));
+
+/** Buttons, labels, placeholders and Settings descriptions show their full text. */
+export const controlsAreNotClipped = always(() => clippedControls.current.length === 0);
+
 function findNavButton(document: Document, name: string): HTMLElement | null {
   const buttons = [...document.querySelectorAll('button')];
   const match = buttons.find((el) => {
@@ -106,6 +113,17 @@ const openChores = registerCustomAction('openChores', async (document) => {
 const openWeather = registerCustomAction('openWeather', async (document) => {
   await openNamedView(document, 'Weather');
 });
+
+const openSettings = registerCustomAction('openSettings', async (document) => {
+  await openNamedView(document, 'Settings');
+});
+
+const openSettingsSection = registerCustomAction(
+  'openSettingsSection',
+  async (document, _window, index: number) => {
+    document.querySelectorAll<HTMLElement>('.settings-nav-item')[index]?.click();
+  },
+);
 
 const submitShoppingCommand = registerCustomAction(
   'submitShoppingCommand',
@@ -144,12 +162,28 @@ const targetSurfaceActions = actions(() => [
   submitShoppingCommand(),
 ]);
 
+const settingsSectionCount = extract(
+  (state) => state.document.querySelectorAll('.settings-nav-item').length,
+);
+
 /**
- * Prefer the surfaces that exercise #373 / #380, then light exploration.
+ * Jump straight to any Settings section. Other actions leave Settings, which
+ * resets it to General, so random clicks rarely reach the later sections.
+ */
+const settingsSectionActions = actions(() => (
+  settingsSectionCount.current === 0
+    ? [openSettings()]
+    : Array.from({ length: settingsSectionCount.current }, (_, index) => openSettingsSection(index))
+));
+
+/**
+ * Prefer the surfaces that exercise #373 / #380 and the Settings sections,
+ * then light exploration.
  * No idle/screensaver nudges: standalone has a multi-minute product idle.
  */
 export const standaloneScenarioActions = weighted([
   [8, targetSurfaceActions],
+  [8, settingsSectionActions],
   [2, waitOnce],
 ]);
 
