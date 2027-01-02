@@ -1,7 +1,7 @@
 /**
  * Regression: the privacy policy must describe on-device mode and must not
- * claim the app only works with a server. Also covers device-calendar
- * disclosures (matched to shipped on-device OS calendars) and a homepage
+ * claim the app only works with a server. Covers device calendars, optional
+ * Google / Microsoft connections, Google Limited Use, and a homepage
  * privacy-policy link.
  *
  *   node --test src/lib/privacy-on-device.test.mjs
@@ -38,7 +38,7 @@ describe('privacy policy on-device coverage', () => {
     assert.match(prose, /Outside on-device mode, the app connects to your server/);
   });
 
-  it('covers device calendars only (no direct iCloud or Google/Microsoft yet)', () => {
+  it('covers device calendars with exact opt-in labels', () => {
     const md = readFileSync(privacyPath, 'utf8');
     const prose = stripMarkdownNonProse(md);
     const deviceBullet = md.match(/- \*\*Device calendars\.\*\*[^\n]+/)?.[0] ?? '';
@@ -56,32 +56,76 @@ describe('privacy policy on-device coverage', () => {
     assert.match(md, /\| Calendar \(on-device mode, only after you tap \*\*Use device calendars\*\*\) \|/);
     assert.match(md, /READ_CALENDAR/);
     assert.match(md, /WRITE_CALENDAR/);
-    assert.match(md, /\*\*Effective date:\*\* December 30, 2026/);
-    assert.doesNotMatch(md, /\*\*Effective date:\*\* _\(hold draft/);
     assert.doesNotMatch(md, /OS calendar APIs/);
     assert.doesNotMatch(md, /event payloads/);
     assert.doesNotMatch(deviceBullet, /stay on the device|stay in the device calendar store/i);
     assert.doesNotMatch(prose, /Device calendars stay on the device/i);
     assert.doesNotMatch(prose, /Those events stay in the device calendar store/i);
     assert.doesNotMatch(prose, /app-specific password/);
-    assert.doesNotMatch(prose, /caldav\.icloud\.com/);
-    assert.doesNotMatch(prose, /Google Calendar API|Photos Picker|Microsoft Graph|OneDrive/);
-    assert.doesNotMatch(prose, /Limited Use/);
+    assert.doesNotMatch(prose, /caldav\.icloud\.com|iCloud Calendar|Connect iCloud/);
   });
 
-  it('covers Photo Frame system picker copies without cloud photo sign-in', () => {
+  it('covers Photo Frame system picker copies', () => {
     const md = readFileSync(privacyPath, 'utf8');
-    const prose = stripMarkdownNonProse(md);
     const backups = md.match(/\*\*Backups\.\*\*[^\n]+/)?.[0] ?? '';
     const onDevice = md.match(/## On-device mode[\s\S]*?(?=\n## )/)?.[0] ?? '';
+    const intro = onDevice.match(/On the Android and iOS apps[\s\S]*?(?=\n\n)/)?.[0] ?? '';
 
-    assert.match(onDevice, /Photo Frame & screensaver/);
-    assert.match(onDevice, /system picker/);
-    assert.match(onDevice, /several pictures at once/);
-    assert.match(onDevice, /does not ask for a photo-library permission/);
+    assert.match(intro, /Photo Frame & screensaver/);
+    assert.match(intro, /system picker/);
+    assert.match(intro, /several pictures at once/);
+    assert.match(intro, /does not ask for a photo-library permission/);
     assert.match(backups, /Photo Frame \/ screensaver photo copies with their index/);
-    assert.doesNotMatch(onDevice, /Google Photos Picker|OneDrive|iCloud Calendar|Connect iCloud|app-specific password/i);
-    assert.doesNotMatch(prose, /iCloud Calendar|caldav\.icloud\.com|Limited Use|Microsoft Graph/);
+    assert.doesNotMatch(intro, /Google Photos picker|OneDrive|iCloud Calendar|Connect iCloud|app-specific password/i);
+  });
+
+  it('keeps an easy-to-change effective date placeholder', () => {
+    const md = readFileSync(privacyPath, 'utf8');
+    assert.match(md, /\*\*Effective date:\*\* _TBD \(set on merge\)_/);
+    assert.doesNotMatch(md, /\*\*Effective date:\*\* December 30, 2026/);
+  });
+
+  it('covers Google Limited Use with Calendar and Photos picker wording', () => {
+    const md = readFileSync(privacyPath, 'utf8');
+    const prose = stripMarkdownNonProse(md);
+    const limited = md.match(/### Google user data \(Limited Use\)[\s\S]*?(?=\n\*\*Backups\.\*\*|\n## )/)?.[0] ?? '';
+    const googleCal = md.match(/- \*\*Google Calendar\.\*\*[^\n]+/)?.[0] ?? '';
+    const googlePhotos = md.match(/- \*\*Google Photos picker\.\*\*[^\n]+/)?.[0] ?? '';
+
+    assert.match(md, /^### Google user data \(Limited Use\)$/m);
+    assert.match(
+      limited,
+      /Beacon's use and transfer to any other app of information received from Google APIs will adhere to the \[Google API Services User Data Policy\]\(https:\/\/developers\.google\.com\/terms\/api-services-user-data-policy\), including the \[Limited Use\]\(https:\/\/developers\.google\.com\/terms\/api-services-user-data-policy\) requirements\./,
+    );
+    assert.match(limited, /If you connect a Google account/);
+    assert.match(limited, /Calendar events for the calendars you pick/);
+    assert.match(limited, /Photos you choose in the Google Photos picker/);
+    assert.match(limited, /show them on that family's Beacon display/);
+    assert.match(limited, /does not sell this Google user data/);
+    assert.match(limited, /does not use it for advertising/);
+    assert.match(limited, /myaccount\.google\.com\/permissions/);
+    assert.match(limited, /Settings → Integrations/);
+    assert.match(googleCal, /If you connect a Google account/);
+    assert.match(googlePhotos, /If you connect a Google account/);
+    assert.match(prose, /Connecting Google or Microsoft is optional/);
+    assert.doesNotMatch(limited, /\u2014/);
+    assert.doesNotMatch(prose, /\bvulnerabilit(?:y|ies)\b/i);
+  });
+
+  it('covers Outlook and OneDrive with conditional connect wording', () => {
+    const md = readFileSync(privacyPath, 'utf8');
+    const prose = stripMarkdownNonProse(md);
+    const outlook = md.match(/- \*\*Outlook calendar\.\*\*[^\n]+/)?.[0] ?? '';
+    const onedrive = md.match(/- \*\*OneDrive\.\*\*[^\n]+/)?.[0] ?? '';
+    const backups = md.match(/\*\*Backups\.\*\*[^\n]+/)?.[0] ?? '';
+
+    assert.match(outlook, /If you connect a Microsoft account/);
+    assert.match(onedrive, /If you connect a Microsoft account/);
+    assert.match(outlook, /Beacon settings/);
+    assert.match(onedrive, /Beacon settings/);
+    assert.match(backups, /does not include Google Calendar, Outlook, Google Photos or OneDrive connection preferences/);
+    assert.match(prose, /Beacon's own backup file, not Android or iOS system backup/);
+    assert.doesNotMatch(prose, /app-specific password|caldav\.icloud\.com|iCloud Calendar|Connect iCloud/);
   });
 
   it('links the privacy policy from the shared site footer used on the homepage', () => {
