@@ -166,7 +166,9 @@ export function ScreenSaver({
     };
   }, [wake]);
 
-  // Idle timer — check every 10 seconds
+  // Idle timer — check every 10 seconds. The demo Bombadil seed (`?bombadil=1`)
+  // uses a 1s poll so the short seeded idle is observable under the fuzzer
+  // without a multi-minute blocked custom action (Bombadil aborts those).
   useEffect(() => {
     if (!enabled || suppressed) return;
 
@@ -179,7 +181,10 @@ export function ScreenSaver({
       }
     };
 
-    const interval = setInterval(check, 10_000);
+    const bombadilDemo = import.meta.env.VITE_DEMO === 'true'
+      && typeof window !== 'undefined'
+      && new URLSearchParams(window.location.search).has('bombadil');
+    const interval = setInterval(check, bombadilDemo ? 1_000 : 10_000);
     return () => clearInterval(interval);
   }, [enabled, suppressed, dimAfterMs, screenSaverAfterMs]);
 

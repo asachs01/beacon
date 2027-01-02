@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isOnDeviceSettingsSectionHidden,
   onDeviceHiddenTabs,
+  showConnectingIndicator,
   showConnectionBanners,
   showHaSurfaces,
 } from './gating';
@@ -32,5 +33,13 @@ describe('on-device gating', () => {
     expect(showConnectionBanners(false, true)).toBe(false);
     expect(showConnectionBanners(true, false)).toBe(false);
     expect(showConnectionBanners(true, true)).toBe(false);
+  });
+
+  it('hides Connecting when Home Assistant is not configured (#428)', () => {
+    expect(showConnectingIndicator(false, true, 'not_configured')).toBe(false);
+    expect(showConnectingIndicator(false, true, 'disconnected')).toBe(true);
+    expect(showConnectingIndicator(false, true, 'not_reachable')).toBe(true);
+    expect(showConnectingIndicator(true, true, 'connected')).toBe(false);
+    expect(showConnectingIndicator(false, false, 'disconnected')).toBe(false);
   });
 });

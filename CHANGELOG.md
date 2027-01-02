@@ -1,3 +1,24 @@
+## [1.85.5](https://github.com/asachs01/beacon/compare/v1.85.4...v1.85.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* credit checklist tasks to the chore assignee ([#441](https://github.com/asachs01/beacon/issues/441)) ([afe968a](https://github.com/asachs01/beacon/commit/afe968a719a81d53f737b5036d15657203bf33d8)), closes [#372](https://github.com/asachs01/beacon/issues/372)
+
+## [1.85.4](https://github.com/asachs01/beacon/compare/v1.85.3...v1.85.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* keep Kid Display Chores progress after completing a chore ([#440](https://github.com/asachs01/beacon/issues/440)) ([6391056](https://github.com/asachs01/beacon/commit/6391056a637a82d02d223803480e240488801ad7)), closes [#424](https://github.com/asachs01/beacon/issues/424)
+
+## [1.85.3](https://github.com/asachs01/beacon/compare/v1.85.2...v1.85.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* hide Connecting when Home Assistant is not configured ([#439](https://github.com/asachs01/beacon/issues/439)) ([da9c8a3](https://github.com/asachs01/beacon/commit/da9c8a3f93ca2321e0e04ffee2686f2454e67e0a)), closes [#428](https://github.com/asachs01/beacon/issues/428)
+
 ## [1.85.2](https://github.com/asachs01/beacon/compare/v1.85.1...v1.85.2) (2027-01-01)
 
 
@@ -56,6 +77,10 @@
 * browse nested Immich albums and other expandable media-source folders in the screensaver and photo-frame source picker (#355)
 * keep kiosk sidebar auto-hide and dim/screensaver running after a touch corner reveal ([#432](https://github.com/asachs01/beacon/issues/432))
 * keep the kiosk family PIN prompt open when an on-screen keyboard appears after the corner gesture
+* hide Calendar "Connecting..." when Home Assistant is not configured ([#428](https://github.com/asachs01/beacon/issues/428))
+* keep the on-device E2E device-calendar event on the emulator's local day near midnight (UTC-pinned) so the Calendar Today sidebar still lists it
+* keep Kid Display Chores header progress after a child finishes a chore ([#424](https://github.com/asachs01/beacon/issues/424))
+* credit Dashboard and Calendar task checkboxes to the chore's assignee instead of the first family member
 * tap Android on-device E2E WebView buttons at their center, and retry **Use on this device** if the welcome screen is still showing
 * retry Android debug APK assembly when Maven Central returns 429 Too Many Requests
 * wait for the Android share sheet to finish listing targets before tapping Save to Downloads, and retry if the chooser stays open

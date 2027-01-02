@@ -5,6 +5,7 @@ import {
   DEMO_ROUTINES,
   DEMO_SETTINGS,
 } from './fixtures';
+import { applyBombadilDemoSeed } from './bombadil-seed';
 import {
   demoWeekOffset,
   getDemoCompletions,
@@ -24,7 +25,7 @@ import type { RoutineTaskCompletion } from '../types/family';
 export function installDemo(): void {
   if (typeof localStorage === 'undefined') return;
 
-  const settings: Partial<BeaconSettings> = { ...DEMO_SETTINGS };
+  let settings: Partial<BeaconSettings> = { ...DEMO_SETTINGS };
   const theme = demoThemeOverride();
   const layout = demoLayoutOverride();
   if (theme) settings.themeId = theme;
@@ -50,6 +51,10 @@ export function installDemo(): void {
       ));
     }
   }
+
+  // Nightly Bombadil (`?bombadil=1`) overlays PIN + short screensaver on the
+  // Rivera fixtures without changing the default screenshot seed.
+  ({ settings, members } = applyBombadilDemoSeed(settings, members));
 
   const now = new Date();
   const offset = demoWeekOffset(now);

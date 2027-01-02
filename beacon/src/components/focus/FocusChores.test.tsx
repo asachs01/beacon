@@ -30,7 +30,7 @@ function Harness() {
 }
 
 describe('FocusChores big buttons', () => {
-  it('toggles a pill button and exposes aria-pressed', async () => {
+  it('completes a chore and shows Done! while leaving finished items out of the list', async () => {
     const user = userEvent.setup();
     render(<Harness />);
     const button = screen.getByRole('button', { name: 'Complete Feed the dog' });
@@ -39,17 +39,43 @@ describe('FocusChores big buttons', () => {
     expect(button).toHaveTextContent('🐕');
     expect(button).toHaveTextContent('Feed the dog');
     expect(button).toHaveTextContent('$1.00');
-    expect(button.querySelector('.focus-pill-check')).toBeNull();
+    expect(screen.getByTestId('focus-chores-count')).toHaveTextContent('0/1');
 
     await user.click(button);
-    const done = screen.getByRole('button', { name: 'Undo Feed the dog' });
-    expect(done).toHaveAttribute('aria-pressed', 'true');
-    expect(done).toHaveClass('focus-pill--done');
-    expect(done.querySelector('.focus-pill-check')).not.toBeNull();
+    // Finished chores move to the Done tray; the card keeps the full count (#424).
+    expect(screen.getByTestId('focus-chores-count')).toHaveTextContent('Done!');
+    expect(screen.queryByRole('button', { name: 'Complete Feed the dog' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo Feed the dog' })).toBeNull();
+  });
 
-    done.focus();
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('button', { name: 'Complete Feed the dog' })).toHaveAttribute('aria-pressed', 'false');
+  it('counts completed chores against the full list, not only remaining open ones (#424)', () => {
+    const chores: Chore[] = [
+      { ...chore, id: 'a', name: 'Make bed' },
+      { ...chore, id: 'b', name: 'Feed dog' },
+      { ...chore, id: 'c', name: 'Clear dishes' },
+    ];
+    const { rerender } = render(
+      <FocusChores
+        chores={chores}
+        completedIds={new Set()}
+        currencySymbol="$"
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('focus-chores-count')).toHaveTextContent('0/3');
+
+    rerender(
+      <FocusChores
+        chores={chores}
+        completedIds={new Set(['a'])}
+        currencySymbol="$"
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('focus-chores-count')).toHaveTextContent('1/3');
+    expect(screen.queryByRole('button', { name: 'Complete Make bed' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Complete Feed dog' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Complete Clear dishes' })).toBeInTheDocument();
   });
 
   it('keeps a 150px target and skips motion when requested', () => {
@@ -137,7 +163,8 @@ describe('FocusChores big buttons', () => {
         onDecrement={onDecrement}
       />,
     );
-    expect(screen.getByText('2/2')).toBeInTheDocument();
+    expect(screen.getByTestId('focus-chores-count')).toHaveTextContent('Done!');
+    expect(screen.queryByRole('button', { name: 'Complete Feed the dog' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Undo one completion/i })).toBeNull();
   });
 });

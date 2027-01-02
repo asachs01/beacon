@@ -8,8 +8,9 @@ import { getChoreWeekStart } from '../api/chore-week-start';
 /**
  * Dashboard and calendar task lists share one checkbox per chore. Guest
  * check-offs go through `guestCompletionBy`, the same marker as the Chores
- * screen. An assigned chore is stored on that assignee. An unassigned chore
- * is stored with no member, so it awards no points and no streak.
+ * screen. An assigned chore is stored on that assignee (family or guest).
+ * An unassigned chore is stored with no member, so it awards no points and
+ * no streak.
  */
 
 export interface ChecklistChore {
@@ -32,9 +33,9 @@ export interface ChecklistCompletion {
 export function checklistToggleMemberId(
   chore: ChecklistChore | undefined,
   members: readonly ChecklistMember[],
-  guestActive: boolean,
+  _guestActive: boolean,
 ): string {
-  if (guestActive && chore) {
+  if (chore) {
     const assignee = chore.assigned_to.find((id) => members.some((member) => member.id === id));
     if (assignee) return assignee;
     return UNCREDITED_MEMBER_ID;

@@ -39,8 +39,9 @@ export function FocusChores({
 
   if (chores.length === 0) return null;
 
-  const remaining = chores.filter((c) => !completedIds.has(c.id)).length;
-  const firstOpen = chores.find((c) => !completedIds.has(c.id))?.id;
+  const openChores = chores.filter((c) => !completedIds.has(c.id));
+  const remaining = openChores.length;
+  const firstOpen = openChores[0]?.id;
 
   const handleToggle = (choreId: string) => {
     if (!completedIds.has(choreId)) {
@@ -58,13 +59,12 @@ export function FocusChores({
     <section className="focus-card">
       <header className="focus-card-header">
         <h2 className="focus-card-title">{t('focus.chores')}</h2>
-        <span className="focus-card-count">
+        <span className="focus-card-count" data-testid="focus-chores-count">
           {remaining === 0 ? t('focus.done') : `${chores.length - remaining}/${chores.length}`}
         </span>
       </header>
       <ul className={layout === 'card' ? 'focus-grid' : 'focus-checklist'}>
-        {chores.map((chore) => {
-          const done = completedIds.has(chore.id);
+        {openChores.map((chore) => {
           const money = chore.value_cents > 0 ? formatChoreValue(chore.value_cents, currencySymbol) : '';
           const max = maxCompletionsOf(chore);
           const count = periodCounts[chore.id] ?? 0;
@@ -74,7 +74,7 @@ export function FocusChores({
             <li key={chore.id}>
               <FocusTask
                 label={chore.name}
-                done={done}
+                done={false}
                 icon={chore.icon}
                 photo={chore.photo}
                 reward={pictureRewards ? undefined : money || undefined}

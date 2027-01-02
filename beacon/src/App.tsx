@@ -77,7 +77,12 @@ import { demoInitialView } from './demo/location';
 import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
 import { enterOnDeviceMode, exitOnDeviceMode, isOnDeviceMode } from './on-device/mode';
 import { seedOnDeviceDefaults } from './on-device/seed';
-import { onDeviceHiddenTabs, showConnectionBanners, showHaSurfaces } from './on-device/gating';
+import {
+  onDeviceHiddenTabs,
+  showConnectingIndicator,
+  showConnectionBanners,
+  showHaSurfaces,
+} from './on-device/gating';
 import { useIcsFeeds } from './hooks/useIcsFeeds';
 import { useDeviceCalendars } from './hooks/useDeviceCalendars';
 import { useDirectCalendars } from './hooks/useDirectCalendars';
@@ -332,6 +337,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const directCals = useDirectCalendars(onDeviceMode && isNative());
   const haUi = showHaSurfaces(onDeviceMode, demoMode);
   const connectionBanners = showConnectionBanners(onDeviceMode, demoMode);
+  const connectingIndicator = showConnectingIndicator(connected, connectionBanners, haStatus);
 
   // Resolve the local calendar's color the same way everywhere (user override or indigo default).
   const localCalendarColor = resolveCalendarColor(localCal.calendar.id, 0, {
@@ -999,9 +1005,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     setShowLeaderboard(false);
   }, []);
 
-  // Family check-offs on these lists still use the first member. A guest
-  // check-off uses the chore's assignee and the same `by: 'guest'` marker
-  // as the Chores screen. An unassigned guest check-off has no member.
+  // Checklist check-offs use the chore's assignee (same as Chores / Kid
+  // Display). A guest check-off also sets `by: 'guest'`. An unassigned
+  // check-off has no member, so it awards no points.
   const checklistScope = useMemo(() => ({
     chores: chartChores,
     members,
@@ -1405,7 +1411,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
                 <span className="header-family-name">{settings.familyName}</span>
                 <span className="header-separator" />
                 <span className="header-date">{format(calendarToday, 'EEEE, MMMM d, yyyy', { locale: i18n.dateLocale })}</span>
-                {!connected && connectionBanners && (
+                {connectingIndicator && (
                   <div className="connection-status">
                     <span className="connection-dot" />
                     {t('app.connecting')}

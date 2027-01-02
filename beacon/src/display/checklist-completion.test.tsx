@@ -6,7 +6,11 @@ import { TasksCard } from '../components/cards/TasksCard';
 import { useChores } from '../hooks/useChores';
 import type { DashboardCardContext } from '../types/dashboard-cards';
 import type { FamilyMember } from '../types/family';
-import { checklistGuestCheckedIds, planChecklistToggle } from './checklist-completion';
+import {
+  checklistCompletedIds,
+  checklistGuestCheckedIds,
+  planChecklistToggle,
+} from './checklist-completion';
 
 const parent: FamilyMember = {
   id: 'parent',
@@ -127,7 +131,7 @@ describe('dashboard and calendar guest check-off', () => {
     expect(plan.memberId).not.toBe('parent');
   });
 
-  it('still credits a family check-off to the first member and omits by', () => {
+  it('credits a family check-off to the assignee and omits by', () => {
     const plan = planChecklistToggle({
       choreId: 'dishes',
       chores: [{ id: 'dishes', assigned_to: ['ada'] }],
@@ -135,7 +139,43 @@ describe('dashboard and calendar guest check-off', () => {
       completions: [],
       guestActive: false,
     });
-    expect(plan).toEqual({ memberId: 'parent', action: 'complete' });
+    expect(plan).toEqual({ memberId: 'ada', action: 'complete' });
+    expect(plan).not.toHaveProperty('by');
+  });
+
+  it('shows a family assignee completion done on Kid Display or Chores', () => {
+    const chores = [{ id: 'brush', assigned_to: ['ada'] as const }];
+    const members = [{ id: 'parent' }, { id: 'ada' }];
+    const completions = [
+      { chore_id: 'brush', member_id: 'ada', completed_at: new Date().toISOString() },
+    ];
+    const completed = checklistCompletedIds({
+      chores,
+      members,
+      completions,
+      guestActive: false,
+    });
+    expect(completed.has('brush')).toBe(true);
+
+    const plan = planChecklistToggle({
+      choreId: 'brush',
+      chores,
+      members,
+      completions,
+      guestActive: false,
+    });
+    expect(plan).toEqual({ memberId: 'ada', action: 'uncomplete' });
+  });
+
+  it('records an unassigned family check-off with no member and omits by', () => {
+    const plan = planChecklistToggle({
+      choreId: 'open',
+      chores: [{ id: 'open', assigned_to: [] }],
+      members: [{ id: 'parent' }, { id: 'ada' }],
+      completions: [],
+      guestActive: false,
+    });
+    expect(plan).toEqual({ memberId: '', action: 'complete' });
     expect(plan).not.toHaveProperty('by');
   });
 });

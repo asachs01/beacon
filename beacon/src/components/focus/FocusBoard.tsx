@@ -295,12 +295,14 @@ export function FocusBoard({
 
       {(!younger || showNow) ? (
         <FocusChores
-          chores={openChores}
-          completedIds={new Set()}
+          // Full listed set + real completed ids so the header stays 1/3 (not 0/2)
+          // after a finish. The list itself still only renders open chores (#424).
+          chores={listedChores}
+          completedIds={completedChoreIds}
           periodCounts={periodCounts}
           currencySymbol={currencySymbol}
           onToggle={(choreId) => {
-            const chore = openChores.find((item) => item.id === choreId);
+            const chore = listedChores.find((item) => item.id === choreId);
             if (chore) completeChore(chore.id, chore.name);
           }}
           onDecrement={decrementChore}
