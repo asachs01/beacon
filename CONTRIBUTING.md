@@ -44,6 +44,10 @@ npm run build
 
 The built files land in the `dist/` directory.
 
+### Bombadil (nightly property-based UI tests)
+
+Nightly, non-blocking Bombadil runs live in `.github/workflows/bombadil.yml` and target the demo build. For local commands, property layout, and how to add specs, see the [Bombadil section in the contributor docs](https://beaconfamily.app/docs/reference/contributing/#bombadil-property-based-ui-testing) (`docs-site/src/content/docs/reference/contributing.mdx`).
+
 ### Gated direct calendar providers (native on-device builds)
 
 Direct calendar sign-in (iCloud CalDAV, Google Calendar, Outlook) and cloud photo copy (Google Photos Picker, OneDrive) are **not** advertised in public docs and stay hidden in public Android / web builds unless the matching build flags are set. Contributors can turn providers on locally for native testing:

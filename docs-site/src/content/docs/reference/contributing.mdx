@@ -336,6 +336,28 @@ Example: Adding a new data source (e.g., a task manager).
 3. Create some test events
 4. Point Beacon at the dev HA instance via `.env`
 
+### Bombadil (property-based UI testing)
+
+Beacon runs [Bombadil](https://github.com/antithesishq/bombadil) nightly against the **demo** build (same `vite build --mode demo` + `vite preview` path as docs screenshots). The job is non-blocking, does not run on pull requests, and is not a required check. Specs live in `bombadil/`; known noise is documented in `bombadil/FALSE_ALARMS.md`.
+
+Open the demo with `?bombadil=1` so `installDemo` seeds a family PIN lock (`hasPin` only — no plaintext PIN for the fuzzer), a short screensaver idle (3s — long enough to be a real idle contract, short enough that Bombadil’s CDP capture does not keep waking a 1-minute timer), edit-dashboard PIN, and kiosk mode.
+
+Local run:
+
+```bash
+npm ci
+npx vite build --mode demo
+npx vite preview --host 127.0.0.1 --port 4173 --strictPort
+# other terminal:
+npm run bombadil -- --width=1280 --height=800 --time-limit=5m \
+  --output-path=artifacts/bombadil-local --output-path-overwrite \
+  "http://127.0.0.1:4173/?bombadil=1" bombadil/specification.ts
+```
+
+`npm run bombadil` is `bombadil browser test --headless --no-sandbox` via the `@antithesishq/bombadil` devDependency.
+
+To add a property: export a temporal formula from `bombadil/specification.ts` (or a module it re-exports). Keep raw error substrings in `bombadil/raw-error-patterns.json` only. Re-export or selectively import defaults from `@antithesishq/bombadil/browser/defaults` rather than inventing parallel console/HTTP checks. Run a short `--time-limit` campaign and confirm the new property’s trigger states appear in `bombadil browser inspect`. If you silence a noisy check, record why in `bombadil/FALSE_ALARMS.md`.
+
 ---
 
 ## PR review process
