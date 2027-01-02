@@ -61,6 +61,25 @@ describe('setup checklist progress', () => {
     }).weather).toBe(true);
   });
 
+  it.each(['', DEFAULT_WEATHER_ENTITY])(
+    'never blocks standalone on-device installs on the HA weather step (%j)',
+    (weatherEntity) => {
+      // On-device weather comes from Open-Meteo and a saved location, not an HA
+      // entity, so the HA weather step must count as done there (#379 review).
+      const input = {
+        memberCount: 1,
+        haCalendarCount: 0,
+        weatherEntity,
+        weatherConnected: false,
+        hasFamilyPin: false,
+        onDeviceMode: true,
+      };
+      expect(computeSetupChecklistProgress(input).weather).toBe(true);
+      expect(computeSetupChecklistProgress(input).calendars).toBe(true);
+      expect(isSetupChecklistComplete(computeSetupChecklistProgress(input))).toBe(true);
+    },
+  );
+
   it('treats family PIN as optional for overall completion', () => {
     const withoutPin = computeSetupChecklistProgress({
       memberCount: 1,
