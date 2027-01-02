@@ -55,15 +55,39 @@ export function loadDataSync<T>(key: string, fallback: T): T {
   return fallback;
 }
 
+/** Header Beacon sets on its own missing-key response for /beacon-data/:key. */
+export const BEACON_STORE_EMPTY_HEADER = 'X-Beacon-Store';
+/** Value of {@link BEACON_STORE_EMPTY_HEADER} when the key is not stored. */
+export const BEACON_STORE_EMPTY_VALUE = 'empty';
+/** Optional JSON `code` for a Beacon-owned 404 missing-key body. */
+export const BEACON_DATA_EMPTY_CODE = 'beacon_data_empty';
+
 /**
  * Result of reading one key from the add-on server (no localStorage).
- * `empty` means nothing is stored (HTTP 404 or a null body).
- * `unavailable` means a network error or 5xx: keep the last good copy and do not write.
+ * `empty` means Beacon confirmed nothing is stored (200 + null, or a marked missing response).
+ * `unavailable` means a network error, 5xx, or a bare/HTML 404 from something else:
+ * keep the last good copy and do not write.
  */
 export type ServerDataLoad<T> =
   | { status: 'ok'; data: T }
   | { status: 'empty' }
   | { status: 'unavailable' };
+
+function hasBeaconEmptyHeader(res: Response): boolean {
+  return res.headers.get(BEACON_STORE_EMPTY_HEADER)?.toLowerCase() === BEACON_STORE_EMPTY_VALUE;
+}
+
+async function isBeaconMarkedEmpty404(res: Response): Promise<boolean> {
+  if (hasBeaconEmptyHeader(res)) return true;
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) return false;
+  try {
+    const body = await res.json() as { code?: string } | null;
+    return !!body && typeof body === 'object' && body.code === BEACON_DATA_EMPTY_CODE;
+  } catch {
+    return false;
+  }
+}
 
 /** Read from the add-on server without consulting or updating localStorage. */
 export async function loadServerDataResult<T>(key: string): Promise<ServerDataLoad<T>> {
@@ -71,10 +95,17 @@ export async function loadServerDataResult<T>(key: string): Promise<ServerDataLo
   try {
     const base = getIngressBasePath();
     const res = await fetch(`${base}/beacon-data/${key}`);
-    if (res.status === 404) return { status: 'empty' };
     if (res.status >= 500) return { status: 'unavailable' };
+    if (res.status === 404) {
+      // Only Beacon's own missing-key marker is empty. A reverse-proxy HTML/bare
+      // 404 must stay unavailable so we never overwrite real server data.
+      return (await isBeaconMarkedEmpty404(res))
+        ? { status: 'empty' }
+        : { status: 'unavailable' };
+    }
     if (!res.ok) return { status: 'unavailable' };
     const data = await res.json();
+    // Beacon's missing-key response is 200 + JSON null (and X-Beacon-Store: empty).
     return data === null ? { status: 'empty' } : { status: 'ok', data: data as T };
   } catch {
     return { status: 'unavailable' };
