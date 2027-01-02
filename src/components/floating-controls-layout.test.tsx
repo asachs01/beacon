@@ -18,9 +18,11 @@ import { FocusMakeItMine } from './focus/FocusMakeItMine';
  * (beacon.css) instead of moving the buttons for a single view.
  */
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
-const css = [...readFileSync(join(srcDir, 'main.tsx'), 'utf8').matchAll(/import '\.\/(styles\/[\w-]+\.css)'/g)]
-  .map((match) => readFileSync(join(srcDir, match[1]), 'utf8'))
-  .join('\n');
+const css = [
+  // BackgroundImage.tsx imports this one, so it loads before the main.tsx list.
+  'styles/background-image.css',
+  ...[...readFileSync(join(srcDir, 'main.tsx'), 'utf8').matchAll(/import '\.\/(styles\/[\w-]+\.css)'/g)].map((match) => match[1]),
+].map((file) => readFileSync(join(srcDir, file), 'utf8')).join('\n');
 
 const voice = `<div class="voice-assist"><div class="voice-assist-controls">
   <button type="button" class="voice-assist-mic" aria-label="Hold to talk"></button>
@@ -67,8 +69,8 @@ const classicDashboard = `<div class="dashboard dashboard--classic">
 
 const page = (body: string, htmlClass = '') => `<!doctype html><html class="${htmlClass}"><head><style>${css}</style></head><body>${body}</body></html>`;
 
-const shell = (view: string, { voiceOn = true, floats = voice } = {}) => page(`
-  <div class="beacon beacon--sidebar-left ${voiceOn ? 'beacon--voice' : ''}">
+const shell = (view: string, { voiceOn = true, floats = voice, picture = false } = {}) => page(`
+  <div class="beacon beacon--sidebar-left ${voiceOn ? 'beacon--voice' : ''} ${picture ? 'beacon--with-background' : ''}">
     <nav class="sidebar"></nav>
     <div class="beacon-main">${view}</div>
     ${floats}
@@ -132,6 +134,8 @@ describe('floating controls', () => {
       ['Dashboard', shell(dashboard, { floats: voice + quickAdd })],
       ['Dashboard without voice', shell(dashboard, { voiceOn: false, floats: quickAdd })],
       ['classic Dashboard', shell(classicDashboard, { floats: voice + quickAdd })],
+      ['Dashboard over a picture', shell(dashboard, { floats: voice + quickAdd, picture: true })],
+      ['classic Dashboard over a picture', shell(classicDashboard, { floats: voice + quickAdd, picture: true })],
       ['Kid Display, younger', page(kidBoard('younger'))],
       ['Kid Display, older', page(kidBoard('older'))],
       ['Make it mine sheet', page(kidSheet, 'floating-controls-hidden')],
@@ -139,6 +143,25 @@ describe('floating controls', () => {
       expect(await overlapsIn(html, viewport)).toEqual([]);
     }, 30_000);
   });
+
+  // Rows can happen to stop either side of the button, so also pin the edge itself.
+  it.each([WALL, TABLET, PORTAL, PORTAL_MINI].flatMap((viewport) => [
+    { ...viewport, layout: 'default', picture: false },
+    { ...viewport, layout: 'default', picture: true },
+    { ...viewport, layout: 'classic', picture: false },
+    { ...viewport, layout: 'classic', picture: true },
+  ]))('ends the $layout Dashboard sidebar above quick add at $width x $height, picture: $picture', async ({ width, height, layout, picture }) => {
+    const context = await browser.newContext({ viewport: { width, height } });
+    try {
+      const tab = await context.newPage();
+      await tab.setContent(shell(layout === 'classic' ? classicDashboard : dashboard, { floats: quickAdd, picture }));
+      const sidebar = await tab.locator('.dash-sidebar, .dash-classic-sidebar').boundingBox();
+      const button = await tab.locator('.omni-add-fab').boundingBox();
+      expect(sidebar!.y + sidebar!.height, '--quick-add-clearance is not applied').toBeLessThanOrEqual(button!.y);
+    } finally {
+      await context.close();
+    }
+  }, 30_000);
 
   it('reports a covered control, so an empty result means clear', async () => {
     const hits = await overlapsIn(page(kidSheet), PORTAL_MINI);

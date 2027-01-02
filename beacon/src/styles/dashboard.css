@@ -382,14 +382,21 @@
 
 /* Quick add floats over the bottom-right corner. End the sidebar above it so
    the last task's assignee badge is never underneath, scrolled or not. The
-   subtracted value is the bottom padding .dashboard already has. */
+   subtracted value is the bottom padding .dashboard already has.
+   background-image.css sets its own sidebar margin, so it reads the same
+   variable. */
+.dash-sidebar,
+.dash-classic-sidebar {
+  margin-bottom: var(--quick-add-clearance, 0px);
+}
+
 @media (min-width: 769px) {
   .dash-sidebar {
-    margin-bottom: calc(var(--fab-gutter-bottom, 92px) - 24px);
+    --quick-add-clearance: calc(var(--fab-gutter-bottom, 92px) - 24px);
   }
 
   .dash-classic-sidebar {
-    margin-bottom: calc(var(--fab-gutter-bottom, 92px) - 32px);
+    --quick-add-clearance: calc(var(--fab-gutter-bottom, 92px) - 32px);
   }
 
   /* With the sidebar hidden, the last calendar column is under it instead. */
@@ -401,7 +408,7 @@
 
   /* Compact scrolls as one page, so the padding goes on the page. */
   .dashboard--compact .dash-sidebar {
-    margin-bottom: 0;
+    --quick-add-clearance: 0px;
   }
 }
 
@@ -1081,7 +1088,7 @@
 @media (orientation: landscape) and (max-height: 700px) and (min-width: 769px) {
   .dashboard:not(.dashboard--compact) .dash-sidebar,
   .dash-classic-sidebar {
-    margin-bottom: calc(var(--fab-gutter-bottom, 84px) - 12px);
+    --quick-add-clearance: calc(var(--fab-gutter-bottom, 84px) - 12px);
   }
 
   .dashboard--no-sidebar:not(.dashboard--compact) .dash-member-col:last-child .dash-member-events,

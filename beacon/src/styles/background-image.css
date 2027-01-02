@@ -84,9 +84,14 @@
   background: var(--dashboard-scrim);
 }
 
+/* Keep the sidebar above quick add (see --quick-add-clearance in dashboard.css). */
+.beacon--with-background .dash-sidebar {
+  margin-bottom: calc(var(--quick-add-clearance, 0px) - 8px);
+}
+
 /* .dash-classic clips its columns, so this one keeps its edge inside. */
 .beacon--with-background .dash-classic-sidebar {
-  margin: 0;
+  margin: 0 0 var(--quick-add-clearance, 0px);
 }
 
 /* These sit in scrollers that would clip anything outside their own box. */
