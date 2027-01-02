@@ -1,5 +1,7 @@
 # Beacon — Project Instructions
 
+Verification and testing rules for coding agents are in [AGENTS.md](AGENTS.md#verification-and-tests). Follow them before opening or merging a PR.
+
 ## Architecture
 
 - React 19 + TypeScript + Vite SPA
