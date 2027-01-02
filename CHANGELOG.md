@@ -1,3 +1,10 @@
+## [1.89.10](https://github.com/asachs01/beacon/compare/v1.89.9...v1.89.10) (2027-01-02)
+
+
+### Bug Fixes
+
+* stop clipping Settings controls at 800x531 ([#467](https://github.com/asachs01/beacon/issues/467)) ([1942931](https://github.com/asachs01/beacon/commit/19429311ca0e5419eaf6a8d7706ad8ee693cd7f3)), closes [#368](https://github.com/asachs01/beacon/issues/368) [#369](https://github.com/asachs01/beacon/issues/369) [#374](https://github.com/asachs01/beacon/issues/374) [#423](https://github.com/asachs01/beacon/issues/423)
+
 ## [1.89.9](https://github.com/asachs01/beacon/compare/v1.89.8...v1.89.9) (2027-01-02)
 
 
