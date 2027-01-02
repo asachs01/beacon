@@ -13,7 +13,16 @@ export type VerifyPinResult =
   | { status: 'accepted'; memberId?: string }
   | { status: 'rejected' }
   | { status: 'unreachable' }
-  | { status: 'locked' };
+  /** `retryAfter` is whole seconds, when the server says how long the wait is. */
+  | { status: 'locked'; retryAfter?: number };
+
+async function lockedResult(res: Response): Promise<VerifyPinResult> {
+  const data = await res.json().catch(() => null) as { retryAfter?: unknown } | null;
+  const retryAfter = data?.retryAfter;
+  return typeof retryAfter === 'number' && retryAfter > 0
+    ? { status: 'locked', retryAfter }
+    : { status: 'locked' };
+}
 
 export async function verifyFamilyPin(pin: string, memberId?: string): Promise<VerifyPinResult> {
   if (isOnDeviceMode()) {
@@ -38,7 +47,7 @@ export async function verifyFamilyPin(pin: string, memberId?: string): Promise<V
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    if (res.status === 429) return { status: 'locked' };
+    if (res.status === 429) return await lockedResult(res);
     if (!res.ok) return { status: 'unreachable' };
     const data = await res.json().catch(() => null) as { ok?: boolean; memberId?: unknown } | null;
     if (data && data.ok === true) {

@@ -42,4 +42,16 @@ describe('verifyFamilyPin', () => {
     })));
     await expect(verifyFamilyPin('1234')).resolves.toEqual({ status: 'locked' });
   });
+
+  it('passes on the lockout wait in seconds, and stays locked when it is unusable', async () => {
+    const reply = (body: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 429 })));
+
+    reply(JSON.stringify({ error: 'pin_locked', retryAfter: 900 }));
+    await expect(verifyFamilyPin('1234')).resolves.toEqual({ status: 'locked', retryAfter: 900 });
+
+    for (const body of ['not json', 'null', '{"retryAfter":"soon"}', '{"retryAfter":-5}']) {
+      reply(body);
+      await expect(verifyFamilyPin('1234')).resolves.toEqual({ status: 'locked' });
+    }
+  });
 });
