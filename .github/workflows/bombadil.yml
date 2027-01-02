@@ -1,0 +1,106 @@
+name: Nightly Bombadil
+
+# semantic-release ignores `ci:` commits. Keep this workflow under ci:/chore:
+# titles so a merge does not cut a release.
+# Non-blocking nightly property-based UI fuzzing against the demo build.
+# Not a required check; does not run on pull_request.
+on:
+  schedule:
+    # 08:00 UTC — after the UI audit cron (07:00)
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  bombadil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    concurrency:
+      group: bombadil-${{ github.workflow }}-${{ github.ref }}-${{ matrix.viewport }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - viewport: 1280x800
+            width: 1280
+            height: 800
+          - viewport: 800x531
+            width: 800
+            height: 531
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build demo assets
+        run: npx vite build --mode demo
+
+      - name: Start demo preview
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > artifacts-preview.log 2>&1 &
+          echo $! > preview.pid
+          curl --retry 30 --retry-all-errors --retry-delay 2 --silent --fail http://127.0.0.1:4173/ >/dev/null
+
+      - name: Prepare Bombadil output directory
+        run: mkdir -p "artifacts/bombadil-${{ matrix.viewport }}"
+
+      # Pin the action to the v3 tag SHA. Bombadil package version is set
+      # explicitly (action default is 0.7.3; current release is 0.9.0).
+      - name: Run Bombadil
+        id: bombadil
+        continue-on-error: true
+        uses: antithesishq/bombadil-action@d4f3fa478dfd54605f544d2c0d5f0fcfdeeec893
+        with:
+          driver: browser
+          origin: http://127.0.0.1:4173/?bombadil=1
+          specification: ./bombadil/specification.ts
+          version: '0.9.0'
+          time-limit: 15m
+          width: ${{ matrix.width }}
+          height: ${{ matrix.height }}
+          exit-on-violation: true
+          output-path: artifacts/bombadil-${{ matrix.viewport }}/trace
+          output-path-overwrite: true
+          no-sandbox: true
+
+      - name: Capture Bombadil step outcome
+        if: always()
+        run: |
+          echo "Bombadil step outcome=${{ steps.bombadil.outcome }} exit-code=${{ steps.bombadil.outputs.exit-code }}" | tee "artifacts/bombadil-${{ matrix.viewport }}/outcome.txt"
+
+      - name: Upload Bombadil report and traces
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bombadil-${{ matrix.viewport }}-${{ github.run_id }}
+          path: artifacts/bombadil-${{ matrix.viewport }}/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: File or update Bombadil tracking issue on failure
+        if: always() && (steps.bombadil.outcome == 'failure' || steps.bombadil.outputs.exit-code == '2')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_SHA: ${{ github.sha }}
+          BOMBADIL_VIEWPORT: ${{ matrix.viewport }}
+          BOMBADIL_TRACE: artifacts/bombadil-${{ matrix.viewport }}/trace
+          BOMBADIL_BIN: ${{ github.workspace }}/node_modules/.bin/bombadil
+        run: node scripts/bombadil-file-issue.mjs
+
+      - name: Stop demo preview
+        if: always()
+        run: |
+          if [ -f preview.pid ]; then kill "$(cat preview.pid)" || true; fi

@@ -21,7 +21,8 @@
     "cap:run:android": "npm run build && npx cap sync android && node scripts/apply-google-oauth-schemes.mjs && npx cap run android",
     "docs:screenshots": "tsc --noEmit && vite build --mode demo && node scripts/capture-docs-screenshots.mjs",
     "docs:settings": "node scripts/generate-settings-reference.mjs",
-    "ui:audit": "node scripts/ui-audit.mjs"
+    "ui:audit": "node scripts/ui-audit.mjs",
+    "bombadil": "bombadil browser test --headless --no-sandbox"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "^8.0.1",
@@ -60,6 +61,7 @@
     "ws": "^8.21.3"
   },
   "devDependencies": {
+    "@antithesishq/bombadil": "0.9.0",
     "@capacitor/cli": "^8.7.2",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/exec": "^7.1.0",
