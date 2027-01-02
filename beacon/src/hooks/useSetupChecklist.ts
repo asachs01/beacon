@@ -13,6 +13,7 @@ export function useSetupChecklist(input: {
   memberCount: number;
   haCalendarCount: number;
   weatherEntity: string;
+  weatherConnected: boolean;
   hasFamilyPin: boolean;
   demoMode: boolean;
   guestActive: boolean;
@@ -49,6 +50,7 @@ export function useSetupChecklist(input: {
     memberCount: input.memberCount,
     haCalendarCount: input.haCalendarCount,
     weatherEntity: input.weatherEntity,
+    weatherConnected: input.weatherConnected,
     hasFamilyPin: input.hasFamilyPin,
     demoMode: input.demoMode,
     guestActive: input.guestActive,

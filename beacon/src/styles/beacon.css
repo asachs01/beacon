@@ -1748,6 +1748,33 @@ a:focus:not(:focus-visible) {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
+/* Native pickers and their icons follow the page theme, not the OS. */
+html[data-theme="dark"] .form-input {
+  color-scheme: dark;
+}
+
+.form-input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.form-input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  min-height: 30px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .form-select {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239ca3af' fill='none' stroke-width='2'/%3E%3C/svg%3E");
@@ -2867,15 +2894,6 @@ a:focus:not(:focus-visible) {
   flex-wrap: wrap;
   gap: 6px;
   max-width: 420px;
-}
-
-.kid-task-due,
-.kid-task-photo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 0.85rem;
 }
 
 .kid-task-photo-preview {

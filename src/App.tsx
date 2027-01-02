@@ -515,6 +515,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     memberCount: members.length,
     haCalendarCount: haCalendars.length,
     weatherEntity: settings.weatherEntity,
+    weatherConnected: weather !== null,
     hasFamilyPin: familyPinConfigured(members),
     demoMode,
     guestActive: guest.active,
