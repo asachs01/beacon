@@ -116,6 +116,8 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `nightModeClockOnly` | Clock only | `boolean` | false | Show a large clock and the date. Tap the screen to see the dashboard for a minute. |
 | `kidSounds` | Kid display sounds | `boolean` | true | A soft chime when a task is finished. No sound files. Skipped when the device asks for reduced motion. |
 | `kidCelebration` | Celebration | `'calm' / 'normal' / 'party'` | normal | How big the Kid Display celebration is: calm, normal, or party. Reduced motion skips the burst. |
+| `personalFocusEnabled` | Open personal focus from the dashboard | `boolean` | true | Tap a family member on the shared dashboard. Guest mode turns this off. |
+| `personalFocusIdleMinutes` | Return after idle | `number` | 2 minutes | Minutes before returning to the shared dashboard. 0 keeps the personal view until Back. |
 
 ### Chores
 

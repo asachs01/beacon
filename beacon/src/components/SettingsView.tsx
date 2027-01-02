@@ -2553,6 +2553,37 @@ export function SettingsView({
         )}
       </div>
 
+      <h2 className="settings-section-title" style={{ marginTop: 32 }}>{t('settings.display.personalFocusTitle')}</h2>
+      <p className="settings-section-desc">
+        {t('settings.display.personalFocusDesc')}
+      </p>
+      <div className="settings-group">
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.display.personalFocusEnabledLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.display.personalFocusEnabledSublabel')}</div>
+          </div>
+          <Toggle
+            checked={settings.personalFocusEnabled !== false}
+            onChange={(value) => onUpdateSettings({ personalFocusEnabled: value })}
+          />
+        </div>
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.display.personalFocusIdleLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.display.personalFocusIdleSublabel')}</div>
+          </div>
+          <Slider
+            value={settings.personalFocusIdleMinutes}
+            min={0}
+            max={30}
+            step={1}
+            unit=" min"
+            onChange={(value) => onUpdateSettings({ personalFocusIdleMinutes: value })}
+          />
+        </div>
+      </div>
+
       <h2 className="settings-section-title" style={{ marginTop: 32 }}>{t('settings.display.kidDisplayTitle')}</h2>
       <p className="settings-section-desc">
         {t('settings.display.kidDisplayDesc')}

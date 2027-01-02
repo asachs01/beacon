@@ -82,6 +82,9 @@ interface DashboardViewProps {
   hiddenMenuMealTypes?: import('../types/meals').MealType[];
   /** Optional display names for meal slots (#399). */
   mealTypeLabels?: Partial<Record<import('../types/meals').MealType, string>>;
+  /** Open a temporary personal focus session (#422). */
+  onOpenPersonalFocus?: (memberId: string) => void;
+  personalFocusEnabled?: boolean;
 }
 
 function EditDashboardToggle({
@@ -245,6 +248,8 @@ export function DashboardView({
   mealieSkipDuplicates = false,
   hiddenMenuMealTypes = [],
   mealTypeLabels,
+  onOpenPersonalFocus,
+  personalFocusEnabled = false,
 }: DashboardViewProps) {
   const now = useTickingNow(1000);
   const today = useLocalCalendarDay();
@@ -313,6 +318,8 @@ export function DashboardView({
     members,
     selectedMemberFilter,
     toggleMemberFilter,
+    onOpenPersonalFocus,
+    personalFocusEnabled,
     byMember,
     other,
     selectedDate,

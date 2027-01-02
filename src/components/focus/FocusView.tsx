@@ -19,6 +19,7 @@ import { GuestBadge } from '../GuestBadge';
 import type { CalendarEvent, WeatherData } from '../../types';
 import { normalizeKidDisplayStyle } from '../../types/family';
 import { useTranslation } from '../../i18n';
+import { isTouchDerivedMouseEvent } from '../../display/personal-focus';
 import {
   inkOn,
   kidCalendarScope,
@@ -55,6 +56,13 @@ interface FocusViewProps {
    * useChores() store, so the Kid Display list reloads immediately.
    */
   choresTick?: number;
+  /**
+   * locked = device Kid Display (?display= / Settings Start).
+   * session = temporary personal focus from the shared dashboard (#422).
+   */
+  variant?: 'locked' | 'session';
+  /** Force Older style for adult personal-focus sessions. */
+  styleOverride?: 'younger' | 'older';
 }
 
 const PERIOD_KEY = {
@@ -80,6 +88,8 @@ export function FocusView({
   onEnterGuest,
   onExitGuest,
   choresTick = 0,
+  variant = 'locked',
+  styleOverride,
 }: FocusViewProps) {
   const { t, dateLocale } = useTranslation();
   const { members, updateMember } = useFamily();
@@ -213,6 +223,38 @@ export function FocusView({
     return counts;
   }, [memberChores, choresApi.getChorePeriodProgress, memberId]);
 
+  const session = variant === 'session';
+  useEffect(() => {
+    if (!session) return undefined;
+    const minutes = settings.personalFocusIdleMinutes;
+    if (!minutes || minutes <= 0) return undefined;
+    let last = Date.now();
+    let lastTouchAt = 0;
+    const bump = () => { last = Date.now(); };
+    const onTouchStart = () => {
+      lastTouchAt = Date.now();
+      bump();
+    };
+    const onMouseMove = (event: MouseEvent) => {
+      if (isTouchDerivedMouseEvent(event, lastTouchAt)) return;
+      bump();
+    };
+    window.addEventListener('pointerdown', bump, { passive: true });
+    window.addEventListener('keydown', bump, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    const timer = window.setInterval(() => {
+      if (Date.now() - last >= minutes * 60_000) onExit();
+    }, 5_000);
+    return () => {
+      window.removeEventListener('pointerdown', bump);
+      window.removeEventListener('keydown', bump);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.clearInterval(timer);
+    };
+  }, [session, settings.personalFocusIdleMinutes, onExit]);
+
   if (!member) return null;
 
   const displayColor = mineDraft?.color ?? member.color;
@@ -220,7 +262,7 @@ export function FocusView({
   const buddy = normalizeKidBuddy(mineDraft?.kidBuddy ?? member.kidBuddy);
 
   const period = getTimeOfDay(now);
-  const older = normalizeKidDisplayStyle(member.kidDisplayStyle) === 'older';
+  const older = normalizeKidDisplayStyle(styleOverride ?? member.kidDisplayStyle) === 'older';
   const younger = !older;
   const current = routinesApi.routines.find((routine) => routine.time_of_day === period) ?? null;
   const later = routinesApi.routines.filter((routine) => routine.time_of_day !== period);
@@ -408,6 +450,16 @@ export function FocusView({
         />
       ) : null}
 
+      {session && !settingsOpen ? (
+        <button
+          type="button"
+          className="focus-session-back"
+          onClick={onExit}
+          aria-label={t('focus.backToDashboard')}
+        >
+          ← {t('focus.backToDashboard')}
+        </button>
+      ) : null}
       {guestActive && <GuestBadge />}
       {parentMenuOpen ? (
         <div className="kiosk-reveal-backdrop" onClick={closeParentMenu}>
@@ -419,7 +471,11 @@ export function FocusView({
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="focus-parent-title" className="kiosk-reveal-title">{t('focus.parentTitle')}</h2>
-            <p className="kiosk-reveal-copy">{t('focus.parentBody', { name: member.name })}</p>
+            <p className="kiosk-reveal-copy">
+              {session
+                ? t('focus.parentBodySession', { name: member.name })
+                : t('focus.parentBody', { name: member.name })}
+            </p>
             <div className="kiosk-reveal-actions focus-parent-actions">
               <button
                 type="button"
@@ -431,16 +487,29 @@ export function FocusView({
               >
                 {t('focus.openSettings')}
               </button>
-              <button
-                type="button"
-                className="settings-btn"
-                onClick={() => {
-                  closeParentMenu();
-                  onExit();
-                }}
-              >
-                {t('focus.exitKidDisplay')}
-              </button>
+              {session ? (
+                <button
+                  type="button"
+                  className="settings-btn"
+                  onClick={() => {
+                    closeParentMenu();
+                    onExit();
+                  }}
+                >
+                  {t('focus.backToDashboard')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="settings-btn"
+                  onClick={() => {
+                    closeParentMenu();
+                    onExit();
+                  }}
+                >
+                  {t('focus.exitKidDisplay')}
+                </button>
+              )}
               <button
                 type="button"
                 className="settings-btn"

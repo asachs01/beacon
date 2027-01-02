@@ -62,11 +62,12 @@ import { buildMonthGrid } from './utils/month-grid';
 import { getConfig, patchConfig } from './config';
 import { loadProtectedRuntimeConfig } from './api/runtime-config';
 import { I18nContext, createI18n } from './i18n';
-import { HiddenCornerGesture } from './components/HiddenCornerGesture';
+import { HiddenCornerGesture, type HiddenCornerGestureHandle } from './components/HiddenCornerGesture';
 import { GuestBadge } from './components/GuestBadge';
 import { kioskHotCorner, kioskNavVisible, shouldOfferKioskGesture } from './display/hidden-gesture';
 import { filterCalendarsForGuest, filterEventsForGuest, guestCanSee, guestMayMutateEvent, guestPinConfigured } from './display/guest-mode';
 import { checklistCompletedIds, checklistGuestCheckedIds, planChecklistToggle } from './display/checklist-completion';
+import { planPersonalFocusOpen } from './display/personal-focus';
 import { ToastHost } from './components/ToastHost';
 import { useGuestMode } from './hooks/useGuestMode';
 import { attachDirectHaClient } from './api/home-sensor-stream';
@@ -527,13 +528,25 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
+  /** Temporary personal focus from the shared dashboard (#422). Not persisted. */
+  const [sessionFocusMemberId, setSessionFocusMemberId] = useState<string | null>(null);
+  /** PIN gate when personal focus would skip an existing Kid Display lock. */
+  const [personalFocusUnlock, setPersonalFocusUnlock] = useState<{
+    memberId: string;
+    lockedMemberId: string;
+  } | null>(null);
   const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
   const [focusChoresTick, setFocusChoresTick] = useState(0);
   const [intercomActive, setIntercomActive] = useState(false);
   const onIntercomActivity = useCallback((active: boolean) => {
     setIntercomActive(active);
   }, []);
-  const focusMember = focusMemberId ? members.find((m) => m.id === focusMemberId) : undefined;
+  const lockedFocusMember = focusMemberId ? members.find((m) => m.id === focusMemberId) : undefined;
+  const sessionFocusMember = !lockedFocusMember && sessionFocusMemberId
+    ? members.find((m) => m.id === sessionFocusMemberId)
+    : undefined;
+  const focusMember = lockedFocusMember ?? sessionFocusMember;
+  const focusVariant = lockedFocusMember ? 'locked' as const : 'session' as const;
 
   // Escape hatch: if a display is assigned to a member but the family list
   // stays empty (fresh device, stale assignment), stop waiting after 10s and
@@ -554,12 +567,52 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const handleExitFocus = useCallback(() => {
     clearFocusMode();
     setFocusMemberId(null);
+    setSessionFocusMemberId(null);
+    setFocusSettingsOpen(false);
+  }, []);
+
+  const handleExitSessionFocus = useCallback(() => {
+    setSessionFocusMemberId(null);
     setFocusSettingsOpen(false);
   }, []);
 
   const handleEnterFocusMode = useCallback((memberId: string) => {
+    setSessionFocusMemberId(null);
     setDeviceFocusMember(memberId);
     setFocusMemberId(memberId);
+  }, []);
+
+  const handleOpenPersonalFocus = useCallback((memberId: string) => {
+    const plan = planPersonalFocusOpen({
+      memberId,
+      personalFocusEnabled: settings.personalFocusEnabled,
+      guestActive: guest.active,
+      // Prefer React lock state; fall back to storage/URL so a stale lock cannot
+      // be skipped by opening personal focus from the shared dashboard.
+      lockedFocusMemberId: focusMemberId ?? getFocusMemberId(),
+      familyPinConfigured: familyPinConfigured(members),
+    });
+    if (plan.type === 'open-session') {
+      setPersonalFocusUnlock(null);
+      setSessionFocusMemberId(plan.memberId);
+      return;
+    }
+    if (plan.type === 'require-lock-pin') {
+      setPersonalFocusUnlock({
+        memberId: plan.memberId,
+        lockedMemberId: plan.lockedMemberId,
+      });
+      return;
+    }
+    if (plan.type === 'restore-lock') {
+      setPersonalFocusUnlock(null);
+      setSessionFocusMemberId(null);
+      setFocusMemberId(plan.lockedMemberId);
+    }
+  }, [settings.personalFocusEnabled, guest.active, focusMemberId, members]);
+
+  const attachPersonalFocusUnlock = useCallback((handle: HiddenCornerGestureHandle | null) => {
+    handle?.request();
   }, []);
 
   // Visible week shown by the calendar. Dashboard day changes do not move
@@ -656,7 +709,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   });
 
   // Event notifications (browser + HA mobile_app)
-  useNotifications(screenEvents, client, !focusMemberId, settings.notificationMinutes);
+  // Kid Display and a temporary personal-focus session both suppress event alerts.
+  useNotifications(screenEvents, client, !focusMember, settings.notificationMinutes);
 
   // Leaderboard is still a slide-over panel (not a full view); Chores is now
   // a real full-screen activeView (see PRD: dedicated chores screen).
@@ -1037,7 +1091,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   useEffect(() => {
     if (guest.active && activeView === 'settings') setActiveView('dashboard');
-    if (guest.active) setFocusSettingsOpen(false);
+    if (guest.active) {
+      setFocusSettingsOpen(false);
+      setSessionFocusMemberId(null);
+    }
   }, [guest.active, activeView]);
 
   // Handle onboarding completion
@@ -1202,13 +1259,15 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           settings={settings}
           events={dashboardEvents}
           weather={weather}
-          onExit={handleExitFocus}
+          onExit={focusVariant === 'session' ? handleExitSessionFocus : handleExitFocus}
           onOpenSettings={() => setFocusSettingsOpen(true)}
           settingsOpen={focusSettingsOpen}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
           choresTick={focusChoresTick}
+          variant={focusVariant}
+          styleOverride={focusVariant === 'session' && focusMember.role === 'parent' ? 'older' : undefined}
         />
         {focusSettingsOpen && !guest.active ? (
           <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
@@ -1252,7 +1311,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         blur={settings.backgroundImageBlur}
       />
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
-      {(offerKioskGesture || offerGuestGesture) && (
+      {(offerKioskGesture || offerGuestGesture) && !personalFocusUnlock && (
         <HiddenCornerGesture
           purpose={offerKioskGesture ? 'kiosk' : 'guest'}
           corner={kioskHotCorner(sidebarPos)}
@@ -1264,6 +1323,30 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onGrantedChange={(granted) => {
             if (guest.active) return;
             setKioskNavRevealed(granted);
+          }}
+        />
+      )}
+      {personalFocusUnlock && (
+        <HiddenCornerGesture
+          ref={attachPersonalFocusUnlock}
+          purpose="kid-display"
+          memberName={
+            members.find((member) => member.id === personalFocusUnlock.lockedMemberId)?.name
+            ?? personalFocusUnlock.lockedMemberId
+          }
+          corner={kioskHotCorner(sidebarPos)}
+          members={members}
+          guestPin={settings.guestPin}
+          guestActive={guest.active}
+          onEnterGuest={guest.enter}
+          onExitGuest={guest.exit}
+          onDismiss={() => setPersonalFocusUnlock(null)}
+          onGrantedChange={(granted) => {
+            if (!granted) return;
+            // Opening a view must not drop the device Kid Display assignment.
+            const nextMemberId = personalFocusUnlock.memberId;
+            setPersonalFocusUnlock(null);
+            setSessionFocusMemberId(nextMemberId);
           }}
         />
       )}
@@ -1324,6 +1407,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
               hiddenMenuMealTypes={settings.hiddenMenuMealTypes}
               mealTypeLabels={settings.mealTypeLabels}
+              onOpenPersonalFocus={handleOpenPersonalFocus}
+              personalFocusEnabled={settings.personalFocusEnabled && !guest.active}
             />
             <OmniAdd
               onAddEvent={handleAddEvent}
