@@ -198,7 +198,8 @@ export function collectViolations({ tracePath, logPath, bombadilBin } = {}) {
       ...log.matchAll(/violated(?:\s+property)?\s+`?([A-Za-z0-9_]+)`?/gi),
       ...log.matchAll(/Property\s+([A-Za-z0-9_]+)\s+failed/gi),
       // Bombadil 0.9.0 console: "noRawErrorTextInUi was violated:"
-      ...log.matchAll(/\b([A-Za-z][A-Za-z0-9_]*)\s+was\s+violated\b/gi),
+      // Anchor to line start so ordinary prose mentioning "was violated" is ignored.
+      ...log.matchAll(/^([A-Za-z][A-Za-z0-9_]*)\s+was\s+violated\b/gim),
     ];
     for (const match of propertyHits) {
       const name = match[1];

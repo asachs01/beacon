@@ -198,6 +198,8 @@ export async function seedStandaloneBombadil(options = {}) {
   await putJson(baseUrl, token, 'beacon_family_members', STANDALONE_MEMBERS, fetchImpl);
   await putJson(baseUrl, token, 'beacon_chores', STANDALONE_CHORES, fetchImpl);
   await putJson(baseUrl, token, 'beacon_setup_checklist', STANDALONE_SETUP_CHECKLIST, fetchImpl);
+  // PUT /beacon-data/:key replaces the whole JSON document. This is intentional:
+  // STANDALONE_SETTINGS is a complete seed object, not a patch merge.
   await putJson(baseUrl, token, 'beacon-settings', STANDALONE_SETTINGS, fetchImpl);
 
   return { ok: true, token, baseUrl, pairingCode, memberCount: STANDALONE_MEMBERS.length };
