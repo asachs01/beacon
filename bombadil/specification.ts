@@ -101,7 +101,7 @@ function parseTimerDisplay(text: string): { ok: boolean } {
   const trimmed = text.replace(/\s+/g, ' ').trim();
   if (!trimmed) return { ok: true };
   if (/nan/i.test(trimmed)) return { ok: false };
-  // Displayed countdowns look like 05:00, 1:02:03, or 0:00 — never signed.
+  // Displayed countdowns look like 05:00, 1:02:03, or 0:00 - never signed.
   if (/-/.test(trimmed)) return { ok: false };
   return { ok: true };
 }
@@ -310,7 +310,7 @@ const idleNudgeActions = actions(() => (
 ));
 
 const shellNavigationActions = actions(() => {
-  // location.assign resets idle — only explore routes after screensaver shows.
+  // location.assign resets idle - only explore routes after screensaver shows.
   if (!screensaverVisible.current) return [];
   return onKidDisplay.current ? [openFamilyShell()] : [openKidDisplay()];
 });
@@ -328,7 +328,7 @@ export const beaconScenarioActions = weighted([
 /**
  * Explore the UI after the screensaver has proven it can appear. Pointer
  * activity before that prevents the idle contract from ever holding.
- * Viewport resizing stays out — the CI matrix owns width/height.
+ * Viewport resizing stays out - the CI matrix owns width/height.
  */
 export const defaultExploration = weighted([
   [3, clicks],

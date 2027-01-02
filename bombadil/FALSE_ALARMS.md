@@ -2,7 +2,7 @@
 
 Tuned-out or known-noisy checks for the nightly Bombadil job against the demo build (`vite build --mode demo` + `vite preview` serving `dist/`, origin `/?bombadil=1`).
 
-Update this file when a property is weakened, skipped, or filtered, and say why. Do not delete a property just to silence a run — record the reason here.
+Update this file when a property is weakened, skipped, or filtered, and say why. Do not delete a property just to silence a run - record the reason here.
 
 ## Action pin
 
@@ -12,7 +12,7 @@ CI uses `antithesishq/bombadil-action@v3` (commit SHA) with `version: 0.9.0`. Th
 
 | Default property | Why it stays out |
 | --- | --- |
-| `noHttpErrorCodes` | Demo / preview has expected HA connection failures (no live Core). Exporting this default fires on that noise; do **not** weaken `noUncaughtExceptions` to compensate — leave HTTP checks out instead. |
+| `noHttpErrorCodes` | Demo / preview has expected HA connection failures (no live Core). Exporting this default fires on that noise; do **not** weaken `noUncaughtExceptions` to compensate - leave HTTP checks out instead. |
 | `noConsoleErrors` | Same HA / sensor connection noise logs at `console.error` without a UI contract break. Uncaught exceptions and unhandled rejections remain exported. |
 
 ## Filters inside custom properties
