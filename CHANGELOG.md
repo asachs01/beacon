@@ -1,3 +1,10 @@
+## [1.89.11](https://github.com/asachs01/beacon/compare/v1.89.10...v1.89.11) (2027-01-02)
+
+
+### Bug Fixes
+
+* keep floating buttons clear of chores, photos, tasks and kid sheets ([#466](https://github.com/asachs01/beacon/issues/466)) ([aae378b](https://github.com/asachs01/beacon/commit/aae378b1c8ab477b67e87c6b5142057ebfe7c1f1)), closes [#367](https://github.com/asachs01/beacon/issues/367) [#377](https://github.com/asachs01/beacon/issues/377) [#425](https://github.com/asachs01/beacon/issues/425)
+
 ## [1.89.10](https://github.com/asachs01/beacon/compare/v1.89.9...v1.89.10) (2027-01-02)
 
 
