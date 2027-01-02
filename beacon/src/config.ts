@@ -24,7 +24,7 @@ export interface BeaconConfig {
   photo_directory: string;
   photo_interval: number;
   screen_saver_timeout: number;
-  /** Clock, photos, or photos with a clock. Missing and unknown values are clock. */
+  /** Clock, photos, camera, or those with a clock. Missing and unknown values are clock. */
   screen_saver_mode: ScreenSaverMode;
 }
 

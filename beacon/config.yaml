@@ -47,7 +47,7 @@ schema:
   photo_directory: str
   photo_interval: int
   screen_saver_timeout: int
-  screen_saver_mode: list(clock|photos|photos_clock)
+  screen_saver_mode: list(clock|photos|photos_clock|camera|camera_clock)
   mcp_enabled: bool
   mcp_api_key: password?
   intercom_stun: str

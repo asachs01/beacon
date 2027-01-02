@@ -1,6 +1,6 @@
 ---
 title: "Screen Saver"
-description: "Beacon's screen saver and display protection: dim mode, clock and photo modes, anti-burn-in, and wake behavior."
+description: "Beacon's screen saver and display protection: dim mode, clock, photo, and camera modes, entity tiles, anti-burn-in, and wake behavior."
 order: 11
 ---
 
@@ -40,13 +40,19 @@ After **Dim After** minutes of no interaction (default 5), a dark overlay fades 
 
 ## Screen saver modes
 
-**Settings → Display → Screen Saver Mode** chooses what replaces the UI. The default is **Clock**, so an existing install keeps the floating clock until you change it. The Home Assistant add-on option `screen_saver_mode` seeds that choice (`clock`, `photos`, or `photos_clock`). A value saved in Settings takes its place.
+**Settings → Display → Screen Saver Mode** chooses what replaces the UI. The default is **Clock**, so an existing install keeps the floating clock until you change it. The Home Assistant add-on option `screen_saver_mode` seeds that choice (`clock`, `photos`, `photos_clock`, `camera`, or `camera_clock`). A value saved in Settings takes its place.
 
 | Mode | What it shows |
 |------|----------------|
 | **Clock** | The moving clock described below. This is the default. |
 | **Photo slideshow** | Your photos, full screen, with no clock |
 | **Photo slideshow with clock** | The same photos, with the moving clock on top |
+| **Camera** | A Home Assistant camera snapshot, full screen, with no clock |
+| **Camera with clock** | The same camera snapshot, with the moving clock on top |
+
+Camera modes need a Beacon server (the Home Assistant add-on or the standalone Docker image) so snapshots can go through `/beacon-api/ha-camera`. They stay hidden in on-device mode, when Home Assistant is not configured, and in a browser that is not talking to Beacon. Direct Home Assistant camera fetch from a native shell is a later change. Pick the camera under **Settings → Display → Camera entity**. Snapshots refresh about every 8 seconds while the screensaver is showing, and polling stops when the display wakes. **Photo fit** also applies to the camera image.
+
+**Screensaver tiles** can show up to three Home Assistant entities as read-only tiles. Tiles are general entity state, not camera-only. They move with the clock every 30 seconds.
 
 To have the current temperature, condition, and weather icon move with the clock, turn on **Settings → Integrations → Photos → Show weather on photos**. This also enables weather in [Photo Frame](/docs/features/photos/). Weather stays hidden in the other modes and when the screensaver falls back to the clock.
 
@@ -59,7 +65,7 @@ Photo modes reuse the Photos settings. They do not have a second copy of those o
 
 Beacon loads those photos with the same photo loader as the Photos view. The slideshow advances on `photoInterval` and uses `photoTransition` for the change. A touch, click, or key still leaves the screensaver and returns to the view that was open. It does not open the Photos controls.
 
-If the photo source returns no photos, or the load fails, the screensaver shows the clock instead.
+If the photo source returns no photos, or the load fails, the screensaver shows the clock instead. Camera modes do the same when no camera is selected or a snapshot fails.
 
 ### Clock
 
@@ -120,7 +126,9 @@ The screen saver settings are under **Settings → Display**:
 | Setting | Default | What it does |
 |---------|---------|-------------|
 | **Screen Saver** | On | Turns the dim and screensaver phases on or off |
-| **Screen Saver Mode** | Clock | Clock, photo slideshow, or photo slideshow with a clock. Photo modes use the Photos source, interval, and transition. |
+| **Screen Saver Mode** | Clock | Clock, photo slideshow, photo slideshow with a clock, camera, or camera with a clock. Photo modes use the Photos source, interval, and transition. Camera modes need a Beacon server. |
+| **Camera entity** | Empty | Home Assistant camera used by the camera screensaver modes. |
+| **Screensaver tiles** | Empty | Up to three Home Assistant entity ids shown as read-only tiles. |
 | **Dim After** | 5 minutes | Minutes of inactivity before the dim overlay (1–30). This is `dimTimeout`. It is not `screenSaverTimeout`. |
 | **Screen Saver After** | 5 minutes | `screenSaverTimeout`. Minutes of inactivity before the screensaver (5–60, in steps of 5). The default is 5. |
 
@@ -148,6 +156,10 @@ Raise **Dim After** and **Screen Saver After** in **Settings → Display**. `scr
 ### Photos were selected, but the clock appears
 
 The photo modes fall back to the clock when the Photos source returns nothing or the load fails. Check **Settings → Photos** (the same source, interval, and transition the screensaver uses) and confirm Home Assistant can list that folder. See [Photos](/docs/features/photos/).
+
+### Camera was selected, but the clock appears
+
+Camera modes fall back to the clock when no camera entity is selected, the snapshot request fails, or this install cannot use Beacon's camera proxy. Confirm **Camera entity**, that Home Assistant can serve that camera, and that this screen is using the add-on or Docker server.
 
 ### Screen does not wake on touch
 

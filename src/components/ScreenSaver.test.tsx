@@ -86,6 +86,8 @@ describe('screen saver mode', () => {
     expect(normalizeScreenSaverMode('slideshow')).toBe('clock');
     expect(normalizeScreenSaverMode('photos')).toBe('photos');
     expect(normalizeScreenSaverMode('photos_clock')).toBe('photos_clock');
+    expect(normalizeScreenSaverMode('camera')).toBe('camera');
+    expect(normalizeScreenSaverMode('camera_clock')).toBe('camera_clock');
   });
 
   it('shows the moving clock and does not load photos in clock mode', async () => {
@@ -347,6 +349,14 @@ describe('screen saver mode', () => {
 
     expect(screen.queryByTestId('screensaver-dim')).not.toBeInTheDocument();
     expect(screen.getByTestId('prior-view')).toBe(view);
+  });
+
+  it('falls back to the clock in camera mode when there is no Beacon server', async () => {
+    render(<Host mode="camera" />);
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'clock');
+    expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-camera')).not.toBeInTheDocument();
   });
 
   it('clears timers on unmount and revokes any object URLs it created', async () => {

@@ -96,6 +96,10 @@ describe('protected runtime config merge', () => {
     stubJson(200, { screen_saver_mode: 'slideshow' });
     await expect(loadProtectedRuntimeConfig()).resolves.toBe(true);
     expect(getConfig().screen_saver_mode).toBe('clock');
+
+    stubJson(200, { screen_saver_mode: 'camera' });
+    await expect(loadProtectedRuntimeConfig()).resolves.toBe(true);
+    expect(getConfig().screen_saver_mode).toBe('camera');
   });
 
   it('keeps defaults when the fetch fails and does not reject', async () => {

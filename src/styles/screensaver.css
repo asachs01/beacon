@@ -55,6 +55,55 @@
   object-fit: cover;
 }
 
+/* Camera stills reuse photo fit. The frame drifts a few percent to limit burn-in. */
+.screensaver-camera {
+  position: absolute;
+  inset: -3%;
+  overflow: hidden;
+  pointer-events: none;
+  transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.screensaver-camera img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.screensaver-camera.screensaver-photo--fit-contain img {
+  object-fit: contain;
+}
+
+.screensaver-camera.screensaver-photo--fit-cover img {
+  object-fit: cover;
+}
+
+.screensaver-tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  min-width: 160px;
+}
+
+.screensaver-tile {
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 12px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.screensaver-tile-name {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.screensaver-tile .dash-ha-card-state {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 22px;
+}
+
 .screensaver-photo--fade {
   animation: screensaver-fade-in 1s ease;
 }

@@ -105,6 +105,8 @@ describe('runtime-config.js', () => {
       screen_saver_mode: 'photos',
     });
     expect(buildRuntimeConfig({ SCREEN_SAVER_MODE: 'slideshow' }).screen_saver_mode).toBe('clock');
+    expect(buildRuntimeConfig({ SCREEN_SAVER_MODE: 'camera' }).screen_saver_mode).toBe('camera');
+    expect(buildRuntimeConfig({ SCREEN_SAVER_MODE: 'camera_clock' }).screen_saver_mode).toBe('camera_clock');
     expect(buildRuntimeConfig({}).screen_saver_mode).toBe('clock');
     expect(full).not.toHaveProperty('ha_token');
   });

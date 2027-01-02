@@ -50,7 +50,16 @@ import { ABOUT_LEGAL_LINKS } from '../about-links';
 import { DailyResetTimeField } from './DailyResetTimeField';
 import { FamilyNameField } from './FamilyNameField';
 import { PhotoSourceSettings } from './PhotoSourceSettings';
-import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
+import { cameraScreensaverAvailable } from '../api/ha-camera';
+import {
+  normalizeScreenSaverMode,
+  screenSaverModeShowsCamera,
+  screenSaverModeShowsPhotos,
+} from '../display/screen-saver-mode';
+import {
+  SCREEN_SAVER_TILE_CAP,
+  normalizeScreenSaverTiles,
+} from '../display/screen-saver-tiles';
 import { EntityPicker } from './cards/EntityPicker';
 import { PRIVILEGE_DOMAINS } from '../api/chore-privileges';
 import { guestPinProblem } from '../display/guest-mode';
@@ -353,6 +362,12 @@ export function SettingsView({
   focusSection = null,
 }: SettingsViewProps) {
   const { t } = useTranslation();
+  const cameraOffered = cameraScreensaverAvailable() && !onDeviceMode && haStatus !== 'not_configured';
+  const tilesOffered = !onDeviceMode && haStatus !== 'not_configured';
+  const screenSaverMode = normalizeScreenSaverMode(settings.screenSaverMode);
+  const displayedScreenSaverMode = !cameraOffered && screenSaverModeShowsCamera(screenSaverMode)
+    ? 'clock'
+    : screenSaverMode;
   const { setTheme: applyTheme } = useTheme();
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => demoSettingsSection('general'));
   const visibleNavItems = NAV_ITEMS.filter(
@@ -2211,16 +2226,22 @@ export function SettingsView({
               <select
                 id="screen-saver-mode"
                 className="settings-select"
-                value={normalizeScreenSaverMode(settings.screenSaverMode)}
+                value={displayedScreenSaverMode}
                 onChange={(e) => onUpdateSettings({ screenSaverMode: normalizeScreenSaverMode(e.target.value) })}
               >
                 <option value="clock">{t('settings.display.screenSaverModeClock')}</option>
                 <option value="photos">{t('settings.display.screenSaverModePhotos')}</option>
                 <option value="photos_clock">{t('settings.display.screenSaverModePhotosClock')}</option>
+                {cameraOffered && (
+                  <>
+                    <option value="camera">{t('settings.display.screenSaverModeCamera')}</option>
+                    <option value="camera_clock">{t('settings.display.screenSaverModeCameraClock')}</option>
+                  </>
+                )}
               </select>
             </div>
-            {(normalizeScreenSaverMode(settings.screenSaverMode) === 'photos'
-              || normalizeScreenSaverMode(settings.screenSaverMode) === 'photos_clock') && (
+            {(screenSaverModeShowsPhotos(screenSaverMode)
+              || (cameraOffered && screenSaverModeShowsCamera(screenSaverMode))) && (
               <div className="settings-row">
                 <div>
                   <label className="settings-row-label" htmlFor="screen-saver-photo-fit">{t('settings.display.screenSaverPhotoFitLabel')}</label>
@@ -2237,6 +2258,50 @@ export function SettingsView({
                   <option value="cover">{t('settings.display.screenSaverPhotoFitCover')}</option>
                   <option value="contain">{t('settings.display.screenSaverPhotoFitContain')}</option>
                 </select>
+              </div>
+            )}
+            {cameraOffered && screenSaverModeShowsCamera(screenSaverMode) && (
+              <div className="settings-row">
+                <div>
+                  <label className="settings-row-label" htmlFor="screen-saver-camera">{t('settings.display.screenSaverCameraEntityLabel')}</label>
+                  <div className="settings-row-sublabel">{t('settings.display.screenSaverCameraEntitySublabel')}</div>
+                </div>
+                <div style={{ minWidth: 240, maxWidth: 360, flex: 1 }}>
+                  <EntityPicker
+                    id="screen-saver-camera"
+                    value={settings.screenSaverCameraEntity || ''}
+                    domains={['camera']}
+                    emptyLabel={t('common.none')}
+                    onChange={(entityId) => onUpdateSettings({ screenSaverCameraEntity: entityId })}
+                  />
+                </div>
+              </div>
+            )}
+            {tilesOffered && (
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">{t('settings.display.screenSaverTilesLabel')}</div>
+                  <div className="settings-row-sublabel">{t('settings.display.screenSaverTilesSublabel')}</div>
+                </div>
+                <div style={{ minWidth: 240, maxWidth: 360, flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {Array.from({ length: SCREEN_SAVER_TILE_CAP }, (_, index) => {
+                    const tiles = normalizeScreenSaverTiles(settings.screenSaverTiles);
+                    return (
+                      <EntityPicker
+                        key={`screen-saver-tile-${index}`}
+                        id={`screen-saver-tile-${index}`}
+                        value={tiles[index] || ''}
+                        emptyLabel={t('common.none')}
+                        onChange={(entityId) => {
+                          const next = [...tiles];
+                          if (!entityId) next.splice(index, 1);
+                          else next[index] = entityId;
+                          onUpdateSettings({ screenSaverTiles: normalizeScreenSaverTiles(next) });
+                        }}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             )}
             <div className="settings-row">

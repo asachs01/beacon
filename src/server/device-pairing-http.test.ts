@@ -197,6 +197,7 @@ describe('device pairing on the Beacon server', { timeout: 30_000 }, () => {
       '/beacon-action/chores-left',
       '/beacon-action/chore-events',
       '/beacon-action/calendar-event',
+      '/beacon-api/ha-camera/camera.front_door',
       '/beacon-api/google-photos',
       '/beacon-api/google-photos/photos',
       '/beacon-api/google-photos/file/abc/one.jpg',

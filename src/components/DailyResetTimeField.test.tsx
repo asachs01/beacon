@@ -99,6 +99,8 @@ const settings = {
   screenSaverEnabled: true,
   screenSaverMode: 'clock',
   screenSaverPhotoFit: 'cover',
+  screenSaverCameraEntity: '',
+  screenSaverTiles: [],
   dimTimeout: 5,
   screenSaverTimeout: 5,
   alwaysOnDisplay: false,

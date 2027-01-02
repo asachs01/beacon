@@ -204,7 +204,7 @@ The settings view is where you configure Beacon's behavior, appearance, and inte
 
 After idle time, Beacon dims the display and then shows a screen saver. **Screen Saver After** (`screenSaverTimeout`) defaults to **5 minutes**. That value is how long Beacon waits before the screensaver itself. It is not doubled, and it is separate from **Dim After** (`dimTimeout`, also 5 minutes by default).
 
-**Settings → Display → Screen Saver Mode** chooses what the screensaver shows. The default is **Clock**, the moving clock Beacon has always used. **Photo slideshow** and **Photo slideshow with clock** reuse the Photos source, interval, and transition (`photoDirectory`, `photoInterval`, `photoTransition`). The clock overlay still jumps to a new position every 30 seconds. A touch, click, or key returns to the view that was open. If no photos load, or the photo source errors, the screensaver shows the clock.
+**Settings → Display → Screen Saver Mode** chooses what the screensaver shows. The default is **Clock**, the moving clock Beacon has always used. **Photo slideshow** and **Photo slideshow with clock** reuse the Photos source, interval, and transition (`photoDirectory`, `photoInterval`, `photoTransition`). **Camera** and **Camera with clock** show a Home Assistant camera snapshot through the Beacon server. Up to three entity tiles can sit on the overlay. The clock overlay still jumps to a new position every 30 seconds. A touch, click, or key returns to the view that was open. If no photos load, the photo source errors, or the camera cannot load, the screensaver shows the clock.
 
 The Home Assistant add-on seeds the timeout with `screen_saver_timeout` (default 5) and the mode with `screen_saver_mode` (default `clock`).
 

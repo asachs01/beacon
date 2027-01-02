@@ -77,6 +77,7 @@ describe('route classification', () => {
     '/beacon-api/google-photos/file/abc/one.jpg',
     '/beacon-api/home-sensors/entities',
     '/beacon-api/ha-status',
+    '/beacon-api/ha-camera/camera.front_door',
     '/beacon-api/runtime-config',
     '/beacon-auth/devices',
     '/beacon-auth/devices/revoke',
