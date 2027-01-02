@@ -172,9 +172,13 @@ export function createIntercomReconnect(options: {
       connected = true;
       attempt = 0;
     } catch (error) {
-      console.warn('[beacon] intercom signaling connection failed', error);
       opening = false;
-      if (!stopped && !terminal) queue();
+      // Unmount / stop() can reject an in-flight open(); that is intentional,
+      // not a soft failure. Logging here races Vitest worker teardown
+      // (onUserConsoleLog) and spam the console after the screen is gone.
+      if (stopped || terminal) return;
+      console.warn('[beacon] intercom signaling connection failed', error);
+      queue();
     } finally {
       opening = false;
     }

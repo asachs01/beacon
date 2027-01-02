@@ -228,4 +228,24 @@ describe('intercom signaling client', () => {
       vi.useRealTimers();
     }
   });
+
+  it('does not warn when an in-flight open rejects after stop', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let rejectOpen: ((error: Error) => void) | null = null;
+    const reconnect = createIntercomReconnect({
+      open: () => new Promise<void>((_resolve, reject) => {
+        rejectOpen = reject;
+      }),
+    });
+
+    reconnect.start();
+    expect(rejectOpen).not.toBeNull();
+    reconnect.stop();
+    rejectOpen!(new Error('intercom signaling connection failed'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
