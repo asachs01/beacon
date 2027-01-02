@@ -1,3 +1,10 @@
+# [1.86.0](https://github.com/asachs01/beacon/compare/v1.85.5...v1.86.0) (2027-01-02)
+
+
+### Features
+
+* add cover/contain fit for screensaver photos ([#443](https://github.com/asachs01/beacon/issues/443)) ([97b034a](https://github.com/asachs01/beacon/commit/97b034afa8d4ac098d4f572e2009f0c032861ed6)), closes [#430](https://github.com/asachs01/beacon/issues/430)
+
 ## [1.85.5](https://github.com/asachs01/beacon/compare/v1.85.4...v1.85.5) (2027-01-02)
 
 
