@@ -142,6 +142,71 @@ describe('HiddenCornerGesture', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  describe('when the server throttles PIN attempts (#371)', () => {
+    const pinLocked = (retryAfter: number) => new Response(
+      JSON.stringify({ error: 'pin_locked', retryAfter }),
+      {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': String(retryAfter) },
+      },
+    );
+    const pinResult = (ok: boolean) => new Response(JSON.stringify({ ok }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    function openKidDisplayPin() {
+      const view = setup({
+        purpose: 'kid-display',
+        memberName: 'Sam',
+        members: [{ hasPin: true }],
+      });
+      act(() => { view.ref.current?.request(); });
+      return view;
+    }
+
+    async function enterPin(pin: string) {
+      fireEvent.change(screen.getByLabelText('PIN'), { target: { value: pin } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Exit' }));
+      });
+    }
+
+    it('shows the lockout minutes for a correct PIN and stays locked', async () => {
+      mockPinFetch(async () => pinLocked(900));
+      const { onGrantedChange } = openKidDisplayPin();
+      await enterPin('1234');
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Too many tries. Try again in 15 min.');
+      expect(screen.queryByText('That PIN is not recognized.')).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(onGrantedChange).not.toHaveBeenCalledWith(true);
+
+      fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1' } });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(onGrantedChange).not.toHaveBeenCalledWith(true);
+    });
+
+    it('rejects a wrong PIN, asks for a short wait, then accepts the correct PIN', async () => {
+      const replies = [pinResult(false), pinLocked(1), pinResult(true)];
+      mockPinFetch(async () => replies.shift()!);
+      const { onGrantedChange } = openKidDisplayPin();
+
+      await enterPin('9999');
+      expect(screen.getByRole('alert')).toHaveTextContent('That PIN is not recognized.');
+
+      await enterPin('1234');
+      expect(screen.getByRole('alert')).toHaveTextContent('Too many incorrect attempts. Try again in a moment.');
+      expect(screen.queryByText('That PIN is not recognized.')).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(onGrantedChange).not.toHaveBeenCalledWith(true);
+
+      await enterPin('1234');
+      expect(onGrantedChange).toHaveBeenLastCalledWith(true);
+    });
+  });
+
   it('starts guest mode from the guest PIN without granting kiosk navigation', () => {
     const onEnterGuest = vi.fn();
     const { onGrantedChange } = setup({

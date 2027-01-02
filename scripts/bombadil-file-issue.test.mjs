@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { writeFileSync, unlinkSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   buildBody,
@@ -6,6 +7,8 @@ import {
   mergeProperties,
   upsertTrackerIssue,
   combinedTrackerPreviousBody,
+  trackerProfile,
+  violationsFromTraceState,
 } from './bombadil-file-issue.mjs';
 
 describe('bombadil-file-issue', () => {
@@ -50,6 +53,68 @@ describe('bombadil-file-issue', () => {
       tracePath: '/tmp/does-not-exist-bombadil-trace',
       logPath: '/tmp/does-not-exist-bombadil-log',
     }), []);
+  });
+
+  it('reads Bombadil 0.9 metadata.violations ({ name, violation })', () => {
+    const rows = violationsFromTraceState({
+      index: 2,
+      metadata: {
+        violations: [
+          { name: 'noRawErrorTextInUi', violation: { Always: { False: true } } },
+          { name: 'choresColumnsFit', violation: { Always: { False: true } } },
+        ],
+      },
+    });
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].property, 'noRawErrorTextInUi');
+    assert.equal(rows[0].stateIndex, 2);
+    assert.match(rows[0].detail, /Always/);
+    assert.equal(rows[1].property, 'choresColumnsFit');
+  });
+
+  it('parses "PropertyName was violated" lines from Bombadil 0.9 logs', () => {
+    const logPath = '/tmp/bombadil-file-issue-test.log';
+    writeFileSync(logPath, [
+      '00:00.000 openWeather()',
+      'noRawErrorTextInUi was violated:',
+      'choresColumnsFit was violated:',
+      '',
+    ].join('\n'));
+    try {
+      const rows = collectViolations({
+        tracePath: '/tmp/does-not-exist-bombadil-trace',
+        logPath,
+      });
+      assert.deepEqual(rows.map((r) => r.property).sort(), [
+        'choresColumnsFit',
+        'noRawErrorTextInUi',
+      ]);
+    } finally {
+      try { unlinkSync(logPath); } catch { /* ignore */ }
+    }
+  });
+
+  it('uses a separate tracker marker for standalone runs', () => {
+    const demo = trackerProfile({ BOMBADIL_TRACKER_KIND: 'demo' });
+    const standalone = trackerProfile({ BOMBADIL_TRACKER_KIND: 'standalone' });
+    assert.match(demo.marker, /beacon-automated-bombadil -->/);
+    assert.match(standalone.marker, /standalone/);
+    assert.notEqual(demo.marker, standalone.marker);
+    assert.match(standalone.title, /standalone/i);
+    const body = buildBody(
+      [{ property: 'choresColumnsFit', detail: 'clipped', stateIndex: 1 }],
+      {
+        GITHUB_REPOSITORY: 'asachs01/beacon',
+        GITHUB_RUN_ID: '99',
+        GITHUB_SERVER_URL: 'https://github.com',
+        GITHUB_SHA: 'abc123',
+        BOMBADIL_VIEWPORT: '800x531',
+        BOMBADIL_TRACKER_KIND: 'standalone',
+      },
+    );
+    assert.match(body, /beacon-automated-bombadil-standalone/);
+    assert.match(body, /bombadil\/standalone\.ts/);
+    assert.match(body, /no Home Assistant/);
   });
 
   describe('upsertTrackerIssue (one open tracker, never a new issue per night)', () => {

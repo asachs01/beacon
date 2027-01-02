@@ -392,7 +392,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       if (isOnDeviceMode()) {
         void verifyOnDeviceGesturePin(pin).then((result) => {
           if (result.status === 'locked') {
-            reduce({ type: 'submit-pin', now: Date.now(), accepted: false });
+            reduce({ type: 'submit-pin', now: Date.now(), accepted: false, locked: {} });
             return;
           }
           applyOutcome(pin, result.familyAccepted, result.guestAccepted);
@@ -413,12 +413,23 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
           return;
         }
         if (result.status === 'locked') {
-          reduce({ type: 'submit-pin', now: Date.now(), accepted: false });
+          reduce({
+            type: 'submit-pin',
+            now: Date.now(),
+            accepted: false,
+            locked: { retryAfter: result.retryAfter },
+          });
           return;
         }
         applyOutcome(pin, result.status === 'accepted');
       });
     };
+
+    const lockedSeconds = state.pinLocked?.retryAfter ?? 0;
+    const pinLockedMessage = lockedSeconds >= 60
+      ? t('pairing.locked', { minutes: Math.ceil(lockedSeconds / 60) })
+      : t('gesture.pinLocked');
+    const pinProblem = state.pinError || state.pinUnreachable || state.pinLocked != null;
 
     const pinPrompt = guestActive
       ? (familyConfigured ? t('gesture.pinPromptLeaveGuest') : t('gesture.pinPromptLeaveGuestPin'))
@@ -519,13 +530,13 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
                 autoComplete="off"
                 maxLength={6}
                 value={draft}
-                aria-invalid={state.pinError || state.pinUnreachable || undefined}
+                aria-invalid={pinProblem || undefined}
                 onChange={(event) => {
                   setDraft(event.target.value.replace(/\D/g, '').slice(0, 6));
-                  if (state.pinError || state.pinUnreachable) {
+                  if (pinProblem) {
                     setState((prev) => (
-                      prev.pinError || prev.pinUnreachable
-                        ? { ...prev, pinError: false, pinUnreachable: false }
+                      prev.pinError || prev.pinUnreachable || prev.pinLocked
+                        ? { ...prev, pinError: false, pinUnreachable: false, pinLocked: null }
                         : prev
                     ));
                   }
@@ -533,6 +544,9 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
               />
               {state.pinUnreachable && (
                 <p className="kiosk-reveal-error" role="alert">{t('gesture.pinUnreachable')}</p>
+              )}
+              {state.pinLocked && (
+                <p className="kiosk-reveal-error" role="alert">{pinLockedMessage}</p>
               )}
               {state.pinError && (
                 <p className="kiosk-reveal-error" role="alert">{t('gesture.pinError')}</p>

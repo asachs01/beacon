@@ -1,3 +1,10 @@
+## [1.89.1](https://github.com/asachs01/beacon/compare/v1.89.0...v1.89.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* show the lockout message when a PIN is throttled ([#453](https://github.com/asachs01/beacon/issues/453)) ([4f4fea8](https://github.com/asachs01/beacon/commit/4f4fea882c71364c5a127376d1569f424110ea65)), closes [#371](https://github.com/asachs01/beacon/issues/371)
+
 # [1.89.0](https://github.com/asachs01/beacon/compare/v1.88.0...v1.89.0) (2027-01-02)
 
 

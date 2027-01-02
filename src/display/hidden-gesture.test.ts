@@ -156,6 +156,24 @@ describe('hidden gesture', () => {
     expect(right.phase).toBe('granted');
   });
 
+  it('keeps the PIN prompt open with a lockout that is neither a wrong PIN nor a grant', () => {
+    const prompted = reduceHiddenGesture(initialHiddenGestureState(), { type: 'request', now: 0 }, kidPin);
+    const locked = reduceHiddenGesture(
+      prompted,
+      { type: 'submit-pin', now: 10, accepted: false, locked: { retryAfter: 900 } },
+      kidPin,
+    );
+    expect(locked.phase).toBe('pin');
+    expect(locked.pinLocked).toEqual({ retryAfter: 900 });
+    expect(locked.pinError).toBe(false);
+    expect(locked.pinUnreachable).toBe(false);
+
+    const wrong = reduceHiddenGesture(locked, { type: 'submit-pin', now: 20, accepted: false }, kidPin);
+    expect(wrong.phase).toBe('pin');
+    expect(wrong.pinError).toBe(true);
+    expect(wrong.pinLocked).toBeNull();
+  });
+
   it('grants only when the server accepts the PIN', () => {
     const prompted = reduceHiddenGesture(initialHiddenGestureState(), { type: 'request', now: 0 }, kioskPin);
     const next = reduceHiddenGesture(
