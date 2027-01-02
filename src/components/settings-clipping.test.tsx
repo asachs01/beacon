@@ -182,6 +182,21 @@ describe('Settings rows are not clipped', () => {
     expect(sameLine).toBe(true);
   }, 30_000);
 
+  it('breaks a sentence file path after a slash at 800x531 (#423)', async () => {
+    const html = pageHtml(await sectionHtml('voice', 'en-US'));
+    const lines = await withPage(html, { width: 800, height: 531 }, (page) => page
+      .locator('.settings-row', { hasText: 'English sentences' })
+      .locator('.settings-row-sublabel')
+      .evaluate((el) => [...el.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent !== '/')
+        .map((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return { text: node.textContent, rects: range.getClientRects().length };
+        })));
+    expect(lines).toContainEqual({ text: 'beacon.yaml', rects: 1 });
+  }, 30_000);
+
   it('detects each kind of clipping', async () => {
     const hits = await clipped(pageHtml(`<div>
       <div style="width:60px">
