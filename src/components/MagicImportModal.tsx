@@ -21,6 +21,8 @@ import { readPdfDocument, type PdfRead } from '../import/pdf-read';
 import { nameAiTaskEntity, photoImportUnavailable } from '../import/photo-route';
 import { importPinRequired } from '../import/pin-gate';
 import { verifyFamilyPin } from '../api/verify-pin';
+import type { PinLockout } from '../display/hidden-gesture';
+import { pinLockoutMessage } from '../display/pin-lockout';
 import { cameraCaptureAvailable } from '../native';
 import { useLocalTasks } from '../hooks/useLocalTasks';
 import { useTranslation, type TranslationKey } from '../i18n';
@@ -216,6 +218,7 @@ export function MagicImportModal({
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
   const [pinUnreachable, setPinUnreachable] = useState(false);
+  const [pinLocked, setPinLocked] = useState<PinLockout | null>(null);
   const cameraOn = showCamera ?? cameraCaptureAvailable();
 
   const taskAgent = useMemo(() => {
@@ -502,6 +505,7 @@ export function MagicImportModal({
     setPin('');
     setPinError(false);
     setPinUnreachable(false);
+    setPinLocked(null);
     setPinOpen(action);
   };
 
@@ -510,12 +514,21 @@ export function MagicImportModal({
       if (result.status === 'unreachable') {
         setPin('');
         setPinError(false);
+        setPinLocked(null);
         setPinUnreachable(true);
+        return;
+      }
+      if (result.status === 'locked') {
+        setPin('');
+        setPinError(false);
+        setPinUnreachable(false);
+        setPinLocked({ retryAfter: result.retryAfter });
         return;
       }
       if (result.status !== 'accepted') {
         setPin('');
         setPinUnreachable(false);
+        setPinLocked(null);
         setPinError(true);
         return;
       }
@@ -523,6 +536,7 @@ export function MagicImportModal({
       setPinOpen(null);
       setPin('');
       setPinUnreachable(false);
+      setPinLocked(null);
       if (action === 'approve') void commit();
       else onClose();
     });
@@ -800,14 +814,16 @@ export function MagicImportModal({
               autoComplete="off"
               maxLength={6}
               value={pin}
-              aria-invalid={pinError || pinUnreachable || undefined}
+              aria-invalid={pinError || pinUnreachable || pinLocked != null || undefined}
               onChange={(event) => {
                 setPin(event.target.value.replace(/\D/g, '').slice(0, 6));
                 if (pinError) setPinError(false);
                 if (pinUnreachable) setPinUnreachable(false);
+                if (pinLocked) setPinLocked(null);
               }}
             />
             {pinUnreachable && <p className="kiosk-reveal-error" role="alert">{t('gesture.pinUnreachable')}</p>}
+            {pinLocked && <p className="kiosk-reveal-error" role="alert">{pinLockoutMessage(pinLocked, t)}</p>}
             {pinError && <p className="kiosk-reveal-error" role="alert">{t('gesture.pinError')}</p>}
             <div className="kiosk-reveal-actions">
               <button type="button" className="settings-btn" onClick={() => setPinOpen(null)}>

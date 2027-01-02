@@ -136,6 +136,32 @@ describe('DashboardView → Edit Dashboard access (#385)', () => {
     expect(mockVerify).toHaveBeenCalledWith('1234');
   });
 
+  it.each([
+    [900, 'Too many tries. Try again in 15 min.'],
+    [60, 'Too many tries. Try again in 1 min.'],
+    [59, 'Too many incorrect attempts. Try again in a moment.'],
+    [undefined, 'Too many incorrect attempts. Try again in a moment.'],
+  ])('stays out of edit mode when PIN attempts are throttled for %s seconds (#454)', async (retryAfter, message) => {
+    mockVerify.mockResolvedValue({ status: 'locked', retryAfter });
+    renderDashboard({
+      advancedDashboard: true,
+      dashboardEditAccess: 'pin',
+      members: [{ id: 'ada', name: 'Ada', color: '#000', avatar: 'A', role: 'parent', hasPin: true }],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Dashboard/i }));
+    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    expect(screen.getByLabelText('PIN')).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Enter PIN' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+  });
+
   it('enters edit mode without a PIN prompt when pin mode has no family PIN configured', () => {
     renderDashboard({
       advancedDashboard: true,

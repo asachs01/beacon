@@ -25,6 +25,8 @@ import { useTranslation } from '../i18n';
 import { addIngredientsToGroceryList } from '../api/grocery-write';
 import type { HomeSensorPick } from '../home-sensors/types';
 import { verifyFamilyPin } from '../api/verify-pin';
+import type { PinLockout } from '../display/hidden-gesture';
+import { pinLockoutMessage } from '../display/pin-lockout';
 import {
   dashboardEditPinRequired,
   dashboardEditVisible,
@@ -105,6 +107,7 @@ function EditDashboardToggle({
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
   const [pinUnreachable, setPinUnreachable] = useState(false);
+  const [pinLocked, setPinLocked] = useState<PinLockout | null>(null);
 
   if (!dashboardEditVisible(access, guestActive)) return null;
 
@@ -120,26 +123,37 @@ function EditDashboardToggle({
     setPin('');
     setPinError(false);
     setPinUnreachable(false);
+    setPinLocked(null);
     setPinOpen(true);
   };
 
   const submitPin = (value: string) => {
     void verifyFamilyPin(value).then((result) => {
-      if (result.status === 'unreachable' || result.status === 'locked') {
+      if (result.status === 'unreachable') {
         setPin('');
         setPinError(false);
+        setPinLocked(null);
         setPinUnreachable(true);
+        return;
+      }
+      if (result.status === 'locked') {
+        setPin('');
+        setPinError(false);
+        setPinUnreachable(false);
+        setPinLocked({ retryAfter: result.retryAfter });
         return;
       }
       if (result.status !== 'accepted') {
         setPin('');
         setPinUnreachable(false);
+        setPinLocked(null);
         setPinError(true);
         return;
       }
       setPinOpen(false);
       setPin('');
       setPinUnreachable(false);
+      setPinLocked(null);
       onEditMode(true);
     });
   };
@@ -173,16 +187,18 @@ function EditDashboardToggle({
               autoComplete="off"
               maxLength={6}
               value={pin}
-              aria-invalid={pinError || pinUnreachable || undefined}
+              aria-invalid={pinError || pinUnreachable || pinLocked != null || undefined}
               onChange={(event) => {
                 setPin(event.target.value.replace(/\D/g, '').slice(0, 6));
                 if (pinError) setPinError(false);
                 if (pinUnreachable) setPinUnreachable(false);
+                if (pinLocked) setPinLocked(null);
               }}
             />
             {pinUnreachable && (
               <p className="kiosk-reveal-error" role="alert">{t('gesture.pinUnreachable')}</p>
             )}
+            {pinLocked && <p className="kiosk-reveal-error" role="alert">{pinLockoutMessage(pinLocked, t)}</p>}
             {pinError && <p className="kiosk-reveal-error" role="alert">{t('gesture.pinError')}</p>}
             <div className="kiosk-reveal-actions">
               <button type="button" className="settings-btn" onClick={() => setPinOpen(false)}>

@@ -121,6 +121,37 @@ describe('Magic Import review PIN gate', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  describe('when the server throttles PIN attempts (#454)', () => {
+    const minutes = 'Too many tries. Try again in 15 min.';
+    const moment = 'Too many incorrect attempts. Try again in a moment.';
+
+    it.each([
+      ['Approve', '{"error":"pin_locked","retryAfter":900}', minutes],
+      ['Reject', '{"error":"pin_locked","retryAfter":900}', minutes],
+      ['Approve', '{"error":"pin_locked","retryAfter":60}', 'Too many tries. Try again in 1 min.'],
+      ['Approve', '{"error":"pin_locked","retryAfter":59}', moment],
+      ['Approve', '{"error":"pin_locked"}', moment],
+      ['Approve', 'not json', moment],
+    ])('%s stays locked on %s', async (action, body, message) => {
+      vi.stubGlobal('fetch', async () => new Response(body, { status: 429 }));
+      const { onCreateEvent, onAddListItem, onClose } = renderModal([{ pin: '1234' }]);
+      await openReview();
+      fireEvent.click(screen.getByRole('button', { name: action }));
+      fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+      expect((await screen.findByRole('alert')).textContent).toBe(message);
+      expect(screen.getByLabelText('PIN')).toHaveAttribute('aria-invalid', 'true');
+
+      fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1' } });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Enter PIN' })).toBeInTheDocument();
+      expect(onCreateEvent).not.toHaveBeenCalled();
+      expect(onAddListItem).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
   it('blocks approve and reject in guest mode', async () => {
     const { onCreateEvent, onClose } = renderModal([], true);
     await openReview();

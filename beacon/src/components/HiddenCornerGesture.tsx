@@ -14,6 +14,7 @@ import {
   type HiddenGestureState,
   type KioskHotCorner,
 } from '../display/hidden-gesture';
+import { pinLockoutMessage } from '../display/pin-lockout';
 import { classifyGesturePin, guestExitWithoutPin, guestPinConfigured } from '../display/guest-mode';
 import { isOnDeviceMode } from '../on-device/mode';
 import { verifyOnDeviceGesturePin } from '../on-device/pins';
@@ -425,10 +426,6 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
       });
     };
 
-    const lockedSeconds = state.pinLocked?.retryAfter ?? 0;
-    const pinLockedMessage = lockedSeconds >= 60
-      ? t('pairing.locked', { minutes: Math.ceil(lockedSeconds / 60) })
-      : t('gesture.pinLocked');
     const pinProblem = state.pinError || state.pinUnreachable || state.pinLocked != null;
 
     const pinPrompt = guestActive
@@ -546,7 +543,7 @@ export const HiddenCornerGesture = forwardRef<HiddenCornerGestureHandle, HiddenC
                 <p className="kiosk-reveal-error" role="alert">{t('gesture.pinUnreachable')}</p>
               )}
               {state.pinLocked && (
-                <p className="kiosk-reveal-error" role="alert">{pinLockedMessage}</p>
+                <p className="kiosk-reveal-error" role="alert">{pinLockoutMessage(state.pinLocked, t)}</p>
               )}
               {state.pinError && (
                 <p className="kiosk-reveal-error" role="alert">{t('gesture.pinError')}</p>
