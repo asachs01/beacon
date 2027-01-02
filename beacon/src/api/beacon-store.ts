@@ -55,18 +55,40 @@ export function loadDataSync<T>(key: string, fallback: T): T {
   return fallback;
 }
 
+/**
+ * Result of reading one key from the add-on server (no localStorage).
+ * `empty` means nothing is stored (HTTP 404 or a null body).
+ * `unavailable` means a network error or 5xx: keep the last good copy and do not write.
+ */
+export type ServerDataLoad<T> =
+  | { status: 'ok'; data: T }
+  | { status: 'empty' }
+  | { status: 'unavailable' };
+
 /** Read from the add-on server without consulting or updating localStorage. */
-export async function loadServerData<T>(key: string): Promise<T | null> {
-  if (!isAddOn() || isOnDeviceMode()) return null;
+export async function loadServerDataResult<T>(key: string): Promise<ServerDataLoad<T>> {
+  if (!isAddOn() || isOnDeviceMode()) return { status: 'empty' };
   try {
     const base = getIngressBasePath();
     const res = await fetch(`${base}/beacon-data/${key}`);
-    if (!res.ok) return null;
+    if (res.status === 404) return { status: 'empty' };
+    if (res.status >= 500) return { status: 'unavailable' };
+    if (!res.ok) return { status: 'unavailable' };
     const data = await res.json();
-    return data === null ? null : data as T;
+    return data === null ? { status: 'empty' } : { status: 'ok', data: data as T };
   } catch {
-    return null;
+    return { status: 'unavailable' };
   }
+}
+
+/**
+ * Read from the add-on server without consulting or updating localStorage.
+ * Returns null for both "nothing stored" and "could not reach the server".
+ * Prefer loadServerDataResult when those two cases must be handled differently.
+ */
+export async function loadServerData<T>(key: string): Promise<T | null> {
+  const result = await loadServerDataResult<T>(key);
+  return result.status === 'ok' ? result.data : null;
 }
 
 /**
