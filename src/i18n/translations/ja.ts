@@ -841,7 +841,7 @@ export const ja: Record<TranslationKey, string> = {
   'cards.homeSensors.staleMinutes': '{count}分更新なし',
   'cards.homeSensors.staleDays': '{count}日更新なし',
   'weatherView.loading': '天気データを読み込み中...',
-  'weatherView.notConnected': 'Home Assistant に接続されていません',
+  'weatherView.notConnected': '天気を表示するには Home Assistant に接続してください。',
   'weatherView.noEntityFound': '天気エンティティが見つかりません',
   'weatherView.fetchFailed': '天気の取得に失敗しました',
   'weatherView.retry': '再試行',

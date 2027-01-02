@@ -205,6 +205,8 @@ curl -X POST http://<beacon-host>:8099/beacon-action/voice \
 
 The API resolves list names and media players by fuzzy-matching against available HA entities. For media commands, it automatically picks the active player (playing > paused > first available).
 
+On a standalone server with no Home Assistant configured, adding to the shopping (or grocery) list or the to-do list saves to Beacon's built-in lists, and the response has `list_id` instead of `entity_id`. Commands that need Home Assistant return `"success": false` with `"code": "ha_not_configured"` and a `response` that says to connect it.
+
 ---
 
 ## MCP Server (for LLM agents)

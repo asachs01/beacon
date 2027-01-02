@@ -19,7 +19,14 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
 const WebSocket = require('ws');
-const { describeHaHttpTarget, resolveHaConnection, standaloneConfigError } = require('./lib/ha-connection.cjs');
+const {
+  describeHaHttpTarget,
+  haNotConfiguredError,
+  HA_NOT_CONFIGURED_CODE,
+  HA_NOT_CONFIGURED_MESSAGE,
+  resolveHaConnection,
+  standaloneConfigError,
+} = require('./lib/ha-connection.cjs');
 const { openListeners } = require('./lib/tls-listen.cjs');
 const { attachHaWsBridge } = require('./lib/ha-ws-bridge.cjs');
 const { createHomeSensorGate } = require('./lib/home-sensor-gate.cjs');
@@ -87,6 +94,8 @@ const HA_API_BASE = haConnection.apiBase;
 const HA_WS_URL = haConnection.wsUrl;
 const HA_ACCESS_TOKEN = haConnection.token;
 const HA_MODE = haConnection.mode;
+/** False on a standalone server with no HA_URL or token, where every Home Assistant call would fail. */
+const HA_CONFIGURED = !!(HA_API_BASE && HA_ACCESS_TOKEN);
 const haBridgeServer = new WebSocket.Server({ noServer: true });
 // /data/ is HA add-on persistent storage (survives container rebuilds)
 const DATA_DIR = process.env.BEACON_DATA || '/data';
@@ -106,6 +115,7 @@ const { acceptedChoreEvents, createPrivilegeScheduler } = require('./lib/chore-p
 const { readStoredResetTime } = require('./lib/chore-day.cjs');
 const { readStoredWeekStartsOn } = require('./lib/chore-due.cjs');
 const { parseIntent, resolveTodoEntity } = require('./lib/voice-intents.cjs');
+const { voiceReplyWithoutHa } = require('./lib/voice-without-ha.cjs');
 const { completeStoredChore, handleCompleteChore } = require('./lib/complete-chore.cjs');
 const { listStoredChores, handleChoresLeft } = require('./lib/chores-left.cjs');
 const { backupMealPlanFile } = require('./lib/meal-plan-files.cjs');
@@ -273,7 +283,10 @@ function handleProtectedRuntimeConfig(req, res) {
     json(res, 405, { error: 'Method not allowed' });
     return;
   }
-  json(res, 200, buildRuntimeConfig(process.env));
+  const config = buildRuntimeConfig(process.env);
+  // Only sent when false. The browser then skips calls that can only fail.
+  if (!HA_CONFIGURED) config.ha_configured = false;
+  json(res, 200, config);
 }
 
 /**
@@ -570,8 +583,8 @@ function proxyToHA(req, res) {
 }
 
 async function proxyToHAAsync(req, res) {
-  if (!HA_API_BASE) {
-    rejectJson(res, 503, { error: 'HA_URL is not set' });
+  if (!HA_CONFIGURED) {
+    rejectJson(res, 503, { error: HA_NOT_CONFIGURED_MESSAGE, code: HA_NOT_CONFIGURED_CODE });
     return;
   }
 
@@ -676,12 +689,8 @@ function handleServiceCall(req, res) {
  */
 function haWsCommand(command, timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
-    if (!HA_ACCESS_TOKEN) {
-      reject(new Error('No Home Assistant token available'));
-      return;
-    }
-    if (!HA_WS_URL) {
-      reject(new Error('HA_URL is not set'));
+    if (!HA_ACCESS_TOKEN || !HA_WS_URL) {
+      reject(haNotConfiguredError());
       return;
     }
 
@@ -1039,12 +1048,8 @@ async function handleDataApi(req, res) {
  */
 function haForward(method, apiPath, bodyBuf, contentType) {
   return new Promise((resolve, reject) => {
-    if (!HA_ACCESS_TOKEN) {
-      reject(new Error('No Home Assistant token available'));
-      return;
-    }
-    if (!HA_API_BASE) {
-      reject(new Error('HA_URL is not set'));
+    if (!HA_CONFIGURED) {
+      reject(haNotConfiguredError());
       return;
     }
     const headers = { Authorization: `Bearer ${HA_ACCESS_TOKEN}` };
@@ -1296,8 +1301,8 @@ function handleHaCamera(req, res) {
  */
 function haRequest(method, apiPath, body) {
   return new Promise((resolve, reject) => {
-    if (!HA_API_BASE) {
-      reject(new Error('HA_URL is not set'));
+    if (!HA_CONFIGURED) {
+      reject(haNotConfiguredError());
       return;
     }
     const bodyBuf = body ? Buffer.from(JSON.stringify(body), 'utf8') : null;
@@ -1497,7 +1502,7 @@ function handleVoiceAction(req, res) {
       if (!intent) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
-          response: "Sorry, I didn't understand that.",
+          response: 'Sorry, I didn\'t understand that. Try "add milk to the shopping list" or "mark dishes as done".',
           action: null,
           success: false,
         }));
@@ -1546,6 +1551,14 @@ function handleVoiceAction(req, res) {
           view: intent.view,
           success: true,
         }));
+        return;
+      }
+
+      // Everything below calls Home Assistant.
+      if (!HA_CONFIGURED) {
+        const reply = await voiceReplyWithoutHa(intent, { dataDir: DATA_DIR, log: (message) => console.warn(message) });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(reply));
         return;
       }
 
@@ -1670,17 +1683,24 @@ function handleVoiceAction(req, res) {
         }
 
         const ok = resp.status >= 200 && resp.status < 300;
+        // 4xx: Home Assistant answered and refused (missing entity, bad service).
+        // 5xx / anything else unexpected: treat like a reachability problem.
+        const failureResponse = resp.status >= 400 && resp.status < 500
+          ? "Home Assistant couldn't do that."
+          : "Couldn't reach Home Assistant. Please try again.";
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
-          response: ok ? intent.response : `Action failed (${resp.status}).`,
+          response: ok ? intent.response : failureResponse,
           action: intent.name,
           entity_id: entityId,
           success: ok,
         }));
       } catch (err) {
+        // Network errors, timeouts, and connection refused land here.
+        console.warn(`[beacon] voice ${intent.name} failed: ${err.message}`);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
-          response: `Action failed: ${err.message}`,
+          response: "Couldn't reach Home Assistant. Please try again.",
           action: intent.name,
           success: false,
         }));
@@ -1956,12 +1976,7 @@ function handleRequest(req, res) {
 
   // Proxy API requests to HA
   if (req.url.startsWith('/api/')) {
-    if (HA_ACCESS_TOKEN) {
-      proxyToHA(req, res);
-    } else {
-      res.writeHead(503);
-      res.end(JSON.stringify({ error: 'No Home Assistant token available' }));
-    }
+    proxyToHA(req, res);
     return;
   }
 

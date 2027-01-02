@@ -841,7 +841,7 @@ export const ko: Record<TranslationKey, string> = {
   'cards.homeSensors.staleMinutes': '{count}분 동안 업데이트 없음',
   'cards.homeSensors.staleDays': '{count}일 동안 업데이트 없음',
   'weatherView.loading': '날씨 데이터를 불러오는 중...',
-  'weatherView.notConnected': 'Home Assistant에 연결되지 않음',
+  'weatherView.notConnected': '날씨를 보려면 Home Assistant를 연결하세요.',
   'weatherView.noEntityFound': '날씨 엔티티를 찾을 수 없습니다',
   'weatherView.fetchFailed': '날씨를 가져오지 못했습니다',
   'weatherView.retry': '다시 시도',

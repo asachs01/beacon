@@ -214,7 +214,13 @@ describe('openHaWsSession', () => {
     expect(sockets[0].closed).toBe(true);
   });
 
-  it('rejects without a token', async () => {
-    await expect(openHaWsSession({ url: 'ws://ha', token: '', WebSocketImpl: vi.fn() })).rejects.toThrow('No Home Assistant token');
+  it('rejects without a token the same way as without a URL', async () => {
+    await expect(openHaWsSession({ url: 'ws://ha', token: '', WebSocketImpl: vi.fn() })).rejects.toMatchObject({
+      message: 'Home Assistant is not connected to Beacon yet.',
+      code: 'ha_not_configured',
+    });
+    await expect(openHaWsSession({ url: '', token: 't', WebSocketImpl: vi.fn() })).rejects.toMatchObject({
+      code: 'ha_not_configured',
+    });
   });
 });

@@ -43,6 +43,8 @@ export interface BeaconVoiceBody {
   action?: string | null;
   success?: boolean;
   view?: string;
+  /** Set when the item went to one of Beacon's built-in lists. */
+  list_id?: string;
 }
 
 export interface VoiceCommandResult {
@@ -51,6 +53,7 @@ export interface VoiceCommandResult {
   route: 'home-assistant' | 'beacon';
   navigate: SidebarView | null;
   refreshChores: boolean;
+  refreshLists: boolean;
 }
 
 export interface VoiceCommandDeps {
@@ -191,7 +194,7 @@ export function conversationSucceeded(payload: unknown): boolean {
 export async function runVoiceCommand(text: string, deps: VoiceCommandDeps): Promise<VoiceCommandResult> {
   const trimmed = text.trim();
   if (!trimmed) {
-    return { response: '', success: false, route: 'beacon', navigate: null, refreshChores: false };
+    return { response: '', success: false, route: 'beacon', navigate: null, refreshChores: false, refreshLists: false };
   }
 
   let useHa = false;
@@ -215,6 +218,7 @@ export async function runVoiceCommand(text: string, deps: VoiceCommandDeps): Pro
           route: 'home-assistant',
           navigate: navigationTargetFromUtterance(trimmed) || navigationTargetFromSpeech(response),
           refreshChores: true,
+          refreshLists: false,
         };
       }
     } catch {
@@ -234,6 +238,7 @@ export async function runVoiceCommand(text: string, deps: VoiceCommandDeps): Pro
       route: 'beacon',
       navigate,
       refreshChores: success && (body.action === 'complete_chore' || body.action === 'add_item'),
+      refreshLists: success && !!body.list_id,
     };
   } catch (err) {
     return {
@@ -242,6 +247,7 @@ export async function runVoiceCommand(text: string, deps: VoiceCommandDeps): Pro
       route: 'beacon',
       navigate: null,
       refreshChores: false,
+      refreshLists: false,
     };
   }
 }

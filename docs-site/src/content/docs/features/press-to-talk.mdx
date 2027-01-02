@@ -120,7 +120,9 @@ Other commands the first version handles:
 | "What's on the calendar today", "Any events today" | Reads today's events |
 | "Show the calendar" | Switches the wall to that view |
 
-Grocery adds still use the Home Assistant todo list (`todo.grocery` unless the intent file names another one). "What's on the calendar today" from Assist reads `calendar.family`. Beacon's own voice API reads every calendar.
+**Without Home Assistant.** When Beacon runs standalone with no `HA_URL` and `HA_TOKEN`, "add … to the shopping list" (or grocery list) and "add … to the to-do list" save to Beacon's built-in lists. Chore and "show the …" commands work the same. Calendar, weather, music, and "check off …" reply that Home Assistant needs to be connected.
+
+With Home Assistant connected, grocery adds still use the Home Assistant todo list (`todo.grocery` unless the intent file names another one). "What's on the calendar today" from Assist reads `calendar.family`. Beacon's own voice API reads every calendar.
 
 The wall also subscribes to the Home Assistant event `beacon_navigate` and switches views when Assist fires it from another device. That subscription needs the wall's websocket, which needs the add-on's long-lived access token (`ha_token`) or an ingress token. The wall's own "show the …" command still navigates from the voice reply when the websocket is not connected.
 

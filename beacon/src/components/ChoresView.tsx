@@ -362,10 +362,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
             </section>
           )}
 
-          <div
-            className="chores-family-grid"
-            style={{ '--member-count': members.length } as React.CSSProperties}
-          >
+          <div className="chores-family-grid">
           {memberChoreGroups.map(({ member, chores: memberChores, progress, streak }) => (
             <section key={member.id} className="chores-member-col">
               <div className="dash-member-header">

@@ -841,7 +841,7 @@ export const it: Record<TranslationKey, string> = {
   'cards.homeSensors.staleMinutes': 'Nessun aggiornamento da {count} min',
   'cards.homeSensors.staleDays': 'Nessun aggiornamento da {count} g',
   'weatherView.loading': 'Caricamento dati meteo...',
-  'weatherView.notConnected': 'Non connesso a Home Assistant',
+  'weatherView.notConnected': 'Collega Home Assistant per vedere il meteo.',
   'weatherView.noEntityFound': 'Nessuna entità meteo trovata',
   'weatherView.fetchFailed': 'Impossibile recuperare il meteo',
   'weatherView.retry': 'Riprova',

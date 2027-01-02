@@ -3,8 +3,10 @@ import { format, parseISO, isSameDay } from 'date-fns';
 import { RefreshCw, ChevronDown, Droplets, Wind } from 'lucide-react';
 import { conditionLabel } from '../types/weather-icons';
 import { WeatherGlyph } from './WeatherGlyph';
-import { haFetch, callHaService, hasToken } from '../api/ha-rest';
+import { haFetch, callHaService, hasToken, HaNotConfiguredError } from '../api/ha-rest';
+import { loadProtectedRuntimeConfig } from '../api/runtime-config';
 import { getConfig } from '../config';
+import { isAddOn } from '../utils/ha-env';
 import { useTranslation } from '../i18n';
 
 interface ForecastItem {
@@ -67,6 +69,8 @@ export function WeatherView() {
   }, []);
 
   const fetchData = useCallback(async () => {
+    // Home Assistant may have been set up since this page loaded.
+    if (!hasToken() && isAddOn()) await loadProtectedRuntimeConfig();
     if (!hasToken()) {
       setError(t('weatherView.notConnected'));
       setLoading(false);
@@ -137,7 +141,8 @@ export function WeatherView() {
       // Fetch hourly forecast
       await fetchHourly(entityId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('weatherView.fetchFailed'));
+      console.warn('WeatherView: Failed to load weather', err);
+      setError(t(err instanceof HaNotConfiguredError ? 'weatherView.notConnected' : 'weatherView.fetchFailed'));
     } finally {
       setLoading(false);
     }
