@@ -1,3 +1,10 @@
+## [1.89.5](https://github.com/asachs01/beacon/compare/v1.89.4...v1.89.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* show the lockout message in Magic Import and Edit Dashboard PIN prompts ([#460](https://github.com/asachs01/beacon/issues/460)) ([e898359](https://github.com/asachs01/beacon/commit/e8983596f38734c6cb7a866da88e7af101404088)), closes [#454](https://github.com/asachs01/beacon/issues/454)
+
 ## [1.89.4](https://github.com/asachs01/beacon/compare/v1.89.3...v1.89.4) (2027-01-02)
 
 
