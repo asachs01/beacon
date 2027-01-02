@@ -1182,13 +1182,19 @@
 
 .chores-family-grid {
   display: grid;
-  /* 270px keeps a multi-word title beside the avatar and checkbox.
-     Narrower columns wrap the name one word per line. */
-  grid-template-columns: repeat(var(--member-count, 1), minmax(270px, 1fr));
+  /* 260px keeps a multi-word title beside the avatar and checkbox; narrower
+     columns wrap the name one word per line. It also keeps four members on
+     one row at 1280px. Columns that do not fit wrap to the next row. */
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  /* A single row fills the height. Wrapped rows stop shrinking at 280px, which
+     is short enough that the next row shows on an 8-inch screen. */
+  grid-auto-rows: minmax(280px, 1fr);
   gap: 20px;
   flex: 1;
   min-height: 0;
-  overflow-x: auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 .chores-member-col {
@@ -1241,8 +1247,6 @@
     grid-template-columns: 1fr;
     grid-auto-rows: max-content;
     align-items: start;
-    overflow-x: visible;
-    overflow-y: auto;
   }
 
   /* Stacked columns size to their cards. A fixed min-height plus a
