@@ -1,3 +1,10 @@
+# [1.87.0](https://github.com/asachs01/beacon/compare/v1.86.0...v1.87.0) (2027-01-02)
+
+
+### Features
+
+* add screensaver camera modes and entity tiles ([#444](https://github.com/asachs01/beacon/issues/444)) ([3841ac4](https://github.com/asachs01/beacon/commit/3841ac44ca2e126807a2a293c0f1d4a2e2b13187)), closes [#430](https://github.com/asachs01/beacon/issues/430)
+
 # [1.86.0](https://github.com/asachs01/beacon/compare/v1.85.5...v1.86.0) (2027-01-02)
 
 
