@@ -32,18 +32,20 @@ export function KidTaskFields({ icon, photo, dueBy, onChange }: KidTaskFieldsPro
           </button>
         ))}
       </div>
-      <label className="kid-task-due">
-        <span>{t('settings.family.taskDue')}</span>
+      <label className="form-field">
+        <span className="form-label">{t('settings.family.taskDue')}</span>
         <input
           type="time"
+          className="form-input"
           value={dueBy}
           onChange={(event) => onChange({ dueBy: event.target.value })}
         />
       </label>
-      <label className="kid-task-photo">
-        <span>{t('settings.family.taskPhoto')}</span>
+      <label className="form-field">
+        <span className="form-label">{t('settings.family.taskPhoto')}</span>
         <input
           type="file"
+          className="form-input"
           accept="image/jpeg,image/png,image/webp,image/gif"
           onChange={async (event) => {
             const file = event.target.files?.[0];
