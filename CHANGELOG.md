@@ -1,3 +1,10 @@
+## [1.89.8](https://github.com/asachs01/beacon/compare/v1.89.7...v1.89.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* stop false calendar console errors, honor ?bombadil=0, and show HA unreachable on calendar ([#462](https://github.com/asachs01/beacon/issues/462)) ([4961134](https://github.com/asachs01/beacon/commit/4961134e72b1d93e6b2429c6cb40c65e2d71e53b)), closes [#405](https://github.com/asachs01/beacon/issues/405) [#451](https://github.com/asachs01/beacon/issues/451)
+
 ## [1.89.7](https://github.com/asachs01/beacon/compare/v1.89.6...v1.89.7) (2027-01-02)
 
 
