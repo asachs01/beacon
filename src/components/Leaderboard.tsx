@@ -46,6 +46,18 @@ export function Leaderboard({ open, onClose }: LeaderboardProps) {
     getEarningsForPeriod(start, end).then(setEarnings);
   }, [start, end, getEarningsForPeriod]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+      // A PIN or confirm prompt above the panel handles its own Escape.
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]')) return;
+      onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   // Build ranked list — include members with zero earnings too
   const ranked = useMemo(() => {
     const earningsMap = new Map(earnings.map((e) => [e.member_id, e]));
@@ -59,7 +71,10 @@ export function Leaderboard({ open, onClose }: LeaderboardProps) {
   }, [members, earnings, getStreakForMember]);
 
   return (
-    <div className={`slide-panel slide-panel--right ${open ? 'slide-panel--open' : ''}`}>
+    <div
+      className={`slide-panel slide-panel--right ${open ? 'slide-panel--open' : ''}`}
+      inert={!open}
+    >
       <div className="slide-panel-header">
         <h2 className="slide-panel-title">{t('leaderboard.title')}</h2>
         <button type="button" className="modal-close" onClick={onClose}>
