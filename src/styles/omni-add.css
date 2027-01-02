@@ -14,7 +14,7 @@
   pointer-events: none;
 }
 
-/* Sidebar position offsets come from --fab-right / --fab-bottom on .beacon. */
+/* Position and size come from --fab-right / --fab-bottom / --fab-size on .beacon. */
 
 /* ---- Backdrop ---- */
 .omni-add-backdrop {
@@ -107,8 +107,8 @@
 
 /* ---- Main FAB ---- */
 .omni-add-fab {
-  width: 56px;
-  height: 56px;
+  width: var(--fab-size, 56px);
+  height: var(--fab-size, 56px);
   border-radius: 50%;
   background: var(--accent, #3b82f6);
   color: var(--color-on-accent, #fff);
@@ -126,10 +126,6 @@
 
 /* Scale up FAB on large displays */
 @media (min-width: 1400px) {
-  .omni-add-fab {
-    width: 72px;
-    height: 72px;
-  }
   .omni-add-fab-icon {
     font-size: 2.2rem;
   }
@@ -163,11 +159,6 @@
    ============================================================ */
 
 @media (max-width: 768px) {
-  .omni-add-fab {
-    width: 52px;
-    height: 52px;
-  }
-
   .omni-add-fab-icon {
     font-size: 1.5rem;
   }
@@ -175,12 +166,5 @@
   .omni-add-action-icon {
     width: 44px;
     height: 44px;
-  }
-}
-
-@media (max-width: 480px) {
-  .omni-add-fab {
-    width: 48px;
-    height: 48px;
   }
 }

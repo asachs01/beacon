@@ -1266,6 +1266,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
           choresTick={focusChoresTick}
+          voiceButtons={showVoiceAssist}
           variant={focusVariant}
           styleOverride={focusVariant === 'session' && focusMember.role === 'parent' ? 'older' : undefined}
         />
@@ -1303,7 +1304,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   return (
     <I18nContext.Provider value={i18n}>
     <TimerProvider>
-    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''} ${settings.backgroundImage || settings.backgroundImagePortrait ? 'beacon--with-background' : ''}`}>
+    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''} ${showVoiceAssist ? 'beacon--voice' : ''} ${settings.backgroundImage || settings.backgroundImagePortrait ? 'beacon--with-background' : ''}`}>
       <BackgroundImage
         imageId={settings.backgroundImage}
         portraitImageId={settings.backgroundImagePortrait}
