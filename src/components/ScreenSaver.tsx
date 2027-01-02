@@ -396,11 +396,11 @@ function ScreenSaverCamera({
     const load = async () => {
       try {
         const blob = await fetchHaCameraSnapshot(entityId, Date.now());
+        if (cancelled) return;
         if (!blob) {
-          if (!cancelled) onUnavailable();
+          onUnavailable();
           return;
         }
-        if (cancelled) return;
         const next = URL.createObjectURL(blob);
         if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
         objectUrlRef.current = next;

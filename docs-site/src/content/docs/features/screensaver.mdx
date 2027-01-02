@@ -50,7 +50,12 @@ After **Dim After** minutes of no interaction (default 5), a dark overlay fades 
 | **Camera** | A Home Assistant camera snapshot, full screen, with no clock |
 | **Camera with clock** | The same camera snapshot, with the moving clock on top |
 
-Camera modes need a Beacon server (the Home Assistant add-on or the standalone Docker image) so snapshots can go through `/beacon-api/ha-camera`. They stay hidden in on-device mode, when Home Assistant is not configured, and in a browser that is not talking to Beacon. Direct Home Assistant camera fetch from a native shell is a later change. Pick the camera under **Settings → Display → Camera entity**. Snapshots refresh about every 8 seconds while the screensaver is showing, and polling stops when the display wakes. **Photo fit** also applies to the camera image.
+Camera modes work in two ways:
+
+- **Beacon server** (Home Assistant add-on or standalone Docker, including native shells that pair to Beacon): snapshots go through session-gated `/beacon-api/ha-camera`. The client fetches with the Beacon cookie or Authorization header and shows a blob URL (the session is not placed in the image URL).
+- **Direct Home Assistant** (browser): Beacon fetches `/api/camera_proxy/<camera.*>` with the long-lived token via `window.fetch`, then shows a blob URL. The token never appears in an `<img src>`. Direct mode on Capacitor native shells stays hidden until a device or emulator proof lands; the code path uses CapacitorHttp (no WebView CORS) when that gate is lifted. iOS has not been verified yet.
+
+They stay hidden in on-device mode and when Home Assistant is not configured. Pick the camera under **Settings → Display → Camera entity**. Snapshots refresh about every 8 seconds while the screensaver is showing, and polling stops when the display wakes. **Photo fit** also applies to the camera image.
 
 **Screensaver tiles** can show up to three Home Assistant entities as read-only tiles. Tiles are general entity state, not camera-only. They move with the clock every 30 seconds.
 
@@ -126,8 +131,8 @@ The screen saver settings are under **Settings → Display**:
 | Setting | Default | What it does |
 |---------|---------|-------------|
 | **Screen Saver** | On | Turns the dim and screensaver phases on or off |
-| **Screen Saver Mode** | Clock | Clock, photo slideshow, photo slideshow with a clock, camera, or camera with a clock. Photo modes use the Photos source, interval, and transition. Camera modes need a Beacon server. |
-| **Camera entity** | Empty | Home Assistant camera used by the camera screensaver modes. |
+| **Screen Saver Mode** | Clock | Clock, photo slideshow, photo slideshow with a clock, camera, or camera with a clock. Photo modes use the Photos source, interval, and transition. Camera modes need a Beacon server, or a direct Home Assistant browser connection with a long-lived token. Native Capacitor direct-HA camera mode is gated off until proven. |
+| **Camera entity** | Empty | Home Assistant camera used by the camera screensaver modes. Snapshots poll every few seconds while the screensaver is showing. |
 | **Screensaver tiles** | Empty | Up to three Home Assistant entity ids shown as read-only tiles. |
 | **Dim After** | 5 minutes | Minutes of inactivity before the dim overlay (1–30). This is `dimTimeout`. It is not `screenSaverTimeout`. |
 | **Screen Saver After** | 5 minutes | `screenSaverTimeout`. Minutes of inactivity before the screensaver (5–60, in steps of 5). The default is 5. |
