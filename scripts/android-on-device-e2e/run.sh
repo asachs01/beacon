@@ -46,6 +46,20 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 
+echo "== Emulator timezone =="
+# Emulator -timezone wants a zoneinfo id. Android may report UTC or Etc/UTC.
+adb shell setprop persist.sys.timezone Etc/UTC || true
+EMU_TZ="$(adb shell getprop persist.sys.timezone | tr -d '\r')"
+echo "persist.sys.timezone=$EMU_TZ"
+case "$EMU_TZ" in
+  UTC|Etc/UTC|GMT|Etc/GMT)
+    ;;
+  *)
+    echo "Expected emulator timezone UTC/Etc/UTC (pin with emulator -timezone Etc/UTC), got: ${EMU_TZ:-<empty>}" >&2
+    exit 1
+    ;;
+esac
+
 echo "== WebView / Chrome versions (flex gap needs Chromium 84+) =="
 for pkg in com.google.android.webview com.android.webview com.android.chrome; do
   ver="$(adb shell dumpsys package "$pkg" 2>/dev/null | awk -F= '/versionName=/{print $2; exit}' | tr -d '\r')"
@@ -71,6 +85,9 @@ adb install -r "$BEACON_APK"
 adb install -r "$SHARE_APK"
 adb shell pm list packages | grep -E "sachshaus.beacon" || true
 
+echo "== Device-event seed helper unit tests =="
+"$PYTHON_BIN" -m unittest discover -s "$E2E_DIR" -p 'test_*.py'
+
 echo "== Python uiautomator2 =="
 "$PYTHON_BIN" -m venv "$VENV"
 # shellcheck disable=SC1091
@@ -81,7 +98,9 @@ python -m uiautomator2 init || true
 
 echo "== Drive UI =="
 set +e
-python "$E2E_DIR/drive.py" --out "$OUT_DIR" --ics-url "$ICS_URL" --only all
+# Keep sibling helpers (device_event_seed) importable when drive.py is a path script.
+PYTHONPATH="$E2E_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+  python "$E2E_DIR/drive.py" --out "$OUT_DIR" --ics-url "$ICS_URL" --only all
 RC=$?
 set -e
 
