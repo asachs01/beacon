@@ -1,3 +1,10 @@
+## [1.89.9](https://github.com/asachs01/beacon/compare/v1.89.8...v1.89.9) (2027-01-02)
+
+
+### Bug Fixes
+
+* let Docker standalone installs without Home Assistant finish the setup checklist ([#465](https://github.com/asachs01/beacon/issues/465)) ([e5808bd](https://github.com/asachs01/beacon/commit/e5808bdbf2be36db5b74ddaff9e6dc0147402143))
+
 ## [1.89.8](https://github.com/asachs01/beacon/compare/v1.89.7...v1.89.8) (2027-01-02)
 
 
