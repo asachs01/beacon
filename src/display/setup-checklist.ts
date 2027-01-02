@@ -6,6 +6,8 @@
  * persistent so the checklist does not nag again.
  */
 
+import { DEFAULT_WEATHER_ENTITY } from '../config';
+
 export const SETUP_CHECKLIST_STORAGE_KEY = 'beacon_setup_checklist';
 
 export type SetupChecklistItemId = 'family' | 'calendars' | 'weather' | 'pin';
@@ -43,10 +45,18 @@ export type SetupChecklistEvaluation = {
   complete: boolean;
 };
 
+/** The default entity is filled in on every install, so on its own it is not a choice. */
+function isWeatherConfigured(weatherEntity: string, weatherConnected = false): boolean {
+  const entity = weatherEntity.trim();
+  return weatherConnected || (entity !== '' && entity !== DEFAULT_WEATHER_ENTITY);
+}
+
 export function computeSetupChecklistProgress(input: {
   memberCount: number;
   haCalendarCount: number;
   weatherEntity: string;
+  /** Home Assistant has returned weather, so the default entity (or discovery) works. */
+  weatherConnected?: boolean;
   hasFamilyPin: boolean;
   /** On-device mode cannot complete HA calendar / HA weather steps. */
   onDeviceMode?: boolean;
@@ -56,7 +66,7 @@ export function computeSetupChecklistProgress(input: {
     family: input.memberCount > 0,
     // Treat HA-only steps as done when they are not offered.
     calendars: onDevice ? true : input.haCalendarCount > 0,
-    weather: onDevice ? true : input.weatherEntity.trim().length > 0,
+    weather: onDevice ? true : isWeatherConfigured(input.weatherEntity, input.weatherConnected),
     pin: input.hasFamilyPin,
   };
 }
@@ -86,6 +96,8 @@ export function evaluateSetupChecklist(input: {
   memberCount: number;
   haCalendarCount: number;
   weatherEntity: string;
+  /** Home Assistant has returned weather, so the default entity (or discovery) works. */
+  weatherConnected?: boolean;
   hasFamilyPin: boolean;
   demoMode?: boolean;
   guestActive?: boolean;

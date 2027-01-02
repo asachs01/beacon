@@ -399,6 +399,7 @@ export function OnDeviceSettings({ ics, deviceCalendars, directCalendars, onConn
         <div style={{ padding: '0 20px 16px' }}>
           <input
             type="file"
+            className="form-input"
             accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
             onChange={(e) => {
