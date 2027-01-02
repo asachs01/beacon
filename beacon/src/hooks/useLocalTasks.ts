@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect } from 'react';
-import { loadData, loadDataSync, saveData } from '../api/beacon-store';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { loadDataSync, loadServerData, saveData } from '../api/beacon-store';
 
 /**
  * Built-in local task/todo list synced via beacon-store.
@@ -23,11 +23,22 @@ export interface LocalTaskList {
 const STORAGE_KEY = 'beacon-local-tasks';
 const LISTS_KEY = 'beacon-local-task-lists';
 
+/** Fired on window after the server changed the stored tasks, such as a voice add. */
+export const LOCAL_TASKS_CHANGED_EVENT = 'beacon-local-tasks-changed';
+
 // Default built-in lists
 const DEFAULT_LISTS: LocalTaskList[] = [
   { id: 'beacon-todo', name: 'To-Do' },
   { id: 'beacon-shopping', name: 'Shopping List' },
 ];
+
+function cacheLocally(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* localStorage unavailable */
+  }
+}
 
 export function useLocalTasks() {
   // Initialize with localStorage data immediately
@@ -38,14 +49,28 @@ export function useLocalTasks() {
     loadDataSync<LocalTask[]>(STORAGE_KEY, [])
   );
 
+  // Last value read from storage. Saving one of these back would overwrite the
+  // server with an unchanged copy and could drop an item added in between.
+  const loadedLists = useRef(lists);
+  const loadedTasks = useRef(tasks);
+
   /** Re-fetch tasks and lists from server. */
   const refresh = useCallback(async () => {
     const [serverLists, serverTasks] = await Promise.all([
-      loadData<LocalTaskList[]>(LISTS_KEY, DEFAULT_LISTS),
-      loadData<LocalTask[]>(STORAGE_KEY, []),
+      loadServerData<LocalTaskList[]>(LISTS_KEY),
+      loadServerData<LocalTask[]>(STORAGE_KEY),
     ]);
-    setLists(serverLists);
-    setTasks(serverTasks);
+    if (serverLists) {
+      cacheLocally(LISTS_KEY, serverLists);
+      loadedLists.current = serverLists;
+    }
+    if (serverTasks) {
+      cacheLocally(STORAGE_KEY, serverTasks);
+      loadedTasks.current = serverTasks;
+    }
+    // With nothing on the server, this browser's copy is used and then saved there.
+    setLists(serverLists ?? loadDataSync<LocalTaskList[]>(LISTS_KEY, DEFAULT_LISTS));
+    setTasks(serverTasks ?? loadDataSync<LocalTask[]>(STORAGE_KEY, []));
   }, []);
 
   // Fetch from server on mount
@@ -60,15 +85,18 @@ export function useLocalTasks() {
         void refresh();
       }
     };
+    const handleChanged = () => { void refresh(); };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener(LOCAL_TASKS_CHANGED_EVENT, handleChanged);
     return () => {
+      window.removeEventListener(LOCAL_TASKS_CHANGED_EVENT, handleChanged);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [refresh]);
 
   // Persist on change
-  useEffect(() => { saveData(LISTS_KEY, lists); }, [lists]);
-  useEffect(() => { saveData(STORAGE_KEY, tasks); }, [tasks]);
+  useEffect(() => { if (lists !== loadedLists.current) saveData(LISTS_KEY, lists); }, [lists]);
+  useEffect(() => { if (tasks !== loadedTasks.current) saveData(STORAGE_KEY, tasks); }, [tasks]);
 
   const getTasksForList = useCallback((listId: string) => {
     return tasks.filter(t => t.listId === listId);

@@ -16,6 +16,8 @@ import { normalizeScreenSaverMode, type ScreenSaverMode } from './display/screen
 export interface BeaconConfig {
   ha_url: string;
   ha_token: string;
+  /** False when Beacon's server says it has no Home Assistant to talk to. */
+  ha_configured: boolean;
   family_name: string;
   save_config_in_browser: boolean;
   theme: string;
@@ -44,6 +46,7 @@ export function getConfig(): BeaconConfig {
   cached = {
     ha_url: runtime.ha_url ?? import.meta.env.VITE_HA_URL ?? '',
     ha_token: runtime.ha_token || import.meta.env.VITE_HA_TOKEN || '',
+    ha_configured: runtime.ha_configured ?? true,
     family_name: runtime.family_name || import.meta.env.VITE_FAMILY_NAME || 'My Family',
     save_config_in_browser: runtime.save_config_in_browser ?? (import.meta.env.VITE_SAVE_CONFIG_IN_BROWSER !== 'false'),
     theme: runtime.theme || import.meta.env.VITE_THEME || 'skylight',

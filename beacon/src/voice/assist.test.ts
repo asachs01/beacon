@@ -70,6 +70,18 @@ describe('voice assist routing', () => {
     expect(result.response).toBe('Added milk to grocery');
   });
 
+  it('reloads the built-in lists only when the item went to one', async () => {
+    const say = (body: object) => runVoiceCommand('add milk to the shopping list', {
+      addOn: true,
+      listAgents: async () => [],
+      processConversation: vi.fn(),
+      postBeaconVoice: async () => ({ response: 'Added milk.', action: 'add_item', success: true, ...body }),
+    });
+    expect((await say({ list_id: 'beacon-shopping' })).refreshLists).toBe(true);
+    expect((await say({ entity_id: 'todo.shopping' })).refreshLists).toBe(false);
+    expect((await say({ list_id: 'beacon-shopping', success: false })).refreshLists).toBe(false);
+  });
+
   it('navigates from a Beacon voice response and from beacon_navigate names', () => {
     expect(normalizeNavigateView('Chores')).toBe('chores');
     expect(normalizeNavigateView('the grocery view')).toBe('grocery');
