@@ -145,7 +145,11 @@ const openTimer = registerCustomAction('openTimer', async (document) => {
 const PICTURE_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR42mP4DwABAQEAHLCMmQAAAABJRU5ErkJggg==';
 const PICTURE_STRENGTH = 90;
 
-/** Save a theme, with or without a strong dashboard picture, and reload into it. */
+/**
+ * Save a theme, with or without a strong dashboard picture, and reload into it.
+ * Also clears completions: finished chores fade, and faded text is not checked,
+ * so the fuzzer would otherwise hide the rewards within seconds.
+ */
 async function applyLook(window: Window, themeId: string, withPicture: boolean): Promise<void> {
   const headers = { 'Content-Type': 'application/json' };
   let backgroundImage = '';
@@ -168,6 +172,7 @@ async function applyLook(window: Window, themeId: string, withPicture: boolean):
       backgroundImageStrength: PICTURE_STRENGTH,
     }),
   });
+  await window.fetch('/beacon-data/beacon_completions', { method: 'PUT', headers, body: '[]' });
   window.location.reload();
 }
 

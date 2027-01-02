@@ -57,6 +57,7 @@ export const CHROME_TEXT = [
   '.timer-mode-btn',
   '.timer-custom-label',
   '.timer-btn--play',
+  '.timer-btn--play *',
 ].join(', ');
 
 /** Checked while a dashboard picture is set. Names lose their member color there. */

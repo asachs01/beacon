@@ -117,6 +117,15 @@ describe('checked selectors', () => {
     ]) expect(CHROME_TEXT).toContain(selector);
   });
 
+  it('finds the Start label and the chore reward in their real markup', () => {
+    const hits = scan(`<div style="background-color: rgb(248, 250, 252)">
+      <button class="timer-btn timer-btn--play" style="background-color: rgb(34, 197, 94); color: rgb(255, 255, 255)">
+        <span style="color: rgb(255, 255, 255)">Start</span></button>
+      <div class="chore-card-meta"><span class="chore-card-value" style="color: rgb(34, 197, 94)">$1.00</span></div>
+    </div>`, CHROME_TEXT);
+    expect(hits.map((hit) => [hit.text, hit.ratio])).toEqual([['$1.00', 2.18], ['Start', 2.28]]);
+  });
+
   it('leaves the accent-colored active nav label out', () => {
     const html = (active: string) => `<div style="${SLATE}"><button class="sidebar-icon ${active}">
       <span class="sidebar-icon-label" style="${GRAY}">Chores</span></button></div>`;
