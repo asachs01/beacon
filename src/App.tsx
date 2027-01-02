@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import { startOfWeek, addDays, format } from 'date-fns';
 import { useFollowToday, useLocalCalendarDay } from './hooks/useLocalCalendarDay';
 import { useHomeAssistant } from './hooks/useHomeAssistant';
@@ -33,6 +33,7 @@ import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
 import { DisplayScreenSaver } from './components/ScreenSaver';
 import { BackgroundImage } from './components/BackgroundImage';
+import { backgroundScrimOpacity } from './display/background-image';
 import { NightMode } from './components/NightMode';
 import { GroceryView } from './components/GroceryView';
 import { MealsView } from './components/MealsView';
@@ -1303,7 +1304,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   return (
     <I18nContext.Provider value={i18n}>
     <TimerProvider>
-    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''} ${settings.backgroundImage || settings.backgroundImagePortrait ? 'beacon--with-background' : ''}`}>
+    <div
+      className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''} ${settings.backgroundImage || settings.backgroundImagePortrait ? 'beacon--with-background' : ''}`}
+      style={{ '--beacon-background-scrim': `${backgroundScrimOpacity(settings.backgroundImageStrength) * 100}%` } as CSSProperties}
+    >
       <BackgroundImage
         imageId={settings.backgroundImage}
         portraitImageId={settings.backgroundImagePortrait}

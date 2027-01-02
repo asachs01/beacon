@@ -25,6 +25,22 @@ export interface BackgroundImageSettings {
   backgroundImageBlur: number;
 }
 
+/**
+ * Most of the picture that may show through behind dashboard text. At this
+ * share every theme's primary text clears WCAG AA even over pure black or pure
+ * white pixels (see styles/theme-contrast.test.ts).
+ */
+export const BACKGROUND_TEXT_MAX_SHARE = 0.25;
+
+/**
+ * Opacity (0 to 1) of the theme-coloured scrim behind dashboard text. It stays
+ * at 0 while the strength itself is under the cap, then grows with the slider.
+ */
+export function backgroundScrimOpacity(strength: number): number {
+  const share = strength / 100;
+  return share <= BACKGROUND_TEXT_MAX_SHARE ? 0 : 1 - BACKGROUND_TEXT_MAX_SHARE / share;
+}
+
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
   const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
   return Math.round(Math.min(max, Math.max(min, n)));
