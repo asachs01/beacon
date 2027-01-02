@@ -166,7 +166,8 @@ jobs:
           set -euo pipefail
           JSON=$(node scripts/bombadil-standalone-seed.mjs \
             --base-url=http://127.0.0.1:4174 \
-            --server-log="artifacts/bombadil-standalone-${{ matrix.viewport }}/server.log")
+            --server-log="artifacts/bombadil-standalone-${{ matrix.viewport }}/server.log" \
+            --data-dir=/tmp/beacon-bombadil-data)
           TOKEN=$(node -e 'const j=JSON.parse(process.argv[1]); if(!j.token) process.exit(1); process.stdout.write(j.token)' "$JSON")
           echo "::add-mask::$TOKEN"
           echo "token=$TOKEN" >> "$GITHUB_OUTPUT"

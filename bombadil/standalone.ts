@@ -4,11 +4,12 @@
  * Origin should be a production build served by `server.cjs` with HA_URL /
  * HA_TOKEN unset, paired via cookie, and seeded by
  * `scripts/bombadil-standalone-seed.mjs` (3+ family members with chores,
- * setup checklist dismissed, voice button on).
+ * setup checklist dismissed, voice button on, one cached photo).
  *
- * Catches product bugs the demo build cannot: raw HA error text (#373) and
- * Chores column clipping at tablet widths (#380). Screensaver / PIN-lock
- * demo contracts stay in `specification.ts`.
+ * Catches product bugs the demo build cannot: raw HA error text (#373),
+ * Chores column clipping at tablet widths (#380), and floating buttons
+ * covering other controls (#367, #377, #425). Screensaver / PIN-lock demo
+ * contracts stay in `specification.ts`.
  */
 import { always } from '@antithesishq/bombadil';
 import {
@@ -29,6 +30,7 @@ import {
   noUncaughtExceptions,
   noUnhandledPromiseRejections,
 } from '@antithesishq/bombadil/browser/defaults/properties';
+import { findFloatingOverlaps } from './floating-overlap.ts';
 import {
   noRawErrorTextInUi,
   rootIsNeverBlank,
@@ -75,6 +77,18 @@ export const choresColumnsFit = always(() => {
   return !hit.clipped;
 });
 
+const floatingOverlaps = extract((state) => (
+  findFloatingOverlaps(state.document, state.window)
+));
+
+/**
+ * The floating voice, keyboard and Quick add buttons never cover another
+ * control, a dialog, an assignee badge or the Photo Frame clock.
+ */
+export const floatingControlsStayClear = always(() => (
+  floatingOverlaps.current.length === 0
+));
+
 function findNavButton(document: Document, name: string): HTMLElement | null {
   const buttons = [...document.querySelectorAll('button')];
   const match = buttons.find((el) => {
@@ -101,6 +115,30 @@ async function openNamedView(document: Document, name: string): Promise<void> {
 
 const openChores = registerCustomAction('openChores', async (document) => {
   await openNamedView(document, 'Chores');
+});
+
+const openDashboard = registerCustomAction('openDashboard', async (document) => {
+  await openNamedView(document, 'Dashboard');
+});
+
+const openPhotos = registerCustomAction('openPhotos', async (document) => {
+  await openNamedView(document, 'Photos');
+});
+
+const openStandaloneKidDisplay = registerCustomAction('openStandaloneKidDisplay', async (_document, window) => {
+  window.location.assign('/?display=maya');
+});
+
+const openStandaloneShell = registerCustomAction('openStandaloneShell', async (_document, window) => {
+  window.location.assign('/');
+});
+
+/** Opens the sheet, then scrolls to Done, where the floats used to sit. */
+const openMakeItMine = registerCustomAction('openMakeItMine', async (document) => {
+  document.querySelector<HTMLElement>('.focus-mine')?.click();
+  await new Promise<void>((resolve) => { setTimeout(resolve, 100); });
+  const sheet = document.querySelector('.focus-sheet');
+  if (sheet) sheet.scrollTop = sheet.scrollHeight;
 });
 
 const openWeather = registerCustomAction('openWeather', async (document) => {
@@ -138,14 +176,26 @@ const submitShoppingCommand = registerCustomAction(
   },
 );
 
-const targetSurfaceActions = actions(() => [
-  openChores(),
-  openWeather(),
-  submitShoppingCommand(),
-]);
+const onKidDisplay = extract((state) => (
+  state.document.querySelector('.focus-view') !== null
+));
+
+const targetSurfaceActions = actions(() => (
+  onKidDisplay.current
+    ? [openMakeItMine(), openStandaloneShell()]
+    : [
+      openChores(),
+      openDashboard(),
+      openPhotos(),
+      openWeather(),
+      openStandaloneKidDisplay(),
+      submitShoppingCommand(),
+    ]
+));
 
 /**
- * Prefer the surfaces that exercise #373 / #380, then light exploration.
+ * Prefer the surfaces that exercise #373 / #380 / #367 / #377 / #425, then
+ * light exploration.
  * No idle/screensaver nudges: standalone has a multi-minute product idle.
  */
 export const standaloneScenarioActions = weighted([
