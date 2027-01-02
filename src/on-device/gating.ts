@@ -1,3 +1,4 @@
+import type { HaConnectionStatus } from '../api/ha-status';
 import type { HideableTab } from '../display/hidden-tabs';
 
 /**
@@ -37,4 +38,19 @@ export function showHaSurfaces(onDevice: boolean, _demoMode = false): boolean {
  */
 export function showConnectionBanners(onDevice: boolean, demoMode: boolean): boolean {
   return !onDevice && !demoMode;
+}
+
+/**
+ * Calendar (and other) header "Connecting..." badge.
+ * When Home Assistant is not configured, `connected` stays false on purpose so
+ * HA fetches stay off — that must not look like an endless connect attempt (#428).
+ */
+export function showConnectingIndicator(
+  connected: boolean,
+  connectionBanners: boolean,
+  haStatus: HaConnectionStatus,
+): boolean {
+  if (connected || !connectionBanners) return false;
+  if (haStatus === 'not_configured') return false;
+  return true;
 }
