@@ -203,6 +203,7 @@ export const ko: Record<TranslationKey, string> = {
   'calendar.dayEvents': '{date} 일정',
   'calendar.showDay': '{date} 보기',
   'calendar.addEventOn': '{date}에 일정 추가',
+  'calendar.unreachableHa': 'Home Assistant에 연결할 수 없습니다. 마지막으로 불러온 캘린더를 표시합니다.',
 
   // ---- event modal ----
   'eventModal.editTitle': '일정 세부정보',

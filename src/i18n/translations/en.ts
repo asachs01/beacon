@@ -210,6 +210,7 @@ export const en = {
   'calendar.dayEvents': 'Events on {date}',
   'calendar.showDay': 'Show {date}',
   'calendar.addEventOn': 'Add event on {date}',
+  'calendar.unreachableHa': "Can't reach Home Assistant. Showing the last calendar we loaded.",
 
   // ---- event modal ----
   'eventModal.editTitle': 'Event Details',

@@ -62,12 +62,31 @@ export function useCalendarEvents(
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loadedRanges, setLoadedRanges] = useState<LoadedEventRange[]>([]);
   const [loading, setLoading] = useState(false);
+  // Wall displays don't show a console. After repeated transport failures
+  // (wrong HA URL, CORS, network down), surface that on the calendar itself.
+  // The header "Connecting..." badge only covers connected===false; proxy
+  // mode can stay connected=true after a one-shot status check while later
+  // calendar REST calls keep throwing HaUnreachableError.
+  const [unreachable, setUnreachable] = useState(false);
   const calendarsRef = useRef<CalendarInfo[]>([]);
   const colorOptionsRef = useRef(colorOptions);
   colorOptionsRef.current = colorOptions;
+  const consecutiveUnreachableRef = useRef(0);
   // Bumped per requested window so a slower response for the same window
   // cannot overwrite a newer one. Distinct windows still merge.
   const rangeEpoch = useRef(new Map<string, number>());
+
+  const markReachableSuccess = useCallback(() => {
+    consecutiveUnreachableRef.current = 0;
+    setUnreachable(false);
+  }, []);
+
+  const markUnreachableFailure = useCallback(() => {
+    consecutiveUnreachableRef.current += 1;
+    if (consecutiveUnreachableRef.current >= 2) {
+      setUnreachable(true);
+    }
+  }, []);
 
   const fetchCalendars = useCallback(async () => {
     if (!connected && !hasToken()) return [];
@@ -80,13 +99,16 @@ export function useCalendarEvents(
         color: resolveCalendarColor(cal.entity_id, index, colorOptionsRef.current),
       }));
       calendarsRef.current = cals;
+      markReachableSuccess();
       setCalendars(cals);
       return cals;
     } catch (err) {
       logCalendarFailure('Failed to fetch calendars:', err);
+      if (err instanceof HaUnreachableError) markUnreachableFailure();
+      // HaNotConfiguredError stays silent — do not set unreachable.
       return [];
     }
-  }, [connected]);
+  }, [connected, markReachableSuccess, markUnreachableFailure]);
 
   const fetchEvents = useCallback(async (start: string, end: string) => {
     if (!connected && !hasToken()) return;
@@ -116,12 +138,16 @@ export function useCalendarEvents(
       if (!stillCurrent()) return;
       // No calendars: remember the window so the dashboard can leave the
       // loading state, and drop any HA events previously cached in it.
+      // A failed calendars fetch already updated the unreachable counter;
+      // do not treat this empty result as a success that clears it.
       if (cals.length === 0) {
         commit([]);
         return;
       }
 
       const allEvents: CalendarEvent[] = [];
+      let fetchedOk = 0;
+      let sawUnreachable = false;
       for (const cal of cals) {
         try {
           const params = new URLSearchParams({ start, end });
@@ -135,6 +161,7 @@ export function useCalendarEvents(
             recurrence_id?: string;
           }>;
 
+          fetchedOk += 1;
           for (const ev of (result || [])) {
             const startStr = typeof ev.start === 'string' ? ev.start : (ev.start.dateTime || ev.start.date);
             const endStr = typeof ev.end === 'string' ? ev.end : (ev.end.dateTime || ev.end.date);
@@ -165,10 +192,16 @@ export function useCalendarEvents(
           }
         } catch (err) {
           logCalendarFailure(`Failed to fetch events for ${cal.name}:`, err);
+          if (err instanceof HaUnreachableError) sawUnreachable = true;
         }
       }
 
       if (!stillCurrent()) return;
+      if (fetchedOk > 0) {
+        markReachableSuccess();
+      } else if (sawUnreachable) {
+        markUnreachableFailure();
+      }
       allEvents.sort((a, b) => a.start.localeCompare(b.start));
       // Merge into events already loaded for other windows. Replacing the
       // whole list would blank today while a later dashboard day loads.
@@ -176,7 +209,7 @@ export function useCalendarEvents(
     } finally {
       if (stillCurrent()) setLoading(false);
     }
-  }, [connected, fetchCalendars]);
+  }, [connected, fetchCalendars, markReachableSuccess, markUnreachableFailure]);
 
   /**
    * Create a new calendar event. HA requires the calendar/event/create WS
@@ -299,6 +332,7 @@ export function useCalendarEvents(
     events,
     loadedRanges,
     loading,
+    unreachable,
     fetchCalendars,
     fetchEvents,
     createEvent,

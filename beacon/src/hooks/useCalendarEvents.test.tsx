@@ -95,3 +95,80 @@ describe('useCalendarEvents failure logging', () => {
     expect(result.current.loading).toBe(false);
   });
 });
+
+describe('useCalendarEvents unreachable flag', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('stays false after a single HaUnreachableError', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchCalendars(); });
+
+    expect(result.current.unreachable).toBe(false);
+  });
+
+  it('sets unreachable after two consecutive HaUnreachableError failures', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchCalendars(); });
+    expect(result.current.unreachable).toBe(false);
+
+    await act(async () => { await result.current.fetchCalendars(); });
+    expect(result.current.unreachable).toBe(true);
+  });
+
+  it('clears unreachable on the next successful fetch', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(json(CALENDARS));
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchCalendars(); });
+    await act(async () => { await result.current.fetchCalendars(); });
+    expect(result.current.unreachable).toBe(true);
+
+    await act(async () => { await result.current.fetchCalendars(); });
+    expect(result.current.unreachable).toBe(false);
+  });
+
+  it('never sets unreachable for HaNotConfiguredError', async () => {
+    fetchMock.mockResolvedValue(json({ error: 'none', code: 'ha_not_configured' }, 503));
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchCalendars(); });
+    await act(async () => { await result.current.fetchCalendars(); });
+    await act(async () => { await result.current.fetchCalendars(); });
+
+    expect(result.current.unreachable).toBe(false);
+  });
+
+  it('sets unreachable after two consecutive event-fetch HaUnreachableError failures', async () => {
+    fetchMock.mockImplementation((url: string) => (
+      url.endsWith('/api/calendars')
+        ? Promise.resolve(json(CALENDARS))
+        : Promise.reject(new TypeError('Failed to fetch'))
+    ));
+    const { result } = renderHook(() => useCalendarEvents(true));
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.unreachable).toBe(false);
+
+    await act(async () => { await result.current.fetchEvents(START, END); });
+    expect(result.current.unreachable).toBe(true);
+  });
+});

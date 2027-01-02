@@ -203,6 +203,7 @@ export const nl: Record<TranslationKey, string> = {
   'calendar.dayEvents': 'Afspraken op {date}',
   'calendar.showDay': '{date} tonen',
   'calendar.addEventOn': 'Afspraak toevoegen op {date}',
+  'calendar.unreachableHa': 'Home Assistant is niet bereikbaar. De laatst geladen kalender wordt getoond.',
 
   // ---- event modal ----
   'eventModal.editTitle': 'Afspraakgegevens',
