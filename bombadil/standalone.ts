@@ -8,8 +8,9 @@
  *
  * Catches product bugs the demo build cannot: raw HA error text (#373),
  * Chores column clipping at tablet widths (#380), floating buttons covering
- * other controls (#367, #377, #425), and low-contrast text in Beacon Dark,
- * Beacon Light, and over a dashboard picture (#426, #427, #378).
+ * other controls (#367, #377, #425), clipped Settings controls (#368, #369,
+ * #374, #423), and low-contrast text in Beacon Dark, Beacon Light, and over
+ * a dashboard picture (#426, #427, #378).
  * Screensaver / PIN-lock demo contracts stay in `specification.ts`.
  */
 import { always } from '@antithesishq/bombadil';
@@ -31,6 +32,7 @@ import {
   noUncaughtExceptions,
   noUnhandledPromiseRejections,
 } from '@antithesishq/bombadil/browser/defaults/properties';
+import { findClippedControls } from './clipped-controls.ts';
 import { findFloatingOverlaps } from './floating-overlap.ts';
 import {
   noRawErrorTextInUi,
@@ -91,6 +93,11 @@ export const floatingControlsStayClear = always(() => (
   floatingOverlaps.current.length === 0
 ));
 
+const clippedControls = extract((state) => findClippedControls(state.document, state.window));
+
+/** Buttons, labels, placeholders and Settings descriptions show their full text. */
+export const controlsAreNotClipped = always(() => clippedControls.current.length === 0);
+
 /**
  * Under a dashboard picture only the dashboard and the nav (which has its own
  * surface) are checked. See bombadil/FALSE_ALARMS.md for what is left out.
@@ -134,6 +141,17 @@ async function openNamedView(document: Document, name: string): Promise<void> {
 const openChores = registerCustomAction('openChores', async (document) => {
   await openNamedView(document, 'Chores');
 });
+
+const openSettings = registerCustomAction('openSettings', async (document) => {
+  await openNamedView(document, 'Settings');
+});
+
+const openSettingsSection = registerCustomAction(
+  'openSettingsSection',
+  async (document, _window, index: number) => {
+    document.querySelectorAll<HTMLElement>('.settings-nav-item')[index]?.click();
+  },
+);
 
 const openDashboard = registerCustomAction('openDashboard', async (document) => {
   await openNamedView(document, 'Dashboard');
@@ -274,6 +292,20 @@ const targetSurfaceActions = actions(() => (
     ]
 ));
 
+const settingsSectionCount = extract(
+  (state) => state.document.querySelectorAll('.settings-nav-item').length,
+);
+
+/**
+ * Jump straight to any Settings section. Other actions leave Settings, which
+ * resets it to General, so random clicks rarely reach the later sections.
+ */
+const settingsSectionActions = actions(() => (
+  settingsSectionCount.current === 0
+    ? [openSettings()]
+    : Array.from({ length: settingsSectionCount.current }, (_, index) => openSettingsSection(index))
+));
+
 const contrastViewActions = actions(() => [
   openDashboard(),
   openCalendar(),
@@ -289,12 +321,13 @@ const lookActions = actions(() => [
 ]);
 
 /**
- * Prefer the surfaces that exercise #373 / #380 / #367 / #377 / #425 and the
- * contrast check, then light exploration.
+ * Prefer the surfaces that exercise #373 / #380 / #367 / #377 / #425, the
+ * Settings sections and the contrast check, then light exploration.
  * No idle/screensaver nudges: standalone has a multi-minute product idle.
  */
 export const standaloneScenarioActions = weighted([
   [8, targetSurfaceActions],
+  [8, settingsSectionActions],
   [6, contrastViewActions],
   [2, lookActions],
   [2, waitOnce],

@@ -1624,7 +1624,7 @@ export function SettingsView({
               ))}
             </select>
           </div>
-          <div className="settings-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+          <div className="settings-row settings-row--stacked" style={{ gap: 8 }}>
             <div>
               <div className="settings-row-label">{t('settings.family.additionalCalendarsLabel')}</div>
               <div className="settings-row-sublabel">
@@ -2001,7 +2001,7 @@ export function SettingsView({
 
       <div className="settings-group">
         <div className="settings-group-title">{t('settings.integrations.groceryTitle')}</div>
-        <div className="settings-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
+        <div className="settings-row settings-row--stacked" style={{ gap: 12 }}>
           <div>
             <div className="settings-row-label">{t('settings.integrations.groceryListsLabel')}</div>
             <div className="settings-row-sublabel">
@@ -2706,7 +2706,7 @@ export function SettingsView({
             const custom = settings.mealTypeLabels[mealType] ?? '';
             return (
               <div key={mealType} className="settings-row" style={{ alignItems: 'flex-start' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div>
                   <div className="settings-row-label">{defaultLabel(mealType)}</div>
                   <div className="settings-row-sublabel">{t('settings.meals.slotIdHint', { id: mealType })}</div>
                   <label className="settings-row-sublabel" htmlFor={`meal-label-${mealType}`}>

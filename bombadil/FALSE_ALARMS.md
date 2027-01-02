@@ -31,7 +31,13 @@ CI uses `antithesishq/bombadil-action@v3` (commit SHA) with `version: 0.9.0`, an
 | `floatingControlsStayClear` | Ignore controls in the same cluster as the float | The quick add menu and the voice card belong to the button. |
 | `floatingControlsStayClear` | Ignore `.month-day` cells | The month grid fills the view and each cell is larger than a button, so the rest of the cell stays tappable. |
 | `floatingControlsStayClear` | Ignore overlaps of 3px or less on either axis | Subpixel rounding and the hover scale on the round buttons. |
+| `controlsAreNotClipped` (standalone only) | Skip `.sidebar-icon--active` | The active tab's indicator bar is a `::before` drawn 8px outside the button, which raises `scrollWidth`. The label itself fits. Inactive sidebar icons are still checked. |
+| `controlsAreNotClipped` | Ignore a `<select>` with a non-empty value, and typed text in an `<input>` | Those hold user data (entity, calendar and list names, tokens) of any length, and the field truncates or scrolls it on purpose. Placeholders and empty-value options such as "All domains" are Beacon's own copy and must fit. |
+| `controlsAreNotClipped` | Ignore `aria-hidden` / `[hidden]` ancestors, `visibility: hidden`, opacity 0, and zero-size or inline boxes | Nothing visible to clip; inline boxes have no `clientWidth`. |
+| `controlsAreNotClipped` | The squeezed-description check needs text that wraps within a text node, in a `.settings-row-sublabel` under 150px wide | Status lines stacked on purpose (`.settings-status-lines`) are narrow but not wrapped. |
 | `textMeetsContrastMinimum` (standalone only) | See [Text contrast filters](#text-contrast-filters) | Checks a list of interface text, not every node. |
+
+`controlsAreNotClipped` does not exempt the `.settings-btn` ellipsis. It is a last resort for text wider than a whole row, and a button reading "Dow..." is the #423 bug.
 
 ## Text contrast filters
 

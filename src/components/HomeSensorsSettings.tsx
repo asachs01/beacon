@@ -72,7 +72,7 @@ export function HomeSensorsSettings({ enabled, sensors, onChange }: HomeSensorsS
           <span className="settings-toggle-thumb" />
         </label>
       </div>
-      <div className="settings-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
+      <div className="settings-row settings-row--stacked" style={{ gap: 12 }}>
         <div>
           <div className="settings-row-label">{t('settings.integrations.homeSensorsListLabel')}</div>
           <div className="settings-row-sublabel">{t('settings.integrations.homeSensorsListSublabel')}</div>
