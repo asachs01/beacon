@@ -203,6 +203,7 @@ export const ja: Record<TranslationKey, string> = {
   'calendar.dayEvents': '{date}の予定',
   'calendar.showDay': '{date}を表示',
   'calendar.addEventOn': '{date}に予定を追加',
+  'calendar.unreachableHa': 'Home Assistant に接続できません。最後に読み込んだカレンダーを表示しています。',
 
   // ---- event modal ----
   'eventModal.editTitle': '予定の詳細',

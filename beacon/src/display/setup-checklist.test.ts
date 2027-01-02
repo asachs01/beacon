@@ -3,7 +3,9 @@ import { DEFAULT_WEATHER_ENTITY } from '../config';
 import {
   computeSetupChecklistProgress,
   evaluateSetupChecklist,
+  haSetupStepsUnavailable,
   isSetupChecklistComplete,
+  setupChecklistItemsForMode,
 } from './setup-checklist';
 
 describe('setup checklist progress', () => {
@@ -172,5 +174,32 @@ describe('evaluateSetupChecklist', () => {
     expect(evaluateSetupChecklist({ ...emptyFresh, loaded: false }).show).toBe(false);
     expect(evaluateSetupChecklist({ ...emptyFresh, demoMode: true }).show).toBe(false);
     expect(evaluateSetupChecklist({ ...emptyFresh, guestActive: true }).show).toBe(false);
+  });
+});
+
+describe('Docker standalone without Home Assistant (#379)', () => {
+  it('treats the HA calendar and weather steps as unavailable when HA is not configured', () => {
+    expect(haSetupStepsUnavailable(false, 'not_configured')).toBe(true);
+    expect(haSetupStepsUnavailable(true, 'connected')).toBe(true);
+    expect(haSetupStepsUnavailable(false, 'connected')).toBe(false);
+    // HA configured but temporarily down still needs the HA steps.
+    expect(haSetupStepsUnavailable(false, 'disconnected')).toBe(false);
+  });
+
+  it('lets a no-HA server install finish the checklist with only the family step', () => {
+    const noHa = haSetupStepsUnavailable(false, 'not_configured');
+    const evaluation = evaluateSetupChecklist({
+      loaded: true,
+      dismissed: false,
+      active: true,
+      memberCount: 1,
+      haCalendarCount: 0,
+      weatherEntity: DEFAULT_WEATHER_ENTITY,
+      weatherConnected: false,
+      hasFamilyPin: false,
+      onDeviceMode: noHa,
+    });
+    expect(evaluation.complete).toBe(true);
+    expect(setupChecklistItemsForMode(noHa).map((item) => item.id)).toEqual(['family', 'pin']);
   });
 });

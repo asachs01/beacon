@@ -41,5 +41,10 @@ describe('on-device gating', () => {
     expect(showConnectingIndicator(false, true, 'not_reachable')).toBe(true);
     expect(showConnectingIndicator(true, true, 'connected')).toBe(false);
     expect(showConnectingIndicator(false, false, 'disconnected')).toBe(false);
+    // Proxy / hasToken can keep connected=true after a successful status
+    // check while later calendar REST calls fail with HaUnreachableError.
+    // The Connecting badge stays off in that case — calendar UI must surface
+    // it separately (#462).
+    expect(showConnectingIndicator(true, true, 'connected')).toBe(false);
   });
 });

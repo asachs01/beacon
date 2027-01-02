@@ -1,3 +1,17 @@
+## [1.89.8](https://github.com/asachs01/beacon/compare/v1.89.7...v1.89.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* stop false calendar console errors, honor ?bombadil=0, and show HA unreachable on calendar ([#462](https://github.com/asachs01/beacon/issues/462)) ([4961134](https://github.com/asachs01/beacon/commit/4961134e72b1d93e6b2429c6cb40c65e2d71e53b)), closes [#405](https://github.com/asachs01/beacon/issues/405) [#451](https://github.com/asachs01/beacon/issues/451)
+
+## [1.89.7](https://github.com/asachs01/beacon/compare/v1.89.6...v1.89.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* bring secondary text, green text and dashboard picture text up to WCAG AA contrast ([#464](https://github.com/asachs01/beacon/issues/464)) ([7a16903](https://github.com/asachs01/beacon/commit/7a16903a3878026c22b3e9d0591ccb3febf16141)), closes [#6b7280](https://github.com/asachs01/beacon/issues/6b7280) [#426](https://github.com/asachs01/beacon/issues/426) [#427](https://github.com/asachs01/beacon/issues/427) [#378](https://github.com/asachs01/beacon/issues/378)
+
 ## [1.89.6](https://github.com/asachs01/beacon/compare/v1.89.5...v1.89.6) (2027-01-02)
 
 

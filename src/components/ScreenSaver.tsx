@@ -2,6 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react
 import { format } from 'date-fns';
 import { withDeviceSession } from '../api/device-session';
 import { cameraScreensaverAvailable, fetchHaCameraSnapshot } from '../api/ha-camera';
+import { demoBombadilRequested } from '../demo/bombadil-seed';
 import {
   normalizeScreenSaverMode,
   screenSaverModeShowsCamera,
@@ -221,10 +222,7 @@ export function ScreenSaver({
       }
     };
 
-    const bombadilDemo = import.meta.env.VITE_DEMO === 'true'
-      && typeof window !== 'undefined'
-      && new URLSearchParams(window.location.search).has('bombadil');
-    const interval = setInterval(check, bombadilDemo ? 1_000 : 10_000);
+    const interval = setInterval(check, demoBombadilRequested() ? 1_000 : 10_000);
     return () => clearInterval(interval);
   }, [enabled, suppressed, dimAfterMs, screenSaverAfterMs]);
 

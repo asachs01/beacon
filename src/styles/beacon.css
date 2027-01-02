@@ -538,6 +538,19 @@ a:focus:not(:focus-visible) {
   display: none;
 }
 
+/* Shown when calendar REST keeps failing with HaUnreachableError while
+   cached events remain on screen. Kept compact for wall displays. */
+.calendar-unreachable-note {
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--color-warning, #d97706);
+}
+
 
 /* --- Header (simplified — nav moved to sidebar) --- */
 .beacon-header {

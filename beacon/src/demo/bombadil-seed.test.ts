@@ -20,6 +20,12 @@ describe('bombadil demo seed', () => {
     expect(demoBombadilRequested()).toBe(true);
   });
 
+  it.each(['0', 'false', 'no'])('stays off for ?bombadil=%s', (value) => {
+    vi.stubEnv('VITE_DEMO', 'true');
+    window.history.replaceState({}, '', `/?bombadil=${value}`);
+    expect(demoBombadilRequested()).toBe(false);
+  });
+
   it('seeds PIN lock and short screensaver without plaintext digits', () => {
     vi.stubEnv('VITE_DEMO', 'true');
     window.history.replaceState({}, '', '/?bombadil=1&display=sam-rivera');

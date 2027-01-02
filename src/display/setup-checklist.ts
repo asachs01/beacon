@@ -160,6 +160,16 @@ export const SETUP_CHECKLIST_ITEMS: Array<{
   { id: 'pin', section: 'family', optional: true },
 ];
 
+/**
+ * The Home Assistant calendar and weather steps can only be completed with HA.
+ * On-device installs have no HA, and a Docker standalone server without HA
+ * reports `not_configured`, so hide those steps there instead of leaving a
+ * checklist the user can never finish (#379).
+ */
+export function haSetupStepsUnavailable(onDeviceMode: boolean, haStatus: string): boolean {
+  return onDeviceMode || haStatus === 'not_configured';
+}
+
 /** HA calendar/weather steps cannot be completed without a server. */
 export function setupChecklistItemsForMode(onDeviceMode: boolean): typeof SETUP_CHECKLIST_ITEMS {
   if (!onDeviceMode) return SETUP_CHECKLIST_ITEMS;
