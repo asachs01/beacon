@@ -67,6 +67,14 @@ CI's sync check also requires `server.cjs` to match `beacon/server.cjs`, and new
 - `docs-site/src/content/docs/reference/settings.md` is generated. Change the source and run `npm run docs:settings`.
 - A new UI string goes into `en.ts` and into every other language file. Each one is typed `Record<TranslationKey, string>`, so a missing key fails the type check.
 
+## Verification and tests
+
+- Before opening or merging a PR, run `make lint`, `npx tsc --noEmit`, `npm test`, and `bash scripts/check-beacon-sync.sh` in your own environment. Fix what fails and rerun. Paste the final output in the PR. If anything is red, don't merge. These local checks are in addition to CI, which stays on.
+- Never edit, skip, or delete a test just to make it pass. If you think a test is wrong, explain why in the PR and get approval before changing it.
+- When an agent makes a mistake, don't just re-prompt it. Turn the mistake into a lint rule, a type, or a test that fails if it happens again. The error message should say how to fix the root cause.
+
+Source: Lauren Tan on [Syntax episode 1064](https://youtu.be/oUxt3qG3QvE).
+
 ## Docs
 
 - Human docs: https://beaconfamily.app/docs/
