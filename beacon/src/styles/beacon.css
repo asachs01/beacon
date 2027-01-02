@@ -1188,8 +1188,9 @@ a:focus:not(:focus-visible) {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Lets the last hours scroll out from under quick add. */
-  padding-bottom: var(--fab-gutter-bottom);
+  /* Lets the last hours scroll out from under quick add.
+     Fallback matches --fab-inset(24) + --fab-size(56) + 12 without safe-area. */
+  padding-bottom: var(--fab-gutter-bottom, 92px);
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
