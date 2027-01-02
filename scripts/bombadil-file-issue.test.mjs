@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildBody, collectViolations, mergeProperties } from './bombadil-file-issue.mjs';
+import {
+  buildBody,
+  collectViolations,
+  mergeProperties,
+  upsertTrackerIssue,
+} from './bombadil-file-issue.mjs';
 
 describe('bombadil-file-issue', () => {
   it('dedupes property sections with latest detail winning', () => {
@@ -45,4 +50,70 @@ describe('bombadil-file-issue', () => {
       logPath: '/tmp/does-not-exist-bombadil-log',
     }), []);
   });
+
+  describe('upsertTrackerIssue (one open tracker, never a new issue per night)', () => {
+    const MARKER = '<!-- beacon-automated-bombadil -->';
+
+    function fakeApi(openIssues, { onCreateAlsoAppear = [] } = {}) {
+      const calls = [];
+      let issues = [...openIssues];
+      let nextNumber = 900;
+      const api = async (pathname, { method = 'GET', body } = {}) => {
+        calls.push({ method, pathname, body });
+        if (method === 'GET') return issues.filter((i) => i.state !== 'closed');
+        if (method === 'POST') {
+          const created = { number: nextNumber++, body: body.body, state: 'open' };
+          issues = [...issues, created, ...onCreateAlsoAppear];
+          return created;
+        }
+        if (method === 'PATCH') {
+          const n = Number(pathname.split('/').pop());
+          issues = issues.map((i) => (i.number === n ? { ...i, ...body } : i));
+          return {};
+        }
+        throw new Error(`unexpected ${method}`);
+      };
+      return { api, calls };
+    }
+
+    const build = (previous) => `${MARKER}\nbody (previous length ${previous.length})`;
+
+    it('updates the existing open tracker and does not open a new issue', async () => {
+      const { api, calls } = fakeApi([{ number: 12, body: `${MARKER}\nold`, state: 'open' }]);
+      const result = await upsertTrackerIssue({ api, owner: 'o', repo: 'r', buildIssueBody: build });
+      assert.deepEqual(result, { action: 'updated', number: 12 });
+      assert.equal(calls.filter((c) => c.method === 'POST').length, 0);
+      const patch = calls.find((c) => c.method === 'PATCH');
+      assert.equal(patch.pathname, '/repos/o/r/issues/12');
+    });
+
+    it('running two nights in a row keeps a single issue', async () => {
+      const { api, calls } = fakeApi([]);
+      const first = await upsertTrackerIssue({ api, owner: 'o', repo: 'r', buildIssueBody: build });
+      const second = await upsertTrackerIssue({ api, owner: 'o', repo: 'r', buildIssueBody: build });
+      assert.equal(first.action, 'created');
+      assert.deepEqual(second, { action: 'updated', number: first.number });
+      assert.equal(calls.filter((c) => c.method === 'POST').length, 1);
+    });
+
+    it('ignores open bombadil-labelled issues without the marker and pull requests', async () => {
+      const { api, calls } = fakeApi([
+        { number: 5, body: 'human-filed bombadil bug', state: 'open' },
+        { number: 6, body: MARKER, state: 'open', pull_request: {} },
+      ]);
+      const result = await upsertTrackerIssue({ api, owner: 'o', repo: 'r', buildIssueBody: build });
+      assert.equal(result.action, 'created');
+      assert.equal(calls.filter((c) => c.method === 'POST').length, 1);
+    });
+
+    it('folds a duplicate from the parallel viewport job into the oldest tracker and closes it', async () => {
+      const sibling = { number: 800, body: `${MARKER}\nsibling`, state: 'open' };
+      const { api, calls } = fakeApi([], { onCreateAlsoAppear: [sibling] });
+      const result = await upsertTrackerIssue({ api, owner: 'o', repo: 'r', buildIssueBody: build });
+      assert.deepEqual(result, { action: 'updated', number: 800 });
+      const close = calls.find((c) => c.method === 'PATCH' && c.body.state === 'closed');
+      assert.equal(close.pathname, '/repos/o/r/issues/900');
+    });
+  });
 });
+

@@ -28,6 +28,9 @@ jobs:
           node scripts/check-release-image-order.mjs
           node scripts/write-android-version-json.mjs --self-test
 
+      - name: Script unit tests (node:test)
+        run: node --test scripts/bombadil-file-issue.test.mjs
+
       - name: Type check
         run: npx tsc --noEmit
 

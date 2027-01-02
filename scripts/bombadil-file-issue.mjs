@@ -241,31 +241,78 @@ async function main() {
 
   await ensureLabel(owner, repo, LABEL, '0E8A16', 'Nightly Bombadil property-based UI test');
 
-  const open = await gh(
+  const result = await upsertTrackerIssue({
+    api: gh,
+    owner,
+    repo,
+    buildIssueBody: (previousBody) => buildBody(violations, process.env, { previousBody }),
+  });
+  console.log(`${result.action === 'updated' ? 'Updated' : 'Opened'} issue #${result.number}`);
+}
+
+export const TRACKER_TITLE = 'Nightly Bombadil property violations';
+
+async function listOpenTrackers(api, owner, repo) {
+  const open = await api(
     `/repos/${owner}/${repo}/issues?state=open&labels=${encodeURIComponent(LABEL)}&per_page=50`,
   );
-  const existing = (open || []).find((issue) => String(issue.body || '').includes(MARKER));
-  const title = 'Nightly Bombadil property violations';
-  const body = buildBody(violations, process.env, { previousBody: existing?.body || '' });
+  return (open || [])
+    .filter((issue) => !issue.pull_request && String(issue.body || '').includes(MARKER))
+    .sort((a, b) => a.number - b.number);
+}
 
+/**
+ * Keep exactly one open tracker. If an open issue with the marker exists, it
+ * is updated in place (PATCH) and no new issue is opened. Only when none is
+ * open do we create one. The two nightly viewports run in parallel, so after
+ * creating we re-list and, if a sibling job also created one, fold ours into
+ * the oldest open tracker and close ours as a duplicate.
+ *
+ * `api(pathname, { method, body })` is injected so this is unit-testable.
+ */
+export async function upsertTrackerIssue({ api, owner, repo, buildIssueBody }) {
+  const trackers = await listOpenTrackers(api, owner, repo);
+  const existing = trackers[0];
+
+  if (existing) {
+    const body = buildIssueBody(existing.body || '');
+    assertBodySize(body);
+    await api(`/repos/${owner}/${repo}/issues/${existing.number}`, {
+      method: 'PATCH',
+      body: { title: TRACKER_TITLE, body, labels: [LABEL] },
+    });
+    return { action: 'updated', number: existing.number };
+  }
+
+  const body = buildIssueBody('');
+  assertBodySize(body);
+  const created = await api(`/repos/${owner}/${repo}/issues`, {
+    method: 'POST',
+    body: { title: TRACKER_TITLE, body, labels: [LABEL] },
+  });
+
+  const after = await listOpenTrackers(api, owner, repo);
+  const oldest = after[0];
+  if (oldest && oldest.number !== created.number) {
+    const merged = buildIssueBody(oldest.body || '');
+    assertBodySize(merged);
+    await api(`/repos/${owner}/${repo}/issues/${oldest.number}`, {
+      method: 'PATCH',
+      body: { title: TRACKER_TITLE, body: merged, labels: [LABEL] },
+    });
+    await api(`/repos/${owner}/${repo}/issues/${created.number}`, {
+      method: 'PATCH',
+      body: { state: 'closed', state_reason: 'not_planned' },
+    });
+    return { action: 'updated', number: oldest.number };
+  }
+  return { action: 'created', number: created.number };
+}
+
+function assertBodySize(body) {
   if (body.length > GITHUB_ISSUE_BODY_MAX) {
     throw new Error(`Issue body still exceeds cap (${body.length} > ${GITHUB_ISSUE_BODY_MAX})`);
   }
-
-  if (existing) {
-    await gh(`/repos/${owner}/${repo}/issues/${existing.number}`, {
-      method: 'PATCH',
-      body: { title, body, labels: [LABEL] },
-    });
-    console.log(`Updated issue #${existing.number}`);
-    return;
-  }
-
-  const created = await gh(`/repos/${owner}/${repo}/issues`, {
-    method: 'POST',
-    body: { title, body, labels: [LABEL] },
-  });
-  console.log(`Opened issue #${created.number}`);
 }
 
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
